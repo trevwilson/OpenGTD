@@ -140,5 +140,43 @@ public static class TestDataBuilder
             CreatedAt = DateTime.UtcNow
         };
     }
+
+    /// <summary>
+    /// Creates a test project.
+    /// </summary>
+    public static Project CreateProject(
+        int id = 1,
+        string title = "Test Project",
+        ProjectStatus status = ProjectStatus.Active,
+        Priority priority = Priority.Normal)
+    {
+        return new Project
+        {
+            Id = id,
+            Title = title,
+            Description = "Test project description",
+            DesiredOutcome = "Successful completion",
+            Status = status,
+            Priority = priority,
+            CreatedAt = DateTime.UtcNow
+        };
+    }
+
+    /// <summary>
+    /// Creates a test CreateProjectDto.
+    /// </summary>
+    public static CreateProjectDto CreateCreateProjectDto(
+        string title = "New Project",
+        string? initialActionTitle = null)
+    {
+        return new CreateProjectDto
+        {
+            Title = title,
+            Description = "Test description",
+            DesiredOutcome = "Test outcome",
+            Priority = Priority.Normal,
+            InitialActionTitle = initialActionTitle
+        };
+    }
 }
 

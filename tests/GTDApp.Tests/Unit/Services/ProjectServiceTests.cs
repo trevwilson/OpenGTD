@@ -1,0 +1,349 @@
+using GTDApp.Application.DTOs;
+using GTDApp.Domain.Entities;
+using GTDApp.Domain.Enums;
+using GTDApp.Infrastructure.Persistence;
+using GTDApp.Infrastructure.Services;
+using GTDApp.Tests.Helpers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Moq;
+
+namespace GTDApp.Tests.Unit.Services;
+
+/// <summary>
+/// Unit tests for ProjectService.
+/// </summary>
+public class ProjectServiceTests : IDisposable
+{
+    private readonly GTDDbContext _context;
+    private readonly Mock<ILogger<ProjectService>> _loggerMock;
+    private readonly ProjectService _service;
+
+    public ProjectServiceTests()
+    {
+        _context = TestDbContextFactory.CreateInMemoryContext();
+        _loggerMock = new Mock<ILogger<ProjectService>>();
+        _service = new ProjectService(_context, _loggerMock.Object);
+    }
+
+    [Fact]
+    public async Task GetActiveProjectsAsync_ReturnsOnlyActiveProjects()
+    {
+        // Arrange
+        var activeProject = TestDataBuilder.CreateProject(1, "Active Project", ProjectStatus.Active);
+        var completedProject = TestDataBuilder.CreateProject(2, "Completed Project", ProjectStatus.Completed);
+        var onHoldProject = TestDataBuilder.CreateProject(3, "On Hold Project", ProjectStatus.OnHold);
+
+        _context.Projects.AddRange(activeProject, completedProject, onHoldProject);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetActiveProjectsAsync();
+
+        // Assert
+        result.Should().HaveCount(1);
+        result.Should().OnlyContain(p => p.Status == ProjectStatus.Active);
+        result[0].Title.Should().Be("Active Project");
+    }
+
+    [Fact]
+    public async Task GetAllProjectsAsync_ReturnsAllProjectsWhenNoFilter()
+    {
+        // Arrange
+        var project1 = TestDataBuilder.CreateProject(1, "Project 1", ProjectStatus.Active);
+        var project2 = TestDataBuilder.CreateProject(2, "Project 2", ProjectStatus.Completed);
+        var project3 = TestDataBuilder.CreateProject(3, "Project 3", ProjectStatus.OnHold);
+
+        _context.Projects.AddRange(project1, project2, project3);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetAllProjectsAsync();
+
+        // Assert
+        result.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task GetAllProjectsAsync_FiltersByStatus()
+    {
+        // Arrange
+        var activeProject1 = TestDataBuilder.CreateProject(1, "Active 1", ProjectStatus.Active);
+        var activeProject2 = TestDataBuilder.CreateProject(2, "Active 2", ProjectStatus.Active);
+        var completedProject = TestDataBuilder.CreateProject(3, "Completed", ProjectStatus.Completed);
+
+        _context.Projects.AddRange(activeProject1, activeProject2, completedProject);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetAllProjectsAsync(ProjectStatus.Active);
+
+        // Assert
+        result.Should().HaveCount(2);
+        result.Should().OnlyContain(p => p.Status == ProjectStatus.Active);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ReturnsProjectWhenExists()
+    {
+        // Arrange
+        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetByIdAsync(1);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(1);
+        result.Title.Should().Be("Test Project");
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ReturnsNullWhenNotExists()
+    {
+        // Act
+        var result = await _service.GetByIdAsync(999);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_IncludesActionItemCounts()
+    {
+        // Arrange
+        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        var action1 = TestDataBuilder.CreateActionItem(1, "Action 1", ActionItemStatus.Active, projectId: 1, isNextAction: true);
+        var action2 = TestDataBuilder.CreateActionItem(2, "Action 2", ActionItemStatus.Completed, projectId: 1);
+        var action3 = TestDataBuilder.CreateActionItem(3, "Action 3", ActionItemStatus.Active, projectId: 1, isNextAction: true);
+
+        _context.ActionItems.AddRange(action1, action2, action3);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetByIdAsync(1);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.ActionItemCount.Should().Be(3);
+        result.CompletedActionItemCount.Should().Be(1);
+        result.NextActionCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task GetDetailByIdAsync_IncludesActionItems()
+    {
+        // Arrange
+        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        var action1 = TestDataBuilder.CreateActionItem(1, "Action 1", projectId: 1);
+        var action2 = TestDataBuilder.CreateActionItem(2, "Action 2", projectId: 1);
+
+        _context.ActionItems.AddRange(action1, action2);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetDetailByIdAsync(1);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.ActionItems.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task GetDetailByIdAsync_IncludesOnlyActiveNextActions()
+    {
+        // Arrange
+        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        var nextAction1 = TestDataBuilder.CreateActionItem(1, "Next 1", ActionItemStatus.Active, projectId: 1, isNextAction: true);
+        var nextAction2 = TestDataBuilder.CreateActionItem(2, "Next 2", ActionItemStatus.Active, projectId: 1, isNextAction: true);
+        var completedNextAction = TestDataBuilder.CreateActionItem(3, "Completed Next", ActionItemStatus.Completed, projectId: 1, isNextAction: true);
+        var regularAction = TestDataBuilder.CreateActionItem(4, "Regular", ActionItemStatus.Active, projectId: 1, isNextAction: false);
+
+        _context.ActionItems.AddRange(nextAction1, nextAction2, completedNextAction, regularAction);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetDetailByIdAsync(1);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.NextActions.Should().HaveCount(2);
+        result.NextActions.Should().OnlyContain(a => a.IsNextAction && a.Status == ActionItemStatus.Active);
+    }
+
+    [Fact]
+    public async Task CreateAsync_CreatesNewProject()
+    {
+        // Arrange
+        var dto = TestDataBuilder.CreateCreateProjectDto("New Project");
+
+        // Act
+        var result = await _service.CreateAsync(dto);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Title.Should().Be("New Project");
+        result.Status.Should().Be(ProjectStatus.Active);
+
+        var savedProject = await _context.Projects.FindAsync(result.Id);
+        savedProject.Should().NotBeNull();
+        savedProject!.Title.Should().Be("New Project");
+    }
+
+    [Fact]
+    public async Task CreateAsync_CreatesInitialActionWhenProvided()
+    {
+        // Arrange
+        var dto = TestDataBuilder.CreateCreateProjectDto("New Project", "First Action");
+
+        // Act
+        var result = await _service.CreateAsync(dto);
+
+        // Assert
+        result.Should().NotBeNull();
+
+        var initialAction = await _context.ActionItems
+            .FirstOrDefaultAsync(a => a.ProjectId == result.Id);
+
+        initialAction.Should().NotBeNull();
+        initialAction!.Title.Should().Be("First Action");
+        initialAction.IsNextAction.Should().BeTrue();
+        initialAction.Status.Should().Be(ActionItemStatus.Active);
+    }
+
+    [Fact]
+    public async Task CreateAsync_DoesNotCreateActionWhenNotProvided()
+    {
+        // Arrange
+        var dto = TestDataBuilder.CreateCreateProjectDto("New Project");
+
+        // Act
+        var result = await _service.CreateAsync(dto);
+
+        // Assert
+        result.ActionItemCount.Should().Be(0);
+
+        var actions = await _context.ActionItems
+            .Where(a => a.ProjectId == result.Id)
+            .ToListAsync();
+
+        actions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_UpdatesProjectSuccessfully()
+    {
+        // Arrange
+        var project = TestDataBuilder.CreateProject(1, "Original Title");
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        var updateDto = new UpdateProjectDto
+        {
+            Title = "Updated Title",
+            Description = "Updated Description",
+            Status = ProjectStatus.OnHold,
+            Priority = Priority.High
+        };
+
+        // Act
+        var result = await _service.UpdateAsync(1, updateDto);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Title.Should().Be("Updated Title");
+        result.Description.Should().Be("Updated Description");
+        result.Status.Should().Be(ProjectStatus.OnHold);
+        result.Priority.Should().Be(Priority.High);
+
+        var savedProject = await _context.Projects.FindAsync(1);
+        savedProject!.Title.Should().Be("Updated Title");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ThrowsWhenProjectNotFound()
+    {
+        // Arrange
+        var updateDto = new UpdateProjectDto { Title = "Test" };
+
+        // Act
+        var act = async () => await _service.UpdateAsync(999, updateDto);
+
+        // Assert
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+    }
+
+    [Fact]
+    public async Task CompleteAsync_MarksProjectAsCompleted()
+    {
+        // Arrange
+        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        var beforeComplete = DateTime.UtcNow;
+
+        // Act
+        await _service.CompleteAsync(1);
+
+        // Assert
+        var afterComplete = DateTime.UtcNow;
+        var completedProject = await _context.Projects.FindAsync(1);
+        completedProject!.Status.Should().Be(ProjectStatus.Completed);
+        completedProject.CompletedAt.Should().NotBeNull();
+        completedProject.CompletedAt.Should().BeOnOrAfter(beforeComplete);
+        completedProject.CompletedAt.Should().BeOnOrBefore(afterComplete);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_ThrowsWhenProjectNotFound()
+    {
+        // Act
+        var act = async () => await _service.CompleteAsync(999);
+
+        // Assert
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_DeletesExistingProject()
+    {
+        // Arrange
+        var project = TestDataBuilder.CreateProject(1, "To Delete");
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        // Act
+        await _service.DeleteAsync(1);
+
+        // Assert
+        var deletedProject = await _context.Projects.FindAsync(1);
+        deletedProject.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_DoesNotThrowWhenProjectNotFound()
+    {
+        // Act
+        var act = async () => await _service.DeleteAsync(999);
+
+        // Assert
+        await act.Should().NotThrowAsync();
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+    }
+}

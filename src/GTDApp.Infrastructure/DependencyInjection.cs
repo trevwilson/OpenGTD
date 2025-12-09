@@ -44,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<IProcessingService, ProcessingService>();
         services.AddScoped<IContextService, ContextService>();
         services.AddScoped<IActionService, ActionService>();
+        services.AddScoped<IProjectService, ProjectService>();
 
         return services;
     }
