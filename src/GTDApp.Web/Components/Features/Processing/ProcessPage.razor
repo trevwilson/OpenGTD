@@ -1,18 +1,539 @@
 @page "/process"
+@rendermode InteractiveServer
+@using GTDApp.Application.DTOs
+@using GTDApp.Application.Interfaces
+@using GTDApp.Domain.Entities
+@using GTDApp.Domain.Enums
+@inject IInboxService InboxService
+@inject IProcessingService ProcessingService
+@inject IContextService ContextService
+@inject NavigationManager Navigation
 
 <PageTitle>Process Inbox - GTD App</PageTitle>
 
 <h1>Process Inbox</h1>
 
-<div class="alert alert-info">
-    <h4 class="alert-heading">Coming Soon</h4>
-    <p>The GTD processing workflow will be implemented here. You'll be able to:</p>
-    <ul class="mb-0">
-        <li>Review each inbox item one at a time</li>
-        <li>Decide if it's actionable</li>
-        <li>Convert items to tasks, projects, someday/maybe, or reference</li>
-        <li>Assign contexts, priorities, and due dates</li>
-    </ul>
-</div>
+@if (_loading)
+{
+    <div class="d-flex justify-content-center my-5">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else if (_currentItem == null)
+{
+    <div class="alert alert-success">
+        <h4 class="alert-heading">Inbox Zero!</h4>
+        <p class="mb-0">All items have been processed. Great work!</p>
+    </div>
+    <a href="/inbox" class="btn btn-primary">Back to Inbox</a>
+}
+else
+{
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Processing Item @(_processedCount + 1) of @(_totalCount)</span>
+            <span class="badge bg-secondary">@_currentItem.Type</span>
+        </div>
+        <div class="card-body">
+            <h4 class="card-title">@_currentItem.Title</h4>
+            @if (!string.IsNullOrEmpty(_currentItem.Description))
+            {
+                <p class="card-text text-muted">@_currentItem.Description</p>
+            }
+            @if (!string.IsNullOrEmpty(_currentItem.SourcePath))
+            {
+                <p class="card-text"><small class="text-muted">Source: @_currentItem.SourcePath</small></p>
+            }
+            <p class="card-text"><small class="text-muted">Captured: @_currentItem.CapturedAt.ToLocalTime().ToString("g")</small></p>
+        </div>
+    </div>
 
-<a href="/inbox" class="btn btn-outline-secondary">Back to Inbox</a>
+    @* GTD Decision Tree *@
+    @switch (_currentStep)
+    {
+        case ProcessingStep.IsActionable:
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Is this actionable?</h5>
+                    <p class="text-muted">Can you take a physical, visible action on this?</p>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-success btn-lg" @onclick="() => SetActionable(true)">
+                            Yes, it's actionable
+                        </button>
+                        <button class="btn btn-secondary btn-lg" @onclick="() => SetActionable(false)">
+                            No, not actionable
+                        </button>
+                    </div>
+                </div>
+            </div>
+            break;
+
+        case ProcessingStep.NotActionableOptions:
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">What should we do with it?</h5>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.Reference)">
+                            📚 Save as Reference - might be useful later
+                        </button>
+                        <button class="btn btn-outline-info" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.SomedayMaybe)">
+                            💭 Someday/Maybe - might want to do this someday
+                        </button>
+                        <button class="btn btn-outline-danger" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.Deleted)">
+                            🗑️ Trash - not needed
+                        </button>
+                    </div>
+                </div>
+            </div>
+            break;
+
+        case ProcessingStep.TwoMinuteRule:
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Can you do it in less than 2 minutes?</h5>
+                    <p class="text-muted">If so, do it now! Then mark it complete.</p>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-success" @onclick="DoItNow">
+                            ✅ Done! (Did it now)
+                        </button>
+                        <button class="btn btn-primary" @onclick="() => _currentStep = ProcessingStep.SingleOrProject">
+                            ⏱️ Takes longer than 2 minutes
+                        </button>
+                    </div>
+                </div>
+            </div>
+            break;
+
+        case ProcessingStep.SingleOrProject:
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Is this a single action or a project?</h5>
+                    <p class="text-muted">A project is anything requiring more than one action step.</p>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary" @onclick="() => _currentStep = ProcessingStep.ActionDetails">
+                            ✓ Single Action
+                        </button>
+                        <button class="btn btn-info" @onclick="() => _currentStep = ProcessingStep.ProjectDetails">
+                            📁 It's a Project
+                        </button>
+                    </div>
+                </div>
+            </div>
+            break;
+
+        case ProcessingStep.ActionDetails:
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Action Details</h5>
+                    <EditForm Model="_actionDto" OnValidSubmit="ConvertToAction" FormName="actionForm">
+                        <div class="mb-3">
+                            <label class="form-label">Action Title</label>
+                            <InputText @bind-Value="_actionDto.Title" class="form-control" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description (optional)</label>
+                            <InputTextArea @bind-Value="_actionDto.Description" class="form-control" rows="2" />
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Context</label>
+                                <InputSelect @bind-Value="_actionDto.ContextId" class="form-select">
+                                    <option value="">-- Select Context --</option>
+                                    @foreach (var ctx in _contexts)
+                                    {
+                                        <option value="@ctx.Id">@ctx.Icon @ctx.DisplayName</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Priority</label>
+                                <InputSelect @bind-Value="_actionDto.Priority" class="form-select">
+                                    @foreach (var p in Enum.GetValues<Priority>())
+                                    {
+                                        <option value="@p">@p</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Energy Level</label>
+                                <InputSelect @bind-Value="_actionDto.EnergyLevel" class="form-select">
+                                    <option value="">-- Any --</option>
+                                    @foreach (var e in Enum.GetValues<EnergyLevel>())
+                                    {
+                                        <option value="@e">@e</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Est. Minutes</label>
+                                <InputNumber @bind-Value="_actionDto.EstimatedMinutes" class="form-control" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Due Date</label>
+                                <InputDate @bind-Value="_actionDto.DueDate" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <InputCheckbox @bind-Value="_actionDto.IsNextAction" class="form-check-input" id="isNextAction" />
+                            <label class="form-check-label" for="isNextAction">Mark as Next Action</label>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">Create Action</button>
+                            <button type="button" class="btn btn-outline-secondary" @onclick="() => _currentStep = ProcessingStep.IsActionable">
+                                Back
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+            break;
+
+        case ProcessingStep.ProjectDetails:
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Project Details</h5>
+                    <EditForm Model="_projectDto" OnValidSubmit="ConvertToProject" FormName="projectForm">
+                        <div class="mb-3">
+                            <label class="form-label">Project Title</label>
+                            <InputText @bind-Value="_projectDto.ProjectTitle" class="form-control" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Desired Outcome</label>
+                            <InputTextArea @bind-Value="_projectDto.DesiredOutcome" class="form-control" rows="2"
+                                placeholder="What does 'done' look like for this project?" />
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Priority</label>
+                                <InputSelect @bind-Value="_projectDto.ProjectPriority" class="form-select">
+                                    @foreach (var p in Enum.GetValues<Priority>())
+                                    {
+                                        <option value="@p">@p</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Deadline (optional)</label>
+                                <InputDate @bind-Value="_projectDto.ProjectDeadline" class="form-control" />
+                            </div>
+                        </div>
+
+                        <hr />
+                        <h6>First Next Action (recommended)</h6>
+                        <p class="text-muted small">Every active project should have at least one next action.</p>
+
+                        <div class="mb-3">
+                            <label class="form-label">What's the very next physical action?</label>
+                            <InputText @bind-Value="_projectDto.InitialActionTitle" class="form-control"
+                                placeholder="e.g., 'Call John to discuss requirements'" />
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Context</label>
+                                <InputSelect @bind-Value="_projectDto.InitialActionContextId" class="form-select">
+                                    <option value="">-- Select Context --</option>
+                                    @foreach (var ctx in _contexts)
+                                    {
+                                        <option value="@ctx.Id">@ctx.Icon @ctx.DisplayName</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Est. Minutes</label>
+                                <InputNumber @bind-Value="_projectDto.InitialActionEstimatedMinutes" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">Create Project</button>
+                            <button type="button" class="btn btn-outline-secondary" @onclick="() => _currentStep = ProcessingStep.IsActionable">
+                                Back
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+            break;
+
+        case ProcessingStep.SomedayMaybeDetails:
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Someday/Maybe Details</h5>
+                    <EditForm Model="_somedayDto" OnValidSubmit="ConvertToSomedayMaybe" FormName="somedayForm">
+                        <div class="mb-3">
+                            <label class="form-label">Title</label>
+                            <InputText @bind-Value="_somedayDto.Title" class="form-control" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Notes (optional)</label>
+                            <InputTextArea @bind-Value="_somedayDto.Description" class="form-control" rows="2" />
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Category</label>
+                                <InputText @bind-Value="_somedayDto.Category" class="form-control"
+                                    placeholder="e.g., Travel, Learning, Home" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Review Date</label>
+                                <InputDate @bind-Value="_somedayDto.ReviewDate" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">Save to Someday/Maybe</button>
+                            <button type="button" class="btn btn-outline-secondary" @onclick="() => _currentStep = ProcessingStep.IsActionable">
+                                Back
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+            break;
+
+        case ProcessingStep.ReferenceDetails:
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Reference Details</h5>
+                    <EditForm Model="_referenceDto" OnValidSubmit="ConvertToReference" FormName="referenceForm">
+                        <div class="mb-3">
+                            <label class="form-label">Title</label>
+                            <InputText @bind-Value="_referenceDto.Title" class="form-control" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Notes (optional)</label>
+                            <InputTextArea @bind-Value="_referenceDto.Description" class="form-control" rows="2" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Tags (comma-separated)</label>
+                            <InputText @bind-Value="_tagsInput" class="form-control" placeholder="work, research, important" />
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success">Save as Reference</button>
+                            <button type="button" class="btn btn-outline-secondary" @onclick="() => _currentStep = ProcessingStep.IsActionable">
+                                Back
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+            break;
+    }
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <div class="alert alert-danger mt-3">@_errorMessage</div>
+    }
+
+    <div class="mt-4">
+        <a href="/inbox" class="btn btn-outline-secondary">Exit Processing</a>
+    </div>
+}
+
+@code {
+    private enum ProcessingStep
+    {
+        IsActionable,
+        NotActionableOptions,
+        TwoMinuteRule,
+        SingleOrProject,
+        ActionDetails,
+        ProjectDetails,
+        SomedayMaybeDetails,
+        ReferenceDetails
+    }
+
+    private bool _loading = true;
+    private InboxItemDto? _currentItem;
+    private List<Context> _contexts = new();
+    private ProcessingStep _currentStep = ProcessingStep.IsActionable;
+    private int _processedCount;
+    private int _totalCount;
+    private string? _errorMessage;
+    private string _tagsInput = string.Empty;
+
+    // Form DTOs
+    private ConvertToActionDto _actionDto = new();
+    private ConvertToProjectDto _projectDto = new();
+    private ConvertToSomedayMaybeDto _somedayDto = new();
+    private ConvertToReferenceDto _referenceDto = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _contexts = await ContextService.GetActiveContextsAsync();
+        await LoadNextItem();
+        _loading = false;
+    }
+
+    private async Task LoadNextItem()
+    {
+        _currentItem = await InboxService.GetNextUnprocessedItemAsync();
+        _totalCount = await InboxService.GetUnprocessedCountAsync() + _processedCount;
+        _currentStep = ProcessingStep.IsActionable;
+        _errorMessage = null;
+
+        if (_currentItem != null)
+        {
+            // Pre-populate DTOs with item data
+            _actionDto = new ConvertToActionDto
+            {
+                InboxItemId = _currentItem.Id,
+                Title = _currentItem.Title,
+                Description = _currentItem.Description,
+                IsNextAction = true,
+                Priority = Priority.Normal
+            };
+
+            _projectDto = new ConvertToProjectDto
+            {
+                InboxItemId = _currentItem.Id,
+                ProjectTitle = _currentItem.Title,
+                ProjectDescription = _currentItem.Description,
+                ProjectPriority = Priority.Normal
+            };
+
+            _somedayDto = new ConvertToSomedayMaybeDto
+            {
+                InboxItemId = _currentItem.Id,
+                Title = _currentItem.Title,
+                Description = _currentItem.Description
+            };
+
+            _referenceDto = new ConvertToReferenceDto
+            {
+                InboxItemId = _currentItem.Id,
+                Title = _currentItem.Title,
+                Description = _currentItem.Description,
+                FilePath = _currentItem.SourcePath
+            };
+
+            _tagsInput = string.Empty;
+        }
+    }
+
+    private void SetActionable(bool isActionable)
+    {
+        _currentStep = isActionable ? ProcessingStep.TwoMinuteRule : ProcessingStep.NotActionableOptions;
+    }
+
+    private void SetNonActionableOutcome(ProcessingOutcome outcome)
+    {
+        switch (outcome)
+        {
+            case ProcessingOutcome.Reference:
+                _currentStep = ProcessingStep.ReferenceDetails;
+                break;
+            case ProcessingOutcome.SomedayMaybe:
+                _currentStep = ProcessingStep.SomedayMaybeDetails;
+                break;
+            case ProcessingOutcome.Deleted:
+                _ = DeleteItem();
+                break;
+        }
+    }
+
+    private async Task DoItNow()
+    {
+        // Create action and immediately mark as complete
+        _actionDto.IsNextAction = false;
+        var result = await ProcessingService.ConvertToActionAsync(_actionDto);
+
+        if (result.Success)
+        {
+            _processedCount++;
+            await LoadNextItem();
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage;
+        }
+    }
+
+    private async Task ConvertToAction()
+    {
+        var result = await ProcessingService.ConvertToActionAsync(_actionDto);
+
+        if (result.Success)
+        {
+            _processedCount++;
+            await LoadNextItem();
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage;
+        }
+    }
+
+    private async Task ConvertToProject()
+    {
+        var result = await ProcessingService.ConvertToProjectAsync(_projectDto);
+
+        if (result.Success)
+        {
+            _processedCount++;
+            await LoadNextItem();
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage;
+        }
+    }
+
+    private async Task ConvertToSomedayMaybe()
+    {
+        var result = await ProcessingService.ConvertToSomedayMaybeAsync(_somedayDto);
+
+        if (result.Success)
+        {
+            _processedCount++;
+            await LoadNextItem();
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage;
+        }
+    }
+
+    private async Task ConvertToReference()
+    {
+        // Parse tags from comma-separated input
+        if (!string.IsNullOrWhiteSpace(_tagsInput))
+        {
+            _referenceDto.Tags = _tagsInput
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+        }
+
+        var result = await ProcessingService.ConvertToReferenceAsync(_referenceDto);
+
+        if (result.Success)
+        {
+            _processedCount++;
+            await LoadNextItem();
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage;
+        }
+    }
+
+    private async Task DeleteItem()
+    {
+        if (_currentItem == null) return;
+
+        var result = await ProcessingService.DeleteInboxItemAsync(_currentItem.Id);
+
+        if (result.Success)
+        {
+            _processedCount++;
+            await LoadNextItem();
+        }
+        else
+        {
+            _errorMessage = result.ErrorMessage;
+        }
+    }
+}

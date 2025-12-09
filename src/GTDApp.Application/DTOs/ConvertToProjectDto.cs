@@ -1,0 +1,25 @@
+using GTDApp.Domain.Enums;
+
+namespace GTDApp.Application.DTOs;
+
+/// <summary>
+/// Data needed to convert an inbox item to a project with an initial action.
+/// </summary>
+public class ConvertToProjectDto
+{
+    public int InboxItemId { get; set; }
+
+    // Project details
+    public string ProjectTitle { get; set; } = string.Empty;
+    public string? ProjectDescription { get; set; }
+    public string? DesiredOutcome { get; set; }
+    public Priority ProjectPriority { get; set; } = Priority.Normal;
+    public DateTime? ProjectDueDate { get; set; }
+    public DateTime? ProjectDeadline { get; set; }
+
+    // Initial next action (optional but recommended per GTD)
+    public string? InitialActionTitle { get; set; }
+    public int? InitialActionContextId { get; set; }
+    public EnergyLevel? InitialActionEnergyLevel { get; set; }
+    public int? InitialActionEstimatedMinutes { get; set; }
+}

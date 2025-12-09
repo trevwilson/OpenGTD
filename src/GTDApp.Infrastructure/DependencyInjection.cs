@@ -1,4 +1,6 @@
+using GTDApp.Application.Interfaces;
 using GTDApp.Infrastructure.Persistence;
+using GTDApp.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,13 +39,10 @@ public static class DependencyInjection
 #endif
         });
 
-        // TODO: Register repositories when we create them
-        // services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-        // services.AddScoped<IInboxRepository, InboxRepository>();
-        // services.AddScoped<IActionItemRepository, ActionItemRepository>();
-        // services.AddScoped<IProjectRepository, ProjectRepository>();
-        // services.AddScoped<IContextRepository, ContextRepository>();
-        // services.AddScoped<IUnitOfWork, UnitOfWork>();
+        // Register application services
+        services.AddScoped<IInboxService, InboxService>();
+        services.AddScoped<IProcessingService, ProcessingService>();
+        services.AddScoped<IContextService, ContextService>();
 
         return services;
     }
