@@ -1,0 +1,50 @@
+@page "/contexts"
+@using GTDApp.Infrastructure.Persistence
+@using GTDApp.Domain.Entities
+@using Microsoft.EntityFrameworkCore
+@inject GTDDbContext DbContext
+
+<PageTitle>Contexts - GTD App</PageTitle>
+
+<h1>Contexts</h1>
+
+<p class="text-muted">
+    Contexts help you filter tasks based on where you are or what tools you have available.
+</p>
+
+<div class="row">
+    @foreach (var context in _contexts)
+    {
+        <div class="col-md-4 mb-3">
+            <div class="card @(context.IsActive ? "" : "bg-light")">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        @if (!string.IsNullOrEmpty(context.Icon))
+                        {
+                            <span class="me-2">@context.Icon</span>
+                        }
+                        @context.DisplayName
+                    </h5>
+                    @if (!string.IsNullOrEmpty(context.Description))
+                    {
+                        <p class="card-text text-muted">@context.Description</p>
+                    }
+                    <span class="badge @(context.IsActive ? "bg-success" : "bg-secondary")">
+                        @(context.IsActive ? "Active" : "Inactive")
+                    </span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Context> _contexts = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _contexts = await DbContext.Contexts
+            .OrderBy(c => c.SortOrder)
+            .ToListAsync();
+    }
+}
