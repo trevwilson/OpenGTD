@@ -1,3 +1,4 @@
+using GTDApp.Application.Common.Exceptions;
 using GTDApp.Application.DTOs;
 using GTDApp.Domain.Entities;
 using GTDApp.Domain.Enums;
@@ -252,6 +253,116 @@ public class ActionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetNextActionsAsync_FiltersByPriority()
+    {
+        // Arrange
+        var highPriorityAction = TestDataBuilder.CreateActionItem(1, "High Priority", isNextAction: true);
+        highPriorityAction.Priority = Priority.High;
+
+        var lowPriorityAction = TestDataBuilder.CreateActionItem(2, "Low Priority", isNextAction: true);
+        lowPriorityAction.Priority = Priority.Low;
+
+        _context.ActionItems.AddRange(highPriorityAction, lowPriorityAction);
+        await _context.SaveChangesAsync();
+
+        var filter = new ActionFilterDto { Priority = Priority.High };
+
+        // Act
+        var result = await _service.GetNextActionsAsync(filter);
+
+        // Assert
+        result.Should().HaveCount(1);
+        result[0].Priority.Should().Be(Priority.High);
+    }
+
+    [Fact]
+    public async Task GetNextActionsAsync_FiltersByProjectId()
+    {
+        // Arrange
+        var project1 = TestDataBuilder.CreateProject(1, "Project 1");
+        var project2 = TestDataBuilder.CreateProject(2, "Project 2");
+        _context.Projects.AddRange(project1, project2);
+
+        var action1 = TestDataBuilder.CreateActionItem(1, "Action 1", projectId: 1, isNextAction: true);
+        var action2 = TestDataBuilder.CreateActionItem(2, "Action 2", projectId: 2, isNextAction: true);
+        var action3 = TestDataBuilder.CreateActionItem(3, "Action 3", isNextAction: true);
+
+        _context.ActionItems.AddRange(action1, action2, action3);
+        await _context.SaveChangesAsync();
+
+        var filter = new ActionFilterDto { ProjectId = 1 };
+
+        // Act
+        var result = await _service.GetNextActionsAsync(filter);
+
+        // Assert
+        result.Should().HaveCount(1);
+        result[0].ProjectId.Should().Be(1);
+        result[0].Title.Should().Be("Action 1");
+    }
+
+    [Fact]
+    public async Task GetAllActionsAsync_RespectsStatusFilter()
+    {
+        // Arrange
+        var activeAction = TestDataBuilder.CreateActionItem(1, "Active", ActionItemStatus.Active);
+        var completedAction = TestDataBuilder.CreateActionItem(2, "Completed", ActionItemStatus.Completed);
+        var waitingAction = TestDataBuilder.CreateActionItem(3, "Waiting", ActionItemStatus.Waiting);
+
+        _context.ActionItems.AddRange(activeAction, completedAction, waitingAction);
+        await _context.SaveChangesAsync();
+
+        var filter = new ActionFilterDto { Status = ActionItemStatus.Completed };
+
+        // Act
+        var result = await _service.GetAllActionsAsync(filter);
+
+        // Assert
+        result.Should().HaveCount(1);
+        result[0].Status.Should().Be(ActionItemStatus.Completed);
+    }
+
+    [Fact]
+    public async Task GetAllActionsAsync_DefaultsToActiveWhenNoStatusFilter()
+    {
+        // Arrange
+        var activeAction = TestDataBuilder.CreateActionItem(1, "Active", ActionItemStatus.Active);
+        var completedAction = TestDataBuilder.CreateActionItem(2, "Completed", ActionItemStatus.Completed);
+
+        _context.ActionItems.AddRange(activeAction, completedAction);
+        await _context.SaveChangesAsync();
+
+        var filter = new ActionFilterDto();
+
+        // Act
+        var result = await _service.GetAllActionsAsync(filter);
+
+        // Assert
+        result.Should().HaveCount(1);
+        result[0].Status.Should().Be(ActionItemStatus.Active);
+    }
+
+    [Fact]
+    public async Task GetAllActionsAsync_DoesNotRespectStartDatesForNonActiveStatus()
+    {
+        // Arrange
+        var futureAction = TestDataBuilder.CreateActionItem(1, "Future", ActionItemStatus.Completed);
+        futureAction.StartDate = DateTime.UtcNow.AddDays(10);
+
+        _context.ActionItems.Add(futureAction);
+        await _context.SaveChangesAsync();
+
+        var filter = new ActionFilterDto { Status = ActionItemStatus.Completed };
+
+        // Act
+        var result = await _service.GetAllActionsAsync(filter);
+
+        // Assert
+        result.Should().HaveCount(1);
+        result[0].Title.Should().Be("Future");
+    }
+
+    [Fact]
     public async Task GetByIdAsync_ReturnsActionWhenExists()
     {
         // Arrange
@@ -320,7 +431,7 @@ public class ActionServiceTests : IDisposable
         var act = async () => await _service.UpdateAsync(999, updateDto);
 
         // Assert
-        await act.Should().ThrowAsync<KeyNotFoundException>();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
     }
 
     [Fact]
@@ -352,7 +463,7 @@ public class ActionServiceTests : IDisposable
         var act = async () => await _service.CompleteAsync(999);
 
         // Assert
-        await act.Should().ThrowAsync<KeyNotFoundException>();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
     }
 
     [Fact]
@@ -362,7 +473,7 @@ public class ActionServiceTests : IDisposable
         var act = async () => await _service.CompleteAsync(999);
 
         // Assert
-        await act.Should().ThrowAsync<KeyNotFoundException>();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
 
         _loggerMock.Verify(
             x => x.Log(

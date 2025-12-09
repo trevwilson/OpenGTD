@@ -67,12 +67,7 @@ public class ProcessingService : IProcessingService
         inboxItem.IsProcessed = true;
         inboxItem.ProcessedAt = DateTime.UtcNow;
         inboxItem.ProcessingOutcome = ProcessingOutcome.ConvertedToAction;
-        inboxItem.ResultingActionItemId = actionItem.Id;
 
-        await _context.SaveChangesAsync();
-
-        // Update the resulting ID after save (EF Core sets it)
-        inboxItem.ResultingActionItemId = actionItem.Id;
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Successfully converted inbox item {InboxItemId} to action item {ActionItemId}", 
@@ -143,7 +138,6 @@ public class ProcessingService : IProcessingService
         inboxItem.IsProcessed = true;
         inboxItem.ProcessedAt = DateTime.UtcNow;
         inboxItem.ProcessingOutcome = ProcessingOutcome.ConvertedToProject;
-        inboxItem.ResultingProjectId = project.Id;
 
         await _context.SaveChangesAsync();
 
@@ -234,26 +228,39 @@ public class ProcessingService : IProcessingService
         _context.ReferenceItems.Add(referenceItem);
         await _context.SaveChangesAsync();
 
-        // Add tags if provided
+        // Add tags if provided - batch creation for better performance
         if (dto.Tags.Any())
         {
-            foreach (var tagName in dto.Tags)
-            {
-                // Find or create tag
-                var tag = await _context.Tags.FirstOrDefaultAsync(t => t.Name == tagName);
-                if (tag == null)
-                {
-                    tag = new Tag { Name = tagName };
-                    _context.Tags.Add(tag);
-                    await _context.SaveChangesAsync();
-                }
+            // Get existing tags in one query
+            var existingTags = await _context.Tags
+                .Where(t => dto.Tags.Contains(t.Name))
+                .ToListAsync();
 
-                _context.ReferenceTags.Add(new ReferenceTag
+            var existingTagNames = existingTags.Select(t => t.Name).ToHashSet();
+            var newTagNames = dto.Tags.Except(existingTagNames).ToList();
+
+            // Create all new tags at once
+            if (newTagNames.Any())
+            {
+                var newTags = newTagNames.Select(name => new Tag { Name = name }).ToList();
+                _context.Tags.AddRange(newTags);
+                await _context.SaveChangesAsync();
+                
+                // Add new tags to existing tags list
+                existingTags.AddRange(newTags);
+            }
+
+            // Create all reference tag relationships at once
+            var referenceTags = existingTags
+                .Where(t => dto.Tags.Contains(t.Name))
+                .Select(tag => new ReferenceTag
                 {
                     ReferenceItemId = referenceItem.Id,
                     TagId = tag.Id
-                });
-            }
+                })
+                .ToList();
+
+            _context.ReferenceTags.AddRange(referenceTags);
         }
 
         // Mark inbox item as processed

@@ -1,3 +1,4 @@
+using GTDApp.Application.Common.Exceptions;
 using GTDApp.Application.DTOs;
 using GTDApp.Domain.Entities;
 using GTDApp.Domain.Enums;
@@ -281,7 +282,7 @@ public class ProjectServiceTests : IDisposable
         var act = async () => await _service.UpdateAsync(999, updateDto);
 
         // Assert
-        await act.Should().ThrowAsync<KeyNotFoundException>();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
     }
 
     [Fact]
@@ -313,7 +314,7 @@ public class ProjectServiceTests : IDisposable
         var act = async () => await _service.CompleteAsync(999);
 
         // Assert
-        await act.Should().ThrowAsync<KeyNotFoundException>();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
     }
 
     [Fact]
@@ -333,13 +334,140 @@ public class ProjectServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteAsync_DoesNotThrowWhenProjectNotFound()
+    public async Task DeleteAsync_ThrowsWhenProjectNotFound()
     {
         // Act
         var act = async () => await _service.DeleteAsync(999);
 
         // Assert
-        await act.Should().NotThrowAsync();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
+    }
+
+    [Fact]
+    public async Task GetAllProjectsAsync_OrdersByStatusThenPriority()
+    {
+        // Arrange
+        var project1 = TestDataBuilder.CreateProject(1, "Active High", ProjectStatus.Active, Priority.High);
+        var project2 = TestDataBuilder.CreateProject(2, "Active Low", ProjectStatus.Active, Priority.Low);
+        var project3 = TestDataBuilder.CreateProject(3, "Completed High", ProjectStatus.Completed, Priority.High);
+        var project4 = TestDataBuilder.CreateProject(4, "On Hold", ProjectStatus.OnHold, Priority.Normal);
+
+        _context.Projects.AddRange(project4, project2, project3, project1);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetAllProjectsAsync();
+
+        // Assert
+        result.Should().HaveCount(4);
+        // Ordering by Status (enum value): Active=0, OnHold=1, Completed=2
+        result[0].Status.Should().Be(ProjectStatus.Active);
+        result[1].Status.Should().Be(ProjectStatus.Active);
+        result[2].Status.Should().Be(ProjectStatus.OnHold);
+        result[3].Status.Should().Be(ProjectStatus.Completed);
+        // Within Active status, should be ordered by priority descending
+        result[0].Priority.Should().Be(Priority.High);
+        result[1].Priority.Should().Be(Priority.Low);
+    }
+
+    [Fact]
+    public async Task GetDetailByIdAsync_ReturnsNullWhenProjectNotFound()
+    {
+        // Act
+        var result = await _service.GetDetailByIdAsync(999);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetDetailByIdAsync_OrdersActionItemsCorrectly()
+    {
+        // Arrange
+        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        var nextAction1 = TestDataBuilder.CreateActionItem(1, "Next 1", ActionItemStatus.Active, projectId: 1, isNextAction: true);
+        nextAction1.CreatedAt = DateTime.UtcNow.AddHours(-2);
+
+        var regularAction = TestDataBuilder.CreateActionItem(2, "Regular", ActionItemStatus.Active, projectId: 1, isNextAction: false);
+        regularAction.CreatedAt = DateTime.UtcNow.AddHours(-1);
+
+        var nextAction2 = TestDataBuilder.CreateActionItem(3, "Next 2", ActionItemStatus.Active, projectId: 1, isNextAction: true);
+        nextAction2.CreatedAt = DateTime.UtcNow;
+
+        var completedAction = TestDataBuilder.CreateActionItem(4, "Completed", ActionItemStatus.Completed, projectId: 1);
+
+        _context.ActionItems.AddRange(nextAction1, regularAction, nextAction2, completedAction);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetDetailByIdAsync(1);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.ActionItems.Should().HaveCount(4);
+        // Should be ordered by status, then IsNextAction descending, then CreatedAt
+        result.ActionItems[0].Status.Should().Be(ActionItemStatus.Active);
+        result.ActionItems[0].IsNextAction.Should().BeTrue();
+        result.ActionItems[1].IsNextAction.Should().BeTrue();
+        result.ActionItems[2].IsNextAction.Should().BeFalse();
+        result.ActionItems[3].Status.Should().Be(ActionItemStatus.Completed);
+    }
+
+    [Fact]
+    public async Task CreateAsync_SetsCreatedAtTimestamp()
+    {
+        // Arrange
+        var beforeCreate = DateTime.UtcNow;
+        var dto = TestDataBuilder.CreateCreateProjectDto("New Project");
+
+        // Act
+        var result = await _service.CreateAsync(dto);
+
+        // Assert
+        var afterCreate = DateTime.UtcNow;
+        result.CreatedAt.Should().BeOnOrAfter(beforeCreate);
+        result.CreatedAt.Should().BeOnOrBefore(afterCreate);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_UpdatesAllProperties()
+    {
+        // Arrange
+        var project = TestDataBuilder.CreateProject(1, "Original");
+        project.Description = "Original Description";
+        project.DesiredOutcome = "Original Outcome";
+        project.Priority = Priority.Low;
+        project.Status = ProjectStatus.Active;
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        var updateDto = new UpdateProjectDto
+        {
+            Title = "Updated",
+            Description = "Updated Description",
+            DesiredOutcome = "Updated Outcome",
+            Status = ProjectStatus.OnHold,
+            Priority = Priority.High,
+            StartDate = DateTime.UtcNow.AddDays(1),
+            DueDate = DateTime.UtcNow.AddDays(30),
+            Deadline = DateTime.UtcNow.AddDays(35)
+        };
+
+        // Act
+        var result = await _service.UpdateAsync(1, updateDto);
+
+        // Assert
+        result.Title.Should().Be("Updated");
+        result.Description.Should().Be("Updated Description");
+        result.DesiredOutcome.Should().Be("Updated Outcome");
+        result.Status.Should().Be(ProjectStatus.OnHold);
+        result.Priority.Should().Be(Priority.High);
+        result.StartDate.Should().Be(updateDto.StartDate);
+        result.DueDate.Should().Be(updateDto.DueDate);
+        result.Deadline.Should().Be(updateDto.Deadline);
     }
 
     public void Dispose()

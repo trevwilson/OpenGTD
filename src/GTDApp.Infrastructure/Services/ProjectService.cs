@@ -1,3 +1,4 @@
+using GTDApp.Application.Common.Exceptions;
 using GTDApp.Application.DTOs;
 using GTDApp.Application.Interfaces;
 using GTDApp.Domain.Entities;
@@ -192,7 +193,7 @@ public class ProjectService : IProjectService
 
         if (project == null)
         {
-            throw new KeyNotFoundException($"Project with ID {id} not found");
+            throw new EntityNotFoundException("Project", id);
         }
 
         project.Title = dto.Title;
@@ -218,7 +219,7 @@ public class ProjectService : IProjectService
         if (project == null)
         {
             _logger.LogWarning("Attempted to complete non-existent project {Id}", id);
-            throw new KeyNotFoundException($"Project with ID {id} not found");
+            throw new EntityNotFoundException("Project", id);
         }
 
         project.Status = ProjectStatus.Completed;
@@ -237,7 +238,7 @@ public class ProjectService : IProjectService
         if (project == null)
         {
             _logger.LogWarning("Attempted to delete non-existent project {Id}", id);
-            return;
+            throw new EntityNotFoundException("Project", id);
         }
 
         _context.Projects.Remove(project);

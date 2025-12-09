@@ -1,3 +1,4 @@
+using GTDApp.Application.Common.Exceptions;
 using System.Net;
 using System.Text.Json;
 
@@ -37,6 +38,17 @@ public class GlobalExceptionHandlerMiddleware
 
     private async Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
+        // IMPORTANT: This middleware handles HTTP-level exceptions (initial page loads, static files, API endpoints).
+        // 
+        // Blazor Server component method exceptions (button clicks, form submissions via SignalR) are NOT caught here.
+        // Component-level errors are handled by:
+        //   1. ErrorBoundary components in the UI (recommended - wrap components in <ErrorBoundary>)
+        //   2. Try-catch blocks in component methods (for business logic errors that should show user messages)
+        //   3. The built-in /Error page (for unhandled component errors)
+        //
+        // This middleware is appropriate for HTTP requests that expect JSON responses (future API endpoints).
+        // For Blazor component errors, the framework automatically shows the /Error page.
+        
         context.Response.ContentType = "application/json";
         var response = context.Response;
 
@@ -46,13 +58,23 @@ public class GlobalExceptionHandlerMiddleware
             Message = "An error occurred while processing your request."
         };
 
-        // Handle specific exception types as they are introduced
-        // For now, just handle all exceptions generically with detailed info in development
-
-        if (_environment.IsDevelopment())
+        // Handle specific exception types
+        switch (exception)
         {
-            errorResponse.Message = exception.Message;
-            errorResponse.StackTrace = exception.StackTrace;
+            case EntityNotFoundException ex:
+                response.StatusCode = (int)HttpStatusCode.NotFound;
+                errorResponse.StatusCode = (int)HttpStatusCode.NotFound;
+                errorResponse.Message = ex.Message;
+                break;
+
+            default:
+                // Don't expose internal error details in production
+                if (_environment.IsDevelopment())
+                {
+                    errorResponse.Message = exception.Message;
+                    errorResponse.StackTrace = exception.StackTrace;
+                }
+                break;
         }
 
         response.StatusCode = errorResponse.StatusCode;

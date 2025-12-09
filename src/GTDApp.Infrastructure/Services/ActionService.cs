@@ -1,3 +1,4 @@
+using GTDApp.Application.Common.Exceptions;
 using GTDApp.Application.DTOs;
 using GTDApp.Application.Interfaces;
 using GTDApp.Domain.Enums;
@@ -108,8 +109,15 @@ public class ActionService : IActionService
             query = query.Where(a => a.ProjectId == filter.ProjectId.Value);
         }
 
-        // TODO: Check prerequisites - don't show items with incomplete prerequisites
-        // This would require loading the task dependencies and checking completion status
+        // TODO: Filter out action items with incomplete prerequisites
+        // Implementation steps:
+        // 1. Include TaskDependency navigation property: .Include(a => a.Prerequisites).ThenInclude(p => p.PrerequisiteTask)
+        // 2. Add filter condition: .Where(a => !a.Prerequisites.Any() || a.Prerequisites.All(p => p.PrerequisiteTask.Status == ActionItemStatus.Completed))
+        // 3. This ensures only actions with all prerequisites completed (or no prerequisites) are shown
+        // 4. Consider adding a computed property or helper method to check if prerequisites are met
+        // 5. May want to add a filter option to show/hide blocked items (filter.HasIncompletePrerequisites)
+        // Note: This will require eager loading of Prerequisites and PrerequisiteTask, which may impact performance
+        // Consider caching or optimizing the query if performance becomes an issue
 
         // Order by: deadline first (urgent), then priority, then created date
         query = query.OrderBy(a => a.Deadline.HasValue ? 0 : 1)
@@ -140,7 +148,7 @@ public class ActionService : IActionService
         var action = await _context.ActionItems.FindAsync(id);
         if (action == null)
         {
-            throw new KeyNotFoundException($"Action item with ID {id} not found");
+            throw new EntityNotFoundException("ActionItem", id);
         }
 
         action.Title = dto.Title;
@@ -170,7 +178,7 @@ public class ActionService : IActionService
         if (action == null)
         {
             _logger.LogWarning("Attempted to complete non-existent action item {Id}", id);
-            throw new KeyNotFoundException($"Action item with ID {id} not found");
+            throw new EntityNotFoundException("ActionItem", id);
         }
 
         action.Status = ActionItemStatus.Completed;
