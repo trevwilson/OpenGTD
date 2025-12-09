@@ -10,12 +10,12 @@ namespace GTDApp.Infrastructure.Services;
 
 public class ProcessingService : IProcessingService
 {
-    private readonly GTDDbContext _context;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly ILogger<ProcessingService> _logger;
 
-    public ProcessingService(GTDDbContext context, ILogger<ProcessingService> logger)
+    public ProcessingService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<ProcessingService> logger)
     {
-        _context = context;
+        _contextFactory = contextFactory;
         _logger = logger;
     }
 
@@ -23,7 +23,8 @@ public class ProcessingService : IProcessingService
     {
         _logger.LogInformation("Converting inbox item {InboxItemId} to action: {Title}", dto.InboxItemId, dto.Title);
 
-        var inboxItem = await _context.InboxItems.FindAsync(dto.InboxItemId);
+        using var context = _contextFactory.CreateDbContext();
+        var inboxItem = await context.InboxItems.FindAsync(dto.InboxItemId);
         if (inboxItem == null)
         {
             _logger.LogWarning("Attempted to convert non-existent inbox item with ID: {InboxItemId}", dto.InboxItemId);
@@ -61,14 +62,14 @@ public class ProcessingService : IProcessingService
             SourceInboxItemId = dto.InboxItemId
         };
 
-        _context.ActionItems.Add(actionItem);
+        context.ActionItems.Add(actionItem);
 
         // Mark inbox item as processed
         inboxItem.IsProcessed = true;
         inboxItem.ProcessedAt = DateTime.UtcNow;
         inboxItem.ProcessingOutcome = ProcessingOutcome.ConvertedToAction;
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
 
         _logger.LogInformation("Successfully converted inbox item {InboxItemId} to action item {ActionItemId}", 
             dto.InboxItemId, actionItem.Id);
@@ -83,7 +84,8 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> ConvertToProjectAsync(ConvertToProjectDto dto)
     {
-        var inboxItem = await _context.InboxItems.FindAsync(dto.InboxItemId);
+        using var context = _contextFactory.CreateDbContext();
+        var inboxItem = await context.InboxItems.FindAsync(dto.InboxItemId);
         if (inboxItem == null)
         {
             return new ProcessingResultDto
@@ -113,8 +115,8 @@ public class ProcessingService : IProcessingService
             Status = ProjectStatus.Active
         };
 
-        _context.Projects.Add(project);
-        await _context.SaveChangesAsync();
+        context.Projects.Add(project);
+        await context.SaveChangesAsync();
 
         // Create initial next action if provided (GTD best practice)
         if (!string.IsNullOrWhiteSpace(dto.InitialActionTitle))
@@ -131,7 +133,7 @@ public class ProcessingService : IProcessingService
                 Priority = dto.ProjectPriority
             };
 
-            _context.ActionItems.Add(initialAction);
+            context.ActionItems.Add(initialAction);
         }
 
         // Mark inbox item as processed
@@ -139,7 +141,7 @@ public class ProcessingService : IProcessingService
         inboxItem.ProcessedAt = DateTime.UtcNow;
         inboxItem.ProcessingOutcome = ProcessingOutcome.ConvertedToProject;
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
 
         return new ProcessingResultDto
         {
@@ -151,7 +153,8 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> ConvertToSomedayMaybeAsync(ConvertToSomedayMaybeDto dto)
     {
-        var inboxItem = await _context.InboxItems.FindAsync(dto.InboxItemId);
+        using var context = _contextFactory.CreateDbContext();
+        var inboxItem = await context.InboxItems.FindAsync(dto.InboxItemId);
         if (inboxItem == null)
         {
             return new ProcessingResultDto
@@ -179,14 +182,14 @@ public class ProcessingService : IProcessingService
             SourceInboxItemId = dto.InboxItemId
         };
 
-        _context.SomedayMaybeItems.Add(somedayItem);
+        context.SomedayMaybeItems.Add(somedayItem);
 
         // Mark inbox item as processed
         inboxItem.IsProcessed = true;
         inboxItem.ProcessedAt = DateTime.UtcNow;
         inboxItem.ProcessingOutcome = ProcessingOutcome.SomedayMaybe;
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
 
         return new ProcessingResultDto
         {
@@ -198,7 +201,8 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> ConvertToReferenceAsync(ConvertToReferenceDto dto)
     {
-        var inboxItem = await _context.InboxItems.FindAsync(dto.InboxItemId);
+        using var context = _contextFactory.CreateDbContext();
+        var inboxItem = await context.InboxItems.FindAsync(dto.InboxItemId);
         if (inboxItem == null)
         {
             return new ProcessingResultDto
@@ -225,14 +229,14 @@ public class ProcessingService : IProcessingService
             SourceInboxItemId = dto.InboxItemId
         };
 
-        _context.ReferenceItems.Add(referenceItem);
-        await _context.SaveChangesAsync();
+        context.ReferenceItems.Add(referenceItem);
+        await context.SaveChangesAsync();
 
         // Add tags if provided - batch creation for better performance
         if (dto.Tags.Any())
         {
             // Get existing tags in one query
-            var existingTags = await _context.Tags
+            var existingTags = await context.Tags
                 .Where(t => dto.Tags.Contains(t.Name))
                 .ToListAsync();
 
@@ -243,8 +247,8 @@ public class ProcessingService : IProcessingService
             if (newTagNames.Any())
             {
                 var newTags = newTagNames.Select(name => new Tag { Name = name }).ToList();
-                _context.Tags.AddRange(newTags);
-                await _context.SaveChangesAsync();
+                context.Tags.AddRange(newTags);
+                await context.SaveChangesAsync();
                 
                 // Add new tags to existing tags list
                 existingTags.AddRange(newTags);
@@ -260,7 +264,7 @@ public class ProcessingService : IProcessingService
                 })
                 .ToList();
 
-            _context.ReferenceTags.AddRange(referenceTags);
+            context.ReferenceTags.AddRange(referenceTags);
         }
 
         // Mark inbox item as processed
@@ -268,7 +272,7 @@ public class ProcessingService : IProcessingService
         inboxItem.ProcessedAt = DateTime.UtcNow;
         inboxItem.ProcessingOutcome = ProcessingOutcome.Reference;
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
 
         return new ProcessingResultDto
         {
@@ -280,7 +284,8 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> DeleteInboxItemAsync(int inboxItemId)
     {
-        var inboxItem = await _context.InboxItems.FindAsync(inboxItemId);
+        using var context = _contextFactory.CreateDbContext();
+        var inboxItem = await context.InboxItems.FindAsync(inboxItemId);
         if (inboxItem == null)
         {
             return new ProcessingResultDto
@@ -304,7 +309,7 @@ public class ProcessingService : IProcessingService
         inboxItem.ProcessedAt = DateTime.UtcNow;
         inboxItem.ProcessingOutcome = ProcessingOutcome.Deleted;
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
 
         return new ProcessingResultDto
         {

@@ -10,12 +10,12 @@ namespace GTDApp.Infrastructure.Services;
 
 public class ActionService : IActionService
 {
-    private readonly GTDDbContext _context;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly ILogger<ActionService> _logger;
 
-    public ActionService(GTDDbContext context, ILogger<ActionService> logger)
+    public ActionService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<ActionService> logger)
     {
-        _context = context;
+        _contextFactory = contextFactory;
         _logger = logger;
     }
 
@@ -51,7 +51,8 @@ public class ActionService : IActionService
     {
         _logger.LogInformation("Getting actions with filter: {@Filter}", filter);
 
-        var query = _context.ActionItems
+        using var context = _contextFactory.CreateDbContext();
+        var query = context.ActionItems
             .Include(a => a.Context)
             .Include(a => a.Project)
             .AsQueryable();
@@ -133,7 +134,8 @@ public class ActionService : IActionService
 
     public async Task<ActionItemDto?> GetByIdAsync(int id)
     {
-        var action = await _context.ActionItems
+        using var context = _contextFactory.CreateDbContext();
+        var action = await context.ActionItems
             .Include(a => a.Context)
             .Include(a => a.Project)
             .FirstOrDefaultAsync(a => a.Id == id);
@@ -145,7 +147,8 @@ public class ActionService : IActionService
     {
         _logger.LogInformation("Updating action item {Id}", id);
 
-        var action = await _context.ActionItems.FindAsync(id);
+        using var context = _contextFactory.CreateDbContext();
+        var action = await context.ActionItems.FindAsync(id);
         if (action == null)
         {
             throw new EntityNotFoundException("ActionItem", id);
@@ -164,7 +167,7 @@ public class ActionService : IActionService
         action.Deadline = dto.Deadline;
         action.IsNextAction = dto.IsNextAction;
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
 
         _logger.LogInformation("Action item {Id} updated successfully", id);
         return MapToDto(action);
@@ -174,7 +177,8 @@ public class ActionService : IActionService
     {
         _logger.LogInformation("Completing action item {Id}", id);
 
-        var action = await _context.ActionItems.FindAsync(id);
+        using var context = _contextFactory.CreateDbContext();
+        var action = await context.ActionItems.FindAsync(id);
         if (action == null)
         {
             _logger.LogWarning("Attempted to complete non-existent action item {Id}", id);
@@ -184,7 +188,7 @@ public class ActionService : IActionService
         action.Status = ActionItemStatus.Completed;
         action.CompletedAt = DateTime.UtcNow;
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
 
         _logger.LogInformation("Action item {Id} marked as completed", id);
     }

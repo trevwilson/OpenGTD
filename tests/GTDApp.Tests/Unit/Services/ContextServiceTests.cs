@@ -13,15 +13,19 @@ namespace GTDApp.Tests.Unit.Services;
 /// </summary>
 public class ContextServiceTests : IDisposable
 {
+    private readonly string _databaseName;
     private readonly GTDDbContext _context;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly Mock<ILogger<ContextService>> _loggerMock;
     private readonly ContextService _service;
 
     public ContextServiceTests()
     {
-        _context = TestDbContextFactory.CreateInMemoryContext();
+        _databaseName = Guid.NewGuid().ToString();
+        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
+        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<ContextService>>();
-        _service = new ContextService(_context, _loggerMock.Object);
+        _service = new ContextService(_contextFactory, _loggerMock.Object);
     }
 
     [Fact]

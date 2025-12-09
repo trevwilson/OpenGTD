@@ -6,7 +6,7 @@ namespace GTDApp.Infrastructure.Persistence;
 /// <summary>
 /// Entity Framework Core database context for the GTD application.
 /// </summary>
-public class GTDDbContext : DbContext
+public sealed class GTDDbContext : DbContext
 {
     public GTDDbContext(DbContextOptions<GTDDbContext> options) : base(options)
     {

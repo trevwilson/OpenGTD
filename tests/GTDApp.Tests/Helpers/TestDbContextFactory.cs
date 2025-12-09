@@ -19,5 +19,33 @@ public static class TestDbContextFactory
 
         return new GTDDbContext(options);
     }
+
+    /// <summary>
+    /// Creates a mock IDbContextFactory for testing that uses the same database as the provided context.
+    /// </summary>
+    public static IDbContextFactory<GTDDbContext> CreateFactory(GTDDbContext context, string databaseName)
+    {
+        // For in-memory databases, we need to use the same database name
+        var options = new DbContextOptionsBuilder<GTDDbContext>()
+            .UseInMemoryDatabase(databaseName)
+            .Options;
+
+        return new TestDbContextFactoryImpl(options, databaseName);
+    }
+
+    private class TestDbContextFactoryImpl : IDbContextFactory<GTDDbContext>
+    {
+        private readonly DbContextOptions<GTDDbContext> _options;
+
+        public TestDbContextFactoryImpl(DbContextOptions<GTDDbContext> options, string databaseName)
+        {
+            _options = options;
+        }
+
+        public GTDDbContext CreateDbContext()
+        {
+            return new GTDDbContext(_options);
+        }
+    }
 }
 

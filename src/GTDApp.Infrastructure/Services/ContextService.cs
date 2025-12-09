@@ -8,18 +8,19 @@ namespace GTDApp.Infrastructure.Services;
 
 public class ContextService : IContextService
 {
-    private readonly GTDDbContext _context;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly ILogger<ContextService> _logger;
 
-    public ContextService(GTDDbContext context, ILogger<ContextService> logger)
+    public ContextService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<ContextService> logger)
     {
-        _context = context;
+        _contextFactory = contextFactory;
         _logger = logger;
     }
 
     public async Task<List<ContextDto>> GetActiveContextsAsync()
     {
-        return await _context.Contexts
+        using var context = _contextFactory.CreateDbContext();
+        return await context.Contexts
             .Where(c => c.IsActive)
             .OrderBy(c => c.SortOrder)
             .Select(c => new ContextDto

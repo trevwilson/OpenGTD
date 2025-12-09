@@ -1,6 +1,6 @@
 @using GTDApp.Infrastructure.Persistence
 @using Microsoft.EntityFrameworkCore
-@inject GTDDbContext DbContext
+@inject IDbContextFactory<GTDDbContext> DbContextFactory
 
 <div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
@@ -72,6 +72,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _inboxCount = await DbContext.InboxItems.CountAsync(i => !i.IsProcessed);
+        using var context = DbContextFactory.CreateDbContext();
+        _inboxCount = await context.InboxItems.CountAsync(i => !i.IsProcessed);
     }
 }

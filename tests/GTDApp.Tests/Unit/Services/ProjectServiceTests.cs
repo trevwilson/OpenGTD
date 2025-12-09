@@ -16,15 +16,19 @@ namespace GTDApp.Tests.Unit.Services;
 /// </summary>
 public class ProjectServiceTests : IDisposable
 {
+    private readonly string _databaseName;
     private readonly GTDDbContext _context;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly Mock<ILogger<ProjectService>> _loggerMock;
     private readonly ProjectService _service;
 
     public ProjectServiceTests()
     {
-        _context = TestDbContextFactory.CreateInMemoryContext();
+        _databaseName = Guid.NewGuid().ToString();
+        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
+        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<ProjectService>>();
-        _service = new ProjectService(_context, _loggerMock.Object);
+        _service = new ProjectService(_contextFactory, _loggerMock.Object);
     }
 
     [Fact]
@@ -268,7 +272,9 @@ public class ProjectServiceTests : IDisposable
         result.Status.Should().Be(ProjectStatus.OnHold);
         result.Priority.Should().Be(Priority.High);
 
-        var savedProject = await _context.Projects.FindAsync(1);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var savedProject = await assertContext.Projects.FindAsync(1);
         savedProject!.Title.Should().Be("Updated Title");
     }
 
@@ -300,7 +306,9 @@ public class ProjectServiceTests : IDisposable
 
         // Assert
         var afterComplete = DateTime.UtcNow;
-        var completedProject = await _context.Projects.FindAsync(1);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var completedProject = await assertContext.Projects.FindAsync(1);
         completedProject!.Status.Should().Be(ProjectStatus.Completed);
         completedProject.CompletedAt.Should().NotBeNull();
         completedProject.CompletedAt.Should().BeOnOrAfter(beforeComplete);
@@ -329,7 +337,9 @@ public class ProjectServiceTests : IDisposable
         await _service.DeleteAsync(1);
 
         // Assert
-        var deletedProject = await _context.Projects.FindAsync(1);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var deletedProject = await assertContext.Projects.FindAsync(1);
         deletedProject.Should().BeNull();
     }
 

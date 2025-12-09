@@ -2,7 +2,7 @@
 @using GTDApp.Infrastructure.Persistence
 @using GTDApp.Domain.Enums
 @using Microsoft.EntityFrameworkCore
-@inject GTDDbContext DbContext
+@inject IDbContextFactory<GTDDbContext> DbContextFactory
 
 <PageTitle>GTD Dashboard</PageTitle>
 
@@ -68,13 +68,14 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _inboxCount = await DbContext.InboxItems
+        using var context = DbContextFactory.CreateDbContext();
+        _inboxCount = await context.InboxItems
             .CountAsync(i => !i.IsProcessed);
 
-        _nextActionsCount = await DbContext.ActionItems
+        _nextActionsCount = await context.ActionItems
             .CountAsync(a => a.Status == ActionItemStatus.Active && a.IsNextAction);
 
-        _activeProjectsCount = await DbContext.Projects
+        _activeProjectsCount = await context.Projects
             .CountAsync(p => p.Status == ProjectStatus.Active);
     }
 }

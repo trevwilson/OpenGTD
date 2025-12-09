@@ -2,7 +2,7 @@
 @using GTDApp.Infrastructure.Persistence
 @using GTDApp.Domain.Entities
 @using Microsoft.EntityFrameworkCore
-@inject GTDDbContext DbContext
+@inject IDbContextFactory<GTDDbContext> DbContextFactory
 
 <PageTitle>Contexts - GTD App</PageTitle>
 
@@ -43,7 +43,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _contexts = await DbContext.Contexts
+        using var context = DbContextFactory.CreateDbContext();
+        _contexts = await context.Contexts
             .OrderBy(c => c.SortOrder)
             .ToListAsync();
     }

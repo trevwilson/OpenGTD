@@ -35,6 +35,8 @@ builder.Services.AddInfrastructure(builder.Configuration);
 var app = builder.Build();
 
 // Ensure database is created and migrations are applied
+// Note: We use the factory here to follow the same pattern, but migrations require a scoped DbContext
+// AddDbContextFactory automatically registers DbContext as scoped for this purpose
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();

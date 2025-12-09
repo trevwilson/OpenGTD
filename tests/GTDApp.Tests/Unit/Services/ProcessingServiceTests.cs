@@ -19,11 +19,16 @@ public class ProcessingServiceTests : IDisposable
     private readonly Mock<ILogger<ProcessingService>> _loggerMock;
     private readonly ProcessingService _service;
 
+    private readonly string _databaseName;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+
     public ProcessingServiceTests()
     {
-        _context = TestDbContextFactory.CreateInMemoryContext();
+        _databaseName = Guid.NewGuid().ToString();
+        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
+        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<ProcessingService>>();
-        _service = new ProcessingService(_context, _loggerMock.Object);
+        _service = new ProcessingService(_contextFactory, _loggerMock.Object);
     }
 
     [Fact]
@@ -44,12 +49,14 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.ConvertedToAction);
         result.ResultingEntityId.Should().NotBeNull();
 
-        var actionItem = await _context.ActionItems.FindAsync(result.ResultingEntityId);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var actionItem = await assertContext.ActionItems.FindAsync(result.ResultingEntityId);
         actionItem.Should().NotBeNull();
         actionItem!.Title.Should().Be("New Action");
         actionItem.Status.Should().Be(ActionItemStatus.Active);
 
-        var updatedInboxItem = await _context.InboxItems.FindAsync(1);
+        var updatedInboxItem = await assertContext.InboxItems.FindAsync(1);
         updatedInboxItem!.IsProcessed.Should().BeTrue();
         updatedInboxItem.ProcessingOutcome.Should().Be(ProcessingOutcome.ConvertedToAction);
     }
@@ -104,6 +111,8 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.ConvertedToProject);
         result.ResultingEntityId.Should().NotBeNull();
 
+        // Clear change tracker to force querying the database instead of returning tracked entity
+        _context.ChangeTracker.Clear();
         var project = await _context.Projects.FindAsync(result.ResultingEntityId);
         project.Should().NotBeNull();
         project!.Title.Should().Be("New Project");
@@ -178,12 +187,14 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.SomedayMaybe);
         result.ResultingEntityId.Should().NotBeNull();
 
-        var somedayItem = await _context.SomedayMaybeItems.FindAsync(result.ResultingEntityId);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var somedayItem = await assertContext.SomedayMaybeItems.FindAsync(result.ResultingEntityId);
         somedayItem.Should().NotBeNull();
         somedayItem!.Title.Should().Be("Someday Item");
         somedayItem.Category.Should().Be("Category");
 
-        var updatedInboxItem = await _context.InboxItems.FindAsync(1);
+        var updatedInboxItem = await assertContext.InboxItems.FindAsync(1);
         updatedInboxItem!.IsProcessed.Should().BeTrue();
         updatedInboxItem.ProcessingOutcome.Should().Be(ProcessingOutcome.SomedayMaybe);
     }
@@ -214,12 +225,14 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.Reference);
         result.ResultingEntityId.Should().NotBeNull();
 
-        var referenceItem = await _context.ReferenceItems.FindAsync(result.ResultingEntityId);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
         referenceItem.Should().NotBeNull();
         referenceItem!.Title.Should().Be("Reference Item");
         referenceItem.FilePath.Should().Be("/new/path");
 
-        var updatedInboxItem = await _context.InboxItems.FindAsync(1);
+        var updatedInboxItem = await assertContext.InboxItems.FindAsync(1);
         updatedInboxItem!.IsProcessed.Should().BeTrue();
         updatedInboxItem.ProcessingOutcome.Should().Be(ProcessingOutcome.Reference);
     }
@@ -245,12 +258,14 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Success.Should().BeTrue();
         
-        var referenceItem = await _context.ReferenceItems.FindAsync(result.ResultingEntityId);
-        var tags = await _context.Tags.Where(t => t.Name == "tag1" || t.Name == "tag2").ToListAsync();
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
+        var tags = await assertContext.Tags.Where(t => t.Name == "tag1" || t.Name == "tag2").ToListAsync();
         
         tags.Should().HaveCount(2);
         
-        var referenceTags = await _context.ReferenceTags
+        var referenceTags = await assertContext.ReferenceTags
             .Where(rt => rt.ReferenceItemId == referenceItem!.Id)
             .ToListAsync();
         
@@ -279,7 +294,9 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Success.Should().BeTrue();
         
-        var referenceItem = await _context.ReferenceItems.FindAsync(result.ResultingEntityId);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
         referenceItem!.FilePath.Should().Be("/original/path");
     }
 
@@ -298,7 +315,9 @@ public class ProcessingServiceTests : IDisposable
         result.Success.Should().BeTrue();
         result.Outcome.Should().Be(ProcessingOutcome.Deleted);
 
-        var updatedInboxItem = await _context.InboxItems.FindAsync(1);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var updatedInboxItem = await assertContext.InboxItems.FindAsync(1);
         updatedInboxItem!.IsProcessed.Should().BeTrue();
         updatedInboxItem.ProcessingOutcome.Should().Be(ProcessingOutcome.Deleted);
     }

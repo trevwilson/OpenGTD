@@ -16,15 +16,19 @@ namespace GTDApp.Tests.Unit.Services;
 /// </summary>
 public class ActionServiceTests : IDisposable
 {
+    private readonly string _databaseName;
     private readonly GTDDbContext _context;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly Mock<ILogger<ActionService>> _loggerMock;
     private readonly ActionService _service;
 
     public ActionServiceTests()
     {
-        _context = TestDbContextFactory.CreateInMemoryContext();
+        _databaseName = Guid.NewGuid().ToString();
+        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
+        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<ActionService>>();
-        _service = new ActionService(_context, _loggerMock.Object);
+        _service = new ActionService(_contextFactory, _loggerMock.Object);
     }
 
     [Fact]
@@ -417,7 +421,9 @@ public class ActionServiceTests : IDisposable
         result.Priority.Should().Be(Priority.High);
         result.IsNextAction.Should().BeTrue();
 
-        var savedAction = await _context.ActionItems.FindAsync(1);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var savedAction = await assertContext.ActionItems.FindAsync(1);
         savedAction!.Title.Should().Be("Updated Title");
     }
 
@@ -449,7 +455,9 @@ public class ActionServiceTests : IDisposable
 
         // Assert
         var afterComplete = DateTime.UtcNow;
-        var completedAction = await _context.ActionItems.FindAsync(1);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var completedAction = await assertContext.ActionItems.FindAsync(1);
         completedAction!.Status.Should().Be(ActionItemStatus.Completed);
         completedAction.CompletedAt.Should().NotBeNull();
         completedAction.CompletedAt.Should().BeOnOrAfter(beforeComplete);

@@ -15,15 +15,19 @@ namespace GTDApp.Tests.Unit.Services;
 /// </summary>
 public class InboxServiceTests : IDisposable
 {
+    private readonly string _databaseName;
     private readonly GTDDbContext _context;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly Mock<ILogger<InboxService>> _loggerMock;
     private readonly InboxService _service;
 
     public InboxServiceTests()
     {
-        _context = TestDbContextFactory.CreateInMemoryContext();
+        _databaseName = Guid.NewGuid().ToString();
+        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
+        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<InboxService>>();
-        _service = new InboxService(_context, _loggerMock.Object);
+        _service = new InboxService(_contextFactory, _loggerMock.Object);
     }
 
     [Fact]
@@ -198,7 +202,9 @@ public class InboxServiceTests : IDisposable
         await _service.DeleteAsync(1);
 
         // Assert
-        var deletedItem = await _context.InboxItems.FindAsync(1);
+        // Use a fresh context to verify database state (matches production behavior)
+        using var assertContext = _contextFactory.CreateDbContext();
+        var deletedItem = await assertContext.InboxItems.FindAsync(1);
         deletedItem.Should().BeNull();
     }
 

@@ -10,18 +10,19 @@ namespace GTDApp.Infrastructure.Services;
 
 public class InboxService : IInboxService
 {
-    private readonly GTDDbContext _context;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly ILogger<InboxService> _logger;
 
-    public InboxService(GTDDbContext context, ILogger<InboxService> logger)
+    public InboxService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<InboxService> logger)
     {
-        _context = context;
+        _contextFactory = contextFactory;
         _logger = logger;
     }
 
     public async Task<List<InboxItemDto>> GetUnprocessedItemsAsync()
     {
-        return await _context.InboxItems
+        using var context = _contextFactory.CreateDbContext();
+        return await context.InboxItems
             .Where(i => !i.IsProcessed)
             .OrderBy(i => i.CapturedAt)
             .Select(i => MapToDto(i))
@@ -30,7 +31,8 @@ public class InboxService : IInboxService
 
     public async Task<InboxItemDto?> GetNextUnprocessedItemAsync()
     {
-        var item = await _context.InboxItems
+        using var context = _contextFactory.CreateDbContext();
+        var item = await context.InboxItems
             .Where(i => !i.IsProcessed)
             .OrderBy(i => i.CapturedAt)
             .FirstOrDefaultAsync();
@@ -40,7 +42,8 @@ public class InboxService : IInboxService
 
     public async Task<InboxItemDto?> GetByIdAsync(int id)
     {
-        var item = await _context.InboxItems.FindAsync(id);
+        using var context = _contextFactory.CreateDbContext();
+        var item = await context.InboxItems.FindAsync(id);
         return item == null ? null : MapToDto(item);
     }
 
@@ -48,6 +51,7 @@ public class InboxService : IInboxService
     {
         _logger.LogInformation("Creating new inbox item with title: {Title}", title);
 
+        using var context = _contextFactory.CreateDbContext();
         var item = new InboxItem
         {
             Title = title,
@@ -57,8 +61,8 @@ public class InboxService : IInboxService
             IsProcessed = false
         };
 
-        _context.InboxItems.Add(item);
-        await _context.SaveChangesAsync();
+        context.InboxItems.Add(item);
+        await context.SaveChangesAsync();
 
         _logger.LogInformation("Created inbox item with ID: {InboxItemId}", item.Id);
 
@@ -69,11 +73,12 @@ public class InboxService : IInboxService
     {
         _logger.LogInformation("Deleting inbox item with ID: {InboxItemId}", id);
 
-        var item = await _context.InboxItems.FindAsync(id);
+        using var context = _contextFactory.CreateDbContext();
+        var item = await context.InboxItems.FindAsync(id);
         if (item != null)
         {
-            _context.InboxItems.Remove(item);
-            await _context.SaveChangesAsync();
+            context.InboxItems.Remove(item);
+            await context.SaveChangesAsync();
             _logger.LogInformation("Deleted inbox item with ID: {InboxItemId}", id);
         }
         else
@@ -84,7 +89,8 @@ public class InboxService : IInboxService
 
     public async Task<int> GetUnprocessedCountAsync()
     {
-        return await _context.InboxItems.CountAsync(i => !i.IsProcessed);
+        using var context = _contextFactory.CreateDbContext();
+        return await context.InboxItems.CountAsync(i => !i.IsProcessed);
     }
 
     private static InboxItemDto MapToDto(InboxItem item) => new()
