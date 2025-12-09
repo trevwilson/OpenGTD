@@ -64,11 +64,28 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
   - UpdateAsync for editing action items
 - **ContextDto**: DTOs for proper separation of concerns
 
+### Completed (Phase 4)
+- **Projects page**: Full project management with card-based UI
+  - Status filtering: All, Active, On Hold, Completed
+  - Progress visualization with completion percentages
+  - Create projects with modal form
+  - Supports GTD "desired outcome" concept
+  - Initial next action creation on setup
+  - Complete project workflow
+- **ProjectService**: Complete CRUD with intelligent counts
+  - GetAllProjectsAsync with optional status filtering
+  - GetDetailByIdAsync returns full project with action items
+  - Automatic action item counts (total, completed, next actions)
+  - CreateAsync with optional initial action
+- **Project DTOs**: Clean separation with computed properties
+
 ### Pending (Future Phases)
-- **Projects page**: Project management with action items
+- **Project Detail page**: View single project with all actions, add/edit actions
 - **Task completion workflow**: Waiting-for tracking, task editing UI
 - **Dependencies**: Circular dependency detection, prerequisite enforcement
 - **Weekly review**: Review workflow for someday/maybe items
+- **Contexts management**: Create/edit/reorder contexts
+- **Someday/Maybe list**: Browse deferred items
 
 ## Architecture Notes
 - Interfaces in `Application/Interfaces/`, implementations in `Infrastructure/Services/`

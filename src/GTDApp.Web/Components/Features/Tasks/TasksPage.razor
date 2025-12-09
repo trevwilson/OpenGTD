@@ -1,16 +1,306 @@
 @page "/tasks"
+@rendermode InteractiveServer
+@using GTDApp.Application.DTOs
+@using GTDApp.Application.Interfaces
+@using GTDApp.Domain.Enums
+@inject IActionService ActionService
+@inject IContextService ContextService
 
 <PageTitle>All Tasks - GTD App</PageTitle>
 
-<h1>All Tasks</h1>
-
-<div class="alert alert-info">
-    <h4 class="alert-heading">Coming Soon</h4>
-    <p>A complete view of all your tasks with filtering options:</p>
-    <ul class="mb-0">
-        <li>Filter by status (Active, Waiting, Completed)</li>
-        <li>Filter by context and project</li>
-        <li>Sort by priority, due date, or creation date</li>
-        <li>Quick task editing and completion</li>
-    </ul>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>All Tasks</h1>
+    <span class="badge bg-primary fs-5">@_filteredActions.Count tasks</span>
 </div>
+
+<!-- Status Filter Tabs -->
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <button class="nav-link @(_selectedStatus == null ? "active" : "")"
+                @onclick="() => FilterByStatus(null)">
+            Active (@_allActions.Count(a => a.Status == ActionItemStatus.Active))
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(_selectedStatus == ActionItemStatus.Waiting ? "active" : "")"
+                @onclick="() => FilterByStatus(ActionItemStatus.Waiting)">
+            Waiting (@_allActions.Count(a => a.Status == ActionItemStatus.Waiting))
+        </button>
+    </li>
+    <li class="nav-item">
+        <button class="nav-link @(_selectedStatus == ActionItemStatus.Completed ? "active" : "")"
+                @onclick="() => FilterByStatus(ActionItemStatus.Completed)">
+            Completed (@_allActions.Count(a => a.Status == ActionItemStatus.Completed))
+        </button>
+    </li>
+</ul>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Filters</h5>
+        <div class="row g-3">
+            <!-- Context Filter -->
+            <div class="col-md-3">
+                <label class="form-label">Context</label>
+                <select class="form-select" @bind="_filter.ContextId" @bind:after="ApplyFilters">
+                    <option value="">All Contexts</option>
+                    @foreach (var context in _contexts)
+                    {
+                        <option value="@context.Id">@context.Name</option>
+                    }
+                </select>
+            </div>
+
+            <!-- Priority Filter -->
+            <div class="col-md-3">
+                <label class="form-label">Priority</label>
+                <select class="form-select" @bind="_selectedPriority" @bind:after="ApplyFilters">
+                    <option value="">Any Priority</option>
+                    <option value="@Priority.Low">Low</option>
+                    <option value="@Priority.Normal">Normal</option>
+                    <option value="@Priority.High">High</option>
+                </select>
+            </div>
+
+            <!-- Energy Level Filter -->
+            <div class="col-md-3">
+                <label class="form-label">Energy Level</label>
+                <select class="form-select" @bind="_selectedEnergyLevel" @bind:after="ApplyFilters">
+                    <option value="">Any Energy</option>
+                    <option value="@EnergyLevel.Low">Low</option>
+                    <option value="@EnergyLevel.Medium">Medium</option>
+                    <option value="@EnergyLevel.High">High</option>
+                </select>
+            </div>
+
+            <!-- Show Next Actions Only -->
+            <div class="col-md-3">
+                <div class="form-check mt-4">
+                    <input class="form-check-input" type="checkbox" id="nextActionsOnly"
+                           @bind="_filter.IsNextAction" @bind:after="ApplyFilters">
+                    <label class="form-check-label" for="nextActionsOnly">
+                        Next Actions Only
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-auto">
+                <button class="btn btn-outline-secondary btn-sm" @onclick="ClearFilters">
+                    Clear Filters
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Items List -->
+@if (_isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else if (_filteredActions.Count == 0)
+{
+    <div class="alert alert-info">
+        <h4 class="alert-heading">No Tasks Found</h4>
+        <p class="mb-0">
+            @if (_hasActiveFilters)
+            {
+                <text>No tasks match your current filters. Try adjusting the filters above.</text>
+            }
+            else
+            {
+                <text>You have no @(_selectedStatus?.ToString().ToLower() ?? "active") tasks. Process your inbox to create some!</text>
+            }
+        </p>
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var action in _filteredActions)
+        {
+            <div class="list-group-item @(action.Deadline.HasValue && action.Deadline.Value < DateTime.UtcNow.AddDays(3) ? "border-danger" : "")">
+                <div class="d-flex w-100 justify-content-between align-items-start mb-2">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <h5 class="mb-0">@action.Title</h5>
+                            @if (action.IsNextAction)
+                            {
+                                <span class="badge bg-success">Next Action</span>
+                            }
+                            @if (action.Priority == Priority.High)
+                            {
+                                <span class="badge bg-danger">High Priority</span>
+                            }
+                            @if (action.Status != ActionItemStatus.Active)
+                            {
+                                <span class="badge bg-secondary">@action.Status</span>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(action.Description))
+                        {
+                            <p class="mb-2 text-muted">@action.Description</p>
+                        }
+
+                        <div class="d-flex flex-wrap gap-2">
+                            @if (!string.IsNullOrWhiteSpace(action.ContextName))
+                            {
+                                <span class="badge bg-secondary">@action.ContextName</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                            {
+                                <span class="badge bg-info">@action.ProjectTitle</span>
+                            }
+                            @if (action.EnergyLevel.HasValue)
+                            {
+                                <span class="badge bg-light text-dark">
+                                    Energy: @action.EnergyLevel.Value
+                                </span>
+                            }
+                            @if (action.EstimatedMinutes.HasValue)
+                            {
+                                <span class="badge bg-light text-dark">
+                                    ~@action.EstimatedMinutes min
+                                </span>
+                            }
+                            @if (action.Deadline.HasValue)
+                            {
+                                var daysUntil = (action.Deadline.Value - DateTime.UtcNow).Days;
+                                var badgeClass = daysUntil < 1 ? "bg-danger" : daysUntil < 3 ? "bg-warning" : "bg-light text-dark";
+                                <span class="badge @badgeClass">
+                                    Deadline: @action.Deadline.Value.ToLocalTime().ToString("MMM d")
+                                    @if (daysUntil < 1)
+                                    {
+                                        <text>(Overdue!)</text>
+                                    }
+                                    else if (daysUntil < 7)
+                                    {
+                                        <text>(@daysUntil days)</text>
+                                    }
+                                </span>
+                            }
+                            @if (action.DueDate.HasValue && !action.Deadline.HasValue)
+                            {
+                                <span class="badge bg-light text-dark">
+                                    Due: @action.DueDate.Value.ToLocalTime().ToString("MMM d")
+                                </span>
+                            }
+                            @if (action.CompletedAt.HasValue)
+                            {
+                                <span class="badge bg-success">
+                                    Completed: @action.CompletedAt.Value.ToLocalTime().ToString("MMM d")
+                                </span>
+                            }
+                        </div>
+                    </div>
+                    @if (action.Status == ActionItemStatus.Active)
+                    {
+                        <div class="btn-group ms-3">
+                            <button class="btn btn-sm btn-outline-success" @onclick="() => CompleteAction(action.Id)"
+                                    title="Mark as complete">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => EditAction(action.Id)"
+                                    title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<ActionItemDto> _allActions = new();
+    private List<ActionItemDto> _filteredActions = new();
+    private List<ContextDto> _contexts = new();
+    private ActionFilterDto _filter = new();
+    private bool _isLoading = true;
+    private ActionItemStatus? _selectedStatus = null;
+
+    // Separate state for nullable enum filters
+    private string? _selectedEnergyLevel = null;
+    private string? _selectedPriority = null;
+
+    private bool _hasActiveFilters =>
+        _filter.ContextId.HasValue ||
+        _filter.EnergyLevel.HasValue ||
+        _filter.Priority.HasValue ||
+        _filter.IsNextAction == true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        _isLoading = true;
+        try
+        {
+            _contexts = await ContextService.GetActiveContextsAsync();
+            await ApplyFilters();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task FilterByStatus(ActionItemStatus? status)
+    {
+        _selectedStatus = status;
+        _filter.Status = status;
+        await LoadAllActions();
+    }
+
+    private async Task LoadAllActions()
+    {
+        // Load all actions with current filters
+        _allActions = await ActionService.GetAllActionsAsync(_filter);
+        _filteredActions = _allActions;
+    }
+
+    private async Task ApplyFilters()
+    {
+        // Map string selections to nullable enums
+        _filter.EnergyLevel = string.IsNullOrEmpty(_selectedEnergyLevel)
+            ? null
+            : Enum.Parse<EnergyLevel>(_selectedEnergyLevel);
+
+        _filter.Priority = string.IsNullOrEmpty(_selectedPriority)
+            ? null
+            : Enum.Parse<Priority>(_selectedPriority);
+
+        await LoadAllActions();
+    }
+
+    private async Task ClearFilters()
+    {
+        _filter = new ActionFilterDto { Status = _selectedStatus };
+        _selectedEnergyLevel = null;
+        _selectedPriority = null;
+        await ApplyFilters();
+    }
+
+    private async Task CompleteAction(int actionId)
+    {
+        await ActionService.CompleteAsync(actionId);
+        await ApplyFilters();
+    }
+
+    private void EditAction(int actionId)
+    {
+        // TODO: Implement edit functionality - could navigate to edit page or open modal
+    }
+}

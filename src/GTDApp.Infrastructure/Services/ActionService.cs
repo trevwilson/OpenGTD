@@ -25,28 +25,57 @@ public class ActionService : IActionService
 
     public async Task<List<ActionItemDto>> GetNextActionsAsync(ActionFilterDto filter)
     {
-        _logger.LogInformation("Getting next actions with filter: {@Filter}", filter);
+        // Override the IsNextAction filter to true for Next Actions view
+        var nextActionFilter = new ActionFilterDto
+        {
+            ContextId = filter.ContextId,
+            Status = filter.Status,
+            Priority = filter.Priority,
+            EnergyLevel = filter.EnergyLevel,
+            MaxEstimatedMinutes = filter.MaxEstimatedMinutes,
+            IsNextAction = true, // Force this to true
+            HasDeadline = filter.HasDeadline,
+            ProjectId = filter.ProjectId
+        };
+
+        return await GetActionsInternalAsync(nextActionFilter);
+    }
+
+    public async Task<List<ActionItemDto>> GetAllActionsAsync(ActionFilterDto filter)
+    {
+        return await GetActionsInternalAsync(filter);
+    }
+
+    private async Task<List<ActionItemDto>> GetActionsInternalAsync(ActionFilterDto filter)
+    {
+        _logger.LogInformation("Getting actions with filter: {@Filter}", filter);
 
         var query = _context.ActionItems
             .Include(a => a.Context)
             .Include(a => a.Project)
             .AsQueryable();
 
-        // Only show active items
-        query = query.Where(a => a.Status == ActionItemStatus.Active);
+        // Apply status filter (default to Active if not specified)
+        if (filter.Status.HasValue)
+        {
+            query = query.Where(a => a.Status == filter.Status.Value);
+        }
+        else
+        {
+            // Default to Active items only
+            query = query.Where(a => a.Status == ActionItemStatus.Active);
+        }
 
-        // Respect start dates - don't show items that haven't started yet
-        query = query.Where(a => a.StartDate == null || a.StartDate <= DateTime.UtcNow);
+        // Respect start dates - don't show items that haven't started yet (only for active items)
+        if (!filter.Status.HasValue || filter.Status.Value == ActionItemStatus.Active)
+        {
+            query = query.Where(a => a.StartDate == null || a.StartDate <= DateTime.UtcNow);
+        }
 
         // Apply filters
         if (filter.ContextId.HasValue)
         {
             query = query.Where(a => a.ContextId == filter.ContextId.Value);
-        }
-
-        if (filter.Status.HasValue)
-        {
-            query = query.Where(a => a.Status == filter.Status.Value);
         }
 
         if (filter.Priority.HasValue)

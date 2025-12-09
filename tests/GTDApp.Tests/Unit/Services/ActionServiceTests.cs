@@ -30,9 +30,9 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_ReturnsOnlyActiveItems()
     {
         // Arrange
-        var activeAction = TestDataBuilder.CreateActionItem(1, "Active Action", ActionItemStatus.Active);
-        var completedAction = TestDataBuilder.CreateActionItem(2, "Completed Action", ActionItemStatus.Completed);
-        var waitingAction = TestDataBuilder.CreateActionItem(3, "Waiting Action", ActionItemStatus.Waiting);
+        var activeAction = TestDataBuilder.CreateActionItem(1, "Active Action", ActionItemStatus.Active, isNextAction: true);
+        var completedAction = TestDataBuilder.CreateActionItem(2, "Completed Action", ActionItemStatus.Completed, isNextAction: true);
+        var waitingAction = TestDataBuilder.CreateActionItem(3, "Waiting Action", ActionItemStatus.Waiting, isNextAction: true);
 
         _context.ActionItems.AddRange(activeAction, completedAction, waitingAction);
         await _context.SaveChangesAsync();
@@ -50,13 +50,13 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_RespectsStartDates()
     {
         // Arrange
-        var availableAction = TestDataBuilder.CreateActionItem(1, "Available Now");
+        var availableAction = TestDataBuilder.CreateActionItem(1, "Available Now", isNextAction: true);
         availableAction.StartDate = DateTime.UtcNow.AddDays(-1);
 
-        var futureAction = TestDataBuilder.CreateActionItem(2, "Future Action");
+        var futureAction = TestDataBuilder.CreateActionItem(2, "Future Action", isNextAction: true);
         futureAction.StartDate = DateTime.UtcNow.AddDays(1);
 
-        var noStartDateAction = TestDataBuilder.CreateActionItem(3, "No Start Date");
+        var noStartDateAction = TestDataBuilder.CreateActionItem(3, "No Start Date", isNextAction: true);
 
         _context.ActionItems.AddRange(availableAction, futureAction, noStartDateAction);
         await _context.SaveChangesAsync();
@@ -79,9 +79,9 @@ public class ActionServiceTests : IDisposable
         var context2 = TestDataBuilder.CreateContext(2, "@phone");
         _context.Contexts.AddRange(context1, context2);
 
-        var action1 = TestDataBuilder.CreateActionItem(1, "Computer Action", contextId: 1);
-        var action2 = TestDataBuilder.CreateActionItem(2, "Phone Action", contextId: 2);
-        var action3 = TestDataBuilder.CreateActionItem(3, "No Context Action");
+        var action1 = TestDataBuilder.CreateActionItem(1, "Computer Action", contextId: 1, isNextAction: true);
+        var action2 = TestDataBuilder.CreateActionItem(2, "Phone Action", contextId: 2, isNextAction: true);
+        var action3 = TestDataBuilder.CreateActionItem(3, "No Context Action", isNextAction: true);
 
         _context.ActionItems.AddRange(action1, action2, action3);
         await _context.SaveChangesAsync();
@@ -101,13 +101,13 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_FiltersByEnergyLevel()
     {
         // Arrange
-        var action1 = TestDataBuilder.CreateActionItem(1, "High Energy");
+        var action1 = TestDataBuilder.CreateActionItem(1, "High Energy", isNextAction: true);
         action1.EnergyLevel = EnergyLevel.High;
 
-        var action2 = TestDataBuilder.CreateActionItem(2, "Low Energy");
+        var action2 = TestDataBuilder.CreateActionItem(2, "Low Energy", isNextAction: true);
         action2.EnergyLevel = EnergyLevel.Low;
 
-        var action3 = TestDataBuilder.CreateActionItem(3, "No Energy");
+        var action3 = TestDataBuilder.CreateActionItem(3, "No Energy", isNextAction: true);
 
         _context.ActionItems.AddRange(action1, action2, action3);
         await _context.SaveChangesAsync();
@@ -127,13 +127,13 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_FiltersByMaxEstimatedMinutes()
     {
         // Arrange
-        var action1 = TestDataBuilder.CreateActionItem(1, "Quick 15 min");
+        var action1 = TestDataBuilder.CreateActionItem(1, "Quick 15 min", isNextAction: true);
         action1.EstimatedMinutes = 15;
 
-        var action2 = TestDataBuilder.CreateActionItem(2, "Long 60 min");
+        var action2 = TestDataBuilder.CreateActionItem(2, "Long 60 min", isNextAction: true);
         action2.EstimatedMinutes = 60;
 
-        var action3 = TestDataBuilder.CreateActionItem(3, "No estimate");
+        var action3 = TestDataBuilder.CreateActionItem(3, "No estimate", isNextAction: true);
 
         _context.ActionItems.AddRange(action1, action2, action3);
         await _context.SaveChangesAsync();
@@ -175,10 +175,10 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_FiltersByHasDeadline()
     {
         // Arrange
-        var actionWithDeadline = TestDataBuilder.CreateActionItem(1, "Has Deadline");
+        var actionWithDeadline = TestDataBuilder.CreateActionItem(1, "Has Deadline", isNextAction: true);
         actionWithDeadline.Deadline = DateTime.UtcNow.AddDays(3);
 
-        var actionWithoutDeadline = TestDataBuilder.CreateActionItem(2, "No Deadline");
+        var actionWithoutDeadline = TestDataBuilder.CreateActionItem(2, "No Deadline", isNextAction: true);
 
         _context.ActionItems.AddRange(actionWithDeadline, actionWithoutDeadline);
         await _context.SaveChangesAsync();
@@ -198,14 +198,14 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_OrdersByDeadlineFirst()
     {
         // Arrange
-        var urgentAction = TestDataBuilder.CreateActionItem(1, "Urgent - Due Today");
+        var urgentAction = TestDataBuilder.CreateActionItem(1, "Urgent - Due Today", isNextAction: true);
         urgentAction.Deadline = DateTime.UtcNow.AddHours(6);
         urgentAction.Priority = Priority.Low;
 
-        var importantAction = TestDataBuilder.CreateActionItem(2, "Important - High Priority");
+        var importantAction = TestDataBuilder.CreateActionItem(2, "Important - High Priority", isNextAction: true);
         importantAction.Priority = Priority.High;
 
-        var laterAction = TestDataBuilder.CreateActionItem(3, "Later - Due Next Week");
+        var laterAction = TestDataBuilder.CreateActionItem(3, "Later - Due Next Week", isNextAction: true);
         laterAction.Deadline = DateTime.UtcNow.AddDays(7);
 
         _context.ActionItems.AddRange(importantAction, laterAction, urgentAction);
@@ -238,7 +238,7 @@ public class ActionServiceTests : IDisposable
         _context.Contexts.Add(context);
         _context.Projects.Add(project);
 
-        var action = TestDataBuilder.CreateActionItem(1, "Test Action", contextId: 1, projectId: 1);
+        var action = TestDataBuilder.CreateActionItem(1, "Test Action", contextId: 1, projectId: 1, isNextAction: true);
         _context.ActionItems.Add(action);
         await _context.SaveChangesAsync();
 
