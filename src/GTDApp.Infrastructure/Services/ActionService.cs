@@ -1,0 +1,178 @@
+using GTDApp.Application.DTOs;
+using GTDApp.Application.Interfaces;
+using GTDApp.Domain.Enums;
+using GTDApp.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace GTDApp.Infrastructure.Services;
+
+public class ActionService : IActionService
+{
+    private readonly GTDDbContext _context;
+    private readonly ILogger<ActionService> _logger;
+
+    public ActionService(GTDDbContext context, ILogger<ActionService> logger)
+    {
+        _context = context;
+        _logger = logger;
+    }
+
+    public async Task<List<ActionItemDto>> GetNextActionsAsync()
+    {
+        return await GetNextActionsAsync(new ActionFilterDto());
+    }
+
+    public async Task<List<ActionItemDto>> GetNextActionsAsync(ActionFilterDto filter)
+    {
+        _logger.LogInformation("Getting next actions with filter: {@Filter}", filter);
+
+        var query = _context.ActionItems
+            .Include(a => a.Context)
+            .Include(a => a.Project)
+            .AsQueryable();
+
+        // Only show active items
+        query = query.Where(a => a.Status == ActionItemStatus.Active);
+
+        // Respect start dates - don't show items that haven't started yet
+        query = query.Where(a => a.StartDate == null || a.StartDate <= DateTime.UtcNow);
+
+        // Apply filters
+        if (filter.ContextId.HasValue)
+        {
+            query = query.Where(a => a.ContextId == filter.ContextId.Value);
+        }
+
+        if (filter.Status.HasValue)
+        {
+            query = query.Where(a => a.Status == filter.Status.Value);
+        }
+
+        if (filter.Priority.HasValue)
+        {
+            query = query.Where(a => a.Priority == filter.Priority.Value);
+        }
+
+        if (filter.EnergyLevel.HasValue)
+        {
+            query = query.Where(a => a.EnergyLevel == filter.EnergyLevel.Value);
+        }
+
+        if (filter.MaxEstimatedMinutes.HasValue)
+        {
+            query = query.Where(a => a.EstimatedMinutes == null || a.EstimatedMinutes <= filter.MaxEstimatedMinutes.Value);
+        }
+
+        if (filter.IsNextAction.HasValue)
+        {
+            query = query.Where(a => a.IsNextAction == filter.IsNextAction.Value);
+        }
+
+        if (filter.HasDeadline.HasValue && filter.HasDeadline.Value)
+        {
+            query = query.Where(a => a.Deadline != null);
+        }
+
+        if (filter.ProjectId.HasValue)
+        {
+            query = query.Where(a => a.ProjectId == filter.ProjectId.Value);
+        }
+
+        // TODO: Check prerequisites - don't show items with incomplete prerequisites
+        // This would require loading the task dependencies and checking completion status
+
+        // Order by: deadline first (urgent), then priority, then created date
+        query = query.OrderBy(a => a.Deadline.HasValue ? 0 : 1)
+                     .ThenBy(a => a.Deadline)
+                     .ThenByDescending(a => a.Priority)
+                     .ThenBy(a => a.CreatedAt);
+
+        var results = await query.Select(a => MapToDto(a)).ToListAsync();
+
+        _logger.LogInformation("Found {Count} next actions", results.Count);
+        return results;
+    }
+
+    public async Task<ActionItemDto?> GetByIdAsync(int id)
+    {
+        var action = await _context.ActionItems
+            .Include(a => a.Context)
+            .Include(a => a.Project)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        return action == null ? null : MapToDto(action);
+    }
+
+    public async Task<ActionItemDto> UpdateAsync(int id, ActionItemDto dto)
+    {
+        _logger.LogInformation("Updating action item {Id}", id);
+
+        var action = await _context.ActionItems.FindAsync(id);
+        if (action == null)
+        {
+            throw new KeyNotFoundException($"Action item with ID {id} not found");
+        }
+
+        action.Title = dto.Title;
+        action.Description = dto.Description;
+        action.ContextId = dto.ContextId;
+        action.ProjectId = dto.ProjectId;
+        action.Status = dto.Status;
+        action.Priority = dto.Priority;
+        action.EnergyLevel = dto.EnergyLevel;
+        action.EstimatedMinutes = dto.EstimatedMinutes;
+        action.StartDate = dto.StartDate;
+        action.DueDate = dto.DueDate;
+        action.Deadline = dto.Deadline;
+        action.IsNextAction = dto.IsNextAction;
+
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Action item {Id} updated successfully", id);
+        return MapToDto(action);
+    }
+
+    public async Task CompleteAsync(int id)
+    {
+        _logger.LogInformation("Completing action item {Id}", id);
+
+        var action = await _context.ActionItems.FindAsync(id);
+        if (action == null)
+        {
+            _logger.LogWarning("Attempted to complete non-existent action item {Id}", id);
+            throw new KeyNotFoundException($"Action item with ID {id} not found");
+        }
+
+        action.Status = ActionItemStatus.Completed;
+        action.CompletedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Action item {Id} marked as completed", id);
+    }
+
+    private static ActionItemDto MapToDto(Domain.Entities.ActionItem action)
+    {
+        return new ActionItemDto
+        {
+            Id = action.Id,
+            Title = action.Title,
+            Description = action.Description,
+            ContextId = action.ContextId,
+            ContextName = action.Context?.Name,
+            ProjectId = action.ProjectId,
+            ProjectTitle = action.Project?.Title,
+            Status = action.Status,
+            Priority = action.Priority,
+            EnergyLevel = action.EnergyLevel,
+            EstimatedMinutes = action.EstimatedMinutes,
+            StartDate = action.StartDate,
+            DueDate = action.DueDate,
+            Deadline = action.Deadline,
+            IsNextAction = action.IsNextAction,
+            CreatedAt = action.CreatedAt,
+            CompletedAt = action.CompletedAt
+        };
+    }
+}

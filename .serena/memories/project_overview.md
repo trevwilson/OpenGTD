@@ -51,10 +51,22 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
 - **Services**: IInboxService, IProcessingService, IContextService (interfaces in Application, implementations in Infrastructure)
 - **Logging**: Serilog integration with file and console sinks
 
+### Completed (Phase 3)
+- **Next Actions page**: Full-featured task list with advanced filtering
+  - Filter by: context, energy level, time available, priority, next action status, deadline
+  - Displays: context badges, project associations, energy levels, time estimates, deadline warnings
+  - Actions: Complete tasks, edit tasks (UI placeholder)
+  - Smart ordering: deadlines first, then priority, then created date
+- **ActionService**: Complete CRUD operations with filtering logic
+  - GetNextActionsAsync with comprehensive filtering
+  - Respects start dates and only shows active items
+  - CompleteAsync for marking tasks done
+  - UpdateAsync for editing action items
+- **ContextDto**: DTOs for proper separation of concerns
+
 ### Pending (Future Phases)
-- **Next Actions page**: Filtered task list with context/energy/time filters
 - **Projects page**: Project management with action items
-- **Task completion**: Mark tasks complete, track waiting-for
+- **Task completion workflow**: Waiting-for tracking, task editing UI
 - **Dependencies**: Circular dependency detection, prerequisite enforcement
 - **Weekly review**: Review workflow for someday/maybe items
 

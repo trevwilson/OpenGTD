@@ -1,5 +1,5 @@
+using GTDApp.Application.DTOs;
 using GTDApp.Application.Interfaces;
-using GTDApp.Domain.Entities;
 using GTDApp.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -17,11 +17,21 @@ public class ContextService : IContextService
         _logger = logger;
     }
 
-    public async Task<List<Context>> GetActiveContextsAsync()
+    public async Task<List<ContextDto>> GetActiveContextsAsync()
     {
         return await _context.Contexts
             .Where(c => c.IsActive)
             .OrderBy(c => c.SortOrder)
+            .Select(c => new ContextDto
+            {
+                Id = c.Id,
+                Name = c.Name,
+                DisplayName = c.DisplayName,
+                Description = c.Description,
+                Icon = c.Icon,
+                IsActive = c.IsActive,
+                SortOrder = c.SortOrder
+            })
             .ToListAsync();
     }
 }

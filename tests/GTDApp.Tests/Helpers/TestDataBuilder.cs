@@ -115,5 +115,30 @@ public static class TestDataBuilder
             Tags = tags ?? new List<string>()
         };
     }
+
+    /// <summary>
+    /// Creates a test action item.
+    /// </summary>
+    public static ActionItem CreateActionItem(
+        int id = 1,
+        string title = "Test Action",
+        ActionItemStatus status = ActionItemStatus.Active,
+        int? contextId = null,
+        int? projectId = null,
+        bool isNextAction = false)
+    {
+        return new ActionItem
+        {
+            Id = id,
+            Title = title,
+            Description = "Test description",
+            Status = status,
+            Priority = Priority.Normal,
+            ContextId = contextId,
+            ProjectId = projectId,
+            IsNextAction = isNextAction,
+            CreatedAt = DateTime.UtcNow
+        };
+    }
 }
 

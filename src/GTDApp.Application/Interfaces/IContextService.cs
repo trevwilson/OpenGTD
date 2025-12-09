@@ -1,8 +1,8 @@
-using GTDApp.Domain.Entities;
+using GTDApp.Application.DTOs;
 
 namespace GTDApp.Application.Interfaces;
 
 public interface IContextService
 {
-    Task<List<Context>> GetActiveContextsAsync();
+    Task<List<ContextDto>> GetActiveContextsAsync();
 }
