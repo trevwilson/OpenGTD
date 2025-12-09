@@ -4,16 +4,19 @@ using GTDApp.Domain.Entities;
 using GTDApp.Domain.Enums;
 using GTDApp.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace GTDApp.Infrastructure.Services;
 
 public class InboxService : IInboxService
 {
     private readonly GTDDbContext _context;
+    private readonly ILogger<InboxService> _logger;
 
-    public InboxService(GTDDbContext context)
+    public InboxService(GTDDbContext context, ILogger<InboxService> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     public async Task<List<InboxItemDto>> GetUnprocessedItemsAsync()
@@ -43,6 +46,8 @@ public class InboxService : IInboxService
 
     public async Task<InboxItemDto> CreateAsync(string title, string? description = null)
     {
+        _logger.LogInformation("Creating new inbox item with title: {Title}", title);
+
         var item = new InboxItem
         {
             Title = title,
@@ -55,16 +60,25 @@ public class InboxService : IInboxService
         _context.InboxItems.Add(item);
         await _context.SaveChangesAsync();
 
+        _logger.LogInformation("Created inbox item with ID: {InboxItemId}", item.Id);
+
         return MapToDto(item);
     }
 
     public async Task DeleteAsync(int id)
     {
+        _logger.LogInformation("Deleting inbox item with ID: {InboxItemId}", id);
+
         var item = await _context.InboxItems.FindAsync(id);
         if (item != null)
         {
             _context.InboxItems.Remove(item);
             await _context.SaveChangesAsync();
+            _logger.LogInformation("Deleted inbox item with ID: {InboxItemId}", id);
+        }
+        else
+        {
+            _logger.LogWarning("Attempted to delete non-existent inbox item with ID: {InboxItemId}", id);
         }
     }
 

@@ -35,6 +35,65 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
 ### Default Contexts
 @computer, @phone, @errands, @home, @office, @anywhere
 
+## Implementation Status
+
+### Completed (Phase 1 & 2)
+- **Solution structure**: Clean Architecture with Domain, Application, Infrastructure, Web layers
+- **Domain entities**: ActionItem, InboxItem, Project, Context, SomedayMaybeItem, ReferenceItem, Tag, Attachment, TaskDependency
+- **EF Core + SQLite**: DbContext with audit fields, entity configurations, seed data (default contexts)
+- **Initial migration**: `20251208203340_InitialCreate`
+- **Inbox capture**: Quick capture UI on InboxPage.razor
+- **Processing workflow**: Full GTD decision tree on ProcessPage.razor
+  - Is it actionable? → Yes/No branching
+  - 2-minute rule check
+  - Single action vs Project distinction
+  - Forms for: Action details, Project + initial next action, Someday/Maybe, Reference with tags
+- **Services**: IInboxService, IProcessingService, IContextService (interfaces in Application, implementations in Infrastructure)
+- **Logging**: Serilog integration with file and console sinks
+
+### Pending (Future Phases)
+- **Next Actions page**: Filtered task list with context/energy/time filters
+- **Projects page**: Project management with action items
+- **Task completion**: Mark tasks complete, track waiting-for
+- **Dependencies**: Circular dependency detection, prerequisite enforcement
+- **Weekly review**: Review workflow for someday/maybe items
+
+## Architecture Notes
+- Interfaces in `Application/Interfaces/`, implementations in `Infrastructure/Services/`
+- This is a pragmatic Clean Architecture approach - services use DbContext directly
+- DTOs in `Application/DTOs/` for data transfer between layers
+- Web layer injects interfaces, not concrete implementations
+
+## Testing Strategy
+
+### Current Test Coverage
+- **Unit tests** for Infrastructure services: `InboxService`, `ContextService`, `ProcessingService`
+- Test project location: `tests/GTDApp.Tests/`
+- Tests organized by type: `Unit/Services/`, `Integration/` (placeholder)
+
+### Testing Stack
+- **xUnit**: Test framework
+- **FluentAssertions**: Readable assertion library
+- **Moq**: Mocking framework for dependencies
+- **EF Core InMemory**: In-memory database for service tests
+- **Test helpers**: `TestDataBuilder` (test data), `TestDbContextFactory` (database setup)
+
+### Testing Principles
+1. **AAA Pattern**: All tests follow Arrange-Act-Assert structure
+2. **Test isolation**: Each test uses its own in-memory database instance
+3. **Comprehensive scenarios**: Cover happy paths, edge cases, error conditions, and validation
+4. **Descriptive naming**: Test names describe the scenario and expected outcome
+5. **Proper cleanup**: Tests implement `IDisposable` for resource cleanup
+
+### Moving Forward
+- **Continue adding unit tests** for all new services and business logic
+- **Add integration tests** when building end-to-end workflows (e.g., full processing pipeline)
+- **Test coverage goals**: Aim for high coverage of service layer and domain logic
+- **Future considerations**: 
+  - UI component tests for Blazor pages
+  - End-to-end tests for critical workflows
+  - Performance tests for large data sets
+
 ## Future Considerations
 - Multi-user support (UserId fields are nullable, reserved for future)
 - IMAP email integration (ExternalId/ExternalSource fields ready)

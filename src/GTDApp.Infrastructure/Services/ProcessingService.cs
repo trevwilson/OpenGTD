@@ -4,23 +4,29 @@ using GTDApp.Domain.Entities;
 using GTDApp.Domain.Enums;
 using GTDApp.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace GTDApp.Infrastructure.Services;
 
 public class ProcessingService : IProcessingService
 {
     private readonly GTDDbContext _context;
+    private readonly ILogger<ProcessingService> _logger;
 
-    public ProcessingService(GTDDbContext context)
+    public ProcessingService(GTDDbContext context, ILogger<ProcessingService> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     public async Task<ProcessingResultDto> ConvertToActionAsync(ConvertToActionDto dto)
     {
+        _logger.LogInformation("Converting inbox item {InboxItemId} to action: {Title}", dto.InboxItemId, dto.Title);
+
         var inboxItem = await _context.InboxItems.FindAsync(dto.InboxItemId);
         if (inboxItem == null)
         {
+            _logger.LogWarning("Attempted to convert non-existent inbox item with ID: {InboxItemId}", dto.InboxItemId);
             return new ProcessingResultDto
             {
                 Success = false,
@@ -30,6 +36,7 @@ public class ProcessingService : IProcessingService
 
         if (inboxItem.IsProcessed)
         {
+            _logger.LogWarning("Attempted to convert already processed inbox item with ID: {InboxItemId}", dto.InboxItemId);
             return new ProcessingResultDto
             {
                 Success = false,
@@ -67,6 +74,9 @@ public class ProcessingService : IProcessingService
         // Update the resulting ID after save (EF Core sets it)
         inboxItem.ResultingActionItemId = actionItem.Id;
         await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Successfully converted inbox item {InboxItemId} to action item {ActionItemId}", 
+            dto.InboxItemId, actionItem.Id);
 
         return new ProcessingResultDto
         {

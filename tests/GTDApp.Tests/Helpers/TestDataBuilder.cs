@@ -1,0 +1,119 @@
+using GTDApp.Application.DTOs;
+using GTDApp.Domain.Entities;
+using GTDApp.Domain.Enums;
+
+namespace GTDApp.Tests.Helpers;
+
+/// <summary>
+/// Builder class for creating test data.
+/// </summary>
+public static class TestDataBuilder
+{
+    /// <summary>
+    /// Creates a test inbox item.
+    /// </summary>
+    public static InboxItem CreateInboxItem(
+        int id = 1,
+        string title = "Test Inbox Item",
+        string? description = null,
+        bool isProcessed = false)
+    {
+        return new InboxItem
+        {
+            Id = id,
+            Title = title,
+            Description = description,
+            Type = InboxItemType.Note,
+            CapturedAt = DateTime.UtcNow,
+            IsProcessed = isProcessed
+        };
+    }
+
+    /// <summary>
+    /// Creates a test ConvertToActionDto.
+    /// </summary>
+    public static ConvertToActionDto CreateConvertToActionDto(
+        int inboxItemId = 1,
+        string title = "Test Action",
+        int? contextId = null)
+    {
+        return new ConvertToActionDto
+        {
+            InboxItemId = inboxItemId,
+            Title = title,
+            Description = "Test description",
+            ContextId = contextId,
+            IsNextAction = true,
+            Priority = Priority.Normal
+        };
+    }
+
+    /// <summary>
+    /// Creates a test ConvertToProjectDto.
+    /// </summary>
+    public static ConvertToProjectDto CreateConvertToProjectDto(
+        int inboxItemId = 1,
+        string projectTitle = "Test Project")
+    {
+        return new ConvertToProjectDto
+        {
+            InboxItemId = inboxItemId,
+            ProjectTitle = projectTitle,
+            ProjectDescription = "Test project description",
+            ProjectPriority = Priority.Normal
+        };
+    }
+
+    /// <summary>
+    /// Creates a test context.
+    /// </summary>
+    public static Context CreateContext(
+        int id = 1,
+        string name = "@computer",
+        bool isActive = true)
+    {
+        return new Context
+        {
+            Id = id,
+            Name = name,
+            IsActive = isActive,
+            SortOrder = 1
+        };
+    }
+
+    /// <summary>
+    /// Creates a test ConvertToSomedayMaybeDto.
+    /// </summary>
+    public static ConvertToSomedayMaybeDto CreateConvertToSomedayMaybeDto(
+        int inboxItemId = 1,
+        string title = "Someday Item",
+        string? category = null)
+    {
+        return new ConvertToSomedayMaybeDto
+        {
+            InboxItemId = inboxItemId,
+            Title = title,
+            Description = "Test description",
+            Category = category
+        };
+    }
+
+    /// <summary>
+    /// Creates a test ConvertToReferenceDto.
+    /// </summary>
+    public static ConvertToReferenceDto CreateConvertToReferenceDto(
+        int inboxItemId = 1,
+        string title = "Reference Item",
+        List<string>? tags = null)
+    {
+        return new ConvertToReferenceDto
+        {
+            InboxItemId = inboxItemId,
+            Title = title,
+            Description = "Test description",
+            FilePath = "/test/path",
+            Tags = tags ?? new List<string>()
+        };
+    }
+}
+
