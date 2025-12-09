@@ -55,6 +55,8 @@ public class ActionService : IActionService
         var query = context.ActionItems
             .Include(a => a.Context)
             .Include(a => a.Project)
+            .Include(a => a.Prerequisites)
+                .ThenInclude(p => p.PrerequisiteTask)
             .AsQueryable();
 
         // Apply status filter (default to Active if not specified)
@@ -110,15 +112,11 @@ public class ActionService : IActionService
             query = query.Where(a => a.ProjectId == filter.ProjectId.Value);
         }
 
-        // TODO: Filter out action items with incomplete prerequisites
-        // Implementation steps:
-        // 1. Include TaskDependency navigation property: .Include(a => a.Prerequisites).ThenInclude(p => p.PrerequisiteTask)
-        // 2. Add filter condition: .Where(a => !a.Prerequisites.Any() || a.Prerequisites.All(p => p.PrerequisiteTask.Status == ActionItemStatus.Completed))
-        // 3. This ensures only actions with all prerequisites completed (or no prerequisites) are shown
-        // 4. Consider adding a computed property or helper method to check if prerequisites are met
-        // 5. May want to add a filter option to show/hide blocked items (filter.HasIncompletePrerequisites)
-        // Note: This will require eager loading of Prerequisites and PrerequisiteTask, which may impact performance
-        // Consider caching or optimizing the query if performance becomes an issue
+        // Filter out action items with incomplete prerequisites
+        // Only show actions where all prerequisites are completed (or no prerequisites exist)
+        // This ensures users only see actionable items they can actually work on
+        query = query.Where(a => !a.Prerequisites.Any() || 
+            a.Prerequisites.All(p => p.PrerequisiteTask.Status == ActionItemStatus.Completed));
 
         // Order by: deadline first (urgent), then priority, then created date
         query = query.OrderBy(a => a.Deadline.HasValue ? 0 : 1)

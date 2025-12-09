@@ -3,6 +3,7 @@
 @using GTDApp.Application.DTOs
 @using GTDApp.Application.Interfaces
 @using GTDApp.Domain.Enums
+@using GTDApp.Web.Components.Features.Actions
 @inject IActionService ActionService
 @inject IContextService ContextService
 
@@ -205,6 +206,11 @@ else
     </div>
 }
 
+<EditActionModal Show="_showEditModal" 
+                ShowChanged="(bool value) => _showEditModal = value"
+                ActionId="_editingActionId"
+                OnSaved="HandleActionSaved" />
+
 @code {
     private List<ActionItemDto> _filteredActions = new();
     private List<ContextDto> _contexts = new();
@@ -215,6 +221,10 @@ else
     private string? _selectedEnergyLevel = null;
     private string? _selectedPriority = null;
     private string? _selectedMaxMinutes = null;
+
+    // Edit modal state
+    private bool _showEditModal = false;
+    private int? _editingActionId = null;
 
     private bool _hasActiveFilters =>
         _filter.ContextId.HasValue ||
@@ -278,18 +288,12 @@ else
 
     private void EditAction(int actionId)
     {
-        // TODO: Implement edit functionality for action items
-        // Implementation options:
-        // Option 1 - Navigate to dedicated edit page:
-        //   Navigation.NavigateTo($"/actions/{actionId}/edit");
-        //   Create new EditActionPage.razor component with form for all ActionItem properties
-        //   Use ActionService.UpdateAsync() to save changes
-        // Option 2 - Modal dialog (better UX for quick edits):
-        //   Create EditActionModal.razor component
-        //   Use Bootstrap modal or custom modal component
-        //   Pre-populate form with current action item data from ActionService.GetByIdAsync()
-        //   Handle validation and save via ActionService.UpdateAsync()
-        //   Refresh the action list after successful save
-        // Recommendation: Start with Option 2 (modal) for consistency with TasksPage
+        _editingActionId = actionId;
+        _showEditModal = true;
+    }
+
+    private async Task HandleActionSaved()
+    {
+        await ApplyFilters();
     }
 }
