@@ -1,0 +1,467 @@
+@page "/projects/{ProjectId:int}"
+@rendermode InteractiveServer
+@using GTDApp.Application.DTOs
+@using GTDApp.Application.Interfaces
+@using GTDApp.Domain.Enums
+@using GTDApp.Web.Components.Features.Actions
+@inject IProjectService ProjectService
+@inject IActionService ActionService
+@inject IContextService ContextService
+@inject NavigationManager Navigation
+
+<PageTitle>@(_project?.Title ?? "Project") - GTD App</PageTitle>
+
+@if (_isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else if (_project == null)
+{
+    <div class="alert alert-danger">
+        <h4 class="alert-heading">Project Not Found</h4>
+        <p class="mb-0">The project you're looking for doesn't exist or has been deleted.</p>
+        <hr>
+        <a href="/projects" class="btn btn-primary">Back to Projects</a>
+    </div>
+}
+else
+{
+    <!-- Project Header -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <a href="/projects" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left"></i> Back
+                </a>
+                <h1 class="mb-0">@_project.Title</h1>
+                <span class="badge @GetStatusBadgeClass(_project.Status) fs-6">@_project.Status</span>
+            </div>
+            @if (!string.IsNullOrEmpty(_project.Description))
+            {
+                <p class="text-muted mb-2">@_project.Description</p>
+            }
+            @if (!string.IsNullOrEmpty(_project.DesiredOutcome))
+            {
+                <div class="alert alert-info mb-0">
+                    <strong>Desired Outcome:</strong> @_project.DesiredOutcome
+                </div>
+            }
+        </div>
+        <div>
+            <button class="btn btn-primary" @onclick="ShowCreateActionModal">
+                <i class="bi bi-plus-lg"></i> Add Action
+            </button>
+        </div>
+    </div>
+
+    <!-- Project Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title text-muted">Total Actions</h5>
+                    <p class="display-6 mb-0">@_project.ActionItems.Count</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title text-muted">Next Actions</h5>
+                    <p class="display-6 mb-0 text-success">@_project.NextActions.Count</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title text-muted">Completed</h5>
+                    <p class="display-6 mb-0 text-primary">@_project.ActionItems.Count(a => a.Status == ActionItemStatus.Completed)</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="card-title text-muted">Progress</h5>
+                    @{
+                        var total = _project.ActionItems.Count;
+                        var completed = _project.ActionItems.Count(a => a.Status == ActionItemStatus.Completed);
+                        var progress = total > 0 ? (completed * 100 / total) : 0;
+                    }
+                    <p class="display-6 mb-0">@progress%</p>
+                    <div class="progress mt-2" style="height: 8px;">
+                        <div class="progress-bar" role="progressbar" style="width: @progress%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Project Dates -->
+    @if (_project.StartDate.HasValue || _project.DueDate.HasValue || _project.Deadline.HasValue)
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Timeline</h5>
+                <div class="row">
+                    @if (_project.StartDate.HasValue)
+                    {
+                        <div class="col-md-4">
+                            <strong>Start Date:</strong> @_project.StartDate.Value.ToString("MMM dd, yyyy")
+                        </div>
+                    }
+                    @if (_project.DueDate.HasValue)
+                    {
+                        <div class="col-md-4">
+                            <strong>Due Date:</strong> @_project.DueDate.Value.ToString("MMM dd, yyyy")
+                        </div>
+                    }
+                    @if (_project.Deadline.HasValue)
+                    {
+                        <div class="col-md-4">
+                            <strong>Deadline:</strong> 
+                            <span class="@(_project.Deadline.Value < DateTime.UtcNow ? "text-danger" : _project.Deadline.Value < DateTime.UtcNow.AddDays(7) ? "text-warning" : "")">
+                                @_project.Deadline.Value.ToString("MMM dd, yyyy")
+                            </span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Action Items List -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Action Items</h5>
+            <div>
+                <select class="form-select form-select-sm" style="width: auto; display: inline-block;" @bind="_statusFilter" @bind:after="LoadProject">
+                    <option value="">All Status</option>
+                    <option value="@ActionItemStatus.Active">Active</option>
+                    <option value="@ActionItemStatus.Waiting">Waiting</option>
+                    <option value="@ActionItemStatus.Completed">Completed</option>
+                </select>
+            </div>
+        </div>
+        <div class="card-body">
+            @if (_filteredActions.Count == 0)
+            {
+                <div class="alert alert-info">
+                    <h6 class="alert-heading">No Actions</h6>
+                    <p class="mb-0">This project doesn't have any actions yet. Click "Add Action" to create one.</p>
+                </div>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var action in _filteredActions)
+                    {
+                        <div class="list-group-item @(action.Status == ActionItemStatus.Completed ? "bg-light" : "")">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        @if (action.IsNextAction)
+                                        {
+                                            <span class="badge bg-success">Next Action</span>
+                                        }
+                                        @if (action.Status == ActionItemStatus.Completed)
+                                        {
+                                            <span class="badge bg-primary">Completed</span>
+                                        }
+                                        else if (action.Status == ActionItemStatus.Waiting)
+                                        {
+                                            <span class="badge bg-warning">Waiting</span>
+                                        }
+                                        <h6 class="mb-0 @(action.Status == ActionItemStatus.Completed ? "text-decoration-line-through text-muted" : "")">
+                                            @action.Title
+                                        </h6>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(action.Description))
+                                    {
+                                        <p class="text-muted small mb-2">@action.Description</p>
+                                    }
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @if (!string.IsNullOrEmpty(action.ContextName))
+                                        {
+                                            <span class="badge bg-secondary">@action.ContextName</span>
+                                        }
+                                        @if (action.EnergyLevel.HasValue)
+                                        {
+                                            <span class="badge bg-info">@action.EnergyLevel.Value Energy</span>
+                                        }
+                                        @if (action.EstimatedMinutes.HasValue)
+                                        {
+                                            <span class="badge bg-info">@action.EstimatedMinutes.Value min</span>
+                                        }
+                                        @if (action.Deadline.HasValue)
+                                        {
+                                            var daysUntil = (action.Deadline.Value - DateTime.UtcNow).Days;
+                                            var deadlineClass = daysUntil < 0 ? "bg-danger" : daysUntil < 7 ? "bg-warning" : "bg-secondary";
+                                            <span class="badge @deadlineClass">
+                                                Deadline: @action.Deadline.Value.ToString("MMM dd")
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="btn-group btn-group-sm">
+                                    @if (action.Status != ActionItemStatus.Completed)
+                                    {
+                                        <button class="btn btn-outline-primary" @onclick="() => EditAction(action.Id)" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-outline-success" @onclick="() => ToggleNextAction(action)" title="@(action.IsNextAction ? "Unmark" : "Mark") as Next Action">
+                                            <i class="bi @(action.IsNextAction ? "bi-star-fill" : "bi-star")"></i>
+                                        </button>
+                                        <button class="btn btn-outline-success" @onclick="() => CompleteAction(action.Id)" title="Complete">
+                                            <i class="bi bi-check-circle"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- Create Action Modal -->
+@if (_showCreateModal)
+{
+    <div class="modal fade show d-block" style="background-color: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Action to Project</h5>
+                    <button type="button" class="btn-close" @onclick="CloseCreateModal"></button>
+                </div>
+                <div class="modal-body">
+                    <EditForm Model="_newAction" OnValidSubmit="CreateAction" FormName="createActionForm">
+                        <DataAnnotationsValidator />
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Title <span class="text-danger">*</span></label>
+                            <InputText @bind-Value="_newAction.Title" class="form-control" />
+                            <ValidationMessage For="@(() => _newAction.Title)" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <InputTextArea @bind-Value="_newAction.Description" class="form-control" rows="3" />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Context</label>
+                                <InputSelect @bind-Value="_newAction.ContextId" class="form-select">
+                                    <option value="">No Context</option>
+                                    @foreach (var context in _contexts)
+                                    {
+                                        <option value="@context.Id">@context.DisplayName</option>
+                                    }
+                                </InputSelect>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Priority</label>
+                                <InputSelect @bind-Value="_newAction.Priority" class="form-select">
+                                    <option value="@Priority.Low">Low</option>
+                                    <option value="@Priority.Normal">Normal</option>
+                                    <option value="@Priority.High">High</option>
+                                </InputSelect>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Energy Level</label>
+                                <InputSelect @bind-Value="_newAction.EnergyLevel" class="form-select">
+                                    <option value="">Any Energy</option>
+                                    <option value="@EnergyLevel.Low">Low</option>
+                                    <option value="@EnergyLevel.Medium">Medium</option>
+                                    <option value="@EnergyLevel.High">High</option>
+                                </InputSelect>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Estimated Time (minutes)</label>
+                                <InputNumber @bind-Value="_newAction.EstimatedMinutes" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Start Date</label>
+                                <InputDate @bind-Value="_newAction.StartDate" class="form-control" />
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Due Date</label>
+                                <InputDate @bind-Value="_newAction.DueDate" class="form-control" />
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Deadline</label>
+                                <InputDate @bind-Value="_newAction.Deadline" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <InputCheckbox @bind-Value="_newAction.IsNextAction" class="form-check-input" id="isNextAction" />
+                                <label class="form-check-label" for="isNextAction">
+                                    Mark as Next Action
+                                </label>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(_errorMessage))
+                        {
+                            <div class="alert alert-danger">@_errorMessage</div>
+                        }
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" @onclick="CloseCreateModal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Create Action</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Edit Action Modal -->
+<EditActionModal Show="_showEditModal" 
+                ShowChanged="OnEditModalShowChanged" 
+                ActionId="_editingActionId" 
+                OnSaved="HandleActionUpdated" />
+
+@code {
+    [Parameter] public int ProjectId { get; set; }
+
+    private bool _isLoading = true;
+    private ProjectDetailDto? _project;
+    private List<ActionItemDto> _filteredActions = new();
+    private List<ContextDto> _contexts = new();
+    private ActionItemStatus? _statusFilter;
+    private bool _showCreateModal = false;
+    private bool _showEditModal = false;
+    private int? _editingActionId;
+    private ActionItemDto _newAction = new();
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProject();
+        _contexts = await ContextService.GetActiveContextsAsync();
+        _isLoading = false;
+    }
+
+    private async Task LoadProject()
+    {
+        _project = await ProjectService.GetDetailByIdAsync(ProjectId);
+        if (_project != null)
+        {
+            _filteredActions = _project.ActionItems;
+            if (_statusFilter.HasValue)
+            {
+                _filteredActions = _filteredActions.Where(a => a.Status == _statusFilter.Value).ToList();
+            }
+            // Order by: next actions first, then deadline, then priority
+            _filteredActions = _filteredActions
+                .OrderByDescending(a => a.IsNextAction)
+                .ThenBy(a => a.Deadline.HasValue ? 0 : 1)
+                .ThenBy(a => a.Deadline)
+                .ThenByDescending(a => a.Priority)
+                .ThenBy(a => a.CreatedAt)
+                .ToList();
+        }
+    }
+
+    private void ShowCreateActionModal()
+    {
+        _newAction = new ActionItemDto
+        {
+            ProjectId = ProjectId,
+            Status = ActionItemStatus.Active,
+            Priority = Priority.Normal,
+            IsNextAction = false
+        };
+        _errorMessage = null;
+        _showCreateModal = true;
+    }
+
+    private void CloseCreateModal()
+    {
+        _showCreateModal = false;
+        _newAction = new ActionItemDto();
+        _errorMessage = null;
+    }
+
+    private async Task CreateAction()
+    {
+        try
+        {
+            _errorMessage = null;
+            await ActionService.CreateAsync(_newAction);
+            _showCreateModal = false;
+            await LoadProject();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error creating action: {ex.Message}";
+        }
+    }
+
+    private void EditAction(int actionId)
+    {
+        _editingActionId = actionId;
+        _showEditModal = true;
+    }
+
+    private void OnEditModalShowChanged(bool show)
+    {
+        _showEditModal = show;
+        if (!show)
+        {
+            _editingActionId = null;
+        }
+    }
+
+    private async Task HandleActionUpdated()
+    {
+        await LoadProject();
+    }
+
+    private async Task CompleteAction(int actionId)
+    {
+        await ActionService.CompleteAsync(actionId);
+        await LoadProject();
+    }
+
+    private async Task ToggleNextAction(ActionItemDto action)
+    {
+        action.IsNextAction = !action.IsNextAction;
+        await ActionService.UpdateAsync(action.Id, action);
+        await LoadProject();
+    }
+
+    private string GetStatusBadgeClass(ProjectStatus status)
+    {
+        return status switch
+        {
+            ProjectStatus.Active => "bg-success",
+            ProjectStatus.OnHold => "bg-warning",
+            ProjectStatus.Completed => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+}
+

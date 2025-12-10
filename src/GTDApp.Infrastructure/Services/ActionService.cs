@@ -141,6 +141,40 @@ public class ActionService : IActionService
         return action == null ? null : MapToDto(action);
     }
 
+    public async Task<ActionItemDto> CreateAsync(ActionItemDto dto)
+    {
+        _logger.LogInformation("Creating new action item: {Title}", dto.Title);
+
+        using var context = _contextFactory.CreateDbContext();
+        var action = new Domain.Entities.ActionItem
+        {
+            Title = dto.Title,
+            Description = dto.Description,
+            ContextId = dto.ContextId,
+            ProjectId = dto.ProjectId,
+            Status = dto.Status != default ? dto.Status : ActionItemStatus.Active,
+            Priority = dto.Priority,
+            EnergyLevel = dto.EnergyLevel,
+            EstimatedMinutes = dto.EstimatedMinutes,
+            StartDate = dto.StartDate,
+            DueDate = dto.DueDate,
+            Deadline = dto.Deadline,
+            IsNextAction = dto.IsNextAction
+        };
+
+        context.ActionItems.Add(action);
+        await context.SaveChangesAsync();
+
+        // Reload with includes to get related data
+        action = await context.ActionItems
+            .Include(a => a.Context)
+            .Include(a => a.Project)
+            .FirstOrDefaultAsync(a => a.Id == action.Id);
+
+        _logger.LogInformation("Action item {Id} created successfully", action!.Id);
+        return MapToDto(action);
+    }
+
     public async Task<ActionItemDto> UpdateAsync(int id, ActionItemDto dto)
     {
         _logger.LogInformation("Updating action item {Id}", id);

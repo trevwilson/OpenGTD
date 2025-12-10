@@ -79,19 +79,55 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
   - CreateAsync with optional initial action
 - **Project DTOs**: Clean separation with computed properties
 
+### Completed (Phase 5)
+- **All Tasks page**: Comprehensive task view with status filtering
+  - Filter by: status (Active, Waiting, Completed), context, energy level, time, priority
+  - Status tabs for quick filtering
+  - Edit and complete actions directly from list
+- **Edit Action Modal**: Full-featured task editing component
+  - Edit all action properties (title, description, context, priority, energy, time, dates)
+  - Mark/unmark as next action
+  - Integrated with Next Actions and All Tasks pages
+- **Contexts page**: Read-only view of all contexts
+  - Displays context cards with icons, descriptions, and active status
+  - Shows default contexts (@computer, @phone, @errands, @home, @office, @anywhere)
+- **Admin/Seed Data page**: Database management (Development mode only)
+  - Seed minimal or comprehensive test data
+  - Export/import database state (JSON)
+  - Clear database functionality
+  - Database statistics display
+- **.NET 10 upgrade**: Migrated from .NET 8 to .NET 10
+- **IDbContextFactory pattern**: Implemented Microsoft's recommended pattern for Blazor Server
+- **Documentation organization**: Consolidated docs into `docs/` folder with README.md
+
+### Completed (Phase 6)
+- **Project Detail page**: Full project management interface (`/projects/{id}`)
+  - View project details: title, description, desired outcome, status, timeline (start/due/deadline dates)
+  - Project statistics: total actions, next actions count, completed count, progress percentage with visual progress bar
+  - Action items list with status filtering (All, Active, Waiting, Completed)
+  - Create new actions directly in the project with full form (title, description, context, priority, energy, time, dates)
+  - Edit actions using integrated EditActionModal component
+  - Complete actions with one click
+  - Mark/unmark next actions with toggle button
+  - Smart ordering: next actions first, then by deadline, priority, and creation date
+  - Visual indicators: badges for status, context, energy level, time estimates, deadline warnings
+- **ActionService.CreateAsync**: Added method to create actions directly (not just from inbox items)
+  - Supports all action properties (context, priority, energy level, dates, next action flag)
+  - Enables adding actions directly to projects from the project detail page
+
 ### Pending (Future Phases)
-- **Project Detail page**: View single project with all actions, add/edit actions
-- **Task completion workflow**: Waiting-for tracking, task editing UI
-- **Dependencies**: Circular dependency detection, prerequisite enforcement
-- **Weekly review**: Review workflow for someday/maybe items
-- **Contexts management**: Create/edit/reorder contexts
-- **Someday/Maybe list**: Browse deferred items
+- **Contexts management**: Create/edit/reorder contexts (currently read-only)
+- **Someday/Maybe list**: Browse and manage deferred items (currently placeholder page)
+- **Dependencies**: Circular dependency detection, prerequisite enforcement in UI
+- **Weekly review**: Review workflow for someday/maybe items and project status
 
 ## Architecture Notes
+- **IDbContextFactory pattern**: All services use `IDbContextFactory<GTDDbContext>` (Microsoft's recommended pattern for Blazor Server)
 - Interfaces in `Application/Interfaces/`, implementations in `Infrastructure/Services/`
-- This is a pragmatic Clean Architecture approach - services use DbContext directly
+- This is a pragmatic Clean Architecture approach - services create new contexts per operation
 - DTOs in `Application/DTOs/` for data transfer between layers
 - Web layer injects interfaces, not concrete implementations
+- **Sealed DbContext**: `GTDDbContext` is sealed per Microsoft best practices
 
 ## Testing Strategy
 
