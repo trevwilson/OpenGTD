@@ -28,6 +28,9 @@ public sealed class GTDDbContext : DbContext
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<ReferenceTag> ReferenceTags => Set<ReferenceTag>();
 
+    // Review tracking
+    public DbSet<ReviewLog> ReviewLogs => Set<ReviewLog>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

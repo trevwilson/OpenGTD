@@ -15,7 +15,7 @@ namespace GTDApp.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.22");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.1");
 
             modelBuilder.Entity("GTDApp.Domain.Entities.ActionItem", b =>
                 {
@@ -455,6 +455,29 @@ namespace GTDApp.Infrastructure.Migrations
                     b.HasIndex("TagId");
 
                     b.ToTable("ReferenceTags", (string)null);
+                });
+
+            modelBuilder.Entity("GTDApp.Domain.Entities.ReviewLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ReviewDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ReviewLogs", (string)null);
                 });
 
             modelBuilder.Entity("GTDApp.Domain.Entities.SomedayMaybeItem", b =>

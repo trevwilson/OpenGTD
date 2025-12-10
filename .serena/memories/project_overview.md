@@ -171,8 +171,28 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
   - **UI**: Edit/delete/convert modals with full action form for conversion
   - **Test coverage**: 6 new unit tests covering all new methods
 
-### Pending (Future Phases)
-- **Weekly review**: Review workflow for someday/maybe items and project status
+### Completed (Phase 10)
+- **Weekly Review**: Comprehensive weekly review page (`/weekly-review`) following GTD methodology
+  - **Service Layer**: `IWeeklyReviewService` with `GetReviewSummaryAsync`, `GetProjectsNeedingAttentionAsync`, `MarkReviewCompleteAsync`
+  - **DTOs**: `WeeklyReviewSummaryDto`, `ProjectReviewItemDto` for review data aggregation
+  - **Review Tracking**: `ReviewLog` entity for tracking review completion history
+  - **Review Sections**:
+    - **Inbox Review**: Shows unprocessed inbox count with link to processing page
+    - **Projects Review**: Identifies projects needing attention (no next actions, on hold, approaching/overdue deadlines)
+    - **Someday/Maybe Review**: Displays items due for review (ReviewDate <= today)
+    - **Actions Review**: Shows overdue actions (past deadline) and blocked actions (incomplete prerequisites)
+  - **UI Features**:
+    - Collapsible accordion sections for each review category
+    - Summary cards with counts and visual indicators (badges, colors)
+    - Quick action links to relevant pages
+    - "Mark Review Complete" button with confirmation modal
+    - Displays last review date
+  - **Project Attention Detection**: Automatically identifies projects that need attention based on:
+    - Active projects without next actions
+    - Projects on hold (for potential reactivation)
+    - Projects with deadlines approaching (within 7 days)
+    - Projects with overdue deadlines
+  - **Test coverage**: 10+ unit tests covering all service methods
 
 ## Architecture Notes
 - **IDbContextFactory pattern**: All services use `IDbContextFactory<GTDDbContext>` (Microsoft's recommended pattern for Blazor Server)
@@ -222,6 +242,7 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
 - **ProjectService** - Some tests exist, verify all methods covered
 - **ContextService** - ✅ Full test coverage (GetAllAsync, GetByIdAsync, CreateAsync, UpdateAsync, DeleteAsync, ReorderAsync)
 - **SomedayMaybeService** - ✅ Full test coverage (UpdateAsync, DeleteAsync, ConvertToActionAsync)
+- **WeeklyReviewService** - ✅ Full test coverage (GetReviewSummaryAsync, GetProjectsNeedingAttentionAsync, MarkReviewCompleteAsync)
 
 ## Future Considerations
 - Multi-user support (UserId fields are nullable, reserved for future)

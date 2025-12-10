@@ -1,0 +1,485 @@
+@page "/weekly-review"
+@rendermode InteractiveServer
+@using GTDApp.Application.DTOs
+@using GTDApp.Application.Interfaces
+@using GTDApp.Domain.Enums
+@inject IWeeklyReviewService WeeklyReviewService
+@inject NavigationManager Navigation
+
+<PageTitle>Weekly Review - GTD App</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1>Weekly Review</h1>
+        @if (_summary?.LastReviewDate.HasValue == true)
+        {
+            <p class="text-muted mb-0">
+                Last review: @_summary.LastReviewDate.Value.ToLocalTime().ToString("MMM d, yyyy 'at' h:mm tt")
+            </p>
+        }
+        else
+        {
+            <p class="text-muted mb-0">No previous reviews recorded</p>
+        }
+    </div>
+    <div>
+        <button class="btn btn-success" @onclick="ShowCompleteModal" disabled="@(_summary == null || _isCompleting)">
+            <i class="bi bi-check-circle"></i> Mark Review Complete
+        </button>
+    </div>
+</div>
+
+@if (_isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else if (_summary == null)
+{
+    <div class="alert alert-danger">
+        <h4 class="alert-heading">Error</h4>
+        <p class="mb-0">Unable to load review summary. Please try again.</p>
+    </div>
+}
+else
+{
+    <!-- Review Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card @(_summary.UnprocessedInboxCount > 0 ? "border-warning" : "border-success")">
+                <div class="card-body text-center">
+                    <h2 class="mb-0">@_summary.UnprocessedInboxCount</h2>
+                    <p class="text-muted mb-0">Inbox Items</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card @(_summary.ProjectsNeedingAttention.Count > 0 ? "border-warning" : "border-success")">
+                <div class="card-body text-center">
+                    <h2 class="mb-0">@_summary.ProjectsNeedingAttention.Count</h2>
+                    <p class="text-muted mb-0">Projects Need Attention</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card @(_summary.ItemsDueForReview.Count > 0 ? "border-warning" : "border-success")">
+                <div class="card-body text-center">
+                    <h2 class="mb-0">@_summary.ItemsDueForReview.Count</h2>
+                    <p class="text-muted mb-0">Someday/Maybe Due</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card @((_summary.OverdueActions.Count + _summary.BlockedActions.Count) > 0 ? "border-danger" : "border-success")">
+                <div class="card-body text-center">
+                    <h2 class="mb-0">@(_summary.OverdueActions.Count + _summary.BlockedActions.Count)</h2>
+                    <p class="text-muted mb-0">Actions Need Attention</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review Sections -->
+    <div class="accordion" id="reviewAccordion">
+        <!-- Inbox Review Section -->
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button @(_summary.UnprocessedInboxCount == 0 ? "collapsed" : "")" type="button" 
+                        data-bs-toggle="collapse" data-bs-target="#inboxSection">
+                    <i class="bi bi-inbox me-2"></i> Inbox Review
+                    @if (_summary.UnprocessedInboxCount > 0)
+                    {
+                        <span class="badge bg-warning ms-2">@_summary.UnprocessedInboxCount</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success ms-2">Clear</span>
+                    }
+                </button>
+            </h2>
+            <div id="inboxSection" class="accordion-collapse collapse @(_summary.UnprocessedInboxCount > 0 ? "show" : "")" 
+                 data-bs-parent="#reviewAccordion">
+                <div class="accordion-body">
+                    @if (_summary.UnprocessedInboxCount > 0)
+                    {
+                        <div class="alert alert-warning">
+                            <h5 class="alert-heading">@_summary.UnprocessedInboxCount Unprocessed Item@(_summary.UnprocessedInboxCount != 1 ? "s" : "")</h5>
+                            <p class="mb-3">Process all inbox items to keep your system current.</p>
+                            <a href="/processing" class="btn btn-primary">
+                                <i class="bi bi-arrow-right-circle"></i> Process Inbox
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle"></i> Your inbox is clear! Great job staying on top of things.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Projects Review Section -->
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button @(_summary.ProjectsNeedingAttention.Count == 0 ? "collapsed" : "")" type="button" 
+                        data-bs-toggle="collapse" data-bs-target="#projectsSection">
+                    <i class="bi bi-folder me-2"></i> Projects Review
+                    @if (_summary.ProjectsNeedingAttention.Count > 0)
+                    {
+                        <span class="badge bg-warning ms-2">@_summary.ProjectsNeedingAttention.Count</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success ms-2">All Good</span>
+                    }
+                </button>
+            </h2>
+            <div id="projectsSection" class="accordion-collapse collapse @(_summary.ProjectsNeedingAttention.Count > 0 ? "show" : "")" 
+                 data-bs-parent="#reviewAccordion">
+                <div class="accordion-body">
+                    @if (_summary.ProjectsNeedingAttention.Count > 0)
+                    {
+                        <div class="list-group">
+                            @foreach (var project in _summary.ProjectsNeedingAttention)
+                            {
+                                <div class="list-group-item @(project.IsOverdue ? "list-group-item-danger" : project.IsApproachingDeadline ? "list-group-item-warning" : "")">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h5 class="mb-1">@project.Title</h5>
+                                            @if (!string.IsNullOrWhiteSpace(project.Description))
+                                            {
+                                                <p class="mb-2 text-muted small">@project.Description</p>
+                                            }
+                                            <div class="d-flex gap-2 flex-wrap">
+                                                <span class="badge bg-secondary">@project.Status</span>
+                                                @if (!project.HasNextAction && project.Status == ProjectStatus.Active)
+                                                {
+                                                    <span class="badge bg-danger">No Next Action</span>
+                                                }
+                                                @if (project.IsOverdue)
+                                                {
+                                                    <span class="badge bg-danger">Deadline Overdue</span>
+                                                }
+                                                else if (project.IsApproachingDeadline)
+                                                {
+                                                    <span class="badge bg-warning">Deadline Approaching</span>
+                                                }
+                                                @if (project.Status == ProjectStatus.OnHold)
+                                                {
+                                                    <span class="badge bg-info">On Hold</span>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(project.ReviewNote))
+                                                {
+                                                    <span class="badge bg-light text-dark">@project.ReviewNote</span>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="btn-group btn-group-sm ms-3">
+                                            <a href="/projects/@project.Id" class="btn btn-outline-primary" title="View Project">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            @if (project.Status == ProjectStatus.Active && !project.HasNextAction)
+                                            {
+                                                <a href="/projects/@project.Id" class="btn btn-outline-success" title="Add Next Action">
+                                                    <i class="bi bi-plus-circle"></i>
+                                                </a>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="mt-3">
+                            <a href="/projects" class="btn btn-outline-primary">
+                                <i class="bi bi-folder"></i> View All Projects
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle"></i> All projects are in good shape! Every active project has next actions and no deadlines are approaching.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Someday/Maybe Review Section -->
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button @(_summary.ItemsDueForReview.Count == 0 ? "collapsed" : "")" type="button" 
+                        data-bs-toggle="collapse" data-bs-target="#somedaySection">
+                    <i class="bi bi-clock me-2"></i> Someday/Maybe Review
+                    @if (_summary.ItemsDueForReview.Count > 0)
+                    {
+                        <span class="badge bg-warning ms-2">@_summary.ItemsDueForReview.Count</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success ms-2">None Due</span>
+                    }
+                </button>
+            </h2>
+            <div id="somedaySection" class="accordion-collapse collapse @(_summary.ItemsDueForReview.Count > 0 ? "show" : "")" 
+                 data-bs-parent="#reviewAccordion">
+                <div class="accordion-body">
+                    @if (_summary.ItemsDueForReview.Count > 0)
+                    {
+                        <div class="list-group">
+                            @foreach (var item in _summary.ItemsDueForReview)
+                            {
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h5 class="mb-1">@item.Title</h5>
+                                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                                            {
+                                                <p class="mb-2 text-muted small">@item.Description</p>
+                                            }
+                                            <div class="d-flex gap-2 flex-wrap">
+                                                @if (!string.IsNullOrWhiteSpace(item.Category))
+                                                {
+                                                    <span class="badge bg-secondary">@item.Category</span>
+                                                }
+                                                @if (item.ReviewDate.HasValue)
+                                                {
+                                                    var isOverdue = item.ReviewDate.Value.Date < DateTime.UtcNow.Date;
+                                                    <span class="badge @(isOverdue ? "bg-danger" : "bg-warning")">
+                                                        Review: @item.ReviewDate.Value.ToString("MMM d, yyyy")
+                                                        @if (isOverdue)
+                                                        {
+                                                            <text> (Overdue)</text>
+                                                        }
+                                                    </span>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="btn-group btn-group-sm ms-3">
+                                            <a href="/someday-maybe" class="btn btn-outline-primary" title="Review Item">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="mt-3">
+                            <a href="/someday-maybe" class="btn btn-outline-primary">
+                                <i class="bi bi-clock"></i> Review All Someday/Maybe Items
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle"></i> No someday/maybe items are due for review right now.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions Review Section -->
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button @((_summary.OverdueActions.Count + _summary.BlockedActions.Count) == 0 ? "collapsed" : "")" type="button" 
+                        data-bs-toggle="collapse" data-bs-target="#actionsSection">
+                    <i class="bi bi-check2-square me-2"></i> Actions Review
+                    @if ((_summary.OverdueActions.Count + _summary.BlockedActions.Count) > 0)
+                    {
+                        <span class="badge bg-danger ms-2">@(_summary.OverdueActions.Count + _summary.BlockedActions.Count)</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success ms-2">All Good</span>
+                    }
+                </button>
+            </h2>
+            <div id="actionsSection" class="accordion-collapse collapse @((_summary.OverdueActions.Count + _summary.BlockedActions.Count) > 0 ? "show" : "")" 
+                 data-bs-parent="#reviewAccordion">
+                <div class="accordion-body">
+                    @if (_summary.OverdueActions.Count > 0)
+                    {
+                        <h5 class="mb-3">
+                            <i class="bi bi-exclamation-triangle text-danger"></i> Overdue Actions (@_summary.OverdueActions.Count)
+                        </h5>
+                        <div class="list-group mb-4">
+                            @foreach (var action in _summary.OverdueActions)
+                            {
+                                <div class="list-group-item list-group-item-danger">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-1">@action.Title</h6>
+                                            @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                                            {
+                                                <p class="mb-1 text-muted small">Project: @action.ProjectTitle</p>
+                                            }
+                                            @if (action.Deadline.HasValue)
+                                            {
+                                                <small class="text-danger">
+                                                    <i class="bi bi-calendar-x"></i> Deadline: @action.Deadline.Value.ToLocalTime().ToString("MMM d, yyyy")
+                                                </small>
+                                            }
+                                        </div>
+                                        <div class="btn-group btn-group-sm ms-3">
+                                            <a href="/tasks" class="btn btn-outline-primary" title="View Task">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @if (_summary.BlockedActions.Count > 0)
+                    {
+                        <h5 class="mb-3">
+                            <i class="bi bi-lock text-warning"></i> Blocked Actions (@_summary.BlockedActions.Count)
+                        </h5>
+                        <div class="list-group">
+                            @foreach (var action in _summary.BlockedActions)
+                            {
+                                <div class="list-group-item list-group-item-warning">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-1">@action.Title</h6>
+                                            @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                                            {
+                                                <p class="mb-1 text-muted small">Project: @action.ProjectTitle</p>
+                                            }
+                                            <small class="text-warning">
+                                                <i class="bi bi-lock"></i> Blocked by incomplete prerequisites
+                                            </small>
+                                        </div>
+                                        <div class="btn-group btn-group-sm ms-3">
+                                            <a href="/tasks" class="btn btn-outline-primary" title="View Task">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @if (_summary.OverdueActions.Count == 0 && _summary.BlockedActions.Count == 0)
+                    {
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle"></i> No actions need immediate attention. All actions are on track!
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mt-3">
+                            <a href="/tasks" class="btn btn-outline-primary">
+                                <i class="bi bi-check2-square"></i> View All Tasks
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Mark Review Complete Modal -->
+@if (_showCompleteModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Mark Review Complete</h5>
+                    <button type="button" class="btn-close" @onclick="HideCompleteModal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to mark this weekly review as complete?</p>
+                    @if (_summary != null && (_summary.UnprocessedInboxCount > 0 || _summary.ProjectsNeedingAttention.Count > 0))
+                    {
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> You still have items that need attention:
+                            <ul class="mb-0 mt-2">
+                                @if (_summary.UnprocessedInboxCount > 0)
+                                {
+                                    <li>@_summary.UnprocessedInboxCount unprocessed inbox item@(_summary.UnprocessedInboxCount != 1 ? "s" : "")</li>
+                                }
+                                @if (_summary.ProjectsNeedingAttention.Count > 0)
+                                {
+                                    <li>@_summary.ProjectsNeedingAttention.Count project@(_summary.ProjectsNeedingAttention.Count != 1 ? "s" : "") needing attention</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideCompleteModal">Cancel</button>
+                    <button type="button" class="btn btn-success" @onclick="CompleteReview" disabled="@_isCompleting">
+                        @if (_isCompleting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                        }
+                        Mark Complete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private WeeklyReviewSummaryDto? _summary;
+    private bool _isLoading = true;
+    private bool _showCompleteModal = false;
+    private bool _isCompleting = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadReviewSummary();
+    }
+
+    private async Task LoadReviewSummary()
+    {
+        _isLoading = true;
+        try
+        {
+            _summary = await WeeklyReviewService.GetReviewSummaryAsync();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void ShowCompleteModal()
+    {
+        _showCompleteModal = true;
+    }
+
+    private void HideCompleteModal()
+    {
+        _showCompleteModal = false;
+    }
+
+    private async Task CompleteReview()
+    {
+        _isCompleting = true;
+        try
+        {
+            await WeeklyReviewService.MarkReviewCompleteAsync();
+            HideCompleteModal();
+            await LoadReviewSummary();
+        }
+        finally
+        {
+            _isCompleting = false;
+        }
+    }
+}
+
