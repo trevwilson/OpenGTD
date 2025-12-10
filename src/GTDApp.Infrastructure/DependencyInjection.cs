@@ -56,6 +56,9 @@ public static class DependencyInjection
         services.AddScoped<IActionService, ActionService>();
         services.AddScoped<IProjectService, ProjectService>();
 
+        // Register database seeder (scoped for use in admin pages)
+        services.AddScoped<DatabaseSeeder>();
+
         return services;
     }
 }
