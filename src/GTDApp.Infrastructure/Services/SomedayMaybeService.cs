@@ -1,3 +1,4 @@
+using GTDApp.Application.Common.Exceptions;
 using GTDApp.Application.DTOs;
 using GTDApp.Application.Interfaces;
 using GTDApp.Infrastructure.Persistence;
@@ -10,11 +11,16 @@ public class SomedayMaybeService : ISomedayMaybeService
 {
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly ILogger<SomedayMaybeService> _logger;
+    private readonly IActionService _actionService;
 
-    public SomedayMaybeService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<SomedayMaybeService> logger)
+    public SomedayMaybeService(
+        IDbContextFactory<GTDDbContext> contextFactory, 
+        ILogger<SomedayMaybeService> logger,
+        IActionService actionService)
     {
         _contextFactory = contextFactory;
         _logger = logger;
+        _actionService = actionService;
     }
 
     public async Task<List<SomedayMaybeItemDto>> GetAllAsync(string? category = null)
@@ -99,6 +105,91 @@ public class SomedayMaybeService : ISomedayMaybeService
             CreatedAt = item.CreatedAt,
             ModifiedAt = item.ModifiedAt
         };
+    }
+
+    public async Task<SomedayMaybeItemDto> UpdateAsync(int id, UpdateSomedayMaybeDto dto)
+    {
+        using var context = _contextFactory.CreateDbContext();
+        var item = await context.SomedayMaybeItems.FindAsync(id);
+        if (item == null)
+        {
+            throw new EntityNotFoundException("SomedayMaybeItem", id);
+        }
+
+        item.Title = dto.Title;
+        item.Description = dto.Description;
+        item.Category = dto.Category;
+        item.ReviewDate = dto.ReviewDate;
+        // ModifiedAt is set automatically by BaseEntity
+
+        await context.SaveChangesAsync();
+
+        _logger.LogInformation("Updated someday/maybe item with ID {ItemId}", id);
+
+        return new SomedayMaybeItemDto
+        {
+            Id = item.Id,
+            Title = item.Title,
+            Description = item.Description,
+            Category = item.Category,
+            ReviewDate = item.ReviewDate,
+            CreatedAt = item.CreatedAt,
+            ModifiedAt = item.ModifiedAt
+        };
+    }
+
+    public async Task DeleteAsync(int id)
+    {
+        using var context = _contextFactory.CreateDbContext();
+        var item = await context.SomedayMaybeItems.FindAsync(id);
+        if (item == null)
+        {
+            throw new EntityNotFoundException("SomedayMaybeItem", id);
+        }
+
+        context.SomedayMaybeItems.Remove(item);
+        await context.SaveChangesAsync();
+
+        _logger.LogInformation("Deleted someday/maybe item with ID {ItemId} and title {Title}", id, item.Title);
+    }
+
+    public async Task<ActionItemDto> ConvertToActionAsync(int id, ConvertSomedayMaybeToActionDto dto)
+    {
+        using var context = _contextFactory.CreateDbContext();
+        var item = await context.SomedayMaybeItems.FindAsync(id);
+        if (item == null)
+        {
+            throw new EntityNotFoundException("SomedayMaybeItem", id);
+        }
+
+        // Create action item using the service
+        var actionDto = new ActionItemDto
+        {
+            Title = item.Title,
+            Description = item.Description,
+            ContextId = dto.ContextId,
+            ProjectId = dto.ProjectId,
+            IsNextAction = dto.IsNextAction,
+            Priority = dto.Priority,
+            EnergyLevel = dto.EnergyLevel,
+            EstimatedMinutes = dto.EstimatedMinutes,
+            StartDate = dto.StartDate,
+            DueDate = dto.DueDate,
+            Deadline = dto.Deadline,
+            Status = Domain.Enums.ActionItemStatus.Active
+        };
+
+        var createdAction = await _actionService.CreateAsync(actionDto);
+
+        // Delete the someday/maybe item
+        context.SomedayMaybeItems.Remove(item);
+        await context.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Converted someday/maybe item {ItemId} ({Title}) to action item {ActionId}",
+            id, item.Title, createdAction.Id);
+
+        return createdAction;
     }
 }
 

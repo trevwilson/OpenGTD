@@ -88,9 +88,14 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
   - Edit all action properties (title, description, context, priority, energy, time, dates)
   - Mark/unmark as next action
   - Integrated with Next Actions and All Tasks pages
-- **Contexts page**: Read-only view of all contexts
+- **Contexts page**: Full context management interface
   - Displays context cards with icons, descriptions, and active status
   - Shows default contexts (@computer, @phone, @errands, @home, @office, @anywhere)
+  - Create new contexts with modal form
+  - Edit existing contexts (name, display name, description, icon, active status, sort order)
+  - Delete contexts with confirmation (shows warning if context has associated action items)
+  - Reorder contexts with up/down buttons
+  - Displays action item count per context
 - **Admin/Seed Data page**: Database management (Development mode only)
   - Seed minimal or comprehensive test data
   - Export/import database state (JSON)
@@ -129,24 +134,44 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
   - **Filtering**: `Next Actions` and `All Tasks` pages automatically filter out tasks with incomplete prerequisites by default.
 
 ### Completed (Phase 8)
-- **Someday/Maybe list**: Full viewing interface (`/someday-maybe`)
+- **Someday/Maybe list**: Full viewing and management interface (`/someday-maybe`)
   - View all someday/maybe items with filtering by category
   - "Due for Review" view showing items with ReviewDate <= today
   - Category filtering dropdown with all available categories
   - Visual indicators: badges for category, review date status (overdue, due soon, upcoming)
   - Smart ordering: by category, then review date, then creation date
   - Empty state messages for different filter scenarios
-- **SomedayMaybeService**: Complete service layer
+  - Edit items (title, description, category, review date)
+  - Delete items with confirmation
+  - Convert to action items with full action form (context, project, priority, energy, time, dates)
+- **SomedayMaybeService**: Complete service layer with full CRUD
   - GetAllAsync with optional category filtering
   - GetCategoriesAsync for category dropdown
   - GetItemsDueForReviewAsync for review workflow
   - GetByIdAsync for individual item retrieval
+  - UpdateAsync for editing items
+  - DeleteAsync for removing items
+  - ConvertToActionAsync for converting to action items (integrates with IActionService)
 - **SomedayMaybeItemDto**: DTO for data transfer
-- **Full test coverage**: 9 tests covering all service methods
+- **UpdateSomedayMaybeDto** and **ConvertSomedayMaybeToActionDto**: DTOs for management operations
+- **Full test coverage**: 15 tests covering all service methods (including new CRUD operations)
+
+### Completed (Phase 9)
+- **Contexts management**: Full CRUD operations for contexts
+  - **Service Layer**: Extended `IContextService` with `GetAllAsync`, `GetByIdAsync`, `CreateAsync`, `UpdateAsync`, `DeleteAsync`, `ReorderAsync`
+  - **DTOs**: `CreateContextDto`, `UpdateContextDto` for data transfer
+  - **Validation**: Name uniqueness (case-insensitive), auto-generated display names, auto-calculated sort order
+  - **UI**: Full management interface with create/edit/delete modals, reorder functionality, action item count display
+  - **Safety**: Context deletion safely sets ActionItem.ContextId to null (EF Core configuration)
+  - **Test coverage**: 15+ unit tests covering all new methods
+- **Someday/Maybe management**: Full CRUD operations for someday/maybe items
+  - **Service Layer**: Extended `ISomedayMaybeService` with `UpdateAsync`, `DeleteAsync`, `ConvertToActionAsync`
+  - **DTOs**: `UpdateSomedayMaybeDto`, `ConvertSomedayMaybeToActionDto` for data transfer
+  - **Conversion**: Integrates with `IActionService` to convert items to actions, then deletes original item
+  - **UI**: Edit/delete/convert modals with full action form for conversion
+  - **Test coverage**: 6 new unit tests covering all new methods
 
 ### Pending (Future Phases)
-- **Contexts management**: Create/edit/reorder contexts (currently read-only)
-- **Someday/Maybe management**: Edit/delete/convert to action items (currently read-only view)
 - **Weekly review**: Review workflow for someday/maybe items and project status
 
 ## Architecture Notes
@@ -195,6 +220,8 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
 - **ActionService dependency methods** - ✅ Tests added (AddDependencyAsync, RemoveDependencyAsync, GetDependenciesAsync, DetectCircularDependencyAsync)
 - **Note**: 2 edge-case tests for circular dependency detection are currently failing - needs investigation (likely test setup issue, not code bug)
 - **ProjectService** - Some tests exist, verify all methods covered
+- **ContextService** - ✅ Full test coverage (GetAllAsync, GetByIdAsync, CreateAsync, UpdateAsync, DeleteAsync, ReorderAsync)
+- **SomedayMaybeService** - ✅ Full test coverage (UpdateAsync, DeleteAsync, ConvertToActionAsync)
 
 ## Future Considerations
 - Multi-user support (UserId fields are nullable, reserved for future)

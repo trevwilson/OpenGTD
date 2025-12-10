@@ -26,5 +26,20 @@ public interface ISomedayMaybeService
     /// Gets a specific someday/maybe item by ID.
     /// </summary>
     Task<SomedayMaybeItemDto?> GetByIdAsync(int id);
+
+    /// <summary>
+    /// Updates an existing someday/maybe item.
+    /// </summary>
+    Task<SomedayMaybeItemDto> UpdateAsync(int id, UpdateSomedayMaybeDto dto);
+
+    /// <summary>
+    /// Deletes a someday/maybe item.
+    /// </summary>
+    Task DeleteAsync(int id);
+
+    /// <summary>
+    /// Converts a someday/maybe item to an action item and deletes the original item.
+    /// </summary>
+    Task<ActionItemDto> ConvertToActionAsync(int id, ConvertSomedayMaybeToActionDto dto);
 }
 

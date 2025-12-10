@@ -1,5 +1,8 @@
+using GTDApp.Application.Common.Exceptions;
 using GTDApp.Application.DTOs;
+using GTDApp.Application.Interfaces;
 using GTDApp.Domain.Entities;
+using GTDApp.Domain.Enums;
 using GTDApp.Infrastructure.Persistence;
 using GTDApp.Infrastructure.Services;
 using GTDApp.Tests.Helpers;
@@ -18,6 +21,7 @@ public class SomedayMaybeServiceTests : IDisposable
     private readonly GTDDbContext _context;
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly Mock<ILogger<SomedayMaybeService>> _loggerMock;
+    private readonly Mock<IActionService> _actionServiceMock;
     private readonly SomedayMaybeService _service;
 
     public SomedayMaybeServiceTests()
@@ -26,7 +30,8 @@ public class SomedayMaybeServiceTests : IDisposable
         _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
         _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<SomedayMaybeService>>();
-        _service = new SomedayMaybeService(_contextFactory, _loggerMock.Object);
+        _actionServiceMock = new Mock<IActionService>();
+        _service = new SomedayMaybeService(_contextFactory, _loggerMock.Object, _actionServiceMock.Object);
     }
 
     [Fact]
@@ -227,6 +232,180 @@ public class SomedayMaybeServiceTests : IDisposable
 
         // Assert
         result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_UpdatesItem_WhenValid()
+    {
+        // Arrange
+        var item = new SomedayMaybeItem
+        {
+            Id = 1,
+            Title = "Original Title",
+            Description = "Original Description",
+            Category = "Original Category",
+            ReviewDate = DateTime.UtcNow.AddDays(30),
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.SomedayMaybeItems.Add(item);
+        await _context.SaveChangesAsync();
+
+        var dto = new UpdateSomedayMaybeDto
+        {
+            Title = "Updated Title",
+            Description = "Updated Description",
+            Category = "Updated Category",
+            ReviewDate = DateTime.UtcNow.AddDays(60)
+        };
+
+        // Act
+        var result = await _service.UpdateAsync(1, dto);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Title.Should().Be("Updated Title");
+        result.Description.Should().Be("Updated Description");
+        result.Category.Should().Be("Updated Category");
+        result.ReviewDate.Should().NotBeNull();
+
+        using var assertContext = _contextFactory.CreateDbContext();
+        var updated = await assertContext.SomedayMaybeItems.FindAsync(1);
+        updated.Should().NotBeNull();
+        updated!.Title.Should().Be("Updated Title");
+        updated.Description.Should().Be("Updated Description");
+        updated.Category.Should().Be("Updated Category");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ThrowsException_WhenNotFound()
+    {
+        // Arrange
+        var dto = new UpdateSomedayMaybeDto
+        {
+            Title = "Test",
+            Description = "Test"
+        };
+
+        // Act
+        var act = async () => await _service.UpdateAsync(999, dto);
+
+        // Assert
+        await act.Should().ThrowAsync<EntityNotFoundException>();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_DeletesItem_WhenValid()
+    {
+        // Arrange
+        var item = new SomedayMaybeItem
+        {
+            Id = 1,
+            Title = "To Delete",
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.SomedayMaybeItems.Add(item);
+        await _context.SaveChangesAsync();
+
+        // Act
+        await _service.DeleteAsync(1);
+
+        // Assert
+        using var assertContext = _contextFactory.CreateDbContext();
+        var deleted = await assertContext.SomedayMaybeItems.FindAsync(1);
+        deleted.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ThrowsException_WhenNotFound()
+    {
+        // Act
+        var act = async () => await _service.DeleteAsync(999);
+
+        // Assert
+        await act.Should().ThrowAsync<EntityNotFoundException>();
+    }
+
+    [Fact]
+    public async Task ConvertToActionAsync_CreatesAction_AndDeletesItem()
+    {
+        // Arrange
+        var item = new SomedayMaybeItem
+        {
+            Id = 1,
+            Title = "Someday Item",
+            Description = "Someday Description",
+            Category = "Travel",
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.SomedayMaybeItems.Add(item);
+        await _context.SaveChangesAsync();
+
+        var context = TestDataBuilder.CreateContext(1, "computer");
+        _context.Contexts.Add(context);
+        await _context.SaveChangesAsync();
+
+        var convertDto = new ConvertSomedayMaybeToActionDto
+        {
+            ContextId = 1,
+            IsNextAction = true,
+            Priority = Priority.High,
+            EnergyLevel = EnergyLevel.Medium,
+            EstimatedMinutes = 30
+        };
+
+        var expectedAction = new ActionItemDto
+        {
+            Id = 100,
+            Title = "Someday Item",
+            Description = "Someday Description",
+            ContextId = 1,
+            IsNextAction = true,
+            Priority = Priority.High,
+            EnergyLevel = EnergyLevel.Medium,
+            EstimatedMinutes = 30,
+            Status = ActionItemStatus.Active
+        };
+
+        _actionServiceMock
+            .Setup(x => x.CreateAsync(It.Is<ActionItemDto>(a => 
+                a.Title == "Someday Item" &&
+                a.Description == "Someday Description" &&
+                a.ContextId == 1 &&
+                a.IsNextAction == true &&
+                a.Priority == Priority.High)))
+            .ReturnsAsync(expectedAction);
+
+        // Act
+        var result = await _service.ConvertToActionAsync(1, convertDto);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Id.Should().Be(100);
+        result.Title.Should().Be("Someday Item");
+        result.Description.Should().Be("Someday Description");
+
+        using var assertContext = _contextFactory.CreateDbContext();
+        var deletedItem = await assertContext.SomedayMaybeItems.FindAsync(1);
+        deletedItem.Should().BeNull();
+
+        _actionServiceMock.Verify(x => x.CreateAsync(It.IsAny<ActionItemDto>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ConvertToActionAsync_ThrowsException_WhenItemNotFound()
+    {
+        // Arrange
+        var convertDto = new ConvertSomedayMaybeToActionDto
+        {
+            ContextId = 1
+        };
+
+        // Act
+        var act = async () => await _service.ConvertToActionAsync(999, convertDto);
+
+        // Assert
+        await act.Should().ThrowAsync<EntityNotFoundException>();
+        _actionServiceMock.Verify(x => x.CreateAsync(It.IsAny<ActionItemDto>()), Times.Never);
     }
 
     public void Dispose()
