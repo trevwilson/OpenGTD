@@ -493,6 +493,327 @@ public class ActionServiceTests : IDisposable
             Times.Once);
     }
 
+    [Fact]
+    public async Task CreateAsync_CreatesActionSuccessfully()
+    {
+        // Arrange
+        var context = TestDataBuilder.CreateContext(1, "@computer");
+        _context.Contexts.Add(context);
+        await _context.SaveChangesAsync();
+
+        var createDto = new ActionItemDto
+        {
+            Title = "New Action",
+            Description = "Action Description",
+            ContextId = 1,
+            Priority = Priority.High,
+            EnergyLevel = EnergyLevel.Medium,
+            EstimatedMinutes = 30,
+            Status = ActionItemStatus.Active,
+            IsNextAction = true
+        };
+
+        // Act
+        var result = await _service.CreateAsync(createDto);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Id.Should().BeGreaterThan(0);
+        result.Title.Should().Be("New Action");
+        result.Description.Should().Be("Action Description");
+        result.ContextId.Should().Be(1);
+        result.Priority.Should().Be(Priority.High);
+        result.EnergyLevel.Should().Be(EnergyLevel.Medium);
+        result.EstimatedMinutes.Should().Be(30);
+        result.IsNextAction.Should().BeTrue();
+
+        // Use a fresh context to verify database state
+        using var assertContext = _contextFactory.CreateDbContext();
+        var savedAction = await assertContext.ActionItems.FindAsync(result.Id);
+        savedAction.Should().NotBeNull();
+        savedAction!.Title.Should().Be("New Action");
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_IncludesDependencies()
+    {
+        // Arrange
+        var prerequisite = TestDataBuilder.CreateActionItem(1, "Prerequisite Task");
+        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent Task");
+        _context.ActionItems.AddRange(prerequisite, dependent);
+        await _context.SaveChangesAsync();
+
+        var dependency = new TaskDependency
+        {
+            DependentTaskId = 2,
+            PrerequisiteTaskId = 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.TaskDependencies.Add(dependency);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetByIdAsync(2);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.Prerequisites.Should().HaveCount(1);
+        result.Prerequisites[0].PrerequisiteTaskId.Should().Be(1);
+        result.Prerequisites[0].PrerequisiteTaskTitle.Should().Be("Prerequisite Task");
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_SetsIsBlockedWhenPrerequisitesIncomplete()
+    {
+        // Arrange
+        var prerequisite = TestDataBuilder.CreateActionItem(1, "Incomplete Prerequisite");
+        prerequisite.Status = ActionItemStatus.Active; // Not completed
+        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent Task");
+        _context.ActionItems.AddRange(prerequisite, dependent);
+        await _context.SaveChangesAsync();
+
+        var dependency = new TaskDependency
+        {
+            DependentTaskId = 2,
+            PrerequisiteTaskId = 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.TaskDependencies.Add(dependency);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetByIdAsync(2);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.IsBlocked.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_SetsIsBlockedFalseWhenPrerequisitesComplete()
+    {
+        // Arrange
+        var prerequisite = TestDataBuilder.CreateActionItem(1, "Complete Prerequisite");
+        prerequisite.Status = ActionItemStatus.Completed;
+        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent Task");
+        _context.ActionItems.AddRange(prerequisite, dependent);
+        await _context.SaveChangesAsync();
+
+        var dependency = new TaskDependency
+        {
+            DependentTaskId = 2,
+            PrerequisiteTaskId = 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.TaskDependencies.Add(dependency);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetByIdAsync(2);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.IsBlocked.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AddDependencyAsync_CreatesDependencySuccessfully()
+    {
+        // Arrange
+        var prerequisite = TestDataBuilder.CreateActionItem(1, "Prerequisite");
+        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent");
+        _context.ActionItems.AddRange(prerequisite, dependent);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.AddDependencyAsync(2, 1);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.DependentTaskId.Should().Be(2);
+        result.PrerequisiteTaskId.Should().Be(1);
+        result.DependentTaskTitle.Should().Be("Dependent");
+        result.PrerequisiteTaskTitle.Should().Be("Prerequisite");
+
+        // Use a fresh context to verify database state
+        using var assertContext = _contextFactory.CreateDbContext();
+        var dependency = await assertContext.TaskDependencies
+            .FirstOrDefaultAsync(td => td.DependentTaskId == 2 && td.PrerequisiteTaskId == 1);
+        dependency.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task AddDependencyAsync_ThrowsWhenSelfDependency()
+    {
+        // Arrange
+        var action = TestDataBuilder.CreateActionItem(1, "Test Action");
+        _context.ActionItems.Add(action);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var act = async () => await _service.AddDependencyAsync(1, 1);
+
+        // Assert
+        await act.Should().ThrowAsync<DependencyValidationException>()
+            .WithMessage("A task cannot depend on itself.");
+    }
+
+    [Fact]
+    public async Task AddDependencyAsync_ThrowsWhenDependencyAlreadyExists()
+    {
+        // Arrange
+        var prerequisite = TestDataBuilder.CreateActionItem(1, "Prerequisite");
+        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent");
+        _context.ActionItems.AddRange(prerequisite, dependent);
+        
+        var existingDependency = new TaskDependency
+        {
+            DependentTaskId = 2,
+            PrerequisiteTaskId = 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.TaskDependencies.Add(existingDependency);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var act = async () => await _service.AddDependencyAsync(2, 1);
+
+        // Assert
+        await act.Should().ThrowAsync<DependencyValidationException>()
+            .WithMessage("This dependency already exists.");
+    }
+
+    [Fact]
+    public async Task AddDependencyAsync_ThrowsWhenCircularDependency()
+    {
+        // Arrange
+        var task1 = TestDataBuilder.CreateActionItem(1, "Task 1");
+        var task2 = TestDataBuilder.CreateActionItem(2, "Task 2");
+        var task3 = TestDataBuilder.CreateActionItem(3, "Task 3");
+        _context.ActionItems.AddRange(task1, task2, task3);
+        
+        // Create chain: 1 -> 2 -> 3 (task 2 depends on task 1, task 3 depends on task 2)
+        var dep1 = new TaskDependency { DependentTaskId = 2, PrerequisiteTaskId = 1, CreatedAt = DateTime.UtcNow };
+        var dep2 = new TaskDependency { DependentTaskId = 3, PrerequisiteTaskId = 2, CreatedAt = DateTime.UtcNow };
+        _context.TaskDependencies.AddRange(dep1, dep2);
+        await _context.SaveChangesAsync();
+
+        // Act - Try to create 1 -> 3 (would create cycle: 1 -> 3 -> 2 -> 1)
+        // DetectCircularDependencyAsync(1, 3) checks if task 3 can reach task 1 (yes, via 3 -> 2 -> 1)
+        var act = async () => await _service.AddDependencyAsync(1, 3);
+
+        // Assert
+        await act.Should().ThrowAsync<DependencyValidationException>()
+            .WithMessage("*circular dependency*");
+    }
+
+    [Fact]
+    public async Task RemoveDependencyAsync_RemovesDependencySuccessfully()
+    {
+        // Arrange
+        var prerequisite = TestDataBuilder.CreateActionItem(1, "Prerequisite");
+        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent");
+        _context.ActionItems.AddRange(prerequisite, dependent);
+        
+        var dependency = new TaskDependency
+        {
+            DependentTaskId = 2,
+            PrerequisiteTaskId = 1,
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.TaskDependencies.Add(dependency);
+        await _context.SaveChangesAsync();
+
+        // Act
+        await _service.RemoveDependencyAsync(2, 1);
+
+        // Assert - Use a fresh context to verify database state
+        using var assertContext = _contextFactory.CreateDbContext();
+        var removedDependency = await assertContext.TaskDependencies
+            .FirstOrDefaultAsync(td => td.DependentTaskId == 2 && td.PrerequisiteTaskId == 1);
+        removedDependency.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task RemoveDependencyAsync_ThrowsWhenDependencyNotFound()
+    {
+        // Act
+        var act = async () => await _service.RemoveDependencyAsync(2, 1);
+
+        // Assert
+        await act.Should().ThrowAsync<EntityNotFoundException>();
+    }
+
+    [Fact]
+    public async Task GetDependenciesAsync_ReturnsAllDependenciesForTask()
+    {
+        // Arrange
+        var task1 = TestDataBuilder.CreateActionItem(1, "Task 1");
+        var task2 = TestDataBuilder.CreateActionItem(2, "Task 2");
+        var task3 = TestDataBuilder.CreateActionItem(3, "Task 3");
+        _context.ActionItems.AddRange(task1, task2, task3);
+        
+        // Task 2 depends on Task 1 (prerequisite)
+        var dep1 = new TaskDependency { DependentTaskId = 2, PrerequisiteTaskId = 1, CreatedAt = DateTime.UtcNow };
+        // Task 3 depends on Task 2 (dependent)
+        var dep2 = new TaskDependency { DependentTaskId = 3, PrerequisiteTaskId = 2, CreatedAt = DateTime.UtcNow };
+        _context.TaskDependencies.AddRange(dep1, dep2);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetDependenciesAsync(2);
+
+        // Assert
+        result.Should().HaveCount(2);
+        result.Should().Contain(d => d.DependentTaskId == 2 && d.PrerequisiteTaskId == 1);
+        result.Should().Contain(d => d.DependentTaskId == 3 && d.PrerequisiteTaskId == 2);
+    }
+
+    [Fact]
+    public async Task DetectCircularDependencyAsync_ReturnsTrueWhenCycleWouldBeCreated()
+    {
+        // Arrange
+        var task1 = TestDataBuilder.CreateActionItem(1, "Task 1");
+        var task2 = TestDataBuilder.CreateActionItem(2, "Task 2");
+        _context.ActionItems.AddRange(task1, task2);
+        await _context.SaveChangesAsync();
+        
+        // Create 2 -> 1 (task 2 depends on task 1)
+        var dep = new TaskDependency { DependentTaskId = 2, PrerequisiteTaskId = 1, CreatedAt = DateTime.UtcNow };
+        _context.TaskDependencies.Add(dep);
+        await _context.SaveChangesAsync();
+
+        // Act - Check if adding 1 -> 2 would create a cycle
+        // Current: 2 -> 1
+        // Adding: 1 -> 2 would create: 1 -> 2 -> 1 (cycle!)
+        // DetectCircularDependencyAsync(1, 2) checks if task 2 can reach task 1 (yes, via 2 -> 1)
+        var result = await _service.DetectCircularDependencyAsync(1, 2);
+
+        // Assert
+        result.Should().BeTrue("Task 2 depends on task 1, so adding 1 -> 2 would create a cycle: 1 -> 2 -> 1");
+    }
+
+    [Fact]
+    public async Task DetectCircularDependencyAsync_ReturnsFalseWhenNoCycle()
+    {
+        // Arrange
+        var task1 = TestDataBuilder.CreateActionItem(1, "Task 1");
+        var task2 = TestDataBuilder.CreateActionItem(2, "Task 2");
+        var task3 = TestDataBuilder.CreateActionItem(3, "Task 3");
+        _context.ActionItems.AddRange(task1, task2, task3);
+        
+        // Create 1 -> 2
+        var dep = new TaskDependency { DependentTaskId = 2, PrerequisiteTaskId = 1, CreatedAt = DateTime.UtcNow };
+        _context.TaskDependencies.Add(dep);
+        await _context.SaveChangesAsync();
+
+        // Act - Check if 3 -> 1 would create a cycle (it wouldn't)
+        var result = await _service.DetectCircularDependencyAsync(3, 1);
+
+        // Assert
+        result.Should().BeFalse();
+    }
+
     public void Dispose()
     {
         _context.Dispose();

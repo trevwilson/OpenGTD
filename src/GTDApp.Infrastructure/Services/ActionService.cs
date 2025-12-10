@@ -57,6 +57,8 @@ public class ActionService : IActionService
             .Include(a => a.Project)
             .Include(a => a.Prerequisites)
                 .ThenInclude(p => p.PrerequisiteTask)
+            .Include(a => a.Dependents)
+                .ThenInclude(d => d.DependentTask)
             .AsQueryable();
 
         // Apply status filter (default to Active if not specified)
@@ -124,7 +126,8 @@ public class ActionService : IActionService
                      .ThenByDescending(a => a.Priority)
                      .ThenBy(a => a.CreatedAt);
 
-        var results = await query.Select(a => MapToDto(a)).ToListAsync();
+        var actions = await query.ToListAsync();
+        var results = actions.Select(a => MapToDto(a)).ToList();
 
         _logger.LogInformation("Found {Count} next actions", results.Count);
         return results;
@@ -136,6 +139,10 @@ public class ActionService : IActionService
         var action = await context.ActionItems
             .Include(a => a.Context)
             .Include(a => a.Project)
+            .Include(a => a.Prerequisites)
+                .ThenInclude(p => p.PrerequisiteTask)
+            .Include(a => a.Dependents)
+                .ThenInclude(d => d.DependentTask)
             .FirstOrDefaultAsync(a => a.Id == id);
 
         return action == null ? null : MapToDto(action);
@@ -169,6 +176,10 @@ public class ActionService : IActionService
         action = await context.ActionItems
             .Include(a => a.Context)
             .Include(a => a.Project)
+            .Include(a => a.Prerequisites)
+                .ThenInclude(p => p.PrerequisiteTask)
+            .Include(a => a.Dependents)
+                .ThenInclude(d => d.DependentTask)
             .FirstOrDefaultAsync(a => a.Id == action.Id);
 
         _logger.LogInformation("Action item {Id} created successfully", action!.Id);
@@ -227,7 +238,7 @@ public class ActionService : IActionService
 
     private static ActionItemDto MapToDto(Domain.Entities.ActionItem action)
     {
-        return new ActionItemDto
+        var dto = new ActionItemDto
         {
             Id = action.Id,
             Title = action.Title,
@@ -245,7 +256,208 @@ public class ActionService : IActionService
             Deadline = action.Deadline,
             IsNextAction = action.IsNextAction,
             CreatedAt = action.CreatedAt,
-            CompletedAt = action.CompletedAt
+            CompletedAt = action.CompletedAt,
+            Prerequisites = action.Prerequisites.Select(p => new TaskDependencyDto
+            {
+                DependentTaskId = p.DependentTaskId,
+                DependentTaskTitle = action.Title,
+                PrerequisiteTaskId = p.PrerequisiteTaskId,
+                PrerequisiteTaskTitle = p.PrerequisiteTask.Title,
+                CreatedAt = p.CreatedAt
+            }).ToList(),
+            Dependents = action.Dependents.Select(d => new TaskDependencyDto
+            {
+                DependentTaskId = d.DependentTaskId,
+                DependentTaskTitle = d.DependentTask.Title,
+                PrerequisiteTaskId = d.PrerequisiteTaskId,
+                PrerequisiteTaskTitle = action.Title,
+                CreatedAt = d.CreatedAt
+            }).ToList()
         };
+
+        // Calculate IsBlocked: true if any prerequisite is not completed
+        dto.IsBlocked = dto.Prerequisites.Any() && 
+            action.Prerequisites.Any(p => p.PrerequisiteTask.Status != ActionItemStatus.Completed);
+
+        return dto;
+    }
+
+    // Dependency management methods
+
+    public async Task<TaskDependencyDto> AddDependencyAsync(int dependentTaskId, int prerequisiteTaskId)
+    {
+        _logger.LogInformation("Adding dependency: Task {DependentId} depends on Task {PrerequisiteId}", 
+            dependentTaskId, prerequisiteTaskId);
+
+        // Validation
+        if (dependentTaskId == prerequisiteTaskId)
+        {
+            throw new DependencyValidationException("A task cannot depend on itself.");
+        }
+
+        using var context = _contextFactory.CreateDbContext();
+
+        // Check if tasks exist
+        var dependentTask = await context.ActionItems.FindAsync(dependentTaskId);
+        if (dependentTask == null)
+        {
+            throw new EntityNotFoundException("ActionItem", dependentTaskId);
+        }
+
+        var prerequisiteTask = await context.ActionItems.FindAsync(prerequisiteTaskId);
+        if (prerequisiteTask == null)
+        {
+            throw new EntityNotFoundException("ActionItem", prerequisiteTaskId);
+        }
+
+        // Check if dependency already exists
+        var existingDependency = await context.TaskDependencies
+            .FirstOrDefaultAsync(td => td.DependentTaskId == dependentTaskId && 
+                                       td.PrerequisiteTaskId == prerequisiteTaskId);
+        if (existingDependency != null)
+        {
+            throw new DependencyValidationException("This dependency already exists.");
+        }
+
+        // Check for circular dependency
+        var wouldCreateCycle = await DetectCircularDependencyAsync(dependentTaskId, prerequisiteTaskId);
+        if (wouldCreateCycle)
+        {
+            throw new DependencyValidationException(
+                "Adding this dependency would create a circular dependency. " +
+                "Task dependencies must form a directed acyclic graph (DAG).");
+        }
+
+        // Create the dependency
+        var dependency = new Domain.Entities.TaskDependency
+        {
+            DependentTaskId = dependentTaskId,
+            PrerequisiteTaskId = prerequisiteTaskId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        context.TaskDependencies.Add(dependency);
+        await context.SaveChangesAsync();
+
+        _logger.LogInformation("Dependency added successfully: Task {DependentId} -> Task {PrerequisiteId}", 
+            dependentTaskId, prerequisiteTaskId);
+
+        return new TaskDependencyDto
+        {
+            DependentTaskId = dependentTaskId,
+            DependentTaskTitle = dependentTask.Title,
+            PrerequisiteTaskId = prerequisiteTaskId,
+            PrerequisiteTaskTitle = prerequisiteTask.Title,
+            CreatedAt = dependency.CreatedAt
+        };
+    }
+
+    public async Task RemoveDependencyAsync(int dependentTaskId, int prerequisiteTaskId)
+    {
+        _logger.LogInformation("Removing dependency: Task {DependentId} -> Task {PrerequisiteId}", 
+            dependentTaskId, prerequisiteTaskId);
+
+        using var context = _contextFactory.CreateDbContext();
+        var dependency = await context.TaskDependencies
+            .FirstOrDefaultAsync(td => td.DependentTaskId == dependentTaskId && 
+                                       td.PrerequisiteTaskId == prerequisiteTaskId);
+
+        if (dependency == null)
+        {
+            throw new EntityNotFoundException("TaskDependency", 
+                $"DependentTaskId={dependentTaskId}, PrerequisiteTaskId={prerequisiteTaskId}");
+        }
+
+        context.TaskDependencies.Remove(dependency);
+        await context.SaveChangesAsync();
+
+        _logger.LogInformation("Dependency removed successfully: Task {DependentId} -> Task {PrerequisiteId}", 
+            dependentTaskId, prerequisiteTaskId);
+    }
+
+    public async Task<List<TaskDependencyDto>> GetDependenciesAsync(int taskId)
+    {
+        using var context = _contextFactory.CreateDbContext();
+        
+        // Get all dependencies where this task is either the dependent or prerequisite
+        var dependencies = await context.TaskDependencies
+            .Include(td => td.DependentTask)
+            .Include(td => td.PrerequisiteTask)
+            .Where(td => td.DependentTaskId == taskId || td.PrerequisiteTaskId == taskId)
+            .ToListAsync();
+
+        return dependencies.Select(d => new TaskDependencyDto
+        {
+            DependentTaskId = d.DependentTaskId,
+            DependentTaskTitle = d.DependentTask.Title,
+            PrerequisiteTaskId = d.PrerequisiteTaskId,
+            PrerequisiteTaskTitle = d.PrerequisiteTask.Title,
+            CreatedAt = d.CreatedAt
+        }).ToList();
+    }
+
+    public async Task<bool> DetectCircularDependencyAsync(int taskId1, int taskId2)
+    {
+        // Check if adding taskId1 -> taskId2 would create a cycle
+        // This means checking if there's already a path from taskId2 to taskId1
+        // If taskId2 can reach taskId1, then adding taskId1 -> taskId2 would create: taskId1 -> taskId2 -> ... -> taskId1 (cycle)
+        
+        using var context = _contextFactory.CreateDbContext();
+
+        // Load all dependencies upfront for efficiency
+        var allDependencies = await context.TaskDependencies
+            .Select(td => new { td.DependentTaskId, td.PrerequisiteTaskId })
+            .ToListAsync();
+
+        // Build adjacency list: for each task (DependentTaskId), what are its prerequisites (PrerequisiteTaskId)
+        // Example: If we have 1 -> 2 (task 2 depends on task 1), then:
+        //   DependentTaskId = 2, PrerequisiteTaskId = 1
+        //   prerequisitesMap[2] = [1]
+        var prerequisitesMap = allDependencies
+            .GroupBy(td => td.DependentTaskId)
+            .ToDictionary(g => g.Key, g => g.Select(td => td.PrerequisiteTaskId).ToList());
+
+        // Use BFS to check if taskId2 can reach taskId1 through existing dependencies
+        // Start from taskId2 and traverse backwards through prerequisites
+        var visited = new HashSet<int>();
+        var queue = new Queue<int>();
+        queue.Enqueue(taskId2);
+
+        while (queue.Count > 0)
+        {
+            var currentTaskId = queue.Dequeue();
+            
+            // Check if we've reached the target BEFORE marking as visited
+            if (currentTaskId == taskId1)
+            {
+                // Found a path from taskId2 to taskId1, which would create a cycle
+                return true;
+            }
+
+            // Skip if already visited (prevents infinite loops)
+            if (visited.Contains(currentTaskId))
+            {
+                continue;
+            }
+
+            visited.Add(currentTaskId);
+
+            // Get all tasks that currentTaskId depends on (prerequisites)
+            // Follow the dependency chain backwards: if A depends on B, then B is a prerequisite of A
+            if (prerequisitesMap.TryGetValue(currentTaskId, out var prerequisites))
+            {
+                foreach (var prerequisiteId in prerequisites)
+                {
+                    // Only enqueue if not already visited
+                    if (!visited.Contains(prerequisiteId))
+                    {
+                        queue.Enqueue(prerequisiteId);
+                    }
+                }
+            }
+        }
+
+        // No cycle detected - taskId2 cannot reach taskId1
+        return false;
     }
 }

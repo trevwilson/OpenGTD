@@ -105,6 +105,90 @@
                                 </div>
                             </div>
 
+                            <hr />
+
+                            <!-- Dependencies Section -->
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0">Dependencies</h6>
+                                    @if (_actionDto.IsBlocked)
+                                    {
+                                        <span class="badge bg-warning">Blocked by incomplete prerequisites</span>
+                                    }
+                                </div>
+
+                                <!-- Prerequisites -->
+                                <div class="card mb-3">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <strong>Prerequisites</strong>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" @onclick="ShowAddPrerequisiteModal">
+                                            <i class="bi bi-plus"></i> Add
+                                        </button>
+                                    </div>
+                                    <div class="card-body">
+                                        @if (_actionDto.Prerequisites.Count == 0)
+                                        {
+                                            <p class="text-muted mb-0 small">No prerequisites. This task can be started immediately.</p>
+                                        }
+                                        else
+                                        {
+                                            <ul class="list-group list-group-flush">
+                                                @foreach (var prereq in _actionDto.Prerequisites)
+                                                {
+                                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                                        <div>
+                                                            <span>@prereq.PrerequisiteTaskTitle</span>
+                                                            @if (_prerequisiteStatuses.ContainsKey(prereq.PrerequisiteTaskId))
+                                                            {
+                                                                var status = _prerequisiteStatuses[prereq.PrerequisiteTaskId];
+                                                                if (status == ActionItemStatus.Completed)
+                                                                {
+                                                                    <span class="badge bg-success ms-2">Completed</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="badge bg-warning ms-2">@status</span>
+                                                                }
+                                                            }
+                                                        </div>
+                                                        <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                                @onclick="() => RemovePrerequisite(prereq.PrerequisiteTaskId)"
+                                                                disabled="@_isSaving">
+                                                            <i class="bi bi-x"></i>
+                                                        </button>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Dependents -->
+                                <div class="card">
+                                    <div class="card-header">
+                                        <strong>Dependents</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        @if (_actionDto.Dependents.Count == 0)
+                                        {
+                                            <p class="text-muted mb-0 small">No tasks depend on this one.</p>
+                                        }
+                                        else
+                                        {
+                                            <ul class="list-group list-group-flush">
+                                                @foreach (var dependent in _actionDto.Dependents)
+                                                {
+                                                    <li class="list-group-item px-0">
+                                                        <span>@dependent.DependentTaskTitle</span>
+                                                        <small class="text-muted d-block">This task must be completed before that one can start.</small>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="d-flex gap-2">
                                 <button type="submit" class="btn btn-primary" disabled="@_isSaving">
                                     @if (_isSaving)
@@ -123,6 +207,43 @@
     </div>
 }
 
+<!-- Add Prerequisite Modal -->
+@if (_showAddPrerequisiteModal)
+{
+    <div class="modal fade show d-block" style="background-color: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Prerequisite</h5>
+                    <button type="button" class="btn-close" @onclick="CloseAddPrerequisiteModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Select a task that must be completed first:</label>
+                        <select class="form-select" @bind="_selectedPrerequisiteId">
+                            <option value="">-- Select a task --</option>
+                            @foreach (var task in _availableTasks)
+                            {
+                                <option value="@task.Id">@task.Title</option>
+                            }
+                        </select>
+                    </div>
+                    @if (!string.IsNullOrEmpty(_dependencyErrorMessage))
+                    {
+                        <div class="alert alert-danger">@_dependencyErrorMessage</div>
+                    }
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseAddPrerequisiteModal">Cancel</button>
+                        <button type="button" class="btn btn-primary" @onclick="AddPrerequisite" disabled="@(!_selectedPrerequisiteId.HasValue || _isSaving)">
+                            Add Prerequisite
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     [Parameter] public bool Show { get; set; }
     [Parameter] public EventCallback<bool> ShowChanged { get; set; }
@@ -131,9 +252,14 @@
 
     private ActionItemDto _actionDto = new();
     private List<ContextDto> _contexts = new();
+    private List<ActionItemDto> _availableTasks = new();
+    private Dictionary<int, ActionItemStatus> _prerequisiteStatuses = new();
     private bool _isLoading = false;
     private bool _isSaving = false;
     private string? _errorMessage = null;
+    private bool _showAddPrerequisiteModal = false;
+    private int? _selectedPrerequisiteId;
+    private string? _dependencyErrorMessage;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -159,22 +285,13 @@
                 return;
             }
 
-            _actionDto = new ActionItemDto
-            {
-                Id = action.Id,
-                Title = action.Title,
-                Description = action.Description,
-                ContextId = action.ContextId,
-                ProjectId = action.ProjectId,
-                Status = action.Status,
-                Priority = action.Priority,
-                EnergyLevel = action.EnergyLevel,
-                EstimatedMinutes = action.EstimatedMinutes,
-                StartDate = action.StartDate,
-                DueDate = action.DueDate,
-                Deadline = action.Deadline,
-                IsNextAction = action.IsNextAction
-            };
+            _actionDto = action;
+            
+            // Load prerequisite statuses
+            await LoadPrerequisiteStatuses();
+            
+            // Load available tasks for adding prerequisites (exclude current task and already added prerequisites)
+            await LoadAvailableTasks();
         }
         catch (Exception ex)
         {
@@ -218,6 +335,107 @@
         await ShowChanged.InvokeAsync(false);
         _actionDto = new();
         _errorMessage = null;
+        _showAddPrerequisiteModal = false;
+        _selectedPrerequisiteId = null;
+        _dependencyErrorMessage = null;
+        _prerequisiteStatuses.Clear();
+    }
+
+    private async Task LoadPrerequisiteStatuses()
+    {
+        _prerequisiteStatuses.Clear();
+        foreach (var prereq in _actionDto.Prerequisites)
+        {
+            var prereqTask = await ActionService.GetByIdAsync(prereq.PrerequisiteTaskId);
+            if (prereqTask != null)
+            {
+                _prerequisiteStatuses[prereq.PrerequisiteTaskId] = prereqTask.Status;
+            }
+        }
+    }
+
+    private async Task LoadAvailableTasks()
+    {
+        // Get all active tasks except the current one and tasks that are already prerequisites
+        var filter = new ActionFilterDto { Status = ActionItemStatus.Active };
+        var allTasks = await ActionService.GetAllActionsAsync(filter);
+        
+        var excludedIds = new HashSet<int> { _actionDto.Id };
+        excludedIds.UnionWith(_actionDto.Prerequisites.Select(p => p.PrerequisiteTaskId));
+        
+        _availableTasks = allTasks
+            .Where(t => !excludedIds.Contains(t.Id))
+            .OrderBy(t => t.Title)
+            .ToList();
+    }
+
+    private void ShowAddPrerequisiteModal()
+    {
+        _showAddPrerequisiteModal = true;
+        _selectedPrerequisiteId = null;
+        _dependencyErrorMessage = null;
+    }
+
+    private void CloseAddPrerequisiteModal()
+    {
+        _showAddPrerequisiteModal = false;
+        _selectedPrerequisiteId = null;
+        _dependencyErrorMessage = null;
+    }
+
+    private async Task AddPrerequisite()
+    {
+        if (!_selectedPrerequisiteId.HasValue || !ActionId.HasValue)
+        {
+            return;
+        }
+
+        _dependencyErrorMessage = null;
+        _isSaving = true;
+
+        try
+        {
+            await ActionService.AddDependencyAsync(ActionId.Value, _selectedPrerequisiteId.Value);
+            
+            // Reload the action to get updated dependencies
+            await LoadAction();
+            CloseAddPrerequisiteModal();
+        }
+        catch (Exception ex)
+        {
+            _dependencyErrorMessage = ex.Message;
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task RemovePrerequisite(int prerequisiteTaskId)
+    {
+        if (!ActionId.HasValue)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _errorMessage = null;
+
+        try
+        {
+            await ActionService.RemoveDependencyAsync(ActionId.Value, prerequisiteTaskId);
+            
+            // Reload the action to get updated dependencies
+            await LoadAction();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error removing prerequisite: {ex.Message}";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
     }
 }
 

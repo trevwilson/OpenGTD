@@ -12,4 +12,10 @@ public interface IActionService
     Task<ActionItemDto> CreateAsync(ActionItemDto dto);
     Task<ActionItemDto> UpdateAsync(int id, ActionItemDto dto);
     Task CompleteAsync(int id);
+
+    // Dependency management
+    Task<TaskDependencyDto> AddDependencyAsync(int dependentTaskId, int prerequisiteTaskId);
+    Task RemoveDependencyAsync(int dependentTaskId, int prerequisiteTaskId);
+    Task<List<TaskDependencyDto>> GetDependenciesAsync(int taskId);
+    Task<bool> DetectCircularDependencyAsync(int taskId1, int taskId2);
 }

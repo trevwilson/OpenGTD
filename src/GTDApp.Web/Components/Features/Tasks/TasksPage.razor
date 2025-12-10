@@ -131,10 +131,14 @@ else
                 <div class="d-flex w-100 justify-content-between align-items-start mb-2">
                     <div class="flex-grow-1">
                         <div class="d-flex align-items-center gap-2 mb-1">
-                            <h5 class="mb-0">@action.Title</h5>
+                            <h5 class="mb-0 @(action.IsBlocked ? "text-muted" : "")">@action.Title</h5>
                             @if (action.IsNextAction)
                             {
                                 <span class="badge bg-success">Next Action</span>
+                            }
+                            @if (action.IsBlocked)
+                            {
+                                <span class="badge bg-danger" title="Blocked by incomplete prerequisites">Blocked</span>
                             }
                             @if (action.Priority == Priority.High)
                             {

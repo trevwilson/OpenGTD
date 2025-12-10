@@ -177,7 +177,11 @@ else
                                         {
                                             <span class="badge bg-warning">Waiting</span>
                                         }
-                                        <h6 class="mb-0 @(action.Status == ActionItemStatus.Completed ? "text-decoration-line-through text-muted" : "")">
+                                        @if (action.IsBlocked)
+                                        {
+                                            <span class="badge bg-danger" title="Blocked by incomplete prerequisites">Blocked</span>
+                                        }
+                                        <h6 class="mb-0 @(action.Status == ActionItemStatus.Completed ? "text-decoration-line-through text-muted" : action.IsBlocked ? "text-muted" : "")">
                                             @action.Title
                                         </h6>
                                     </div>
@@ -207,6 +211,18 @@ else
                                             </span>
                                         }
                                     </div>
+                                    @if (action.Prerequisites.Any())
+                                    {
+                                        <div class="mt-2">
+                                            <small class="text-muted">
+                                                <strong>Prerequisites:</strong>
+                                                @foreach (var prereq in action.Prerequisites)
+                                                {
+                                                    <span class="badge bg-secondary me-1">@prereq.PrerequisiteTaskTitle</span>
+                                                }
+                                            </small>
+                                        </div>
+                                    }
                                 </div>
                                 <div class="btn-group btn-group-sm">
                                     @if (action.Status != ActionItemStatus.Completed)

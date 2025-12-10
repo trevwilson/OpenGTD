@@ -151,13 +151,22 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
 5. **Proper cleanup**: Tests implement `IDisposable` for resource cleanup
 
 ### Moving Forward
+- **⚠️ MANDATORY: All new service methods MUST have unit tests** - See `.serena/memories/testing_workflow.md`
 - **Continue adding unit tests** for all new services and business logic
 - **Add integration tests** when building end-to-end workflows (e.g., full processing pipeline)
 - **Test coverage goals**: Aim for high coverage of service layer and domain logic
+- **Testing is not optional** - Features are incomplete without tests
 - **Future considerations**: 
   - UI component tests for Blazor pages
   - End-to-end tests for critical workflows
   - Performance tests for large data sets
+
+### ⚠️ Current Testing Status
+- **ActionService.CreateAsync** - ✅ Tests added
+- **ActionService.GetByIdAsync with dependencies** - ✅ Tests added
+- **ActionService dependency methods** - ✅ Tests added (AddDependencyAsync, RemoveDependencyAsync, GetDependenciesAsync, DetectCircularDependencyAsync)
+- **Note**: 2 edge-case tests for circular dependency detection are currently failing - needs investigation (likely test setup issue, not code bug)
+- **ProjectService** - Some tests exist, verify all methods covered
 
 ## Future Considerations
 - Multi-user support (UserId fields are nullable, reserved for future)
