@@ -1,15 +1,183 @@
 @page "/someday-maybe"
+@rendermode InteractiveServer
+@using GTDApp.Application.DTOs
+@using GTDApp.Application.Interfaces
+@inject ISomedayMaybeService SomedayMaybeService
 
 <PageTitle>Someday/Maybe - GTD App</PageTitle>
 
-<h1>Someday/Maybe</h1>
-
-<div class="alert alert-info">
-    <h4 class="alert-heading">Coming Soon</h4>
-    <p>Your Someday/Maybe list for items that aren't actionable right now:</p>
-    <ul class="mb-0">
-        <li>Ideas you might want to pursue later</li>
-        <li>Projects that aren't a priority now</li>
-        <li>Things to review during your weekly review</li>
-    </ul>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Someday/Maybe</h1>
 </div>
+
+@if (_isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Filter by Category</label>
+                    <select class="form-select" @bind="_selectedCategory" @bind:after="FilterByCategory">
+                        <option value="">All Categories</option>
+                        @foreach (var category in _categories)
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">View</label>
+                    <div class="btn-group w-100" role="group">
+                        <button type="button" 
+                                class="btn @(_viewMode == ViewMode.All ? "btn-primary" : "btn-outline-primary")"
+                                @onclick="() => SetViewMode(ViewMode.All)">
+                            All (@_allItems.Count)
+                        </button>
+                        <button type="button" 
+                                class="btn @(_viewMode == ViewMode.DueForReview ? "btn-primary" : "btn-outline-primary")"
+                                @onclick="() => SetViewMode(ViewMode.DueForReview)">
+                            Due for Review (@_itemsDueForReview.Count)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (_filteredItems.Count == 0)
+    {
+        <div class="alert alert-info">
+            <h4 class="alert-heading">No Items Found</h4>
+            <p class="mb-0">
+                @if (_viewMode == ViewMode.DueForReview)
+                {
+                    <text>No items are due for review right now. Great job staying on top of things!</text>
+                }
+                else if (!string.IsNullOrWhiteSpace(_selectedCategory))
+                {
+                    <text>No items found in category "@_selectedCategory". Try selecting a different category or view all items.</text>
+                }
+                else
+                {
+                    <text>Your Someday/Maybe list is empty. Items you defer during inbox processing will appear here.</text>
+                }
+            </p>
+        </div>
+    }
+    else
+    {
+        <!-- Items List -->
+        <div class="list-group">
+            @foreach (var item in _filteredItems)
+            {
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h5 class="mb-1">@item.Title</h5>
+                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                            {
+                                <p class="mb-2 text-muted">@item.Description</p>
+                            }
+                            <div class="d-flex gap-3 flex-wrap">
+                                @if (!string.IsNullOrWhiteSpace(item.Category))
+                                {
+                                    <span class="badge bg-secondary">
+                                        <i class="bi bi-tag"></i> @item.Category
+                                    </span>
+                                }
+                                @if (item.ReviewDate.HasValue)
+                                {
+                                    var isOverdue = item.ReviewDate.Value.Date < DateTime.UtcNow.Date;
+                                    var isDueSoon = item.ReviewDate.Value.Date <= DateTime.UtcNow.AddDays(7).Date;
+                                    <span class="badge @(isOverdue ? "bg-danger" : isDueSoon ? "bg-warning" : "bg-info")">
+                                        <i class="bi bi-calendar"></i> Review: @item.ReviewDate.Value.ToString("MMM d, yyyy")
+                                        @if (isOverdue)
+                                        {
+                                            <text> (Overdue)</text>
+                                        }
+                                        else if (isDueSoon)
+                                        {
+                                            <text> (Due Soon)</text>
+                                        }
+                                    </span>
+                                }
+                                <small class="text-muted">
+                                    <i class="bi bi-clock"></i> Added @item.CreatedAt.ToString("MMM d, yyyy")
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private List<SomedayMaybeItemDto> _allItems = new();
+    private List<SomedayMaybeItemDto> _itemsDueForReview = new();
+    private List<SomedayMaybeItemDto> _filteredItems = new();
+    private List<string> _categories = new();
+    private string? _selectedCategory;
+    private ViewMode _viewMode = ViewMode.All;
+    private bool _isLoading = true;
+
+    private enum ViewMode
+    {
+        All,
+        DueForReview
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            _allItems = await SomedayMaybeService.GetAllAsync();
+            _itemsDueForReview = await SomedayMaybeService.GetItemsDueForReviewAsync();
+            _categories = await SomedayMaybeService.GetCategoriesAsync();
+            ApplyFilters();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void FilterByCategory()
+    {
+        ApplyFilters();
+    }
+
+    private void SetViewMode(ViewMode mode)
+    {
+        _viewMode = mode;
+        ApplyFilters();
+    }
+
+    private void ApplyFilters()
+    {
+        var items = _viewMode == ViewMode.DueForReview ? _itemsDueForReview : _allItems;
+
+        if (!string.IsNullOrWhiteSpace(_selectedCategory))
+        {
+            items = items.Where(i => i.Category == _selectedCategory).ToList();
+        }
+
+        _filteredItems = items;
+    }
+}

@@ -1,0 +1,237 @@
+using GTDApp.Application.DTOs;
+using GTDApp.Domain.Entities;
+using GTDApp.Infrastructure.Persistence;
+using GTDApp.Infrastructure.Services;
+using GTDApp.Tests.Helpers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Moq;
+
+namespace GTDApp.Tests.Unit.Services;
+
+/// <summary>
+/// Unit tests for SomedayMaybeService.
+/// </summary>
+public class SomedayMaybeServiceTests : IDisposable
+{
+    private readonly string _databaseName;
+    private readonly GTDDbContext _context;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly Mock<ILogger<SomedayMaybeService>> _loggerMock;
+    private readonly SomedayMaybeService _service;
+
+    public SomedayMaybeServiceTests()
+    {
+        _databaseName = Guid.NewGuid().ToString();
+        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
+        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
+        _loggerMock = new Mock<ILogger<SomedayMaybeService>>();
+        _service = new SomedayMaybeService(_contextFactory, _loggerMock.Object);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_ReturnsAllItems()
+    {
+        // Arrange
+        var item1 = new SomedayMaybeItem { Id = 1, Title = "Item 1", Category = "Travel", CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Id = 2, Title = "Item 2", Category = "Learning", CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Id = 3, Title = "Item 3", CreatedAt = DateTime.UtcNow }; // No category
+
+        _context.SomedayMaybeItems.AddRange(item1, item2, item3);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetAllAsync();
+
+        // Assert
+        result.Should().HaveCount(3);
+        result.Should().Contain(i => i.Title == "Item 1");
+        result.Should().Contain(i => i.Title == "Item 2");
+        result.Should().Contain(i => i.Title == "Item 3");
+    }
+
+    [Fact]
+    public async Task GetAllAsync_FiltersByCategory()
+    {
+        // Arrange
+        var item1 = new SomedayMaybeItem { Id = 1, Title = "Item 1", Category = "Travel", CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Id = 2, Title = "Item 2", Category = "Learning", CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Id = 3, Title = "Item 3", Category = "Travel", CreatedAt = DateTime.UtcNow };
+
+        _context.SomedayMaybeItems.AddRange(item1, item2, item3);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetAllAsync("Travel");
+
+        // Assert
+        result.Should().HaveCount(2);
+        result.Should().OnlyContain(i => i.Category == "Travel");
+        result.Should().Contain(i => i.Title == "Item 1");
+        result.Should().Contain(i => i.Title == "Item 3");
+    }
+
+    [Fact]
+    public async Task GetAllAsync_OrdersByCategoryThenReviewDate()
+    {
+        // Arrange
+        var item1 = new SomedayMaybeItem { Id = 1, Title = "A", Category = "Travel", ReviewDate = DateTime.UtcNow.AddDays(10), CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Id = 2, Title = "B", Category = "Learning", ReviewDate = DateTime.UtcNow.AddDays(5), CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Id = 3, Title = "C", Category = "Travel", ReviewDate = DateTime.UtcNow.AddDays(1), CreatedAt = DateTime.UtcNow };
+        var item4 = new SomedayMaybeItem { Id = 4, Title = "D", CreatedAt = DateTime.UtcNow }; // No category
+
+        _context.SomedayMaybeItems.AddRange(item4, item2, item3, item1);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetAllAsync();
+
+        // Assert
+        result.Should().HaveCount(4);
+        // Items with categories should come first, ordered by category
+        result[0].Category.Should().Be("Learning");
+        result[1].Category.Should().Be("Travel");
+        result[2].Category.Should().Be("Travel");
+        // Items without category go to the end
+        result[3].Category.Should().BeNull();
+        // Within same category, ordered by review date
+        result[1].ReviewDate.HasValue.Should().BeTrue();
+        result[2].ReviewDate.HasValue.Should().BeTrue();
+        result[1].ReviewDate!.Value.Should().BeBefore(result[2].ReviewDate!.Value);
+    }
+
+    [Fact]
+    public async Task GetCategoriesAsync_ReturnsAllUniqueCategories()
+    {
+        // Arrange
+        var item1 = new SomedayMaybeItem { Id = 1, Title = "Item 1", Category = "Travel", CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Id = 2, Title = "Item 2", Category = "Learning", CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Id = 3, Title = "Item 3", Category = "Travel", CreatedAt = DateTime.UtcNow };
+        var item4 = new SomedayMaybeItem { Id = 4, Title = "Item 4", CreatedAt = DateTime.UtcNow }; // No category
+
+        _context.SomedayMaybeItems.AddRange(item1, item2, item3, item4);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetCategoriesAsync();
+
+        // Assert
+        result.Should().HaveCount(2);
+        result.Should().Contain("Learning");
+        result.Should().Contain("Travel");
+        result.Should().BeInAscendingOrder();
+    }
+
+    [Fact]
+    public async Task GetCategoriesAsync_ReturnsEmptyListWhenNoCategories()
+    {
+        // Arrange
+        var item1 = new SomedayMaybeItem { Id = 1, Title = "Item 1", CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Id = 2, Title = "Item 2", CreatedAt = DateTime.UtcNow };
+
+        _context.SomedayMaybeItems.AddRange(item1, item2);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetCategoriesAsync();
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetItemsDueForReviewAsync_ReturnsOnlyItemsDueForReview()
+    {
+        // Arrange
+        var today = DateTime.UtcNow.Date;
+        var item1 = new SomedayMaybeItem { Id = 1, Title = "Overdue", ReviewDate = today.AddDays(-5), CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Id = 2, Title = "Due Today", ReviewDate = today, CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Id = 3, Title = "Due Soon", ReviewDate = today.AddDays(3), CreatedAt = DateTime.UtcNow }; // Future - should NOT be included
+        var item4 = new SomedayMaybeItem { Id = 4, Title = "Future", ReviewDate = today.AddDays(10), CreatedAt = DateTime.UtcNow }; // Future - should NOT be included
+        var item5 = new SomedayMaybeItem { Id = 5, Title = "No Review Date", CreatedAt = DateTime.UtcNow }; // No review date - should NOT be included
+
+        _context.SomedayMaybeItems.AddRange(item1, item2, item3, item4, item5);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetItemsDueForReviewAsync();
+
+        // Assert
+        result.Should().HaveCount(2); // Only overdue and due today
+        result.Should().Contain(i => i.Title == "Overdue");
+        result.Should().Contain(i => i.Title == "Due Today");
+        result.Should().NotContain(i => i.Title == "Due Soon"); // Future date
+        result.Should().NotContain(i => i.Title == "Future"); // Future date
+        result.Should().NotContain(i => i.Title == "No Review Date"); // No review date
+    }
+
+    [Fact]
+    public async Task GetItemsDueForReviewAsync_OrdersByReviewDate()
+    {
+        // Arrange
+        var today = DateTime.UtcNow.Date;
+        var item1 = new SomedayMaybeItem { Id = 1, Title = "Due Today", ReviewDate = today, CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Id = 2, Title = "Overdue", ReviewDate = today.AddDays(-5), CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Id = 3, Title = "Also Overdue", ReviewDate = today.AddDays(-2), CreatedAt = DateTime.UtcNow };
+
+        _context.SomedayMaybeItems.AddRange(item1, item2, item3);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetItemsDueForReviewAsync();
+
+        // Assert
+        result.Should().HaveCount(3);
+        // Should be ordered by ReviewDate ascending (oldest first)
+        result[0].ReviewDate.HasValue.Should().BeTrue();
+        result[0].ReviewDate!.Value.Date.Should().Be(today.AddDays(-5));
+        result[1].ReviewDate.HasValue.Should().BeTrue();
+        result[1].ReviewDate!.Value.Date.Should().Be(today.AddDays(-2));
+        result[2].ReviewDate.HasValue.Should().BeTrue();
+        result[2].ReviewDate!.Value.Date.Should().Be(today);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ReturnsItemWhenExists()
+    {
+        // Arrange
+        var item = new SomedayMaybeItem 
+        { 
+            Id = 1, 
+            Title = "Test Item", 
+            Description = "Test Description",
+            Category = "Test Category",
+            ReviewDate = DateTime.UtcNow.AddDays(7),
+            CreatedAt = DateTime.UtcNow
+        };
+        _context.SomedayMaybeItems.Add(item);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetByIdAsync(1);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(1);
+        result.Title.Should().Be("Test Item");
+        result.Description.Should().Be("Test Description");
+        result.Category.Should().Be("Test Category");
+        result.ReviewDate.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ReturnsNullWhenNotExists()
+    {
+        // Act
+        var result = await _service.GetByIdAsync(999);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    public void Dispose()
+    {
+        _context.Dispose();
+    }
+}
+

@@ -55,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<IContextService, ContextService>();
         services.AddScoped<IActionService, ActionService>();
         services.AddScoped<IProjectService, ProjectService>();
+        services.AddScoped<ISomedayMaybeService, SomedayMaybeService>();
 
         // Register database seeder (scoped for use in admin pages)
         services.AddScoped<DatabaseSeeder>();

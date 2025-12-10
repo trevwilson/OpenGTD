@@ -115,10 +115,38 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
   - Supports all action properties (context, priority, energy level, dates, next action flag)
   - Enables adding actions directly to projects from the project detail page
 
+### Completed (Phase 7)
+- **Task Dependencies**: Full dependency management system
+  - **Domain**: `TaskDependency` entity, `ActionItem` with `Prerequisites` and `Dependents`
+  - **Database**: EF Core configuration, composite primary key, indexes
+  - **Service Layer**: `ActionService` methods for `AddDependencyAsync`, `RemoveDependencyAsync`, `GetDependenciesAsync`, `DetectCircularDependencyAsync`
+  - **Validation**: Prevents self-dependencies, duplicate dependencies, and circular dependencies
+  - **DTOs**: `TaskDependencyDto`, `ActionItemDto` enhanced with `Prerequisites`, `Dependents`, and `IsBlocked`
+  - **UI Integration**:
+    - `EditActionModal`: Displays prerequisites (with status) and dependents, allows adding/removing prerequisites, shows "Blocked" warning
+    - `ProjectDetailPage`: Shows "Blocked" badge for tasks, displays prerequisite list
+    - `NextActionsPage` & `TasksPage`: Shows "Blocked" badge and muted styling for blocked tasks
+  - **Filtering**: `Next Actions` and `All Tasks` pages automatically filter out tasks with incomplete prerequisites by default.
+
+### Completed (Phase 8)
+- **Someday/Maybe list**: Full viewing interface (`/someday-maybe`)
+  - View all someday/maybe items with filtering by category
+  - "Due for Review" view showing items with ReviewDate <= today
+  - Category filtering dropdown with all available categories
+  - Visual indicators: badges for category, review date status (overdue, due soon, upcoming)
+  - Smart ordering: by category, then review date, then creation date
+  - Empty state messages for different filter scenarios
+- **SomedayMaybeService**: Complete service layer
+  - GetAllAsync with optional category filtering
+  - GetCategoriesAsync for category dropdown
+  - GetItemsDueForReviewAsync for review workflow
+  - GetByIdAsync for individual item retrieval
+- **SomedayMaybeItemDto**: DTO for data transfer
+- **Full test coverage**: 9 tests covering all service methods
+
 ### Pending (Future Phases)
 - **Contexts management**: Create/edit/reorder contexts (currently read-only)
-- **Someday/Maybe list**: Browse and manage deferred items (currently placeholder page)
-- **Dependencies**: Circular dependency detection, prerequisite enforcement in UI
+- **Someday/Maybe management**: Edit/delete/convert to action items (currently read-only view)
 - **Weekly review**: Review workflow for someday/maybe items and project status
 
 ## Architecture Notes
