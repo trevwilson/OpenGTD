@@ -45,14 +45,27 @@ public class InboxService : IInboxService
 
     public async Task<InboxItemDto> CreateAsync(string title, string? description = null)
     {
-        _logger.LogInformation("Creating new inbox item with title: {Title}", title);
+        return await CreateAsync(new CreateInboxItemDto
+        {
+            Title = title,
+            Description = description,
+            Type = InboxItemType.Note
+        });
+    }
+
+    public async Task<InboxItemDto> CreateAsync(CreateInboxItemDto dto)
+    {
+        _logger.LogInformation("Creating new inbox item with title: {Title}, type: {Type}", dto.Title, dto.Type);
 
         using var context = _contextFactory.CreateDbContext();
         var item = new InboxItem
         {
-            Title = title,
-            Description = description,
-            Type = InboxItemType.Note,
+            Title = dto.Title,
+            Description = dto.Description,
+            Type = dto.Type,
+            SourcePath = dto.SourcePath,
+            ExternalId = dto.ExternalId,
+            ExternalSource = dto.ExternalSource,
             CapturedAt = DateTime.UtcNow,
             IsProcessed = false
         };

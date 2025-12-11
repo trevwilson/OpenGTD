@@ -1,23 +1,56 @@
 @inherits LayoutComponentBase
-@using Microsoft.AspNetCore.Components.Web
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IInboxService InboxService
+@inject IFileStorageService FileStorageService
+@inject IAttachmentService AttachmentService
+@inject ILogger<MainLayout> Logger
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<div class="global-drop-zone @(_isDragOver ? "drag-active" : "")"
+     @ondragenter="HandleDragEnter"
+     @ondragover="HandleDragOver"
+     @ondragover:preventDefault
+     @ondragleave="HandleDragLeave"
+     @ondrop="HandleDrop"
+     @ondrop:preventDefault>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+    <div class="page">
+        <div class="sidebar">
+            <NavMenu />
         </div>
 
-        <article class="content px-4">
-            <ErrorBoundary @ref="errorBoundary">
-                @Body
-            </ErrorBoundary>
-        </article>
-    </main>
+        <main>
+            <div class="top-row px-4">
+                <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+            </div>
+
+            <article class="content px-4">
+                <ErrorBoundary @ref="errorBoundary">
+                    @Body
+                </ErrorBoundary>
+            </article>
+        </main>
+    </div>
+
+    @* Drop overlay - shows during drag *@
+    @if (_isDragOver)
+    {
+        <div class="drop-overlay drop-overlay-inbox">
+            <div class="drop-message">
+                <span class="drop-icon">📥</span>
+                <span>Drop to add to Inbox</span>
+            </div>
+        </div>
+    }
 </div>
+
+@* Toast notification for feedback *@
+@if (_showToast)
+{
+    <div class="toast-notification @(_toastType)">
+        @_toastMessage
+    </div>
+}
 
 <div id="blazor-error-ui">
     An unhandled error has occurred.
@@ -27,10 +60,268 @@
 
 @code {
     private ErrorBoundary? errorBoundary;
+    private DotNetObjectReference<MainLayout>? _dotNetRef;
+    private bool _isDragOver;
+    private int _dragEnterCount; // Track nested drag enter/leave
+
+    // Toast state
+    private bool _showToast;
+    private string _toastMessage = "";
+    private string _toastType = "success";
+    private CancellationTokenSource? _toastCts;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("GTD.dragdrop.initialize", _dotNetRef);
+        }
+    }
 
     protected override void OnParametersSet()
     {
         // Reset error boundary on navigation to allow recovery
         errorBoundary?.Recover();
+    }
+
+    private void HandleDragEnter(DragEventArgs e)
+    {
+        _dragEnterCount++;
+        _isDragOver = true;
+    }
+
+    private void HandleDragOver(DragEventArgs e)
+    {
+        // Keep showing overlay while dragging over
+        _isDragOver = true;
+    }
+
+    private void HandleDragLeave(DragEventArgs e)
+    {
+        _dragEnterCount--;
+        if (_dragEnterCount <= 0)
+        {
+            _dragEnterCount = 0;
+            _isDragOver = false;
+        }
+    }
+
+    private async Task HandleDrop(DragEventArgs e)
+    {
+        _isDragOver = false;
+        _dragEnterCount = 0;
+
+        try
+        {
+            // Get drop data via JS interop
+            var dropData = await JS.InvokeAsync<DropDataDto>("GTD.dragdrop.getDropData", e.DataTransfer);
+
+            if (dropData == null || !dropData.HasContent)
+            {
+                Logger.LogWarning("Drop event contained no usable data");
+                return;
+            }
+
+            await ProcessDropDataAsync(dropData);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error processing drop");
+            ShowToast("Failed to process dropped content", "error");
+        }
+    }
+
+    [JSInvokable]
+    public async Task HandlePaste(DropDataDto dropData)
+    {
+        if (dropData == null || !dropData.HasContent)
+        {
+            return;
+        }
+
+        try
+        {
+            await ProcessDropDataAsync(dropData);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error processing paste");
+            ShowToast("Failed to process pasted content", "error");
+        }
+    }
+
+    private async Task ProcessDropDataAsync(DropDataDto dropData)
+    {
+        Logger.LogInformation("Processing drop/paste: Source={Source}, Files={FileCount}, Urls={UrlCount}",
+            dropData.DetectedSource, dropData.Files.Count, dropData.Urls.Count);
+
+        var createDto = new CreateInboxItemDto();
+        var filesToAttach = new List<DroppedFileDto>();
+
+        switch (dropData.DetectedSource)
+        {
+            case DropSourceType.LocalFiles:
+                // Multiple files → one inbox item with attachments
+                if (dropData.Files.Count == 1)
+                {
+                    createDto.Title = dropData.Files[0].FileName;
+                }
+                else
+                {
+                    createDto.Title = $"{dropData.Files.Count} files dropped";
+                }
+                createDto.Type = InboxItemType.FileReference;
+                filesToAttach = dropData.Files;
+                break;
+
+            case DropSourceType.GmailUrl:
+                createDto.Title = "Email to review";
+                createDto.SourcePath = dropData.PrimaryUrl;
+                createDto.ExternalSource = "Gmail";
+                createDto.Type = InboxItemType.Email;
+                // Include any additional text as description
+                if (!string.IsNullOrWhiteSpace(dropData.PlainText) &&
+                    dropData.PlainText != dropData.PrimaryUrl)
+                {
+                    createDto.Description = dropData.PlainText;
+                }
+                break;
+
+            case DropSourceType.OutlookUrl:
+                createDto.Title = "Email to review";
+                createDto.SourcePath = dropData.PrimaryUrl;
+                createDto.ExternalSource = "Outlook";
+                createDto.Type = InboxItemType.Email;
+                break;
+
+            case DropSourceType.WebUrl:
+                createDto.Title = ExtractTitleFromUrl(dropData.PrimaryUrl!);
+                createDto.SourcePath = dropData.PrimaryUrl;
+                createDto.Type = InboxItemType.Link;
+                break;
+
+            case DropSourceType.RichText:
+            case DropSourceType.PlainText:
+            default:
+                createDto.Title = ExtractTitleFromText(dropData.PlainText);
+                createDto.Description = dropData.PlainText;
+                createDto.Type = InboxItemType.Note;
+                // Check if there are also files (e.g., pasted image)
+                filesToAttach = dropData.Files;
+                break;
+        }
+
+        // Create the inbox item
+        var inboxItem = await InboxService.CreateAsync(createDto);
+
+        // Save and attach any files
+        foreach (var file in filesToAttach)
+        {
+            try
+            {
+                using var stream = file.GetContentStream();
+                var storagePath = await FileStorageService.SaveFileAsync(stream, file.FileName, file.MimeType);
+
+                await AttachmentService.CreateAsync(new CreateAttachmentDto
+                {
+                    FileName = file.FileName,
+                    FilePath = storagePath,
+                    MimeType = file.MimeType,
+                    FileSize = file.Size,
+                    Type = AttachmentType.File,
+                    InboxItemId = inboxItem.Id
+                });
+
+                Logger.LogInformation("Attached file {FileName} to inbox item {InboxItemId}",
+                    file.FileName, inboxItem.Id);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to attach file {FileName}", file.FileName);
+            }
+        }
+
+        var message = filesToAttach.Count > 0
+            ? $"Added to inbox: {inboxItem.Title} ({filesToAttach.Count} file(s))"
+            : $"Added to inbox: {inboxItem.Title}";
+
+        ShowToast(message, "success");
+    }
+
+    private static string ExtractTitleFromUrl(string url)
+    {
+        try
+        {
+            var uri = new Uri(url);
+            // Use the last path segment or host as title
+            var lastSegment = uri.Segments.LastOrDefault()?.Trim('/');
+            if (!string.IsNullOrEmpty(lastSegment) && lastSegment.Length > 3)
+            {
+                // URL decode and truncate
+                var decoded = Uri.UnescapeDataString(lastSegment);
+                return decoded.Length > 60 ? decoded[..57] + "..." : decoded;
+            }
+            return uri.Host;
+        }
+        catch
+        {
+            return url.Length > 60 ? url[..57] + "..." : url;
+        }
+    }
+
+    private static string ExtractTitleFromText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return "Pasted content";
+
+        // Use first line or first 60 chars
+        var firstLine = text.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? text;
+        firstLine = firstLine.Trim();
+
+        if (firstLine.Length > 60)
+            return firstLine[..57] + "...";
+
+        return firstLine;
+    }
+
+    private void ShowToast(string message, string type = "success")
+    {
+        _toastCts?.Cancel();
+        _toastCts = new CancellationTokenSource();
+
+        _toastMessage = message;
+        _toastType = type;
+        _showToast = true;
+        StateHasChanged();
+
+        // Auto-hide after 3 seconds
+        _ = HideToastAfterDelay(_toastCts.Token);
+    }
+
+    private async Task HideToastAfterDelay(CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(3000, ct);
+            _showToast = false;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (TaskCanceledException)
+        {
+            // Toast was replaced by another, ignore
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _toastCts?.Cancel();
+        _toastCts?.Dispose();
+
+        if (_dotNetRef != null)
+        {
+            await JS.InvokeVoidAsync("GTD.dragdrop.dispose");
+            _dotNetRef.Dispose();
+        }
     }
 }
