@@ -1,3 +1,9 @@
+## Product Vision
+
+This GTD app aims to be a **universal inbox** - a frictionless capture point for thoughts, tasks, and information from any source. The guiding principle: if a user thinks "I wish I could add items via X", it should already be possible.
+
+When working on inbox capture, integrations, or connectors, read `docs/INBOX_VISION.md` for detailed guidance.
+
 ## Build and Test Commands
 
 ```bash
