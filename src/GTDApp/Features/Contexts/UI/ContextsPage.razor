@@ -1,0 +1,421 @@
+@page "/contexts"
+@rendermode InteractiveServer
+@using GTDApp.Features.Contexts
+@using GTDApp.Shared.Persistence
+@using Microsoft.EntityFrameworkCore
+@inject IContextService ContextService
+@inject IDbContextFactory<GTDDbContext> DbContextFactory
+
+<PageTitle>Contexts - GTD App</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Contexts</h1>
+    <div>
+        <button class="btn btn-primary" @onclick="ShowCreateModal">
+            <i class="bi bi-plus-lg"></i> New Context
+        </button>
+    </div>
+</div>
+
+<p class="text-muted">
+    Contexts help you filter tasks based on where you are or what tools you have available.
+</p>
+
+@if (_isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else if (_contexts.Count == 0)
+{
+    <div class="alert alert-info">
+        <h4 class="alert-heading">No Contexts Found</h4>
+        <p class="mb-0">You haven't created any contexts yet. Click "New Context" to get started!</p>
+    </div>
+}
+else
+{
+    <div class="row">
+        @foreach (var context in _contexts)
+        {
+            <div class="col-md-4 mb-3">
+                <div class="card @(context.IsActive ? "" : "bg-light")">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title mb-0">
+                                @if (!string.IsNullOrEmpty(context.Icon))
+                                {
+                                    <span class="me-2">@context.Icon</span>
+                                }
+                                @context.DisplayName
+                            </h5>
+                            <div class="btn-group btn-group-sm">
+                                @if (_contexts.IndexOf(context) > 0)
+                                {
+                                    <button class="btn btn-outline-secondary" @onclick="() => MoveUp(context.Id)"
+                                            title="Move up" disabled="@_isReordering">
+                                        <i class="bi bi-arrow-up"></i>
+                                    </button>
+                                }
+                                @if (_contexts.IndexOf(context) < _contexts.Count - 1)
+                                {
+                                    <button class="btn btn-outline-secondary" @onclick="() => MoveDown(context.Id)"
+                                            title="Move down" disabled="@_isReordering">
+                                        <i class="bi bi-arrow-down"></i>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(context.Description))
+                        {
+                            <p class="card-text text-muted">@context.Description</p>
+                        }
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge @(context.IsActive ? "bg-success" : "bg-secondary")">
+                                @(context.IsActive ? "Active" : "Inactive")
+                            </span>
+                            @if (_actionItemCounts.ContainsKey(context.Id))
+                            {
+                                <small class="text-muted">
+                                    @_actionItemCounts[context.Id] action@((_actionItemCounts[context.Id] != 1 ? "s" : ""))
+                                </small>
+                            }
+                        </div>
+                        <div class="btn-group btn-group-sm w-100">
+                            <button class="btn btn-outline-primary" @onclick="() => EditContext(context.Id)">
+                                <i class="bi bi-pencil"></i> Edit
+                            </button>
+                            <button class="btn btn-outline-danger" @onclick="() => ConfirmDelete(context.Id, context.DisplayName, _actionItemCounts.GetValueOrDefault(context.Id, 0))">
+                                <i class="bi bi-trash"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Create/Edit Context Modal -->
+@if (_showModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(_isEditing ? "Edit Context" : "Create New Context")</h5>
+                    <button type="button" class="btn-close" @onclick="HideModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(_errorMessage))
+                    {
+                        <div class="alert alert-danger">@_errorMessage</div>
+                    }
+                    <div class="mb-3">
+                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" @bind="_contextDto.Name"
+                               placeholder="e.g., computer" />
+                        <small class="text-muted">Internal name (without @@ prefix)</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Display Name</label>
+                        <input type="text" class="form-control" @bind="_contextDto.DisplayName"
+                               placeholder="e.g., @@computer or 💻 Computer" />
+                        <small class="text-muted">Leave empty to auto-generate from name</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" rows="2" @bind="_contextDto.Description"
+                                  placeholder="Optional description of when to use this context"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Icon</label>
+                        <input type="text" class="form-control" @bind="_contextDto.Icon"
+                               placeholder="e.g., 💻 or bi-laptop" />
+                        <small class="text-muted">Emoji or Bootstrap icon class</small>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" @bind="_contextDto.IsActive" />
+                            <label class="form-check-label">Active</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Sort Order</label>
+                        <input type="number" class="form-control" @bind="_contextDto.SortOrder" />
+                        <small class="text-muted">Leave empty to auto-calculate</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideModal">Cancel</button>
+                    <button type="button" class="btn btn-primary" @onclick="SaveContext"
+                            disabled="@(string.IsNullOrWhiteSpace(_contextDto.Name) || _isSaving)">
+                        @if (_isSaving)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                        }
+                        @(_isEditing ? "Save Changes" : "Create Context")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Delete Confirmation Modal -->
+@if (_showDeleteModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Delete Context</h5>
+                    <button type="button" class="btn-close" @onclick="HideDeleteModal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete the context <strong>@_contextToDeleteName</strong>?</p>
+                    @if (_contextToDeleteActionCount > 0)
+                    {
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> This context is used by <strong>@_contextToDeleteActionCount</strong> action@((_contextToDeleteActionCount != 1 ? "s" : "")).
+                            Their context will be set to null when you delete this context.
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideDeleteModal">Cancel</button>
+                    <button type="button" class="btn btn-danger" @onclick="DeleteContext" disabled="@_isDeleting">
+                        @if (_isDeleting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                        }
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ContextDto> _contexts = new();
+    private Dictionary<int, int> _actionItemCounts = new();
+    private bool _isLoading = true;
+    private bool _showModal = false;
+    private bool _isEditing = false;
+    private bool _isSaving = false;
+    private bool _isReordering = false;
+    private bool _showDeleteModal = false;
+    private bool _isDeleting = false;
+    private int? _editingContextId = null;
+    private int? _contextToDeleteId = null;
+    private string _contextToDeleteName = string.Empty;
+    private int _contextToDeleteActionCount = 0;
+    private string? _errorMessage = null;
+    private CreateContextDto _contextDto = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadContexts();
+    }
+
+    private async Task LoadContexts()
+    {
+        _isLoading = true;
+        try
+        {
+            _contexts = await ContextService.GetAllAsync();
+            await LoadActionItemCounts();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task LoadActionItemCounts()
+    {
+        using var context = DbContextFactory.CreateDbContext();
+        _actionItemCounts = await context.ActionItems
+            .Where(a => a.ContextId != null)
+            .GroupBy(a => a.ContextId!.Value)
+            .ToDictionaryAsync(g => g.Key, g => g.Count());
+    }
+
+    private void ShowCreateModal()
+    {
+        _isEditing = false;
+        _editingContextId = null;
+        _contextDto = new CreateContextDto { IsActive = true };
+        _errorMessage = null;
+        _showModal = true;
+    }
+
+    private async Task EditContext(int id)
+    {
+        _isEditing = true;
+        _editingContextId = id;
+        _errorMessage = null;
+
+        var context = await ContextService.GetByIdAsync(id);
+        if (context == null)
+        {
+            _errorMessage = "Context not found.";
+            return;
+        }
+
+        _contextDto = new CreateContextDto
+        {
+            Name = context.Name,
+            DisplayName = context.DisplayName,
+            Description = context.Description,
+            Icon = context.Icon,
+            IsActive = context.IsActive,
+            SortOrder = context.SortOrder
+        };
+
+        _showModal = true;
+    }
+
+    private void HideModal()
+    {
+        _showModal = false;
+        _isEditing = false;
+        _editingContextId = null;
+        _contextDto = new CreateContextDto();
+        _errorMessage = null;
+    }
+
+    private async Task SaveContext()
+    {
+        if (string.IsNullOrWhiteSpace(_contextDto.Name))
+        {
+            _errorMessage = "Name is required.";
+            return;
+        }
+
+        _isSaving = true;
+        _errorMessage = null;
+
+        try
+        {
+            if (_isEditing && _editingContextId.HasValue)
+            {
+                var updateDto = new UpdateContextDto
+                {
+                    Name = _contextDto.Name,
+                    DisplayName = _contextDto.DisplayName,
+                    Description = _contextDto.Description,
+                    Icon = _contextDto.Icon,
+                    IsActive = _contextDto.IsActive,
+                    SortOrder = _contextDto.SortOrder
+                };
+                await ContextService.UpdateAsync(_editingContextId.Value, updateDto);
+            }
+            else
+            {
+                await ContextService.CreateAsync(_contextDto);
+            }
+
+            HideModal();
+            await LoadContexts();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void ConfirmDelete(int id, string name, int actionCount)
+    {
+        _contextToDeleteId = id;
+        _contextToDeleteName = name;
+        _contextToDeleteActionCount = actionCount;
+        _showDeleteModal = true;
+    }
+
+    private void HideDeleteModal()
+    {
+        _showDeleteModal = false;
+        _contextToDeleteId = null;
+        _contextToDeleteName = string.Empty;
+        _contextToDeleteActionCount = 0;
+    }
+
+    private async Task DeleteContext()
+    {
+        if (!_contextToDeleteId.HasValue)
+        {
+            return;
+        }
+
+        _isDeleting = true;
+
+        try
+        {
+            await ContextService.DeleteAsync(_contextToDeleteId.Value);
+            HideDeleteModal();
+            await LoadContexts();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+            HideDeleteModal();
+        }
+        finally
+        {
+            _isDeleting = false;
+        }
+    }
+
+    private async Task MoveUp(int id)
+    {
+        await MoveContext(id, -1);
+    }
+
+    private async Task MoveDown(int id)
+    {
+        await MoveContext(id, 1);
+    }
+
+    private async Task MoveContext(int id, int direction)
+    {
+        _isReordering = true;
+        try
+        {
+            var currentIndex = _contexts.FindIndex(c => c.Id == id);
+            if (currentIndex == -1) return;
+
+            var newIndex = currentIndex + direction;
+            if (newIndex < 0 || newIndex >= _contexts.Count) return;
+
+            // Swap in local list
+            var temp = _contexts[currentIndex];
+            _contexts[currentIndex] = _contexts[newIndex];
+            _contexts[newIndex] = temp;
+
+            // Update sort order in database
+            var contextIds = _contexts.Select(c => c.Id).ToList();
+            await ContextService.ReorderAsync(contextIds);
+
+            // Reload to ensure consistency
+            await LoadContexts();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+            await LoadContexts();
+        }
+        finally
+        {
+            _isReordering = false;
+        }
+    }
+}

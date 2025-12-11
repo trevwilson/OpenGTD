@@ -1,0 +1,439 @@
+@using GTDApp.Features.Actions
+@using GTDApp.Features.Contexts
+@inject IActionService ActionService
+@inject IContextService ContextService
+
+@if (Show)
+{
+    <div class="modal fade show d-block" style="background-color: rgba(0,0,0,0.5);" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Action</h5>
+                    <button type="button" class="btn-close" @onclick="Close"></button>
+                </div>
+                <div class="modal-body">
+                    @if (_isLoading)
+                    {
+                        <div class="text-center py-3">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    }
+                    else if (_errorMessage != null)
+                    {
+                        <div class="alert alert-danger">@_errorMessage</div>
+                    }
+                    else
+                    {
+                        <EditForm Model="_actionDto" OnValidSubmit="HandleSave" FormName="editActionForm">
+                            <DataAnnotationsValidator />
+
+                            <div class="mb-3">
+                                <label class="form-label">Title <span class="text-danger">*</span></label>
+                                <InputText @bind-Value="_actionDto.Title" class="form-control" />
+                                <ValidationMessage For="@(() => _actionDto.Title)" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Description</label>
+                                <InputTextArea @bind-Value="_actionDto.Description" class="form-control" rows="3" />
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Context</label>
+                                    <InputSelect @bind-Value="_actionDto.ContextId" class="form-select">
+                                        <option value="">No Context</option>
+                                        @foreach (var context in _contexts)
+                                        {
+                                            <option value="@context.Id">@context.DisplayName</option>
+                                        }
+                                    </InputSelect>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Priority</label>
+                                    <InputSelect @bind-Value="_actionDto.Priority" class="form-select">
+                                        <option value="@Priority.Low">Low</option>
+                                        <option value="@Priority.Normal">Normal</option>
+                                        <option value="@Priority.High">High</option>
+                                    </InputSelect>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Energy Level</label>
+                                    <InputSelect @bind-Value="_actionDto.EnergyLevel" class="form-select">
+                                        <option value="">Any Energy</option>
+                                        <option value="@EnergyLevel.Low">Low</option>
+                                        <option value="@EnergyLevel.Medium">Medium</option>
+                                        <option value="@EnergyLevel.High">High</option>
+                                    </InputSelect>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Estimated Time (minutes)</label>
+                                    <InputNumber @bind-Value="_actionDto.EstimatedMinutes" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Start Date</label>
+                                    <InputDate @bind-Value="_actionDto.StartDate" class="form-control" />
+                                </div>
+
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Due Date</label>
+                                    <InputDate @bind-Value="_actionDto.DueDate" class="form-control" />
+                                </div>
+
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Deadline</label>
+                                    <InputDate @bind-Value="_actionDto.Deadline" class="form-control" />
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <InputCheckbox @bind-Value="_actionDto.IsNextAction" class="form-check-input" />
+                                    <label class="form-check-label">Mark as Next Action</label>
+                                </div>
+                            </div>
+
+                            <hr />
+
+                            <!-- Dependencies Section -->
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0">Dependencies</h6>
+                                    @if (_actionDto.IsBlocked)
+                                    {
+                                        <span class="badge bg-warning">Blocked by incomplete prerequisites</span>
+                                    }
+                                </div>
+
+                                <!-- Prerequisites -->
+                                <div class="card mb-3">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <strong>Prerequisites</strong>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" @onclick="ShowAddPrerequisiteModal">
+                                            <i class="bi bi-plus"></i> Add
+                                        </button>
+                                    </div>
+                                    <div class="card-body">
+                                        @if (_actionDto.Prerequisites.Count == 0)
+                                        {
+                                            <p class="text-muted mb-0 small">No prerequisites. This task can be started immediately.</p>
+                                        }
+                                        else
+                                        {
+                                            <ul class="list-group list-group-flush">
+                                                @foreach (var prereq in _actionDto.Prerequisites)
+                                                {
+                                                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                                        <div>
+                                                            <span>@prereq.PrerequisiteTaskTitle</span>
+                                                            @if (_prerequisiteStatuses.ContainsKey(prereq.PrerequisiteTaskId))
+                                                            {
+                                                                var status = _prerequisiteStatuses[prereq.PrerequisiteTaskId];
+                                                                if (status == ActionItemStatus.Completed)
+                                                                {
+                                                                    <span class="badge bg-success ms-2">Completed</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="badge bg-warning ms-2">@status</span>
+                                                                }
+                                                            }
+                                                        </div>
+                                                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                                                @onclick="() => RemovePrerequisite(prereq.PrerequisiteTaskId)"
+                                                                disabled="@_isSaving">
+                                                            <i class="bi bi-x"></i>
+                                                        </button>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                    </div>
+                                </div>
+
+                                <!-- Dependents -->
+                                <div class="card">
+                                    <div class="card-header">
+                                        <strong>Dependents</strong>
+                                    </div>
+                                    <div class="card-body">
+                                        @if (_actionDto.Dependents.Count == 0)
+                                        {
+                                            <p class="text-muted mb-0 small">No tasks depend on this one.</p>
+                                        }
+                                        else
+                                        {
+                                            <ul class="list-group list-group-flush">
+                                                @foreach (var dependent in _actionDto.Dependents)
+                                                {
+                                                    <li class="list-group-item px-0">
+                                                        <span>@dependent.DependentTaskTitle</span>
+                                                        <small class="text-muted d-block">This task must be completed before that one can start.</small>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-primary" disabled="@_isSaving">
+                                    @if (_isSaving)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                    }
+                                    Save Changes
+                                </button>
+                                <button type="button" class="btn btn-secondary" @onclick="Close" disabled="@_isSaving">Cancel</button>
+                            </div>
+                        </EditForm>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Add Prerequisite Modal -->
+@if (_showAddPrerequisiteModal)
+{
+    <div class="modal fade show d-block" style="background-color: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Prerequisite</h5>
+                    <button type="button" class="btn-close" @onclick="CloseAddPrerequisiteModal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Select a task that must be completed first:</label>
+                        <select class="form-select" @bind="_selectedPrerequisiteId">
+                            <option value="">-- Select a task --</option>
+                            @foreach (var task in _availableTasks)
+                            {
+                                <option value="@task.Id">@task.Title</option>
+                            }
+                        </select>
+                    </div>
+                    @if (!string.IsNullOrEmpty(_dependencyErrorMessage))
+                    {
+                        <div class="alert alert-danger">@_dependencyErrorMessage</div>
+                    }
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" @onclick="CloseAddPrerequisiteModal">Cancel</button>
+                        <button type="button" class="btn btn-primary" @onclick="AddPrerequisite" disabled="@(!_selectedPrerequisiteId.HasValue || _isSaving)">
+                            Add Prerequisite
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Show { get; set; }
+    [Parameter] public EventCallback<bool> ShowChanged { get; set; }
+    [Parameter] public int? ActionId { get; set; }
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    private ActionItemDto _actionDto = new();
+    private List<ContextDto> _contexts = new();
+    private List<ActionItemDto> _availableTasks = new();
+    private Dictionary<int, ActionItemStatus> _prerequisiteStatuses = new();
+    private bool _isLoading = false;
+    private bool _isSaving = false;
+    private string? _errorMessage = null;
+    private bool _showAddPrerequisiteModal = false;
+    private int? _selectedPrerequisiteId;
+    private string? _dependencyErrorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Show && ActionId.HasValue)
+        {
+            await LoadAction();
+        }
+    }
+
+    private async Task LoadAction()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _contexts = await ContextService.GetActiveContextsAsync();
+            var action = await ActionService.GetByIdAsync(ActionId!.Value);
+
+            if (action == null)
+            {
+                _errorMessage = "Action not found.";
+                return;
+            }
+
+            _actionDto = action;
+
+            // Load prerequisite statuses
+            await LoadPrerequisiteStatuses();
+
+            // Load available tasks for adding prerequisites (exclude current task and already added prerequisites)
+            await LoadAvailableTasks();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error loading action: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task HandleSave()
+    {
+        if (!ActionId.HasValue)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _errorMessage = null;
+
+        try
+        {
+            await ActionService.UpdateAsync(ActionId.Value, _actionDto);
+            await OnSaved.InvokeAsync();
+            await Close();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error saving action: {ex.Message}";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task Close()
+    {
+        Show = false;
+        await ShowChanged.InvokeAsync(false);
+        _actionDto = new();
+        _errorMessage = null;
+        _showAddPrerequisiteModal = false;
+        _selectedPrerequisiteId = null;
+        _dependencyErrorMessage = null;
+        _prerequisiteStatuses.Clear();
+    }
+
+    private async Task LoadPrerequisiteStatuses()
+    {
+        _prerequisiteStatuses.Clear();
+        foreach (var prereq in _actionDto.Prerequisites)
+        {
+            var prereqTask = await ActionService.GetByIdAsync(prereq.PrerequisiteTaskId);
+            if (prereqTask != null)
+            {
+                _prerequisiteStatuses[prereq.PrerequisiteTaskId] = prereqTask.Status;
+            }
+        }
+    }
+
+    private async Task LoadAvailableTasks()
+    {
+        // Get all active tasks except the current one and tasks that are already prerequisites
+        var filter = new ActionFilterDto { Status = ActionItemStatus.Active };
+        var allTasks = await ActionService.GetAllActionsAsync(filter);
+
+        var excludedIds = new HashSet<int> { _actionDto.Id };
+        excludedIds.UnionWith(_actionDto.Prerequisites.Select(p => p.PrerequisiteTaskId));
+
+        _availableTasks = allTasks
+            .Where(t => !excludedIds.Contains(t.Id))
+            .OrderBy(t => t.Title)
+            .ToList();
+    }
+
+    private void ShowAddPrerequisiteModal()
+    {
+        _showAddPrerequisiteModal = true;
+        _selectedPrerequisiteId = null;
+        _dependencyErrorMessage = null;
+    }
+
+    private void CloseAddPrerequisiteModal()
+    {
+        _showAddPrerequisiteModal = false;
+        _selectedPrerequisiteId = null;
+        _dependencyErrorMessage = null;
+    }
+
+    private async Task AddPrerequisite()
+    {
+        if (!_selectedPrerequisiteId.HasValue || !ActionId.HasValue)
+        {
+            return;
+        }
+
+        _dependencyErrorMessage = null;
+        _isSaving = true;
+
+        try
+        {
+            await ActionService.AddDependencyAsync(ActionId.Value, _selectedPrerequisiteId.Value);
+
+            // Reload the action to get updated dependencies
+            await LoadAction();
+            CloseAddPrerequisiteModal();
+        }
+        catch (Exception ex)
+        {
+            _dependencyErrorMessage = ex.Message;
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task RemovePrerequisite(int prerequisiteTaskId)
+    {
+        if (!ActionId.HasValue)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _errorMessage = null;
+
+        try
+        {
+            await ActionService.RemoveDependencyAsync(ActionId.Value, prerequisiteTaskId);
+
+            // Reload the action to get updated dependencies
+            await LoadAction();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error removing prerequisite: {ex.Message}";
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+}

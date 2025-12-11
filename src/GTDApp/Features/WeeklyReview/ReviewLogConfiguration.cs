@@ -1,0 +1,17 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace GTDApp.Features.WeeklyReview;
+
+public class ReviewLogConfiguration : IEntityTypeConfiguration<ReviewLog>
+{
+    public void Configure(EntityTypeBuilder<ReviewLog> builder)
+    {
+        builder.ToTable("ReviewLogs");
+
+        builder.HasKey(r => r.Id);
+
+        builder.Property(r => r.ReviewDate)
+            .IsRequired();
+    }
+}

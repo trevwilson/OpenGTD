@@ -1,0 +1,167 @@
+## Build and Test Commands
+
+```bash
+# Build
+dotnet build
+
+# Run the app (auto-applies migrations)
+dotnet run --project src/GTDApp
+
+# Run all tests
+dotnet test
+
+# Run a single test file
+dotnet test --filter "FullyQualifiedName~InboxServiceTests"
+
+# Run a single test method
+dotnet test --filter "FullyQualifiedName~InboxServiceTests.CreateAsync_ValidItem_ReturnsCreatedItem"
+```
+
+## Architecture Overview
+
+This is a **Vertical Slice Architecture (VSA)** .NET 10 Blazor Server application implementing Getting Things Done (GTD) methodology.
+
+### Project Structure
+
+```
+src/GTDApp/
+├── Features/              # Feature folders (each slice self-contained)
+│   ├── Actions/           # Entity, DTOs, Service, Configuration, UI/
+│   ├── Contexts/
+│   ├── Inbox/
+│   ├── Processing/
+│   ├── Projects/
+│   ├── Reference/
+│   ├── SomedayMaybe/
+│   ├── WeeklyReview/
+│   ├── Admin/
+│   └── Attachments/
+├── Shared/                # Truly shared code
+│   ├── BaseEntity.cs
+│   ├── Priority.cs
+│   ├── Exceptions/
+│   └── Persistence/GTDDbContext.cs
+├── Infrastructure/        # DI setup, migrations
+└── Web/                   # Program.cs, Components, Middleware
+```
+
+### Feature Folder Structure
+
+Each feature contains all related files:
+- **Entity** (e.g., `ActionItem.cs`)
+- **Enums** (e.g., `ActionItemStatus.cs`, `EnergyLevel.cs`)
+- **DTOs** (e.g., `ActionItemDto.cs`, `ActionFilterDto.cs`)
+- **Interface** (e.g., `IActionService.cs`)
+- **Service** (e.g., `ActionService.cs`)
+- **Configuration** (e.g., `ActionItemConfiguration.cs`)
+- **UI/** subfolder for Razor pages (e.g., `UI/NextActionsPage.razor`)
+
+### Namespace Conventions
+
+- `GTDApp.Features.{FeatureName}` - All feature code
+- `GTDApp.Features.{FeatureName}.UI` - Razor components (auto-discovered)
+- `GTDApp.Shared` - Shared types (Priority, BaseEntity)
+- `GTDApp.Shared.Exceptions` - Exception types
+- `GTDApp.Shared.Persistence` - GTDDbContext
+- `GTDApp.Infrastructure` - DI registration
+- `GTDApp.Web` - Web entry point
+
+### Critical Pattern: IDbContextFactory
+
+**All services must use `IDbContextFactory<GTDDbContext>`**, not direct DbContext injection.
+
+```csharp
+public class MyService : IMyService
+{
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+
+    public async Task DoSomethingAsync()
+    {
+        using var context = _contextFactory.CreateDbContext();
+        // ... operations
+        await context.SaveChangesAsync();
+    }
+}
+```
+
+This is required for Blazor Server because SignalR connections persist across multiple requests.
+
+### Service Pattern
+
+- Interface and implementation in same feature folder
+- Services registered as scoped in `Infrastructure/DependencyInjection.cs`
+- **No repository pattern** - DbContext already implements Repository + Unit of Work
+- Features can reference other features (e.g., Processing references Actions, Projects, etc.)
+
+## Testing Requirements
+
+**All new service methods MUST have unit tests.**
+
+### Test Structure
+
+Tests mirror the feature structure:
+```
+tests/GTDApp.Tests/Features/
+├── Actions/ActionServiceTests.cs
+├── Contexts/ContextServiceTests.cs
+├── Inbox/InboxServiceTests.cs
+├── Processing/ProcessingServiceTests.cs
+├── Projects/ProjectServiceTests.cs
+├── SomedayMaybe/SomedayMaybeServiceTests.cs
+└── WeeklyReview/WeeklyReviewServiceTests.cs
+```
+
+### Test Setup Pattern
+
+```csharp
+public class MyServiceTests : IDisposable
+{
+    private readonly string _databaseName;
+    private readonly GTDDbContext _context;
+    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly MyService _service;
+
+    public MyServiceTests()
+    {
+        _databaseName = Guid.NewGuid().ToString();
+        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
+        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
+        _service = new MyService(_contextFactory, Mock.Of<ILogger<MyService>>());
+    }
+
+    public void Dispose() => _context.Dispose();
+}
+```
+
+### Write Operation Assertions
+
+When testing write operations, use a **fresh context** to verify database state:
+
+```csharp
+// Assert - Use fresh context to verify database state
+using var assertContext = _contextFactory.CreateDbContext();
+var result = await assertContext.Entities.FindAsync(id);
+result.Should().BeNull();
+```
+
+This matches production behavior where each request gets a new context.
+
+### Test Helpers
+
+- `TestDataBuilder`: Creates test entities with default values
+- `TestDbContextFactory.CreateInMemoryContext()`: Creates in-memory context
+- `TestDbContextFactory.CreateFactory()`: Creates factory for service injection
+
+### GTD Processing Flow
+
+```
+InboxItem → Process → ActionItem | Project | SomedayMaybeItem | ReferenceItem | Delete
+```
+
+## What NOT to Do
+
+- **Don't inject DbContext directly** - Use IDbContextFactory
+- **Don't implement repository pattern** - DbContext already provides it
+- **Don't use fire-and-forget async** - Always await
+- **Don't create long-lived DbContext instances** - One per operation
+- **Don't put truly shared code in features** - Only Priority and BaseEntity go in Shared

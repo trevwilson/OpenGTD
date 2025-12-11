@@ -3,7 +3,12 @@
     "allow": [
       "Bash(dotnet run:*)",
       "Bash(dotnet build:*)",
-      "mcp__serena"
+      "mcp__serena",
+      "Bash(wc:*)",
+      "Bash(ls:*)",
+      "Bash(find:*)",
+      "Bash(tree:*)",
+      "Bash(test:*)"
     ]
   }
 }

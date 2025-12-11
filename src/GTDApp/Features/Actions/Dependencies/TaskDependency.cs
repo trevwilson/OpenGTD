@@ -1,0 +1,25 @@
+namespace GTDApp.Features.Actions.Dependencies;
+
+/// <summary>
+/// Represents a dependency relationship between two tasks.
+/// The dependent task cannot be worked on until the prerequisite is completed.
+/// </summary>
+public class TaskDependency
+{
+    /// <summary>
+    /// The task that depends on another task being completed.
+    /// </summary>
+    public int DependentTaskId { get; set; }
+    public ActionItem DependentTask { get; set; } = null!;
+
+    /// <summary>
+    /// The task that must be completed first.
+    /// </summary>
+    public int PrerequisiteTaskId { get; set; }
+    public ActionItem PrerequisiteTask { get; set; } = null!;
+
+    /// <summary>
+    /// When this dependency was created.
+    /// </summary>
+    public DateTime CreatedAt { get; set; }
+}

@@ -1,6 +1,9 @@
-using GTDApp.Application.DTOs;
-using GTDApp.Domain.Entities;
-using GTDApp.Domain.Enums;
+using GTDApp.Features.Actions;
+using GTDApp.Features.Contexts;
+using GTDApp.Features.Inbox;
+using GTDApp.Features.Processing;
+using GTDApp.Features.Projects;
+using GTDApp.Shared;
 
 namespace GTDApp.Tests.Helpers;
 
@@ -179,4 +182,3 @@ public static class TestDataBuilder
         };
     }
 }
-

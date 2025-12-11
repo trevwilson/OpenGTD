@@ -1,4 +1,4 @@
-using GTDApp.Infrastructure.Persistence;
+using GTDApp.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace GTDApp.Tests.Helpers;
@@ -48,4 +48,3 @@ public static class TestDbContextFactory
         }
     }
 }
-

@@ -27,10 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\GTDApp.Application\GTDApp.Application.csproj" />
-    <ProjectReference Include="..\..\src\GTDApp.Domain\GTDApp.Domain.csproj" />
-    <ProjectReference Include="..\..\src\GTDApp.Infrastructure\GTDApp.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\GTDApp\GTDApp.csproj" />
   </ItemGroup>
 
 </Project>
-

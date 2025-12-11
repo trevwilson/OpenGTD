@@ -1,0 +1,545 @@
+@page "/someday-maybe"
+@rendermode InteractiveServer
+@using GTDApp.Features.SomedayMaybe
+@using GTDApp.Features.Contexts
+@using GTDApp.Features.Projects
+@inject ISomedayMaybeService SomedayMaybeService
+@inject IContextService ContextService
+@inject IProjectService ProjectService
+@inject NavigationManager Navigation
+
+<PageTitle>Someday/Maybe - GTD App</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Someday/Maybe</h1>
+</div>
+
+@if (_isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Filter by Category</label>
+                    <select class="form-select" @bind="_selectedCategory" @bind:after="FilterByCategory">
+                        <option value="">All Categories</option>
+                        @foreach (var category in _categories)
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">View</label>
+                    <div class="btn-group w-100" role="group">
+                        <button type="button"
+                                class="btn @(_viewMode == ViewMode.All ? "btn-primary" : "btn-outline-primary")"
+                                @onclick="() => SetViewMode(ViewMode.All)">
+                            All (@_allItems.Count)
+                        </button>
+                        <button type="button"
+                                class="btn @(_viewMode == ViewMode.DueForReview ? "btn-primary" : "btn-outline-primary")"
+                                @onclick="() => SetViewMode(ViewMode.DueForReview)">
+                            Due for Review (@_itemsDueForReview.Count)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (_filteredItems.Count == 0)
+    {
+        <div class="alert alert-info">
+            <h4 class="alert-heading">No Items Found</h4>
+            <p class="mb-0">
+                @if (_viewMode == ViewMode.DueForReview)
+                {
+                    <text>No items are due for review right now. Great job staying on top of things!</text>
+                }
+                else if (!string.IsNullOrWhiteSpace(_selectedCategory))
+                {
+                    <text>No items found in category "@_selectedCategory". Try selecting a different category or view all items.</text>
+                }
+                else
+                {
+                    <text>Your Someday/Maybe list is empty. Items you defer during inbox processing will appear here.</text>
+                }
+            </p>
+        </div>
+    }
+    else
+    {
+        <!-- Items List -->
+        <div class="list-group">
+            @foreach (var item in _filteredItems)
+            {
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h5 class="mb-1">@item.Title</h5>
+                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                            {
+                                <p class="mb-2 text-muted">@item.Description</p>
+                            }
+                            <div class="d-flex gap-3 flex-wrap">
+                                @if (!string.IsNullOrWhiteSpace(item.Category))
+                                {
+                                    <span class="badge bg-secondary">
+                                        <i class="bi bi-tag"></i> @item.Category
+                                    </span>
+                                }
+                                @if (item.ReviewDate.HasValue)
+                                {
+                                    var isOverdue = item.ReviewDate.Value.Date < DateTime.UtcNow.Date;
+                                    var isDueSoon = item.ReviewDate.Value.Date <= DateTime.UtcNow.AddDays(7).Date;
+                                    <span class="badge @(isOverdue ? "bg-danger" : isDueSoon ? "bg-warning" : "bg-info")">
+                                        <i class="bi bi-calendar"></i> Review: @item.ReviewDate.Value.ToString("MMM d, yyyy")
+                                        @if (isOverdue)
+                                        {
+                                            <text> (Overdue)</text>
+                                        }
+                                        else if (isDueSoon)
+                                        {
+                                            <text> (Due Soon)</text>
+                                        }
+                                    </span>
+                                }
+                                <small class="text-muted">
+                                    <i class="bi bi-clock"></i> Added @item.CreatedAt.ToString("MMM d, yyyy")
+                                </small>
+                            </div>
+                        </div>
+                        <div class="btn-group btn-group-sm ms-3">
+                            <button class="btn btn-outline-primary" @onclick="() => EditItem(item.Id)" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-outline-success" @onclick="() => ShowConvertModal(item.Id, item.Title)" title="Convert to Action">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+                            <button class="btn btn-outline-danger" @onclick="() => ConfirmDelete(item.Id, item.Title)" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}
+
+<!-- Edit Modal -->
+@if (_showEditModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Someday/Maybe Item</h5>
+                    <button type="button" class="btn-close" @onclick="HideEditModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(_errorMessage))
+                    {
+                        <div class="alert alert-danger">@_errorMessage</div>
+                    }
+                    <div class="mb-3">
+                        <label class="form-label">Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" @bind="_editDto.Title" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" rows="3" @bind="_editDto.Description"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Category</label>
+                        <input type="text" class="form-control" @bind="_editDto.Category"
+                               placeholder="e.g., Travel, Learning, Home" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Review Date</label>
+                        <input type="date" class="form-control" @bind="_editDto.ReviewDate" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideEditModal">Cancel</button>
+                    <button type="button" class="btn btn-primary" @onclick="SaveEdit"
+                            disabled="@(string.IsNullOrWhiteSpace(_editDto.Title) || _isSaving)">
+                        @if (_isSaving)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                        }
+                        Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Convert to Action Modal -->
+@if (_showConvertModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Convert to Action</h5>
+                    <button type="button" class="btn-close" @onclick="HideConvertModal"></button>
+                </div>
+                <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(_errorMessage))
+                    {
+                        <div class="alert alert-danger">@_errorMessage</div>
+                    }
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Converting "<strong>@_itemToConvertTitle</strong>" to an action item.
+                        The original someday/maybe item will be deleted.
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Context</label>
+                            <select class="form-select" @bind="_convertDto.ContextId">
+                                <option value="">No Context</option>
+                                @foreach (var context in _contexts)
+                                {
+                                    <option value="@context.Id">@context.DisplayName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Project</label>
+                            <select class="form-select" @bind="_convertDto.ProjectId">
+                                <option value="">No Project</option>
+                                @foreach (var project in _projects)
+                                {
+                                    <option value="@project.Id">@project.Title</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Priority</label>
+                            <select class="form-select" @bind="_convertDto.Priority">
+                                <option value="@Priority.Low">Low</option>
+                                <option value="@Priority.Normal">Normal</option>
+                                <option value="@Priority.High">High</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Energy Level</label>
+                            <select class="form-select" @bind="_convertDto.EnergyLevel">
+                                <option value="">Any Energy</option>
+                                <option value="@EnergyLevel.Low">Low</option>
+                                <option value="@EnergyLevel.Medium">Medium</option>
+                                <option value="@EnergyLevel.High">High</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Estimated Time (minutes)</label>
+                            <input type="number" class="form-control" @bind="_convertDto.EstimatedMinutes" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="form-check mt-4">
+                                <input type="checkbox" class="form-check-input" @bind="_convertDto.IsNextAction" />
+                                <label class="form-check-label">Mark as Next Action</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" class="form-control" @bind="_convertDto.StartDate" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Due Date</label>
+                            <input type="date" class="form-control" @bind="_convertDto.DueDate" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Deadline</label>
+                            <input type="date" class="form-control" @bind="_convertDto.Deadline" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideConvertModal">Cancel</button>
+                    <button type="button" class="btn btn-success" @onclick="ConvertToAction"
+                            disabled="@_isConverting">
+                        @if (_isConverting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                        }
+                        Convert to Action
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Delete Confirmation Modal -->
+@if (_showDeleteModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Delete Someday/Maybe Item</h5>
+                    <button type="button" class="btn-close" @onclick="HideDeleteModal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete "<strong>@_itemToDeleteTitle</strong>"?</p>
+                    <p class="text-muted small">This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="HideDeleteModal">Cancel</button>
+                    <button type="button" class="btn btn-danger" @onclick="DeleteItem" disabled="@_isDeleting">
+                        @if (_isDeleting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                        }
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<SomedayMaybeItemDto> _allItems = new();
+    private List<SomedayMaybeItemDto> _itemsDueForReview = new();
+    private List<SomedayMaybeItemDto> _filteredItems = new();
+    private List<string> _categories = new();
+    private List<ContextDto> _contexts = new();
+    private List<ProjectDto> _projects = new();
+    private string? _selectedCategory;
+    private ViewMode _viewMode = ViewMode.All;
+    private bool _isLoading = true;
+    private bool _showEditModal = false;
+    private bool _showConvertModal = false;
+    private bool _showDeleteModal = false;
+    private bool _isSaving = false;
+    private bool _isConverting = false;
+    private bool _isDeleting = false;
+    private int? _editingItemId = null;
+    private int? _convertingItemId = null;
+    private int? _deletingItemId = null;
+    private string _itemToConvertTitle = string.Empty;
+    private string _itemToDeleteTitle = string.Empty;
+    private string? _errorMessage = null;
+    private UpdateSomedayMaybeDto _editDto = new();
+    private ConvertSomedayMaybeToActionDto _convertDto = new();
+
+    private enum ViewMode
+    {
+        All,
+        DueForReview
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            _allItems = await SomedayMaybeService.GetAllAsync();
+            _itemsDueForReview = await SomedayMaybeService.GetItemsDueForReviewAsync();
+            _categories = await SomedayMaybeService.GetCategoriesAsync();
+            _contexts = await ContextService.GetActiveContextsAsync();
+            _projects = await ProjectService.GetAllProjectsAsync();
+            ApplyFilters();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void FilterByCategory()
+    {
+        ApplyFilters();
+    }
+
+    private void SetViewMode(ViewMode mode)
+    {
+        _viewMode = mode;
+        ApplyFilters();
+    }
+
+    private void ApplyFilters()
+    {
+        var items = _viewMode == ViewMode.DueForReview ? _itemsDueForReview : _allItems;
+
+        if (!string.IsNullOrWhiteSpace(_selectedCategory))
+        {
+            items = items.Where(i => i.Category == _selectedCategory).ToList();
+        }
+
+        _filteredItems = items;
+    }
+
+    private async Task EditItem(int id)
+    {
+        _editingItemId = id;
+        _errorMessage = null;
+
+        var item = await SomedayMaybeService.GetByIdAsync(id);
+        if (item == null)
+        {
+            _errorMessage = "Item not found.";
+            return;
+        }
+
+        _editDto = new UpdateSomedayMaybeDto
+        {
+            Title = item.Title,
+            Description = item.Description,
+            Category = item.Category,
+            ReviewDate = item.ReviewDate
+        };
+
+        _showEditModal = true;
+    }
+
+    private void HideEditModal()
+    {
+        _showEditModal = false;
+        _editingItemId = null;
+        _editDto = new UpdateSomedayMaybeDto();
+        _errorMessage = null;
+    }
+
+    private async Task SaveEdit()
+    {
+        if (!_editingItemId.HasValue || string.IsNullOrWhiteSpace(_editDto.Title))
+        {
+            _errorMessage = "Title is required.";
+            return;
+        }
+
+        _isSaving = true;
+        _errorMessage = null;
+
+        try
+        {
+            await SomedayMaybeService.UpdateAsync(_editingItemId.Value, _editDto);
+            HideEditModal();
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void ShowConvertModal(int id, string title)
+    {
+        _convertingItemId = id;
+        _itemToConvertTitle = title;
+        _convertDto = new ConvertSomedayMaybeToActionDto
+        {
+            IsNextAction = true,
+            Priority = Priority.Normal
+        };
+        _errorMessage = null;
+        _showConvertModal = true;
+    }
+
+    private void HideConvertModal()
+    {
+        _showConvertModal = false;
+        _convertingItemId = null;
+        _itemToConvertTitle = string.Empty;
+        _convertDto = new ConvertSomedayMaybeToActionDto();
+        _errorMessage = null;
+    }
+
+    private async Task ConvertToAction()
+    {
+        if (!_convertingItemId.HasValue)
+        {
+            return;
+        }
+
+        _isConverting = true;
+        _errorMessage = null;
+
+        try
+        {
+            var action = await SomedayMaybeService.ConvertToActionAsync(_convertingItemId.Value, _convertDto);
+            HideConvertModal();
+            await LoadDataAsync();
+            // Optionally navigate to the action or show a success message
+            Navigation.NavigateTo("/tasks");
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        finally
+        {
+            _isConverting = false;
+        }
+    }
+
+    private void ConfirmDelete(int id, string title)
+    {
+        _deletingItemId = id;
+        _itemToDeleteTitle = title;
+        _showDeleteModal = true;
+    }
+
+    private void HideDeleteModal()
+    {
+        _showDeleteModal = false;
+        _deletingItemId = null;
+        _itemToDeleteTitle = string.Empty;
+    }
+
+    private async Task DeleteItem()
+    {
+        if (!_deletingItemId.HasValue)
+        {
+            return;
+        }
+
+        _isDeleting = true;
+
+        try
+        {
+            await SomedayMaybeService.DeleteAsync(_deletingItemId.Value);
+            HideDeleteModal();
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+            HideDeleteModal();
+        }
+        finally
+        {
+            _isDeleting = false;
+        }
+    }
+}

@@ -1,0 +1,44 @@
+using GTDApp.Features.Actions;
+
+namespace GTDApp.Features.SomedayMaybe;
+
+/// <summary>
+/// Service for managing Someday/Maybe items.
+/// </summary>
+public interface ISomedayMaybeService
+{
+    /// <summary>
+    /// Gets all someday/maybe items, optionally filtered by category.
+    /// </summary>
+    Task<List<SomedayMaybeItemDto>> GetAllAsync(string? category = null);
+
+    /// <summary>
+    /// Gets all unique categories from someday/maybe items.
+    /// </summary>
+    Task<List<string>> GetCategoriesAsync();
+
+    /// <summary>
+    /// Gets items that are due for review (ReviewDate <= today).
+    /// </summary>
+    Task<List<SomedayMaybeItemDto>> GetItemsDueForReviewAsync();
+
+    /// <summary>
+    /// Gets a specific someday/maybe item by ID.
+    /// </summary>
+    Task<SomedayMaybeItemDto?> GetByIdAsync(int id);
+
+    /// <summary>
+    /// Updates an existing someday/maybe item.
+    /// </summary>
+    Task<SomedayMaybeItemDto> UpdateAsync(int id, UpdateSomedayMaybeDto dto);
+
+    /// <summary>
+    /// Deletes a someday/maybe item.
+    /// </summary>
+    Task DeleteAsync(int id);
+
+    /// <summary>
+    /// Converts a someday/maybe item to an action item and deletes the original item.
+    /// </summary>
+    Task<ActionItemDto> ConvertToActionAsync(int id, ConvertSomedayMaybeToActionDto dto);
+}
