@@ -85,6 +85,9 @@ $RECYCLE.BIN/
 # Serena cache
 .serena/cache/
 
+# Claude Code local settings
+.claude/settings.local.json
+
 # Test results
 TestResults/
 *.trx
