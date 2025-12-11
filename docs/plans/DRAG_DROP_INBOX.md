@@ -1,5 +1,44 @@
 # Drag-and-Drop Inbox Capture - Implementation Plan
 
+## Implementation Status (Updated 2025-12-11)
+
+### ✅ Completed
+
+| Phase | Item | Files |
+|-------|------|-------|
+| 1.1 | JavaScript Interop Module | `wwwroot/js/dragdrop.js` |
+| 1.2 | File Storage Service | `Features/Attachments/IFileStorageService.cs`, `LocalFileStorageService.cs` |
+| 1.3 | Drop Data DTOs | `Shared/DragDrop/DropDataDto.cs` |
+| 2.x | Global Drop Zone | `Web/Components/Layout/MainLayout.razor` |
+| 5.x | Paste Support | Integrated in `MainLayout.razor` and `dragdrop.js` |
+| 6.x | Visual Feedback CSS | `wwwroot/app.css` |
+| - | Attachment Service | `Features/Attachments/IAttachmentService.cs`, `AttachmentService.cs` |
+| - | Extended Inbox Service | `Features/Inbox/CreateInboxItemDto.cs`, updated `IInboxService.cs` |
+
+### 🔲 Not Started
+
+| Phase | Item | Notes |
+|-------|------|-------|
+| 3.x | DropTarget Component | Reusable component for projects/actions |
+| 4.x | Processing Page Integration | Smart drop behavior based on context |
+| - | Unit Tests | Tests for new services |
+
+### Key Implementation Notes
+
+- Files stored in `{LocalApplicationData}/GTDApp/attachments/` organized by `YYYY/MM/guid_filename`
+- Source detection includes: LocalFiles, GmailUrl, OutlookUrl, WebUrl, PlainText, RichText
+- Multiple files dropped together → single inbox item with multiple attachments
+- Toast notifications provide user feedback
+- All 133 existing tests still pass
+
+### Branch
+
+Work is on `feature/drag-drop-inbox` branch with 2 commits:
+1. `f03c502` - Add drag-and-drop inbox capture implementation plan
+2. `dc28895` - Implement global drag-and-drop inbox capture
+
+---
+
 ## Overview
 
 Implement app-wide drag-and-drop to enable frictionless inbox capture. The entire app window acts as a drop zone for creating inbox items, with specific areas (projects, actions) acting as higher-priority drop targets for attachments.
