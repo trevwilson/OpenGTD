@@ -57,6 +57,10 @@ public class WeeklyReviewServiceTests : IDisposable
             .Setup(x => x.GetActiveProjectsAsync())
             .ReturnsAsync(new List<ProjectDto>());
 
+        _projectServiceMock
+            .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
+            .ReturnsAsync(new List<ProjectDto>());
+
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
             .ReturnsAsync(new List<ActionItemDto>());
@@ -101,6 +105,10 @@ public class WeeklyReviewServiceTests : IDisposable
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
             .ReturnsAsync(new List<ProjectDto> { projectWithoutNextAction, projectWithNextAction });
+
+        _projectServiceMock
+            .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
+            .ReturnsAsync(new List<ProjectDto>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
@@ -183,6 +191,10 @@ public class WeeklyReviewServiceTests : IDisposable
             .Setup(x => x.GetActiveProjectsAsync())
             .ReturnsAsync(new List<ProjectDto> { projectApproachingDeadline });
 
+        _projectServiceMock
+            .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
+            .ReturnsAsync(new List<ProjectDto>());
+
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
             .ReturnsAsync(new List<ActionItemDto>());
@@ -226,6 +238,10 @@ public class WeeklyReviewServiceTests : IDisposable
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
+            .ReturnsAsync(new List<ProjectDto>());
+
+        _projectServiceMock
+            .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
             .ReturnsAsync(new List<ProjectDto>());
 
         _actionServiceMock
@@ -273,6 +289,10 @@ public class WeeklyReviewServiceTests : IDisposable
             .Setup(x => x.GetActiveProjectsAsync())
             .ReturnsAsync(new List<ProjectDto>());
 
+        _projectServiceMock
+            .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
+            .ReturnsAsync(new List<ProjectDto>());
+
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
             .ReturnsAsync(new List<ActionItemDto> { blockedAction, unblockedAction });
@@ -307,6 +327,10 @@ public class WeeklyReviewServiceTests : IDisposable
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
+            .ReturnsAsync(new List<ProjectDto>());
+
+        _projectServiceMock
+            .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
             .ReturnsAsync(new List<ProjectDto>());
 
         _actionServiceMock
@@ -355,6 +379,10 @@ public class WeeklyReviewServiceTests : IDisposable
             .Setup(x => x.GetActiveProjectsAsync())
             .ReturnsAsync(new List<ProjectDto>());
 
+        _projectServiceMock
+            .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
+            .ReturnsAsync(new List<ProjectDto>());
+
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
             .ReturnsAsync(new List<ActionItemDto>());
@@ -381,6 +409,10 @@ public class WeeklyReviewServiceTests : IDisposable
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
+            .ReturnsAsync(new List<ProjectDto>());
+
+        _projectServiceMock
+            .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
             .ReturnsAsync(new List<ProjectDto>());
 
         _actionServiceMock

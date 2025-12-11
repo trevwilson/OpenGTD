@@ -103,7 +103,6 @@ public class ContextService : IContextService
         {
             var maxSortOrder = await context.Contexts
                 .Select(c => (int?)c.SortOrder)
-                .DefaultIfEmpty(0)
                 .MaxAsync();
             sortOrder = (maxSortOrder ?? 0) + 1;
         }
@@ -194,14 +193,23 @@ public class ContextService : IContextService
             throw new EntityNotFoundException("Context", id);
         }
 
-        // Check if context has action items (log warning, but allow deletion)
-        var actionItemCount = await context.ActionItems
-            .CountAsync(a => a.ContextId == id);
-        if (actionItemCount > 0)
+        // Explicitly set ContextId to null on related action items
+        // This is done explicitly rather than relying on database cascade behavior
+        // to ensure it works correctly across all database providers (including in-memory for testing)
+        var affectedActionItems = await context.ActionItems
+            .Where(a => a.ContextId == id)
+            .ToListAsync();
+
+        if (affectedActionItems.Count > 0)
         {
             _logger.LogWarning(
                 "Deleting context {ContextId} ({Name}) which has {Count} associated action items. Their ContextId will be set to null.",
-                id, contextEntity.Name, actionItemCount);
+                id, contextEntity.Name, affectedActionItems.Count);
+
+            foreach (var actionItem in affectedActionItems)
+            {
+                actionItem.ContextId = null;
+            }
         }
 
         context.Contexts.Remove(contextEntity);
