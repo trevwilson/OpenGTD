@@ -33,7 +33,7 @@
                 "watch",
                 "run",
                 "--project",
-                "${workspaceFolder}/GTDApp.sln"
+                "${workspaceFolder}/src/GTDApp"
             ],
             "problemMatcher": "$msCompile"
         }
