@@ -11,8 +11,9 @@ namespace GTDApp.Tests.Helpers;
 /// </summary>
 public static class TestDbContextFactory
 {
-    // Store connections by database name so factory can reuse them
-    private static readonly Dictionary<string, SqliteConnection> _connections = new();
+    // Keep connections alive per database name to prevent in-memory DB from being destroyed
+    private static readonly Dictionary<string, SqliteConnection> _keepAliveConnections = new();
+    private static readonly object _lock = new();
 
     /// <summary>
     /// Creates an in-memory database context for testing.
@@ -24,19 +25,20 @@ public static class TestDbContextFactory
 
         // Use a named in-memory database with shared cache so multiple connections work
         var connectionString = $"DataSource={dbName};Mode=Memory;Cache=Shared";
+
+        // Keep a connection alive to prevent the in-memory database from being destroyed
+        lock (_lock)
+        {
+            if (!_keepAliveConnections.ContainsKey(dbName))
+            {
+                var keepAlive = new SqliteConnection(connectionString);
+                keepAlive.Open();
+                _keepAliveConnections[dbName] = keepAlive;
+            }
+        }
+
         var connection = new SqliteConnection(connectionString);
         connection.Open();
-
-        // Store connection so it stays alive and can be reused by factory
-        lock (_connections)
-        {
-            if (_connections.TryGetValue(dbName, out var existing))
-            {
-                existing.Close();
-                existing.Dispose();
-            }
-            _connections[dbName] = connection;
-        }
 
         var options = new DbContextOptionsBuilder<GTDDbContext>()
             .UseSqlite(connection)
@@ -45,7 +47,21 @@ public static class TestDbContextFactory
         var context = new GTDDbContext(options);
         context.Database.EnsureCreated();
 
+        // Clear seed data so tests start with an empty database
+        ClearSeedData(context);
+
         return context;
+    }
+
+    /// <summary>
+    /// Clears any seed data that was added by HasData() in entity configurations.
+    /// Tests should start with an empty database.
+    /// </summary>
+    private static void ClearSeedData(GTDDbContext context)
+    {
+        // Remove seeded Contexts
+        context.Contexts.RemoveRange(context.Contexts);
+        context.SaveChanges();
     }
 
     /// <summary>
@@ -54,6 +70,22 @@ public static class TestDbContextFactory
     public static IDbContextFactory<GTDDbContext> CreateFactory(GTDDbContext context, string databaseName)
     {
         return new TestDbContextFactoryImpl(databaseName);
+    }
+
+    /// <summary>
+    /// Cleans up the database for the given name. Call this in test Dispose().
+    /// </summary>
+    public static void CleanupDatabase(string databaseName)
+    {
+        lock (_lock)
+        {
+            if (_keepAliveConnections.TryGetValue(databaseName, out var connection))
+            {
+                connection.Close();
+                connection.Dispose();
+                _keepAliveConnections.Remove(databaseName);
+            }
+        }
     }
 
     private class TestDbContextFactoryImpl : IDbContextFactory<GTDDbContext>

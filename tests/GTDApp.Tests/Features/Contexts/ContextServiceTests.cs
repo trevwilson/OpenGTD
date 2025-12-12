@@ -494,5 +494,6 @@ public class ContextServiceTests : IDisposable
     public void Dispose()
     {
         _context.Dispose();
+        TestDbContextFactory.CleanupDatabase(_databaseName);
     }
 }
