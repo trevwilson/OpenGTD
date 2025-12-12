@@ -2,6 +2,7 @@ namespace GTDApp.Features.Actions;
 
 public interface IActionService
 {
+    event Func<Task>? OnChange;
     Task<List<ActionItemDto>> GetNextActionsAsync();
     Task<List<ActionItemDto>> GetNextActionsAsync(ActionFilterDto filter);
     Task<List<ActionItemDto>> GetAllActionsAsync(ActionFilterDto filter);

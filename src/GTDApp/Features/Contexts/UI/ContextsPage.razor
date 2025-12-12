@@ -1,5 +1,6 @@
 @page "/contexts"
 @rendermode InteractiveServer
+@implements IDisposable
 @using GTDApp.Features.Contexts
 @using GTDApp.Shared.Persistence
 @using Microsoft.EntityFrameworkCore
@@ -216,7 +217,14 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        ContextService.OnChange += OnDataChangedAsync;
         await LoadContexts();
+    }
+
+    private async Task OnDataChangedAsync()
+    {
+        await LoadContexts();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadContexts()
@@ -414,5 +422,10 @@ else
         {
             _isReordering = false;
         }
+    }
+
+    public void Dispose()
+    {
+        ContextService.OnChange -= OnDataChangedAsync;
     }
 }

@@ -1,5 +1,6 @@
 @page "/tasks"
 @rendermode InteractiveServer
+@implements IDisposable
 @using GTDApp.Features.Actions
 @using GTDApp.Features.Contexts
 @inject IActionService ActionService
@@ -249,7 +250,15 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        ActionService.OnChange += OnDataChangedAsync;
+        ContextService.OnChange += OnDataChangedAsync;
         await LoadData();
+    }
+
+    private async Task OnDataChangedAsync()
+    {
+        await LoadData();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadData()
@@ -317,5 +326,11 @@ else
     private async Task HandleActionSaved()
     {
         await ApplyFilters();
+    }
+
+    public void Dispose()
+    {
+        ActionService.OnChange -= OnDataChangedAsync;
+        ContextService.OnChange -= OnDataChangedAsync;
     }
 }

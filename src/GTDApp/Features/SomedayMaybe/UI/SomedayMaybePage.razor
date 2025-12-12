@@ -1,5 +1,6 @@
 @page "/someday-maybe"
 @rendermode InteractiveServer
+@implements IDisposable
 @using GTDApp.Features.SomedayMaybe
 @using GTDApp.Features.Contexts
 @using GTDApp.Features.Projects
@@ -348,7 +349,16 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        SomedayMaybeService.OnChange += OnDataChangedAsync;
+        ContextService.OnChange += OnDataChangedAsync;
+        ProjectService.OnChange += OnDataChangedAsync;
         await LoadDataAsync();
+    }
+
+    private async Task OnDataChangedAsync()
+    {
+        await LoadDataAsync();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadDataAsync()
@@ -538,5 +548,12 @@ else
         {
             _isDeleting = false;
         }
+    }
+
+    public void Dispose()
+    {
+        SomedayMaybeService.OnChange -= OnDataChangedAsync;
+        ContextService.OnChange -= OnDataChangedAsync;
+        ProjectService.OnChange -= OnDataChangedAsync;
     }
 }
