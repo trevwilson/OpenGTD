@@ -159,6 +159,46 @@ h1:focus {
     font-size: 1.25rem;
 }
 
+/* Full page mode - fixed overlay covering entire viewport */
+.inbox-drop-zone--fullpage {
+    position: fixed;
+    inset: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+/* Enable pointer events only when user is dragging (class added by JS) */
+body.is-dragging .inbox-drop-zone--fullpage {
+    pointer-events: auto;
+}
+
+/* Overlay that appears when dragging over wrapper */
+.inbox-drop-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: rgba(59, 130, 246, 0.25);
+    border: 3px dashed rgba(59, 130, 246, 0.6);
+    color: #1d4ed8;
+    font-size: 1.25rem;
+    font-weight: 600;
+    z-index: 100;
+    pointer-events: none;
+    border-radius: 4px;
+}
+
+.inbox-drop-overlay .drop-icon {
+    font-size: 2rem;
+}
+
 /* ========================================
    Toast Notifications
    ======================================== */

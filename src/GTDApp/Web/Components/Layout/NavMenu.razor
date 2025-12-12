@@ -12,7 +12,6 @@
 <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <InboxDropZone OnItemAdded="RefreshInboxCountAsync" />
     <nav class="flex-column">
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
@@ -20,6 +19,9 @@
             </NavLink>
         </div>
 
+        @* TODO: Clicking a nav item you're already on should refresh that view's data.
+           The Inbox view should update when items are added via drag-drop - ideally
+           real-time, but at minimum when clicking the Inbox nav even if already there. *@
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="inbox">
                 <span class="bi bi-inbox-fill-nav-menu" aria-hidden="true"></span>

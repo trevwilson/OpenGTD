@@ -144,21 +144,45 @@ window.GTD.inboxDrop = {
 document.addEventListener('DOMContentLoaded', () => {
     console.log('[InboxDrop] Setting up event listeners');
 
+    let dragCounter = 0;
+
+    // Track when drag enters/leaves the document to toggle fullpage drop zone
+    document.addEventListener('dragenter', (e) => {
+        dragCounter++;
+        if (dragCounter === 1) {
+            document.body.classList.add('is-dragging');
+        }
+        // Always prevent default to enable dropping
+        e.preventDefault();
+    }, true);
+
+    document.addEventListener('dragleave', (e) => {
+        dragCounter--;
+        if (dragCounter === 0) {
+            document.body.classList.remove('is-dragging');
+        }
+    }, true);
+
+    document.addEventListener('dragover', (e) => {
+        // Always prevent default to enable dropping
+        e.preventDefault();
+    }, true);
+
     // Capture phase listener to grab data before it's cleared
     // DO NOT stopPropagation - Blazor needs to receive the event too
     document.addEventListener('drop', (e) => {
+        // Reset drag state
+        dragCounter = 0;
+        document.body.classList.remove('is-dragging');
+
         const dropZone = e.target.closest('.inbox-drop-zone');
         if (dropZone) {
             console.log('[InboxDrop] Drop on inbox zone');
             e.preventDefault(); // Prevent browser default, but let event bubble to Blazor
             window.GTD.inboxDrop.captureDropData(e);
-        }
-    }, true);
-
-    document.addEventListener('dragover', (e) => {
-        const dropZone = e.target.closest('.inbox-drop-zone');
-        if (dropZone) {
-            e.preventDefault(); // Required for drop to work
+        } else {
+            // Prevent Chrome default even outside drop zones
+            e.preventDefault();
         }
     }, true);
 });

@@ -29,6 +29,14 @@ builder.Host.UseSerilog();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+// Configure SignalR for larger file uploads via drag-and-drop
+// Default is 32KB which is too small for file attachments
+// 10MB allows ~7MB files after base64 encoding overhead
+builder.Services.AddSignalR(options =>
+{
+    options.MaximumReceiveMessageSize = 10 * 1024 * 1024; // 10MB
+});
+
 // Add infrastructure services (DbContext, services, etc.)
 builder.Services.AddInfrastructure(builder.Configuration);
 
