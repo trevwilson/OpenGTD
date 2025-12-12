@@ -29,6 +29,14 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
         builder.Property(p => p.Priority)
             .HasConversion<int>();
 
+        // Configure Source as a complex type
+        builder.ComplexProperty(p => p.Source, source =>
+        {
+            source.Property(s => s.SourcePath).HasMaxLength(2000);
+            source.Property(s => s.ExternalId).HasMaxLength(500);
+            source.Property(s => s.ExternalSource).HasMaxLength(500);
+        });
+
         // Indexes for common queries
         builder.HasIndex(p => p.Status);
         builder.HasIndex(p => p.Priority);

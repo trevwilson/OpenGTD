@@ -1,5 +1,4 @@
 using GTDApp.Features.Attachments;
-using GTDApp.Features.Processing;
 using GTDApp.Shared;
 
 namespace GTDApp.Features.Inbox;
@@ -40,35 +39,6 @@ public class InboxItem : BaseEntity
     /// External system source (e.g., "IMAP:account@email.com").
     /// </summary>
     public string? ExternalSource { get; set; }
-
-    #endregion
-
-    #region Processing
-
-    /// <summary>
-    /// Whether this item has been processed through the GTD workflow.
-    /// </summary>
-    public bool IsProcessed { get; set; }
-
-    /// <summary>
-    /// What happened when this item was processed.
-    /// </summary>
-    public ProcessingOutcome? ProcessingOutcome { get; set; }
-
-    /// <summary>
-    /// When the item was processed.
-    /// </summary>
-    public DateTime? ProcessedAt { get; set; }
-
-    /// <summary>
-    /// If converted to an action, reference to the resulting action item.
-    /// </summary>
-    public int? ResultingActionItemId { get; set; }
-
-    /// <summary>
-    /// If converted to a project, reference to the resulting project.
-    /// </summary>
-    public int? ResultingProjectId { get; set; }
 
     #endregion
 

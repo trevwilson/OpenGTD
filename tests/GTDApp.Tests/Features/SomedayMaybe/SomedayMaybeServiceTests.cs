@@ -37,9 +37,9 @@ public class SomedayMaybeServiceTests : IDisposable
     public async Task GetAllAsync_ReturnsAllItems()
     {
         // Arrange
-        var item1 = new SomedayMaybeItem { Id = 1, Title = "Item 1", Category = "Travel", CreatedAt = DateTime.UtcNow };
-        var item2 = new SomedayMaybeItem { Id = 2, Title = "Item 2", Category = "Learning", CreatedAt = DateTime.UtcNow };
-        var item3 = new SomedayMaybeItem { Id = 3, Title = "Item 3", CreatedAt = DateTime.UtcNow }; // No category
+        var item1 = new SomedayMaybeItem { Title = "Item 1", Category = "Travel", CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Title = "Item 2", Category = "Learning", CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Title = "Item 3", CreatedAt = DateTime.UtcNow }; // No category
 
         _context.SomedayMaybeItems.AddRange(item1, item2, item3);
         await _context.SaveChangesAsync();
@@ -58,9 +58,9 @@ public class SomedayMaybeServiceTests : IDisposable
     public async Task GetAllAsync_FiltersByCategory()
     {
         // Arrange
-        var item1 = new SomedayMaybeItem { Id = 1, Title = "Item 1", Category = "Travel", CreatedAt = DateTime.UtcNow };
-        var item2 = new SomedayMaybeItem { Id = 2, Title = "Item 2", Category = "Learning", CreatedAt = DateTime.UtcNow };
-        var item3 = new SomedayMaybeItem { Id = 3, Title = "Item 3", Category = "Travel", CreatedAt = DateTime.UtcNow };
+        var item1 = new SomedayMaybeItem { Title = "Item 1", Category = "Travel", CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Title = "Item 2", Category = "Learning", CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Title = "Item 3", Category = "Travel", CreatedAt = DateTime.UtcNow };
 
         _context.SomedayMaybeItems.AddRange(item1, item2, item3);
         await _context.SaveChangesAsync();
@@ -79,10 +79,10 @@ public class SomedayMaybeServiceTests : IDisposable
     public async Task GetAllAsync_OrdersByCategoryThenReviewDate()
     {
         // Arrange
-        var item1 = new SomedayMaybeItem { Id = 1, Title = "A", Category = "Travel", ReviewDate = DateTime.UtcNow.AddDays(10), CreatedAt = DateTime.UtcNow };
-        var item2 = new SomedayMaybeItem { Id = 2, Title = "B", Category = "Learning", ReviewDate = DateTime.UtcNow.AddDays(5), CreatedAt = DateTime.UtcNow };
-        var item3 = new SomedayMaybeItem { Id = 3, Title = "C", Category = "Travel", ReviewDate = DateTime.UtcNow.AddDays(1), CreatedAt = DateTime.UtcNow };
-        var item4 = new SomedayMaybeItem { Id = 4, Title = "D", CreatedAt = DateTime.UtcNow }; // No category
+        var item1 = new SomedayMaybeItem { Title = "A", Category = "Travel", ReviewDate = DateTime.UtcNow.AddDays(10), CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Title = "B", Category = "Learning", ReviewDate = DateTime.UtcNow.AddDays(5), CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Title = "C", Category = "Travel", ReviewDate = DateTime.UtcNow.AddDays(1), CreatedAt = DateTime.UtcNow };
+        var item4 = new SomedayMaybeItem { Title = "D", CreatedAt = DateTime.UtcNow }; // No category
 
         _context.SomedayMaybeItems.AddRange(item4, item2, item3, item1);
         await _context.SaveChangesAsync();
@@ -108,10 +108,10 @@ public class SomedayMaybeServiceTests : IDisposable
     public async Task GetCategoriesAsync_ReturnsAllUniqueCategories()
     {
         // Arrange
-        var item1 = new SomedayMaybeItem { Id = 1, Title = "Item 1", Category = "Travel", CreatedAt = DateTime.UtcNow };
-        var item2 = new SomedayMaybeItem { Id = 2, Title = "Item 2", Category = "Learning", CreatedAt = DateTime.UtcNow };
-        var item3 = new SomedayMaybeItem { Id = 3, Title = "Item 3", Category = "Travel", CreatedAt = DateTime.UtcNow };
-        var item4 = new SomedayMaybeItem { Id = 4, Title = "Item 4", CreatedAt = DateTime.UtcNow }; // No category
+        var item1 = new SomedayMaybeItem { Title = "Item 1", Category = "Travel", CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Title = "Item 2", Category = "Learning", CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Title = "Item 3", Category = "Travel", CreatedAt = DateTime.UtcNow };
+        var item4 = new SomedayMaybeItem { Title = "Item 4", CreatedAt = DateTime.UtcNow }; // No category
 
         _context.SomedayMaybeItems.AddRange(item1, item2, item3, item4);
         await _context.SaveChangesAsync();
@@ -130,8 +130,8 @@ public class SomedayMaybeServiceTests : IDisposable
     public async Task GetCategoriesAsync_ReturnsEmptyListWhenNoCategories()
     {
         // Arrange
-        var item1 = new SomedayMaybeItem { Id = 1, Title = "Item 1", CreatedAt = DateTime.UtcNow };
-        var item2 = new SomedayMaybeItem { Id = 2, Title = "Item 2", CreatedAt = DateTime.UtcNow };
+        var item1 = new SomedayMaybeItem { Title = "Item 1", CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Title = "Item 2", CreatedAt = DateTime.UtcNow };
 
         _context.SomedayMaybeItems.AddRange(item1, item2);
         await _context.SaveChangesAsync();
@@ -148,11 +148,11 @@ public class SomedayMaybeServiceTests : IDisposable
     {
         // Arrange
         var today = DateTime.UtcNow.Date;
-        var item1 = new SomedayMaybeItem { Id = 1, Title = "Overdue", ReviewDate = today.AddDays(-5), CreatedAt = DateTime.UtcNow };
-        var item2 = new SomedayMaybeItem { Id = 2, Title = "Due Today", ReviewDate = today, CreatedAt = DateTime.UtcNow };
-        var item3 = new SomedayMaybeItem { Id = 3, Title = "Due Soon", ReviewDate = today.AddDays(3), CreatedAt = DateTime.UtcNow }; // Future - should NOT be included
-        var item4 = new SomedayMaybeItem { Id = 4, Title = "Future", ReviewDate = today.AddDays(10), CreatedAt = DateTime.UtcNow }; // Future - should NOT be included
-        var item5 = new SomedayMaybeItem { Id = 5, Title = "No Review Date", CreatedAt = DateTime.UtcNow }; // No review date - should NOT be included
+        var item1 = new SomedayMaybeItem { Title = "Overdue", ReviewDate = today.AddDays(-5), CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Title = "Due Today", ReviewDate = today, CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Title = "Due Soon", ReviewDate = today.AddDays(3), CreatedAt = DateTime.UtcNow }; // Future - should NOT be included
+        var item4 = new SomedayMaybeItem { Title = "Future", ReviewDate = today.AddDays(10), CreatedAt = DateTime.UtcNow }; // Future - should NOT be included
+        var item5 = new SomedayMaybeItem { Title = "No Review Date", CreatedAt = DateTime.UtcNow }; // No review date - should NOT be included
 
         _context.SomedayMaybeItems.AddRange(item1, item2, item3, item4, item5);
         await _context.SaveChangesAsync();
@@ -174,9 +174,9 @@ public class SomedayMaybeServiceTests : IDisposable
     {
         // Arrange
         var today = DateTime.UtcNow.Date;
-        var item1 = new SomedayMaybeItem { Id = 1, Title = "Due Today", ReviewDate = today, CreatedAt = DateTime.UtcNow };
-        var item2 = new SomedayMaybeItem { Id = 2, Title = "Overdue", ReviewDate = today.AddDays(-5), CreatedAt = DateTime.UtcNow };
-        var item3 = new SomedayMaybeItem { Id = 3, Title = "Also Overdue", ReviewDate = today.AddDays(-2), CreatedAt = DateTime.UtcNow };
+        var item1 = new SomedayMaybeItem { Title = "Due Today", ReviewDate = today, CreatedAt = DateTime.UtcNow };
+        var item2 = new SomedayMaybeItem { Title = "Overdue", ReviewDate = today.AddDays(-5), CreatedAt = DateTime.UtcNow };
+        var item3 = new SomedayMaybeItem { Title = "Also Overdue", ReviewDate = today.AddDays(-2), CreatedAt = DateTime.UtcNow };
 
         _context.SomedayMaybeItems.AddRange(item1, item2, item3);
         await _context.SaveChangesAsync();
@@ -199,10 +199,9 @@ public class SomedayMaybeServiceTests : IDisposable
     public async Task GetByIdAsync_ReturnsItemWhenExists()
     {
         // Arrange
-        var item = new SomedayMaybeItem 
-        { 
-            Id = 1, 
-            Title = "Test Item", 
+        var item = new SomedayMaybeItem
+        {
+            Title = "Test Item",
             Description = "Test Description",
             Category = "Test Category",
             ReviewDate = DateTime.UtcNow.AddDays(7),
@@ -212,11 +211,11 @@ public class SomedayMaybeServiceTests : IDisposable
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByIdAsync(1);
+        var result = await _service.GetByIdAsync(item.Id);
 
         // Assert
         result.Should().NotBeNull();
-        result!.Id.Should().Be(1);
+        result!.Id.Should().Be(item.Id);
         result.Title.Should().Be("Test Item");
         result.Description.Should().Be("Test Description");
         result.Category.Should().Be("Test Category");
@@ -239,7 +238,6 @@ public class SomedayMaybeServiceTests : IDisposable
         // Arrange
         var item = new SomedayMaybeItem
         {
-            Id = 1,
             Title = "Original Title",
             Description = "Original Description",
             Category = "Original Category",
@@ -258,7 +256,7 @@ public class SomedayMaybeServiceTests : IDisposable
         };
 
         // Act
-        var result = await _service.UpdateAsync(1, dto);
+        var result = await _service.UpdateAsync(item.Id, dto);
 
         // Assert
         result.Should().NotBeNull();
@@ -268,7 +266,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result.ReviewDate.Should().NotBeNull();
 
         using var assertContext = _contextFactory.CreateDbContext();
-        var updated = await assertContext.SomedayMaybeItems.FindAsync(1);
+        var updated = await assertContext.SomedayMaybeItems.FindAsync(item.Id);
         updated.Should().NotBeNull();
         updated!.Title.Should().Be("Updated Title");
         updated.Description.Should().Be("Updated Description");
@@ -298,7 +296,6 @@ public class SomedayMaybeServiceTests : IDisposable
         // Arrange
         var item = new SomedayMaybeItem
         {
-            Id = 1,
             Title = "To Delete",
             CreatedAt = DateTime.UtcNow
         };
@@ -306,11 +303,11 @@ public class SomedayMaybeServiceTests : IDisposable
         await _context.SaveChangesAsync();
 
         // Act
-        await _service.DeleteAsync(1);
+        await _service.DeleteAsync(item.Id);
 
         // Assert
         using var assertContext = _contextFactory.CreateDbContext();
-        var deleted = await assertContext.SomedayMaybeItems.FindAsync(1);
+        var deleted = await assertContext.SomedayMaybeItems.FindAsync(item.Id);
         deleted.Should().BeNull();
     }
 
@@ -330,7 +327,6 @@ public class SomedayMaybeServiceTests : IDisposable
         // Arrange
         var item = new SomedayMaybeItem
         {
-            Id = 1,
             Title = "Someday Item",
             Description = "Someday Description",
             Category = "Travel",
@@ -339,13 +335,13 @@ public class SomedayMaybeServiceTests : IDisposable
         _context.SomedayMaybeItems.Add(item);
         await _context.SaveChangesAsync();
 
-        var context = TestDataBuilder.CreateContext(1, "computer");
+        var context = TestDataBuilder.CreateContext("computer");
         _context.Contexts.Add(context);
         await _context.SaveChangesAsync();
 
         var convertDto = new ConvertSomedayMaybeToActionDto
         {
-            ContextId = 1,
+            ContextId = context.Id,
             IsNextAction = true,
             Priority = Priority.High,
             EnergyLevel = EnergyLevel.Medium,
@@ -357,7 +353,7 @@ public class SomedayMaybeServiceTests : IDisposable
             Id = 100,
             Title = "Someday Item",
             Description = "Someday Description",
-            ContextId = 1,
+            ContextId = context.Id,
             IsNextAction = true,
             Priority = Priority.High,
             EnergyLevel = EnergyLevel.Medium,
@@ -366,16 +362,16 @@ public class SomedayMaybeServiceTests : IDisposable
         };
 
         _actionServiceMock
-            .Setup(x => x.CreateAsync(It.Is<ActionItemDto>(a => 
+            .Setup(x => x.CreateAsync(It.Is<ActionItemDto>(a =>
                 a.Title == "Someday Item" &&
                 a.Description == "Someday Description" &&
-                a.ContextId == 1 &&
+                a.ContextId == context.Id &&
                 a.IsNextAction == true &&
                 a.Priority == Priority.High)))
             .ReturnsAsync(expectedAction);
 
         // Act
-        var result = await _service.ConvertToActionAsync(1, convertDto);
+        var result = await _service.ConvertToActionAsync(item.Id, convertDto);
 
         // Assert
         result.Should().NotBeNull();
@@ -384,7 +380,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result.Description.Should().Be("Someday Description");
 
         using var assertContext = _contextFactory.CreateDbContext();
-        var deletedItem = await assertContext.SomedayMaybeItems.FindAsync(1);
+        var deletedItem = await assertContext.SomedayMaybeItems.FindAsync(item.Id);
         deletedItem.Should().BeNull();
 
         _actionServiceMock.Verify(x => x.CreateAsync(It.IsAny<ActionItemDto>()), Times.Once);
@@ -412,4 +408,3 @@ public class SomedayMaybeServiceTests : IDisposable
         _context.Dispose();
     }
 }
-

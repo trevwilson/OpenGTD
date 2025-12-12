@@ -121,7 +121,7 @@ public class DatabaseSeeder
         return new DatabaseStats
         {
             InboxItems = await context.InboxItems.CountAsync(),
-            UnprocessedInboxItems = await context.InboxItems.CountAsync(i => !i.IsProcessed),
+            UnprocessedInboxItems = await context.InboxItems.CountAsync(), // All inbox items are unprocessed
             Projects = await context.Projects.CountAsync(),
             ActiveProjects = await context.Projects.CountAsync(p => p.Status == ProjectStatus.Active),
             ActionItems = await context.ActionItems.CountAsync(),

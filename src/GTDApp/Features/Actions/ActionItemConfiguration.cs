@@ -1,5 +1,4 @@
 using GTDApp.Features.Contexts;
-using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -47,10 +46,13 @@ public class ActionItemConfiguration : IEntityTypeConfiguration<ActionItem>
             .HasForeignKey(a => a.ProjectId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.HasOne(a => a.SourceInboxItem)
-            .WithMany()
-            .HasForeignKey(a => a.SourceInboxItemId)
-            .OnDelete(DeleteBehavior.SetNull);
+        // Configure Source as a complex type
+        builder.ComplexProperty(a => a.Source, source =>
+        {
+            source.Property(s => s.SourcePath).HasMaxLength(2000);
+            source.Property(s => s.ExternalId).HasMaxLength(500);
+            source.Property(s => s.ExternalSource).HasMaxLength(500);
+        });
 
         #endregion
 

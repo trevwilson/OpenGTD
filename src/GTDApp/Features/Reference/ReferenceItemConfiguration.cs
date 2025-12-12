@@ -20,5 +20,13 @@ public class ReferenceItemConfiguration : IEntityTypeConfiguration<ReferenceItem
 
         builder.Property(r => r.FilePath)
             .HasMaxLength(2000);
+
+        // Configure Source as a complex type
+        builder.ComplexProperty(r => r.Source, source =>
+        {
+            source.Property(s => s.SourcePath).HasMaxLength(2000);
+            source.Property(s => s.ExternalId).HasMaxLength(500);
+            source.Property(s => s.ExternalSource).HasMaxLength(500);
+        });
     }
 }

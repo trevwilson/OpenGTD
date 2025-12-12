@@ -32,14 +32,17 @@ public class ProcessingServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ConvertToActionAsync_SuccessfullyConvertsInboxItem()
+    public async Task ConvertToActionAsync_SuccessfullyConvertsAndDeletesInboxItem()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item", isProcessed: false);
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
+        inboxItem.SourcePath = "https://example.com/source";
+        inboxItem.ExternalId = "ext-123";
+        inboxItem.ExternalSource = "TestSource";
         _context.InboxItems.Add(inboxItem);
         await _context.SaveChangesAsync();
 
-        var dto = TestDataBuilder.CreateConvertToActionDto(1, "New Action", contextId: 1);
+        var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "New Action");
 
         // Act
         var result = await _service.ConvertToActionAsync(dto);
@@ -49,16 +52,21 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.ConvertedToAction);
         result.ResultingEntityId.Should().NotBeNull();
 
-        // Use a fresh context to verify database state (matches production behavior)
+        // Use a fresh context to verify database state
         using var assertContext = _contextFactory.CreateDbContext();
+
+        // Action item should exist with source metadata
         var actionItem = await assertContext.ActionItems.FindAsync(result.ResultingEntityId);
         actionItem.Should().NotBeNull();
         actionItem!.Title.Should().Be("New Action");
         actionItem.Status.Should().Be(ActionItemStatus.Active);
+        actionItem.Source.SourcePath.Should().Be("https://example.com/source");
+        actionItem.Source.ExternalId.Should().Be("ext-123");
+        actionItem.Source.ExternalSource.Should().Be("TestSource");
 
-        var updatedInboxItem = await assertContext.InboxItems.FindAsync(1);
-        updatedInboxItem!.IsProcessed.Should().BeTrue();
-        updatedInboxItem.ProcessingOutcome.Should().Be(ProcessingOutcome.ConvertedToAction);
+        // Inbox item should be deleted
+        var deletedInboxItem = await assertContext.InboxItems.FindAsync(inboxItem.Id);
+        deletedInboxItem.Should().BeNull();
     }
 
     [Fact]
@@ -76,32 +84,15 @@ public class ProcessingServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ConvertToActionAsync_ReturnsErrorWhenAlreadyProcessed()
+    public async Task ConvertToProjectAsync_SuccessfullyConvertsAndDeletesInboxItem()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item", isProcessed: true);
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
+        inboxItem.SourcePath = "/documents/project-idea.pdf";
         _context.InboxItems.Add(inboxItem);
         await _context.SaveChangesAsync();
 
-        var dto = TestDataBuilder.CreateConvertToActionDto(1, "New Action");
-
-        // Act
-        var result = await _service.ConvertToActionAsync(dto);
-
-        // Assert
-        result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Inbox item has already been processed");
-    }
-
-    [Fact]
-    public async Task ConvertToProjectAsync_SuccessfullyConvertsInboxItem()
-    {
-        // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item", isProcessed: false);
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
-
-        var dto = TestDataBuilder.CreateConvertToProjectDto(1, "New Project");
+        var dto = TestDataBuilder.CreateConvertToProjectDto(inboxItem.Id, "New Project");
 
         // Act
         var result = await _service.ConvertToProjectAsync(dto);
@@ -111,27 +102,29 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.ConvertedToProject);
         result.ResultingEntityId.Should().NotBeNull();
 
-        // Clear change tracker to force querying the database instead of returning tracked entity
-        _context.ChangeTracker.Clear();
-        var project = await _context.Projects.FindAsync(result.ResultingEntityId);
+        using var assertContext = _contextFactory.CreateDbContext();
+
+        // Project should exist with source metadata
+        var project = await assertContext.Projects.FindAsync(result.ResultingEntityId);
         project.Should().NotBeNull();
         project!.Title.Should().Be("New Project");
         project.Status.Should().Be(ProjectStatus.Active);
+        project.Source.SourcePath.Should().Be("/documents/project-idea.pdf");
 
-        var updatedInboxItem = await _context.InboxItems.FindAsync(1);
-        updatedInboxItem!.IsProcessed.Should().BeTrue();
-        updatedInboxItem.ProcessingOutcome.Should().Be(ProcessingOutcome.ConvertedToProject);
+        // Inbox item should be deleted
+        var deletedInboxItem = await assertContext.InboxItems.FindAsync(inboxItem.Id);
+        deletedInboxItem.Should().BeNull();
     }
 
     [Fact]
     public async Task ConvertToProjectAsync_CreatesInitialActionWhenProvided()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item", isProcessed: false);
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
         _context.InboxItems.Add(inboxItem);
         await _context.SaveChangesAsync();
 
-        var dto = TestDataBuilder.CreateConvertToProjectDto(1, "New Project");
+        var dto = TestDataBuilder.CreateConvertToProjectDto(inboxItem.Id, "New Project");
         dto.InitialActionTitle = "First Action";
 
         // Act
@@ -139,11 +132,12 @@ public class ProcessingServiceTests : IDisposable
 
         // Assert
         result.Success.Should().BeTrue();
-        
-        var project = await _context.Projects.FindAsync(result.ResultingEntityId);
-        var initialAction = await _context.ActionItems
+
+        using var assertContext = _contextFactory.CreateDbContext();
+        var project = await assertContext.Projects.FindAsync(result.ResultingEntityId);
+        var initialAction = await assertContext.ActionItems
             .FirstOrDefaultAsync(a => a.ProjectId == project!.Id);
-        
+
         initialAction.Should().NotBeNull();
         initialAction!.Title.Should().Be("First Action");
         initialAction.IsNextAction.Should().BeTrue();
@@ -164,16 +158,17 @@ public class ProcessingServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ConvertToSomedayMaybeAsync_SuccessfullyConvertsInboxItem()
+    public async Task ConvertToSomedayMaybeAsync_SuccessfullyConvertsAndDeletesInboxItem()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item", isProcessed: false);
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
+        inboxItem.ExternalId = "someday-ext-id";
         _context.InboxItems.Add(inboxItem);
         await _context.SaveChangesAsync();
 
         var dto = new ConvertToSomedayMaybeDto
         {
-            InboxItemId = 1,
+            InboxItemId = inboxItem.Id,
             Title = "Someday Item",
             Description = "Description",
             Category = "Category"
@@ -187,30 +182,32 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.SomedayMaybe);
         result.ResultingEntityId.Should().NotBeNull();
 
-        // Use a fresh context to verify database state (matches production behavior)
         using var assertContext = _contextFactory.CreateDbContext();
+
+        // Someday/Maybe item should exist with source metadata
         var somedayItem = await assertContext.SomedayMaybeItems.FindAsync(result.ResultingEntityId);
         somedayItem.Should().NotBeNull();
         somedayItem!.Title.Should().Be("Someday Item");
         somedayItem.Category.Should().Be("Category");
+        somedayItem.Source.ExternalId.Should().Be("someday-ext-id");
 
-        var updatedInboxItem = await assertContext.InboxItems.FindAsync(1);
-        updatedInboxItem!.IsProcessed.Should().BeTrue();
-        updatedInboxItem.ProcessingOutcome.Should().Be(ProcessingOutcome.SomedayMaybe);
+        // Inbox item should be deleted
+        var deletedInboxItem = await assertContext.InboxItems.FindAsync(inboxItem.Id);
+        deletedInboxItem.Should().BeNull();
     }
 
     [Fact]
-    public async Task ConvertToReferenceAsync_SuccessfullyConvertsInboxItem()
+    public async Task ConvertToReferenceAsync_SuccessfullyConvertsAndDeletesInboxItem()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item", isProcessed: false);
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
         inboxItem.SourcePath = "/path/to/file";
         _context.InboxItems.Add(inboxItem);
         await _context.SaveChangesAsync();
 
         var dto = new ConvertToReferenceDto
         {
-            InboxItemId = 1,
+            InboxItemId = inboxItem.Id,
             Title = "Reference Item",
             Description = "Description",
             FilePath = "/new/path",
@@ -225,29 +222,31 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.Reference);
         result.ResultingEntityId.Should().NotBeNull();
 
-        // Use a fresh context to verify database state (matches production behavior)
         using var assertContext = _contextFactory.CreateDbContext();
+
+        // Reference item should exist with source metadata
         var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
         referenceItem.Should().NotBeNull();
         referenceItem!.Title.Should().Be("Reference Item");
         referenceItem.FilePath.Should().Be("/new/path");
+        referenceItem.Source.SourcePath.Should().Be("/path/to/file");
 
-        var updatedInboxItem = await assertContext.InboxItems.FindAsync(1);
-        updatedInboxItem!.IsProcessed.Should().BeTrue();
-        updatedInboxItem.ProcessingOutcome.Should().Be(ProcessingOutcome.Reference);
+        // Inbox item should be deleted
+        var deletedInboxItem = await assertContext.InboxItems.FindAsync(inboxItem.Id);
+        deletedInboxItem.Should().BeNull();
     }
 
     [Fact]
     public async Task ConvertToReferenceAsync_CreatesTagsWhenProvided()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item", isProcessed: false);
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
         _context.InboxItems.Add(inboxItem);
         await _context.SaveChangesAsync();
 
         var dto = new ConvertToReferenceDto
         {
-            InboxItemId = 1,
+            InboxItemId = inboxItem.Id,
             Title = "Reference Item",
             Tags = new List<string> { "tag1", "tag2" }
         };
@@ -257,18 +256,17 @@ public class ProcessingServiceTests : IDisposable
 
         // Assert
         result.Success.Should().BeTrue();
-        
-        // Use a fresh context to verify database state (matches production behavior)
+
         using var assertContext = _contextFactory.CreateDbContext();
         var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
         var tags = await assertContext.Tags.Where(t => t.Name == "tag1" || t.Name == "tag2").ToListAsync();
-        
+
         tags.Should().HaveCount(2);
-        
+
         var referenceTags = await assertContext.ReferenceTags
             .Where(rt => rt.ReferenceItemId == referenceItem!.Id)
             .ToListAsync();
-        
+
         referenceTags.Should().HaveCount(2);
     }
 
@@ -276,14 +274,14 @@ public class ProcessingServiceTests : IDisposable
     public async Task ConvertToReferenceAsync_UsesInboxItemSourcePathWhenFilePathNotProvided()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item", isProcessed: false);
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
         inboxItem.SourcePath = "/original/path";
         _context.InboxItems.Add(inboxItem);
         await _context.SaveChangesAsync();
 
         var dto = new ConvertToReferenceDto
         {
-            InboxItemId = 1,
+            InboxItemId = inboxItem.Id,
             Title = "Reference Item",
             FilePath = null
         };
@@ -293,33 +291,30 @@ public class ProcessingServiceTests : IDisposable
 
         // Assert
         result.Success.Should().BeTrue();
-        
-        // Use a fresh context to verify database state (matches production behavior)
+
         using var assertContext = _contextFactory.CreateDbContext();
         var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
         referenceItem!.FilePath.Should().Be("/original/path");
     }
 
     [Fact]
-    public async Task DeleteInboxItemAsync_SuccessfullyMarksItemAsDeleted()
+    public async Task DeleteInboxItemAsync_SuccessfullyDeletesItem()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item", isProcessed: false);
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
         _context.InboxItems.Add(inboxItem);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.DeleteInboxItemAsync(1);
+        var result = await _service.DeleteInboxItemAsync(inboxItem.Id);
 
         // Assert
         result.Success.Should().BeTrue();
         result.Outcome.Should().Be(ProcessingOutcome.Deleted);
 
-        // Use a fresh context to verify database state (matches production behavior)
         using var assertContext = _contextFactory.CreateDbContext();
-        var updatedInboxItem = await assertContext.InboxItems.FindAsync(1);
-        updatedInboxItem!.IsProcessed.Should().BeTrue();
-        updatedInboxItem.ProcessingOutcome.Should().Be(ProcessingOutcome.Deleted);
+        var deletedInboxItem = await assertContext.InboxItems.FindAsync(inboxItem.Id);
+        deletedInboxItem.Should().BeNull();
     }
 
     [Fact]
@@ -333,25 +328,8 @@ public class ProcessingServiceTests : IDisposable
         result.ErrorMessage.Should().Be("Inbox item not found");
     }
 
-    [Fact]
-    public async Task DeleteInboxItemAsync_ReturnsErrorWhenAlreadyProcessed()
-    {
-        // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item", isProcessed: true);
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
-
-        // Act
-        var result = await _service.DeleteInboxItemAsync(1);
-
-        // Assert
-        result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Be("Inbox item has already been processed");
-    }
-
     public void Dispose()
     {
         _context.Dispose();
     }
 }
-

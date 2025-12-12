@@ -34,9 +34,9 @@ public class ProjectServiceTests : IDisposable
     public async Task GetActiveProjectsAsync_ReturnsOnlyActiveProjects()
     {
         // Arrange
-        var activeProject = TestDataBuilder.CreateProject(1, "Active Project", ProjectStatus.Active);
-        var completedProject = TestDataBuilder.CreateProject(2, "Completed Project", ProjectStatus.Completed);
-        var onHoldProject = TestDataBuilder.CreateProject(3, "On Hold Project", ProjectStatus.OnHold);
+        var activeProject = TestDataBuilder.CreateProject("Active Project", ProjectStatus.Active);
+        var completedProject = TestDataBuilder.CreateProject("Completed Project", ProjectStatus.Completed);
+        var onHoldProject = TestDataBuilder.CreateProject("On Hold Project", ProjectStatus.OnHold);
 
         _context.Projects.AddRange(activeProject, completedProject, onHoldProject);
         await _context.SaveChangesAsync();
@@ -54,9 +54,9 @@ public class ProjectServiceTests : IDisposable
     public async Task GetAllProjectsAsync_ReturnsAllProjectsWhenNoFilter()
     {
         // Arrange
-        var project1 = TestDataBuilder.CreateProject(1, "Project 1", ProjectStatus.Active);
-        var project2 = TestDataBuilder.CreateProject(2, "Project 2", ProjectStatus.Completed);
-        var project3 = TestDataBuilder.CreateProject(3, "Project 3", ProjectStatus.OnHold);
+        var project1 = TestDataBuilder.CreateProject("Project 1", ProjectStatus.Active);
+        var project2 = TestDataBuilder.CreateProject("Project 2", ProjectStatus.Completed);
+        var project3 = TestDataBuilder.CreateProject("Project 3", ProjectStatus.OnHold);
 
         _context.Projects.AddRange(project1, project2, project3);
         await _context.SaveChangesAsync();
@@ -72,9 +72,9 @@ public class ProjectServiceTests : IDisposable
     public async Task GetAllProjectsAsync_FiltersByStatus()
     {
         // Arrange
-        var activeProject1 = TestDataBuilder.CreateProject(1, "Active 1", ProjectStatus.Active);
-        var activeProject2 = TestDataBuilder.CreateProject(2, "Active 2", ProjectStatus.Active);
-        var completedProject = TestDataBuilder.CreateProject(3, "Completed", ProjectStatus.Completed);
+        var activeProject1 = TestDataBuilder.CreateProject("Active 1", ProjectStatus.Active);
+        var activeProject2 = TestDataBuilder.CreateProject("Active 2", ProjectStatus.Active);
+        var completedProject = TestDataBuilder.CreateProject("Completed", ProjectStatus.Completed);
 
         _context.Projects.AddRange(activeProject1, activeProject2, completedProject);
         await _context.SaveChangesAsync();
@@ -91,16 +91,16 @@ public class ProjectServiceTests : IDisposable
     public async Task GetByIdAsync_ReturnsProjectWhenExists()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        var project = TestDataBuilder.CreateProject("Test Project");
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByIdAsync(1);
+        var result = await _service.GetByIdAsync(project.Id);
 
         // Assert
         result.Should().NotBeNull();
-        result!.Id.Should().Be(1);
+        result!.Id.Should().Be(project.Id);
         result.Title.Should().Be("Test Project");
     }
 
@@ -118,19 +118,19 @@ public class ProjectServiceTests : IDisposable
     public async Task GetByIdAsync_IncludesActionItemCounts()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        var project = TestDataBuilder.CreateProject("Test Project");
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
 
-        var action1 = TestDataBuilder.CreateActionItem(1, "Action 1", ActionItemStatus.Active, projectId: 1, isNextAction: true);
-        var action2 = TestDataBuilder.CreateActionItem(2, "Action 2", ActionItemStatus.Completed, projectId: 1);
-        var action3 = TestDataBuilder.CreateActionItem(3, "Action 3", ActionItemStatus.Active, projectId: 1, isNextAction: true);
+        var action1 = TestDataBuilder.CreateActionItem("Action 1", ActionItemStatus.Active, projectId: project.Id, isNextAction: true);
+        var action2 = TestDataBuilder.CreateActionItem("Action 2", ActionItemStatus.Completed, projectId: project.Id);
+        var action3 = TestDataBuilder.CreateActionItem("Action 3", ActionItemStatus.Active, projectId: project.Id, isNextAction: true);
 
         _context.ActionItems.AddRange(action1, action2, action3);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByIdAsync(1);
+        var result = await _service.GetByIdAsync(project.Id);
 
         // Assert
         result.Should().NotBeNull();
@@ -143,18 +143,18 @@ public class ProjectServiceTests : IDisposable
     public async Task GetDetailByIdAsync_IncludesActionItems()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        var project = TestDataBuilder.CreateProject("Test Project");
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
 
-        var action1 = TestDataBuilder.CreateActionItem(1, "Action 1", projectId: 1);
-        var action2 = TestDataBuilder.CreateActionItem(2, "Action 2", projectId: 1);
+        var action1 = TestDataBuilder.CreateActionItem("Action 1", projectId: project.Id);
+        var action2 = TestDataBuilder.CreateActionItem("Action 2", projectId: project.Id);
 
         _context.ActionItems.AddRange(action1, action2);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetDetailByIdAsync(1);
+        var result = await _service.GetDetailByIdAsync(project.Id);
 
         // Assert
         result.Should().NotBeNull();
@@ -165,20 +165,20 @@ public class ProjectServiceTests : IDisposable
     public async Task GetDetailByIdAsync_IncludesOnlyActiveNextActions()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        var project = TestDataBuilder.CreateProject("Test Project");
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
 
-        var nextAction1 = TestDataBuilder.CreateActionItem(1, "Next 1", ActionItemStatus.Active, projectId: 1, isNextAction: true);
-        var nextAction2 = TestDataBuilder.CreateActionItem(2, "Next 2", ActionItemStatus.Active, projectId: 1, isNextAction: true);
-        var completedNextAction = TestDataBuilder.CreateActionItem(3, "Completed Next", ActionItemStatus.Completed, projectId: 1, isNextAction: true);
-        var regularAction = TestDataBuilder.CreateActionItem(4, "Regular", ActionItemStatus.Active, projectId: 1, isNextAction: false);
+        var nextAction1 = TestDataBuilder.CreateActionItem("Next 1", ActionItemStatus.Active, projectId: project.Id, isNextAction: true);
+        var nextAction2 = TestDataBuilder.CreateActionItem("Next 2", ActionItemStatus.Active, projectId: project.Id, isNextAction: true);
+        var completedNextAction = TestDataBuilder.CreateActionItem("Completed Next", ActionItemStatus.Completed, projectId: project.Id, isNextAction: true);
+        var regularAction = TestDataBuilder.CreateActionItem("Regular", ActionItemStatus.Active, projectId: project.Id, isNextAction: false);
 
         _context.ActionItems.AddRange(nextAction1, nextAction2, completedNextAction, regularAction);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetDetailByIdAsync(1);
+        var result = await _service.GetDetailByIdAsync(project.Id);
 
         // Assert
         result.Should().NotBeNull();
@@ -249,7 +249,7 @@ public class ProjectServiceTests : IDisposable
     public async Task UpdateAsync_UpdatesProjectSuccessfully()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "Original Title");
+        var project = TestDataBuilder.CreateProject("Original Title");
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
 
@@ -262,7 +262,7 @@ public class ProjectServiceTests : IDisposable
         };
 
         // Act
-        var result = await _service.UpdateAsync(1, updateDto);
+        var result = await _service.UpdateAsync(project.Id, updateDto);
 
         // Assert
         result.Should().NotBeNull();
@@ -273,7 +273,7 @@ public class ProjectServiceTests : IDisposable
 
         // Use a fresh context to verify database state (matches production behavior)
         using var assertContext = _contextFactory.CreateDbContext();
-        var savedProject = await assertContext.Projects.FindAsync(1);
+        var savedProject = await assertContext.Projects.FindAsync(project.Id);
         savedProject!.Title.Should().Be("Updated Title");
     }
 
@@ -294,20 +294,20 @@ public class ProjectServiceTests : IDisposable
     public async Task CompleteAsync_MarksProjectAsCompleted()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        var project = TestDataBuilder.CreateProject("Test Project");
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
 
         var beforeComplete = DateTime.UtcNow;
 
         // Act
-        await _service.CompleteAsync(1);
+        await _service.CompleteAsync(project.Id);
 
         // Assert
         var afterComplete = DateTime.UtcNow;
         // Use a fresh context to verify database state (matches production behavior)
         using var assertContext = _contextFactory.CreateDbContext();
-        var completedProject = await assertContext.Projects.FindAsync(1);
+        var completedProject = await assertContext.Projects.FindAsync(project.Id);
         completedProject!.Status.Should().Be(ProjectStatus.Completed);
         completedProject.CompletedAt.Should().NotBeNull();
         completedProject.CompletedAt.Should().BeOnOrAfter(beforeComplete);
@@ -328,17 +328,17 @@ public class ProjectServiceTests : IDisposable
     public async Task DeleteAsync_DeletesExistingProject()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "To Delete");
+        var project = TestDataBuilder.CreateProject("To Delete");
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
 
         // Act
-        await _service.DeleteAsync(1);
+        await _service.DeleteAsync(project.Id);
 
         // Assert
         // Use a fresh context to verify database state (matches production behavior)
         using var assertContext = _contextFactory.CreateDbContext();
-        var deletedProject = await assertContext.Projects.FindAsync(1);
+        var deletedProject = await assertContext.Projects.FindAsync(project.Id);
         deletedProject.Should().BeNull();
     }
 
@@ -356,10 +356,10 @@ public class ProjectServiceTests : IDisposable
     public async Task GetAllProjectsAsync_OrdersByStatusThenPriority()
     {
         // Arrange
-        var project1 = TestDataBuilder.CreateProject(1, "Active High", ProjectStatus.Active, Priority.High);
-        var project2 = TestDataBuilder.CreateProject(2, "Active Low", ProjectStatus.Active, Priority.Low);
-        var project3 = TestDataBuilder.CreateProject(3, "Completed High", ProjectStatus.Completed, Priority.High);
-        var project4 = TestDataBuilder.CreateProject(4, "On Hold", ProjectStatus.OnHold, Priority.Normal);
+        var project1 = TestDataBuilder.CreateProject("Active High", ProjectStatus.Active, Priority.High);
+        var project2 = TestDataBuilder.CreateProject("Active Low", ProjectStatus.Active, Priority.Low);
+        var project3 = TestDataBuilder.CreateProject("Completed High", ProjectStatus.Completed, Priority.High);
+        var project4 = TestDataBuilder.CreateProject("On Hold", ProjectStatus.OnHold, Priority.Normal);
 
         _context.Projects.AddRange(project4, project2, project3, project1);
         await _context.SaveChangesAsync();
@@ -393,26 +393,26 @@ public class ProjectServiceTests : IDisposable
     public async Task GetDetailByIdAsync_OrdersActionItemsCorrectly()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        var project = TestDataBuilder.CreateProject("Test Project");
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
 
-        var nextAction1 = TestDataBuilder.CreateActionItem(1, "Next 1", ActionItemStatus.Active, projectId: 1, isNextAction: true);
+        var nextAction1 = TestDataBuilder.CreateActionItem("Next 1", ActionItemStatus.Active, projectId: project.Id, isNextAction: true);
         nextAction1.CreatedAt = DateTime.UtcNow.AddHours(-2);
 
-        var regularAction = TestDataBuilder.CreateActionItem(2, "Regular", ActionItemStatus.Active, projectId: 1, isNextAction: false);
+        var regularAction = TestDataBuilder.CreateActionItem("Regular", ActionItemStatus.Active, projectId: project.Id, isNextAction: false);
         regularAction.CreatedAt = DateTime.UtcNow.AddHours(-1);
 
-        var nextAction2 = TestDataBuilder.CreateActionItem(3, "Next 2", ActionItemStatus.Active, projectId: 1, isNextAction: true);
+        var nextAction2 = TestDataBuilder.CreateActionItem("Next 2", ActionItemStatus.Active, projectId: project.Id, isNextAction: true);
         nextAction2.CreatedAt = DateTime.UtcNow;
 
-        var completedAction = TestDataBuilder.CreateActionItem(4, "Completed", ActionItemStatus.Completed, projectId: 1);
+        var completedAction = TestDataBuilder.CreateActionItem("Completed", ActionItemStatus.Completed, projectId: project.Id);
 
         _context.ActionItems.AddRange(nextAction1, regularAction, nextAction2, completedAction);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetDetailByIdAsync(1);
+        var result = await _service.GetDetailByIdAsync(project.Id);
 
         // Assert
         result.Should().NotBeNull();
@@ -445,7 +445,7 @@ public class ProjectServiceTests : IDisposable
     public async Task UpdateAsync_UpdatesAllProperties()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "Original");
+        var project = TestDataBuilder.CreateProject("Original");
         project.Description = "Original Description";
         project.DesiredOutcome = "Original Outcome";
         project.Priority = Priority.Low;
@@ -466,7 +466,7 @@ public class ProjectServiceTests : IDisposable
         };
 
         // Act
-        var result = await _service.UpdateAsync(1, updateDto);
+        var result = await _service.UpdateAsync(project.Id, updateDto);
 
         // Assert
         result.Title.Should().Be("Updated");

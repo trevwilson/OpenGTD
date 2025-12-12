@@ -1,7 +1,6 @@
 using GTDApp.Features.Actions.Dependencies;
 using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
-using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
 using GTDApp.Shared;
 
@@ -80,10 +79,10 @@ public class ActionItem : BaseEntity
     public Project? Project { get; set; }
 
     /// <summary>
-    /// Reference to the original inbox item this was created from.
+    /// Source tracking metadata copied from the inbox item.
+    /// Preserved even if the original inbox item is cleaned up.
     /// </summary>
-    public int? SourceInboxItemId { get; set; }
-    public InboxItem? SourceInboxItem { get; set; }
+    public SourceMetadata Source { get; set; } = new();
 
     /// <summary>
     /// Tasks that must be completed before this one can be worked on.

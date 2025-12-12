@@ -31,13 +31,7 @@ public class InboxItemConfiguration : IEntityTypeConfiguration<InboxItem>
         builder.Property(i => i.Type)
             .HasConversion<int>();
 
-        builder.Property(i => i.ProcessingOutcome)
-            .HasConversion<int?>();
-
-        // Index for unprocessed items (the main inbox query)
-        builder.HasIndex(i => i.IsProcessed);
-
-        // Composite index for processing workflow
-        builder.HasIndex(i => new { i.IsProcessed, i.CapturedAt });
+        // Index for inbox ordering
+        builder.HasIndex(i => i.CapturedAt);
     }
 }
