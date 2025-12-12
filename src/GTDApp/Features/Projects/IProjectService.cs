@@ -2,6 +2,7 @@ namespace GTDApp.Features.Projects;
 
 public interface IProjectService
 {
+    event Func<Task>? OnChange;
     Task<List<ProjectDto>> GetActiveProjectsAsync();
     Task<List<ProjectDto>> GetAllProjectsAsync(ProjectStatus? status = null);
     Task<ProjectDto?> GetByIdAsync(int id);

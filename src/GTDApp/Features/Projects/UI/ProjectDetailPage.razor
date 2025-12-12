@@ -1,5 +1,6 @@
 @page "/projects/{ProjectId:int}"
 @rendermode InteractiveServer
+@implements IDisposable
 @using GTDApp.Features.Projects
 @using GTDApp.Features.Actions
 @using GTDApp.Features.Contexts
@@ -368,9 +369,19 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        ProjectService.OnChange += OnDataChangedAsync;
+        ActionService.OnChange += OnDataChangedAsync;
+        ContextService.OnChange += OnDataChangedAsync;
         await LoadProject();
         _contexts = await ContextService.GetActiveContextsAsync();
         _isLoading = false;
+    }
+
+    private async Task OnDataChangedAsync()
+    {
+        await LoadProject();
+        _contexts = await ContextService.GetActiveContextsAsync();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadProject()
@@ -471,5 +482,12 @@ else
             ProjectStatus.Completed => "bg-secondary",
             _ => "bg-secondary"
         };
+    }
+
+    public void Dispose()
+    {
+        ProjectService.OnChange -= OnDataChangedAsync;
+        ActionService.OnChange -= OnDataChangedAsync;
+        ContextService.OnChange -= OnDataChangedAsync;
     }
 }

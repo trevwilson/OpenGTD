@@ -1,5 +1,6 @@
 @page "/projects"
 @rendermode InteractiveServer
+@implements IDisposable
 @using GTDApp.Features.Projects
 @inject IProjectService ProjectService
 @inject NavigationManager Navigation
@@ -217,7 +218,14 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        ProjectService.OnChange += OnDataChangedAsync;
         await LoadProjects();
+    }
+
+    private async Task OnDataChangedAsync()
+    {
+        await LoadProjects();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadProjects()
@@ -269,5 +277,10 @@ else
     {
         await ProjectService.CompleteAsync(projectId);
         await LoadProjects();
+    }
+
+    public void Dispose()
+    {
+        ProjectService.OnChange -= OnDataChangedAsync;
     }
 }

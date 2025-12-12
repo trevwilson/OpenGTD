@@ -7,6 +7,7 @@ namespace GTDApp.Features.SomedayMaybe;
 /// </summary>
 public interface ISomedayMaybeService
 {
+    event Func<Task>? OnChange;
     /// <summary>
     /// Gets all someday/maybe items, optionally filtered by category.
     /// </summary>
