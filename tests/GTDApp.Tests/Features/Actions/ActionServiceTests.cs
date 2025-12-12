@@ -36,9 +36,9 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_ReturnsOnlyActiveItems()
     {
         // Arrange
-        var activeAction = TestDataBuilder.CreateActionItem(1, "Active Action", ActionItemStatus.Active, isNextAction: true);
-        var completedAction = TestDataBuilder.CreateActionItem(2, "Completed Action", ActionItemStatus.Completed, isNextAction: true);
-        var waitingAction = TestDataBuilder.CreateActionItem(3, "Waiting Action", ActionItemStatus.Waiting, isNextAction: true);
+        var activeAction = TestDataBuilder.CreateActionItem("Active Action", ActionItemStatus.Active, isNextAction: true);
+        var completedAction = TestDataBuilder.CreateActionItem("Completed Action", ActionItemStatus.Completed, isNextAction: true);
+        var waitingAction = TestDataBuilder.CreateActionItem("Waiting Action", ActionItemStatus.Waiting, isNextAction: true);
 
         _context.ActionItems.AddRange(activeAction, completedAction, waitingAction);
         await _context.SaveChangesAsync();
@@ -56,13 +56,13 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_RespectsStartDates()
     {
         // Arrange
-        var availableAction = TestDataBuilder.CreateActionItem(1, "Available Now", isNextAction: true);
+        var availableAction = TestDataBuilder.CreateActionItem("Available Now", isNextAction: true);
         availableAction.StartDate = DateTime.UtcNow.AddDays(-1);
 
-        var futureAction = TestDataBuilder.CreateActionItem(2, "Future Action", isNextAction: true);
+        var futureAction = TestDataBuilder.CreateActionItem("Future Action", isNextAction: true);
         futureAction.StartDate = DateTime.UtcNow.AddDays(1);
 
-        var noStartDateAction = TestDataBuilder.CreateActionItem(3, "No Start Date", isNextAction: true);
+        var noStartDateAction = TestDataBuilder.CreateActionItem("No Start Date", isNextAction: true);
 
         _context.ActionItems.AddRange(availableAction, futureAction, noStartDateAction);
         await _context.SaveChangesAsync();
@@ -81,18 +81,19 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_FiltersByContext()
     {
         // Arrange
-        var context1 = TestDataBuilder.CreateContext(1, "@computer");
-        var context2 = TestDataBuilder.CreateContext(2, "@phone");
+        var context1 = TestDataBuilder.CreateContext("@computer");
+        var context2 = TestDataBuilder.CreateContext("@phone");
         _context.Contexts.AddRange(context1, context2);
+        await _context.SaveChangesAsync();
 
-        var action1 = TestDataBuilder.CreateActionItem(1, "Computer Action", contextId: 1, isNextAction: true);
-        var action2 = TestDataBuilder.CreateActionItem(2, "Phone Action", contextId: 2, isNextAction: true);
-        var action3 = TestDataBuilder.CreateActionItem(3, "No Context Action", isNextAction: true);
+        var action1 = TestDataBuilder.CreateActionItem("Computer Action", contextId: context1.Id, isNextAction: true);
+        var action2 = TestDataBuilder.CreateActionItem("Phone Action", contextId: context2.Id, isNextAction: true);
+        var action3 = TestDataBuilder.CreateActionItem("No Context Action", isNextAction: true);
 
         _context.ActionItems.AddRange(action1, action2, action3);
         await _context.SaveChangesAsync();
 
-        var filter = new ActionFilterDto { ContextId = 1 };
+        var filter = new ActionFilterDto { ContextId = context1.Id };
 
         // Act
         var result = await _service.GetNextActionsAsync(filter);
@@ -100,20 +101,20 @@ public class ActionServiceTests : IDisposable
         // Assert
         result.Should().HaveCount(1);
         result[0].Title.Should().Be("Computer Action");
-        result[0].ContextId.Should().Be(1);
+        result[0].ContextId.Should().Be(context1.Id);
     }
 
     [Fact]
     public async Task GetNextActionsAsync_FiltersByEnergyLevel()
     {
         // Arrange
-        var action1 = TestDataBuilder.CreateActionItem(1, "High Energy", isNextAction: true);
+        var action1 = TestDataBuilder.CreateActionItem("High Energy", isNextAction: true);
         action1.EnergyLevel = EnergyLevel.High;
 
-        var action2 = TestDataBuilder.CreateActionItem(2, "Low Energy", isNextAction: true);
+        var action2 = TestDataBuilder.CreateActionItem("Low Energy", isNextAction: true);
         action2.EnergyLevel = EnergyLevel.Low;
 
-        var action3 = TestDataBuilder.CreateActionItem(3, "No Energy", isNextAction: true);
+        var action3 = TestDataBuilder.CreateActionItem("No Energy", isNextAction: true);
 
         _context.ActionItems.AddRange(action1, action2, action3);
         await _context.SaveChangesAsync();
@@ -133,13 +134,13 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_FiltersByMaxEstimatedMinutes()
     {
         // Arrange
-        var action1 = TestDataBuilder.CreateActionItem(1, "Quick 15 min", isNextAction: true);
+        var action1 = TestDataBuilder.CreateActionItem("Quick 15 min", isNextAction: true);
         action1.EstimatedMinutes = 15;
 
-        var action2 = TestDataBuilder.CreateActionItem(2, "Long 60 min", isNextAction: true);
+        var action2 = TestDataBuilder.CreateActionItem("Long 60 min", isNextAction: true);
         action2.EstimatedMinutes = 60;
 
-        var action3 = TestDataBuilder.CreateActionItem(3, "No estimate", isNextAction: true);
+        var action3 = TestDataBuilder.CreateActionItem("No estimate", isNextAction: true);
 
         _context.ActionItems.AddRange(action1, action2, action3);
         await _context.SaveChangesAsync();
@@ -160,8 +161,8 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_FiltersByIsNextAction()
     {
         // Arrange
-        var nextAction = TestDataBuilder.CreateActionItem(1, "Next Action", isNextAction: true);
-        var regularAction = TestDataBuilder.CreateActionItem(2, "Regular Action", isNextAction: false);
+        var nextAction = TestDataBuilder.CreateActionItem("Next Action", isNextAction: true);
+        var regularAction = TestDataBuilder.CreateActionItem("Regular Action", isNextAction: false);
 
         _context.ActionItems.AddRange(nextAction, regularAction);
         await _context.SaveChangesAsync();
@@ -181,10 +182,10 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_FiltersByHasDeadline()
     {
         // Arrange
-        var actionWithDeadline = TestDataBuilder.CreateActionItem(1, "Has Deadline", isNextAction: true);
+        var actionWithDeadline = TestDataBuilder.CreateActionItem("Has Deadline", isNextAction: true);
         actionWithDeadline.Deadline = DateTime.UtcNow.AddDays(3);
 
-        var actionWithoutDeadline = TestDataBuilder.CreateActionItem(2, "No Deadline", isNextAction: true);
+        var actionWithoutDeadline = TestDataBuilder.CreateActionItem("No Deadline", isNextAction: true);
 
         _context.ActionItems.AddRange(actionWithDeadline, actionWithoutDeadline);
         await _context.SaveChangesAsync();
@@ -204,14 +205,14 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_OrdersByDeadlineFirst()
     {
         // Arrange
-        var urgentAction = TestDataBuilder.CreateActionItem(1, "Urgent - Due Today", isNextAction: true);
+        var urgentAction = TestDataBuilder.CreateActionItem("Urgent - Due Today", isNextAction: true);
         urgentAction.Deadline = DateTime.UtcNow.AddHours(6);
         urgentAction.Priority = Priority.Low;
 
-        var importantAction = TestDataBuilder.CreateActionItem(2, "Important - High Priority", isNextAction: true);
+        var importantAction = TestDataBuilder.CreateActionItem("Important - High Priority", isNextAction: true);
         importantAction.Priority = Priority.High;
 
-        var laterAction = TestDataBuilder.CreateActionItem(3, "Later - Due Next Week", isNextAction: true);
+        var laterAction = TestDataBuilder.CreateActionItem("Later - Due Next Week", isNextAction: true);
         laterAction.Deadline = DateTime.UtcNow.AddDays(7);
 
         _context.ActionItems.AddRange(importantAction, laterAction, urgentAction);
@@ -231,20 +232,15 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_IncludesContextAndProjectNames()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext(1, "@computer");
-        var project = new Project
-        {
-            Id = 1,
-            Title = "Test Project",
-            Status = ProjectStatus.Active,
-            Priority = Priority.Normal,
-            CreatedAt = DateTime.UtcNow
-        };
-
+        var context = TestDataBuilder.CreateContext("@computer");
         _context.Contexts.Add(context);
-        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
 
-        var action = TestDataBuilder.CreateActionItem(1, "Test Action", contextId: 1, projectId: 1, isNextAction: true);
+        var project = TestDataBuilder.CreateProject("Test Project");
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
+
+        var action = TestDataBuilder.CreateActionItem("Test Action", contextId: context.Id, projectId: project.Id, isNextAction: true);
         _context.ActionItems.Add(action);
         await _context.SaveChangesAsync();
 
@@ -261,10 +257,10 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_FiltersByPriority()
     {
         // Arrange
-        var highPriorityAction = TestDataBuilder.CreateActionItem(1, "High Priority", isNextAction: true);
+        var highPriorityAction = TestDataBuilder.CreateActionItem("High Priority", isNextAction: true);
         highPriorityAction.Priority = Priority.High;
 
-        var lowPriorityAction = TestDataBuilder.CreateActionItem(2, "Low Priority", isNextAction: true);
+        var lowPriorityAction = TestDataBuilder.CreateActionItem("Low Priority", isNextAction: true);
         lowPriorityAction.Priority = Priority.Low;
 
         _context.ActionItems.AddRange(highPriorityAction, lowPriorityAction);
@@ -284,25 +280,26 @@ public class ActionServiceTests : IDisposable
     public async Task GetNextActionsAsync_FiltersByProjectId()
     {
         // Arrange
-        var project1 = TestDataBuilder.CreateProject(1, "Project 1");
-        var project2 = TestDataBuilder.CreateProject(2, "Project 2");
+        var project1 = TestDataBuilder.CreateProject("Project 1");
+        var project2 = TestDataBuilder.CreateProject("Project 2");
         _context.Projects.AddRange(project1, project2);
+        await _context.SaveChangesAsync();
 
-        var action1 = TestDataBuilder.CreateActionItem(1, "Action 1", projectId: 1, isNextAction: true);
-        var action2 = TestDataBuilder.CreateActionItem(2, "Action 2", projectId: 2, isNextAction: true);
-        var action3 = TestDataBuilder.CreateActionItem(3, "Action 3", isNextAction: true);
+        var action1 = TestDataBuilder.CreateActionItem("Action 1", projectId: project1.Id, isNextAction: true);
+        var action2 = TestDataBuilder.CreateActionItem("Action 2", projectId: project2.Id, isNextAction: true);
+        var action3 = TestDataBuilder.CreateActionItem("Action 3", isNextAction: true);
 
         _context.ActionItems.AddRange(action1, action2, action3);
         await _context.SaveChangesAsync();
 
-        var filter = new ActionFilterDto { ProjectId = 1 };
+        var filter = new ActionFilterDto { ProjectId = project1.Id };
 
         // Act
         var result = await _service.GetNextActionsAsync(filter);
 
         // Assert
         result.Should().HaveCount(1);
-        result[0].ProjectId.Should().Be(1);
+        result[0].ProjectId.Should().Be(project1.Id);
         result[0].Title.Should().Be("Action 1");
     }
 
@@ -310,9 +307,9 @@ public class ActionServiceTests : IDisposable
     public async Task GetAllActionsAsync_RespectsStatusFilter()
     {
         // Arrange
-        var activeAction = TestDataBuilder.CreateActionItem(1, "Active", ActionItemStatus.Active);
-        var completedAction = TestDataBuilder.CreateActionItem(2, "Completed", ActionItemStatus.Completed);
-        var waitingAction = TestDataBuilder.CreateActionItem(3, "Waiting", ActionItemStatus.Waiting);
+        var activeAction = TestDataBuilder.CreateActionItem("Active", ActionItemStatus.Active);
+        var completedAction = TestDataBuilder.CreateActionItem("Completed", ActionItemStatus.Completed);
+        var waitingAction = TestDataBuilder.CreateActionItem("Waiting", ActionItemStatus.Waiting);
 
         _context.ActionItems.AddRange(activeAction, completedAction, waitingAction);
         await _context.SaveChangesAsync();
@@ -331,8 +328,8 @@ public class ActionServiceTests : IDisposable
     public async Task GetAllActionsAsync_DefaultsToActiveWhenNoStatusFilter()
     {
         // Arrange
-        var activeAction = TestDataBuilder.CreateActionItem(1, "Active", ActionItemStatus.Active);
-        var completedAction = TestDataBuilder.CreateActionItem(2, "Completed", ActionItemStatus.Completed);
+        var activeAction = TestDataBuilder.CreateActionItem("Active", ActionItemStatus.Active);
+        var completedAction = TestDataBuilder.CreateActionItem("Completed", ActionItemStatus.Completed);
 
         _context.ActionItems.AddRange(activeAction, completedAction);
         await _context.SaveChangesAsync();
@@ -351,7 +348,7 @@ public class ActionServiceTests : IDisposable
     public async Task GetAllActionsAsync_DoesNotRespectStartDatesForNonActiveStatus()
     {
         // Arrange
-        var futureAction = TestDataBuilder.CreateActionItem(1, "Future", ActionItemStatus.Completed);
+        var futureAction = TestDataBuilder.CreateActionItem("Future", ActionItemStatus.Completed);
         futureAction.StartDate = DateTime.UtcNow.AddDays(10);
 
         _context.ActionItems.Add(futureAction);
@@ -371,16 +368,16 @@ public class ActionServiceTests : IDisposable
     public async Task GetByIdAsync_ReturnsActionWhenExists()
     {
         // Arrange
-        var action = TestDataBuilder.CreateActionItem(1, "Test Action");
+        var action = TestDataBuilder.CreateActionItem("Test Action");
         _context.ActionItems.Add(action);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByIdAsync(1);
+        var result = await _service.GetByIdAsync(action.Id);
 
         // Assert
         result.Should().NotBeNull();
-        result!.Id.Should().Be(1);
+        result!.Id.Should().Be(action.Id);
         result.Title.Should().Be("Test Action");
     }
 
@@ -398,13 +395,13 @@ public class ActionServiceTests : IDisposable
     public async Task UpdateAsync_UpdatesActionSuccessfully()
     {
         // Arrange
-        var action = TestDataBuilder.CreateActionItem(1, "Original Title");
+        var action = TestDataBuilder.CreateActionItem("Original Title");
         _context.ActionItems.Add(action);
         await _context.SaveChangesAsync();
 
         var updateDto = new ActionItemDto
         {
-            Id = 1,
+            Id = action.Id,
             Title = "Updated Title",
             Description = "Updated Description",
             Priority = Priority.High,
@@ -413,7 +410,7 @@ public class ActionServiceTests : IDisposable
         };
 
         // Act
-        var result = await _service.UpdateAsync(1, updateDto);
+        var result = await _service.UpdateAsync(action.Id, updateDto);
 
         // Assert
         result.Should().NotBeNull();
@@ -424,7 +421,7 @@ public class ActionServiceTests : IDisposable
 
         // Use a fresh context to verify database state (matches production behavior)
         using var assertContext = _contextFactory.CreateDbContext();
-        var savedAction = await assertContext.ActionItems.FindAsync(1);
+        var savedAction = await assertContext.ActionItems.FindAsync(action.Id);
         savedAction!.Title.Should().Be("Updated Title");
     }
 
@@ -445,20 +442,20 @@ public class ActionServiceTests : IDisposable
     public async Task CompleteAsync_MarksActionAsCompleted()
     {
         // Arrange
-        var action = TestDataBuilder.CreateActionItem(1, "Test Action");
+        var action = TestDataBuilder.CreateActionItem("Test Action");
         _context.ActionItems.Add(action);
         await _context.SaveChangesAsync();
 
         var beforeComplete = DateTime.UtcNow;
 
         // Act
-        await _service.CompleteAsync(1);
+        await _service.CompleteAsync(action.Id);
 
         // Assert
         var afterComplete = DateTime.UtcNow;
         // Use a fresh context to verify database state (matches production behavior)
         using var assertContext = _contextFactory.CreateDbContext();
-        var completedAction = await assertContext.ActionItems.FindAsync(1);
+        var completedAction = await assertContext.ActionItems.FindAsync(action.Id);
         completedAction!.Status.Should().Be(ActionItemStatus.Completed);
         completedAction.CompletedAt.Should().NotBeNull();
         completedAction.CompletedAt.Should().BeOnOrAfter(beforeComplete);
@@ -498,7 +495,7 @@ public class ActionServiceTests : IDisposable
     public async Task CreateAsync_CreatesActionSuccessfully()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext(1, "@computer");
+        var context = TestDataBuilder.CreateContext("@computer");
         _context.Contexts.Add(context);
         await _context.SaveChangesAsync();
 
@@ -506,7 +503,7 @@ public class ActionServiceTests : IDisposable
         {
             Title = "New Action",
             Description = "Action Description",
-            ContextId = 1,
+            ContextId = context.Id,
             Priority = Priority.High,
             EnergyLevel = EnergyLevel.Medium,
             EstimatedMinutes = 30,
@@ -522,7 +519,7 @@ public class ActionServiceTests : IDisposable
         result.Id.Should().BeGreaterThan(0);
         result.Title.Should().Be("New Action");
         result.Description.Should().Be("Action Description");
-        result.ContextId.Should().Be(1);
+        result.ContextId.Should().Be(context.Id);
         result.Priority.Should().Be(Priority.High);
         result.EnergyLevel.Should().Be(EnergyLevel.Medium);
         result.EstimatedMinutes.Should().Be(30);
@@ -539,27 +536,27 @@ public class ActionServiceTests : IDisposable
     public async Task GetByIdAsync_IncludesDependencies()
     {
         // Arrange
-        var prerequisite = TestDataBuilder.CreateActionItem(1, "Prerequisite Task");
-        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent Task");
+        var prerequisite = TestDataBuilder.CreateActionItem("Prerequisite Task");
+        var dependent = TestDataBuilder.CreateActionItem("Dependent Task");
         _context.ActionItems.AddRange(prerequisite, dependent);
         await _context.SaveChangesAsync();
 
         var dependency = new TaskDependency
         {
-            DependentTaskId = 2,
-            PrerequisiteTaskId = 1,
+            DependentTaskId = dependent.Id,
+            PrerequisiteTaskId = prerequisite.Id,
             CreatedAt = DateTime.UtcNow
         };
         _context.TaskDependencies.Add(dependency);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByIdAsync(2);
+        var result = await _service.GetByIdAsync(dependent.Id);
 
         // Assert
         result.Should().NotBeNull();
         result!.Prerequisites.Should().HaveCount(1);
-        result.Prerequisites[0].PrerequisiteTaskId.Should().Be(1);
+        result.Prerequisites[0].PrerequisiteTaskId.Should().Be(prerequisite.Id);
         result.Prerequisites[0].PrerequisiteTaskTitle.Should().Be("Prerequisite Task");
     }
 
@@ -567,23 +564,23 @@ public class ActionServiceTests : IDisposable
     public async Task GetByIdAsync_SetsIsBlockedWhenPrerequisitesIncomplete()
     {
         // Arrange
-        var prerequisite = TestDataBuilder.CreateActionItem(1, "Incomplete Prerequisite");
+        var prerequisite = TestDataBuilder.CreateActionItem("Incomplete Prerequisite");
         prerequisite.Status = ActionItemStatus.Active; // Not completed
-        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent Task");
+        var dependent = TestDataBuilder.CreateActionItem("Dependent Task");
         _context.ActionItems.AddRange(prerequisite, dependent);
         await _context.SaveChangesAsync();
 
         var dependency = new TaskDependency
         {
-            DependentTaskId = 2,
-            PrerequisiteTaskId = 1,
+            DependentTaskId = dependent.Id,
+            PrerequisiteTaskId = prerequisite.Id,
             CreatedAt = DateTime.UtcNow
         };
         _context.TaskDependencies.Add(dependency);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByIdAsync(2);
+        var result = await _service.GetByIdAsync(dependent.Id);
 
         // Assert
         result.Should().NotBeNull();
@@ -594,23 +591,23 @@ public class ActionServiceTests : IDisposable
     public async Task GetByIdAsync_SetsIsBlockedFalseWhenPrerequisitesComplete()
     {
         // Arrange
-        var prerequisite = TestDataBuilder.CreateActionItem(1, "Complete Prerequisite");
+        var prerequisite = TestDataBuilder.CreateActionItem("Complete Prerequisite");
         prerequisite.Status = ActionItemStatus.Completed;
-        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent Task");
+        var dependent = TestDataBuilder.CreateActionItem("Dependent Task");
         _context.ActionItems.AddRange(prerequisite, dependent);
         await _context.SaveChangesAsync();
 
         var dependency = new TaskDependency
         {
-            DependentTaskId = 2,
-            PrerequisiteTaskId = 1,
+            DependentTaskId = dependent.Id,
+            PrerequisiteTaskId = prerequisite.Id,
             CreatedAt = DateTime.UtcNow
         };
         _context.TaskDependencies.Add(dependency);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByIdAsync(2);
+        var result = await _service.GetByIdAsync(dependent.Id);
 
         // Assert
         result.Should().NotBeNull();
@@ -621,25 +618,25 @@ public class ActionServiceTests : IDisposable
     public async Task AddDependencyAsync_CreatesDependencySuccessfully()
     {
         // Arrange
-        var prerequisite = TestDataBuilder.CreateActionItem(1, "Prerequisite");
-        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent");
+        var prerequisite = TestDataBuilder.CreateActionItem("Prerequisite");
+        var dependent = TestDataBuilder.CreateActionItem("Dependent");
         _context.ActionItems.AddRange(prerequisite, dependent);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.AddDependencyAsync(2, 1);
+        var result = await _service.AddDependencyAsync(dependent.Id, prerequisite.Id);
 
         // Assert
         result.Should().NotBeNull();
-        result.DependentTaskId.Should().Be(2);
-        result.PrerequisiteTaskId.Should().Be(1);
+        result.DependentTaskId.Should().Be(dependent.Id);
+        result.PrerequisiteTaskId.Should().Be(prerequisite.Id);
         result.DependentTaskTitle.Should().Be("Dependent");
         result.PrerequisiteTaskTitle.Should().Be("Prerequisite");
 
         // Use a fresh context to verify database state
         using var assertContext = _contextFactory.CreateDbContext();
         var dependency = await assertContext.TaskDependencies
-            .FirstOrDefaultAsync(td => td.DependentTaskId == 2 && td.PrerequisiteTaskId == 1);
+            .FirstOrDefaultAsync(td => td.DependentTaskId == dependent.Id && td.PrerequisiteTaskId == prerequisite.Id);
         dependency.Should().NotBeNull();
     }
 
@@ -647,12 +644,12 @@ public class ActionServiceTests : IDisposable
     public async Task AddDependencyAsync_ThrowsWhenSelfDependency()
     {
         // Arrange
-        var action = TestDataBuilder.CreateActionItem(1, "Test Action");
+        var action = TestDataBuilder.CreateActionItem("Test Action");
         _context.ActionItems.Add(action);
         await _context.SaveChangesAsync();
 
         // Act
-        var act = async () => await _service.AddDependencyAsync(1, 1);
+        var act = async () => await _service.AddDependencyAsync(action.Id, action.Id);
 
         // Assert
         await act.Should().ThrowAsync<DependencyValidationException>()
@@ -663,21 +660,22 @@ public class ActionServiceTests : IDisposable
     public async Task AddDependencyAsync_ThrowsWhenDependencyAlreadyExists()
     {
         // Arrange
-        var prerequisite = TestDataBuilder.CreateActionItem(1, "Prerequisite");
-        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent");
+        var prerequisite = TestDataBuilder.CreateActionItem("Prerequisite");
+        var dependent = TestDataBuilder.CreateActionItem("Dependent");
         _context.ActionItems.AddRange(prerequisite, dependent);
-        
+        await _context.SaveChangesAsync();
+
         var existingDependency = new TaskDependency
         {
-            DependentTaskId = 2,
-            PrerequisiteTaskId = 1,
+            DependentTaskId = dependent.Id,
+            PrerequisiteTaskId = prerequisite.Id,
             CreatedAt = DateTime.UtcNow
         };
         _context.TaskDependencies.Add(existingDependency);
         await _context.SaveChangesAsync();
 
         // Act
-        var act = async () => await _service.AddDependencyAsync(2, 1);
+        var act = async () => await _service.AddDependencyAsync(dependent.Id, prerequisite.Id);
 
         // Assert
         await act.Should().ThrowAsync<DependencyValidationException>()
@@ -688,20 +686,20 @@ public class ActionServiceTests : IDisposable
     public async Task AddDependencyAsync_ThrowsWhenCircularDependency()
     {
         // Arrange
-        var task1 = TestDataBuilder.CreateActionItem(1, "Task 1");
-        var task2 = TestDataBuilder.CreateActionItem(2, "Task 2");
-        var task3 = TestDataBuilder.CreateActionItem(3, "Task 3");
+        var task1 = TestDataBuilder.CreateActionItem("Task 1");
+        var task2 = TestDataBuilder.CreateActionItem("Task 2");
+        var task3 = TestDataBuilder.CreateActionItem("Task 3");
         _context.ActionItems.AddRange(task1, task2, task3);
-        
+        await _context.SaveChangesAsync();
+
         // Create chain: 1 -> 2 -> 3 (task 2 depends on task 1, task 3 depends on task 2)
-        var dep1 = new TaskDependency { DependentTaskId = 2, PrerequisiteTaskId = 1, CreatedAt = DateTime.UtcNow };
-        var dep2 = new TaskDependency { DependentTaskId = 3, PrerequisiteTaskId = 2, CreatedAt = DateTime.UtcNow };
+        var dep1 = new TaskDependency { DependentTaskId = task2.Id, PrerequisiteTaskId = task1.Id, CreatedAt = DateTime.UtcNow };
+        var dep2 = new TaskDependency { DependentTaskId = task3.Id, PrerequisiteTaskId = task2.Id, CreatedAt = DateTime.UtcNow };
         _context.TaskDependencies.AddRange(dep1, dep2);
         await _context.SaveChangesAsync();
 
         // Act - Try to create 1 -> 3 (would create cycle: 1 -> 3 -> 2 -> 1)
-        // DetectCircularDependencyAsync(1, 3) checks if task 3 can reach task 1 (yes, via 3 -> 2 -> 1)
-        var act = async () => await _service.AddDependencyAsync(1, 3);
+        var act = async () => await _service.AddDependencyAsync(task1.Id, task3.Id);
 
         // Assert
         await act.Should().ThrowAsync<DependencyValidationException>()
@@ -712,26 +710,27 @@ public class ActionServiceTests : IDisposable
     public async Task RemoveDependencyAsync_RemovesDependencySuccessfully()
     {
         // Arrange
-        var prerequisite = TestDataBuilder.CreateActionItem(1, "Prerequisite");
-        var dependent = TestDataBuilder.CreateActionItem(2, "Dependent");
+        var prerequisite = TestDataBuilder.CreateActionItem("Prerequisite");
+        var dependent = TestDataBuilder.CreateActionItem("Dependent");
         _context.ActionItems.AddRange(prerequisite, dependent);
-        
+        await _context.SaveChangesAsync();
+
         var dependency = new TaskDependency
         {
-            DependentTaskId = 2,
-            PrerequisiteTaskId = 1,
+            DependentTaskId = dependent.Id,
+            PrerequisiteTaskId = prerequisite.Id,
             CreatedAt = DateTime.UtcNow
         };
         _context.TaskDependencies.Add(dependency);
         await _context.SaveChangesAsync();
 
         // Act
-        await _service.RemoveDependencyAsync(2, 1);
+        await _service.RemoveDependencyAsync(dependent.Id, prerequisite.Id);
 
         // Assert - Use a fresh context to verify database state
         using var assertContext = _contextFactory.CreateDbContext();
         var removedDependency = await assertContext.TaskDependencies
-            .FirstOrDefaultAsync(td => td.DependentTaskId == 2 && td.PrerequisiteTaskId == 1);
+            .FirstOrDefaultAsync(td => td.DependentTaskId == dependent.Id && td.PrerequisiteTaskId == prerequisite.Id);
         removedDependency.Should().BeNull();
     }
 
@@ -749,46 +748,44 @@ public class ActionServiceTests : IDisposable
     public async Task GetDependenciesAsync_ReturnsAllDependenciesForTask()
     {
         // Arrange
-        var task1 = TestDataBuilder.CreateActionItem(1, "Task 1");
-        var task2 = TestDataBuilder.CreateActionItem(2, "Task 2");
-        var task3 = TestDataBuilder.CreateActionItem(3, "Task 3");
+        var task1 = TestDataBuilder.CreateActionItem("Task 1");
+        var task2 = TestDataBuilder.CreateActionItem("Task 2");
+        var task3 = TestDataBuilder.CreateActionItem("Task 3");
         _context.ActionItems.AddRange(task1, task2, task3);
-        
+        await _context.SaveChangesAsync();
+
         // Task 2 depends on Task 1 (prerequisite)
-        var dep1 = new TaskDependency { DependentTaskId = 2, PrerequisiteTaskId = 1, CreatedAt = DateTime.UtcNow };
+        var dep1 = new TaskDependency { DependentTaskId = task2.Id, PrerequisiteTaskId = task1.Id, CreatedAt = DateTime.UtcNow };
         // Task 3 depends on Task 2 (dependent)
-        var dep2 = new TaskDependency { DependentTaskId = 3, PrerequisiteTaskId = 2, CreatedAt = DateTime.UtcNow };
+        var dep2 = new TaskDependency { DependentTaskId = task3.Id, PrerequisiteTaskId = task2.Id, CreatedAt = DateTime.UtcNow };
         _context.TaskDependencies.AddRange(dep1, dep2);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetDependenciesAsync(2);
+        var result = await _service.GetDependenciesAsync(task2.Id);
 
         // Assert
         result.Should().HaveCount(2);
-        result.Should().Contain(d => d.DependentTaskId == 2 && d.PrerequisiteTaskId == 1);
-        result.Should().Contain(d => d.DependentTaskId == 3 && d.PrerequisiteTaskId == 2);
+        result.Should().Contain(d => d.DependentTaskId == task2.Id && d.PrerequisiteTaskId == task1.Id);
+        result.Should().Contain(d => d.DependentTaskId == task3.Id && d.PrerequisiteTaskId == task2.Id);
     }
 
     [Fact]
     public async Task DetectCircularDependencyAsync_ReturnsTrueWhenCycleWouldBeCreated()
     {
         // Arrange
-        var task1 = TestDataBuilder.CreateActionItem(1, "Task 1");
-        var task2 = TestDataBuilder.CreateActionItem(2, "Task 2");
+        var task1 = TestDataBuilder.CreateActionItem("Task 1");
+        var task2 = TestDataBuilder.CreateActionItem("Task 2");
         _context.ActionItems.AddRange(task1, task2);
         await _context.SaveChangesAsync();
-        
+
         // Create 2 -> 1 (task 2 depends on task 1)
-        var dep = new TaskDependency { DependentTaskId = 2, PrerequisiteTaskId = 1, CreatedAt = DateTime.UtcNow };
+        var dep = new TaskDependency { DependentTaskId = task2.Id, PrerequisiteTaskId = task1.Id, CreatedAt = DateTime.UtcNow };
         _context.TaskDependencies.Add(dep);
         await _context.SaveChangesAsync();
 
         // Act - Check if adding 1 -> 2 would create a cycle
-        // Current: 2 -> 1
-        // Adding: 1 -> 2 would create: 1 -> 2 -> 1 (cycle!)
-        // DetectCircularDependencyAsync(1, 2) checks if task 2 can reach task 1 (yes, via 2 -> 1)
-        var result = await _service.DetectCircularDependencyAsync(1, 2);
+        var result = await _service.DetectCircularDependencyAsync(task1.Id, task2.Id);
 
         // Assert
         result.Should().BeTrue("Task 2 depends on task 1, so adding 1 -> 2 would create a cycle: 1 -> 2 -> 1");
@@ -798,18 +795,19 @@ public class ActionServiceTests : IDisposable
     public async Task DetectCircularDependencyAsync_ReturnsFalseWhenNoCycle()
     {
         // Arrange
-        var task1 = TestDataBuilder.CreateActionItem(1, "Task 1");
-        var task2 = TestDataBuilder.CreateActionItem(2, "Task 2");
-        var task3 = TestDataBuilder.CreateActionItem(3, "Task 3");
+        var task1 = TestDataBuilder.CreateActionItem("Task 1");
+        var task2 = TestDataBuilder.CreateActionItem("Task 2");
+        var task3 = TestDataBuilder.CreateActionItem("Task 3");
         _context.ActionItems.AddRange(task1, task2, task3);
-        
-        // Create 1 -> 2
-        var dep = new TaskDependency { DependentTaskId = 2, PrerequisiteTaskId = 1, CreatedAt = DateTime.UtcNow };
+        await _context.SaveChangesAsync();
+
+        // Create 1 -> 2 (task 2 depends on task 1)
+        var dep = new TaskDependency { DependentTaskId = task2.Id, PrerequisiteTaskId = task1.Id, CreatedAt = DateTime.UtcNow };
         _context.TaskDependencies.Add(dep);
         await _context.SaveChangesAsync();
 
         // Act - Check if 3 -> 1 would create a cycle (it wouldn't)
-        var result = await _service.DetectCircularDependencyAsync(3, 1);
+        var result = await _service.DetectCircularDependencyAsync(task3.Id, task1.Id);
 
         // Assert
         result.Should().BeFalse();

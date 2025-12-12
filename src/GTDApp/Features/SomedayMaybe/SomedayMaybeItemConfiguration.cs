@@ -21,6 +21,14 @@ public class SomedayMaybeItemConfiguration : IEntityTypeConfiguration<SomedayMay
         builder.Property(s => s.Category)
             .HasMaxLength(100);
 
+        // Configure Source as a complex type
+        builder.ComplexProperty(s => s.Source, source =>
+        {
+            source.Property(s => s.SourcePath).HasMaxLength(2000);
+            source.Property(s => s.ExternalId).HasMaxLength(500);
+            source.Property(s => s.ExternalSource).HasMaxLength(500);
+        });
+
         // Index for items due for review
         builder.HasIndex(s => s.ReviewDate);
 

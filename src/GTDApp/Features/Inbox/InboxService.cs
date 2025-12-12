@@ -28,8 +28,8 @@ public class InboxService : IInboxService
     public async Task<List<InboxItemDto>> GetUnprocessedItemsAsync()
     {
         using var context = _contextFactory.CreateDbContext();
+        // All items in inbox are unprocessed - processed items are deleted
         return await context.InboxItems
-            .Where(i => !i.IsProcessed)
             .OrderBy(i => i.CapturedAt)
             .Select(i => MapToDto(i))
             .ToListAsync();
@@ -38,8 +38,8 @@ public class InboxService : IInboxService
     public async Task<InboxItemDto?> GetNextUnprocessedItemAsync()
     {
         using var context = _contextFactory.CreateDbContext();
+        // All items in inbox are unprocessed - processed items are deleted
         var item = await context.InboxItems
-            .Where(i => !i.IsProcessed)
             .OrderBy(i => i.CapturedAt)
             .FirstOrDefaultAsync();
 
@@ -76,8 +76,7 @@ public class InboxService : IInboxService
             SourcePath = dto.SourcePath,
             ExternalId = dto.ExternalId,
             ExternalSource = dto.ExternalSource,
-            CapturedAt = DateTime.UtcNow,
-            IsProcessed = false
+            CapturedAt = DateTime.UtcNow
         };
 
         context.InboxItems.Add(item);
@@ -112,7 +111,8 @@ public class InboxService : IInboxService
     public async Task<int> GetUnprocessedCountAsync()
     {
         using var context = _contextFactory.CreateDbContext();
-        return await context.InboxItems.CountAsync(i => !i.IsProcessed);
+        // All items in inbox are unprocessed - processed items are deleted
+        return await context.InboxItems.CountAsync();
     }
 
     private static InboxItemDto MapToDto(InboxItem item) => new()
@@ -122,7 +122,6 @@ public class InboxService : IInboxService
         Description = item.Description,
         Type = item.Type.ToString(),
         CapturedAt = item.CapturedAt,
-        SourcePath = item.SourcePath,
-        IsProcessed = item.IsProcessed
+        SourcePath = item.SourcePath
     };
 }

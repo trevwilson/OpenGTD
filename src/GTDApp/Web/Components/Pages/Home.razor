@@ -66,8 +66,8 @@
     protected override async Task OnInitializedAsync()
     {
         using var context = DbContextFactory.CreateDbContext();
-        _inboxCount = await context.InboxItems
-            .CountAsync(i => !i.IsProcessed);
+        // All inbox items are unprocessed - processed items are deleted
+        _inboxCount = await context.InboxItems.CountAsync();
 
         _nextActionsCount = await context.ActionItems
             .CountAsync(a => a.Status == ActionItemStatus.Active && a.IsNextAction);

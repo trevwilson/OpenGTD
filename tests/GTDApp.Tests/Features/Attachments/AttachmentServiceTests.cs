@@ -35,7 +35,7 @@ public class AttachmentServiceTests : IDisposable
     public async Task CreateAsync_ValidDto_CreatesAttachment()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Inbox Item");
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Inbox Item");
         _context.InboxItems.Add(inboxItem);
         await _context.SaveChangesAsync();
 
@@ -44,7 +44,7 @@ public class AttachmentServiceTests : IDisposable
             filePath: "2024/12/abc123_document.pdf",
             mimeType: "application/pdf",
             fileSize: 2048,
-            inboxItemId: 1);
+            inboxItemId: inboxItem.Id);
 
         // Act
         var result = await _service.CreateAsync(dto);
@@ -60,20 +60,20 @@ public class AttachmentServiceTests : IDisposable
         using var assertContext = _contextFactory.CreateDbContext();
         var savedAttachment = await assertContext.Attachments.FindAsync(result.Id);
         savedAttachment.Should().NotBeNull();
-        savedAttachment!.InboxItemId.Should().Be(1);
+        savedAttachment!.InboxItemId.Should().Be(inboxItem.Id);
     }
 
     [Fact]
     public async Task CreateAsync_WithActionItemId_CreatesAttachmentForAction()
     {
         // Arrange
-        var actionItem = TestDataBuilder.CreateActionItem(1, "Test Action");
+        var actionItem = TestDataBuilder.CreateActionItem("Test Action");
         _context.ActionItems.Add(actionItem);
         await _context.SaveChangesAsync();
 
         var dto = TestDataBuilder.CreateCreateAttachmentDto(
             fileName: "notes.txt",
-            actionItemId: 1);
+            actionItemId: actionItem.Id);
 
         // Act
         var result = await _service.CreateAsync(dto);
@@ -84,7 +84,7 @@ public class AttachmentServiceTests : IDisposable
         using var assertContext = _contextFactory.CreateDbContext();
         var savedAttachment = await assertContext.Attachments.FindAsync(result.Id);
         savedAttachment.Should().NotBeNull();
-        savedAttachment!.ActionItemId.Should().Be(1);
+        savedAttachment!.ActionItemId.Should().Be(actionItem.Id);
         savedAttachment.InboxItemId.Should().BeNull();
         savedAttachment.ProjectId.Should().BeNull();
     }
@@ -93,13 +93,13 @@ public class AttachmentServiceTests : IDisposable
     public async Task CreateAsync_WithProjectId_CreatesAttachmentForProject()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        var project = TestDataBuilder.CreateProject("Test Project");
         _context.Projects.Add(project);
         await _context.SaveChangesAsync();
 
         var dto = TestDataBuilder.CreateCreateAttachmentDto(
             fileName: "spec.docx",
-            projectId: 1);
+            projectId: project.Id);
 
         // Act
         var result = await _service.CreateAsync(dto);
@@ -110,7 +110,7 @@ public class AttachmentServiceTests : IDisposable
         using var assertContext = _contextFactory.CreateDbContext();
         var savedAttachment = await assertContext.Attachments.FindAsync(result.Id);
         savedAttachment.Should().NotBeNull();
-        savedAttachment!.ProjectId.Should().Be(1);
+        savedAttachment!.ProjectId.Should().Be(project.Id);
         savedAttachment.InboxItemId.Should().BeNull();
         savedAttachment.ActionItemId.Should().BeNull();
     }
@@ -143,18 +143,20 @@ public class AttachmentServiceTests : IDisposable
     public async Task GetByInboxItemIdAsync_ReturnsAttachmentsForInboxItem()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item");
-        _context.InboxItems.Add(inboxItem);
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
+        var otherInboxItem = TestDataBuilder.CreateInboxItem("Other Item");
+        _context.InboxItems.AddRange(inboxItem, otherInboxItem);
+        await _context.SaveChangesAsync();
 
-        var attachment1 = TestDataBuilder.CreateAttachment(1, "file1.txt", inboxItemId: 1);
-        var attachment2 = TestDataBuilder.CreateAttachment(2, "file2.txt", inboxItemId: 1);
-        var otherAttachment = TestDataBuilder.CreateAttachment(3, "other.txt", inboxItemId: 2);
+        var attachment1 = TestDataBuilder.CreateAttachment("file1.txt", inboxItemId: inboxItem.Id);
+        var attachment2 = TestDataBuilder.CreateAttachment("file2.txt", inboxItemId: inboxItem.Id);
+        var otherAttachment = TestDataBuilder.CreateAttachment("other.txt", inboxItemId: otherInboxItem.Id);
 
         _context.Attachments.AddRange(attachment1, attachment2, otherAttachment);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByInboxItemIdAsync(1);
+        var result = await _service.GetByInboxItemIdAsync(inboxItem.Id);
 
         // Assert
         result.Should().HaveCount(2);
@@ -177,23 +179,24 @@ public class AttachmentServiceTests : IDisposable
     public async Task GetByInboxItemIdAsync_ReturnsAttachmentsOrderedByCreatedAt()
     {
         // Arrange
-        var inboxItem = TestDataBuilder.CreateInboxItem(1, "Test Item");
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
         _context.InboxItems.Add(inboxItem);
+        await _context.SaveChangesAsync();
 
-        var attachment1 = TestDataBuilder.CreateAttachment(1, "first.txt", inboxItemId: 1);
+        var attachment1 = TestDataBuilder.CreateAttachment("first.txt", inboxItemId: inboxItem.Id);
         attachment1.CreatedAt = DateTime.UtcNow.AddHours(-2);
 
-        var attachment2 = TestDataBuilder.CreateAttachment(2, "second.txt", inboxItemId: 1);
+        var attachment2 = TestDataBuilder.CreateAttachment("second.txt", inboxItemId: inboxItem.Id);
         attachment2.CreatedAt = DateTime.UtcNow.AddHours(-1);
 
-        var attachment3 = TestDataBuilder.CreateAttachment(3, "third.txt", inboxItemId: 1);
+        var attachment3 = TestDataBuilder.CreateAttachment("third.txt", inboxItemId: inboxItem.Id);
         attachment3.CreatedAt = DateTime.UtcNow;
 
         _context.Attachments.AddRange(attachment1, attachment2, attachment3);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByInboxItemIdAsync(1);
+        var result = await _service.GetByInboxItemIdAsync(inboxItem.Id);
 
         // Assert
         result.Should().HaveCount(3);
@@ -210,17 +213,18 @@ public class AttachmentServiceTests : IDisposable
     public async Task GetByActionItemIdAsync_ReturnsAttachmentsForActionItem()
     {
         // Arrange
-        var actionItem = TestDataBuilder.CreateActionItem(1, "Test Action");
+        var actionItem = TestDataBuilder.CreateActionItem("Test Action");
         _context.ActionItems.Add(actionItem);
+        await _context.SaveChangesAsync();
 
-        var attachment1 = TestDataBuilder.CreateAttachment(1, "action-file1.txt", actionItemId: 1);
-        var attachment2 = TestDataBuilder.CreateAttachment(2, "action-file2.txt", actionItemId: 1);
+        var attachment1 = TestDataBuilder.CreateAttachment("action-file1.txt", actionItemId: actionItem.Id);
+        var attachment2 = TestDataBuilder.CreateAttachment("action-file2.txt", actionItemId: actionItem.Id);
 
         _context.Attachments.AddRange(attachment1, attachment2);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByActionItemIdAsync(1);
+        var result = await _service.GetByActionItemIdAsync(actionItem.Id);
 
         // Assert
         result.Should().HaveCount(2);
@@ -245,17 +249,18 @@ public class AttachmentServiceTests : IDisposable
     public async Task GetByProjectIdAsync_ReturnsAttachmentsForProject()
     {
         // Arrange
-        var project = TestDataBuilder.CreateProject(1, "Test Project");
+        var project = TestDataBuilder.CreateProject("Test Project");
         _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
 
-        var attachment1 = TestDataBuilder.CreateAttachment(1, "project-file1.txt", projectId: 1);
-        var attachment2 = TestDataBuilder.CreateAttachment(2, "project-file2.txt", projectId: 1);
+        var attachment1 = TestDataBuilder.CreateAttachment("project-file1.txt", projectId: project.Id);
+        var attachment2 = TestDataBuilder.CreateAttachment("project-file2.txt", projectId: project.Id);
 
         _context.Attachments.AddRange(attachment1, attachment2);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByProjectIdAsync(1);
+        var result = await _service.GetByProjectIdAsync(project.Id);
 
         // Assert
         result.Should().HaveCount(2);
@@ -280,7 +285,7 @@ public class AttachmentServiceTests : IDisposable
     public async Task DeleteAsync_DeletesAttachmentAndFile()
     {
         // Arrange
-        var attachment = TestDataBuilder.CreateAttachment(1, "to-delete.txt", filePath: "2024/12/xyz_to-delete.txt");
+        var attachment = TestDataBuilder.CreateAttachment("to-delete.txt", filePath: "2024/12/xyz_to-delete.txt");
         _context.Attachments.Add(attachment);
         await _context.SaveChangesAsync();
 
@@ -289,11 +294,11 @@ public class AttachmentServiceTests : IDisposable
             .ReturnsAsync(true);
 
         // Act
-        await _service.DeleteAsync(1);
+        await _service.DeleteAsync(attachment.Id);
 
         // Assert
         using var assertContext = _contextFactory.CreateDbContext();
-        var deletedAttachment = await assertContext.Attachments.FindAsync(1);
+        var deletedAttachment = await assertContext.Attachments.FindAsync(attachment.Id);
         deletedAttachment.Should().BeNull();
 
         _fileStorageServiceMock.Verify(
@@ -332,7 +337,7 @@ public class AttachmentServiceTests : IDisposable
     public async Task DeleteAsync_LogsWarningWhenFileDeleteFails()
     {
         // Arrange
-        var attachment = TestDataBuilder.CreateAttachment(1, "stubborn.txt", filePath: "2024/12/stubborn.txt");
+        var attachment = TestDataBuilder.CreateAttachment("stubborn.txt", filePath: "2024/12/stubborn.txt");
         _context.Attachments.Add(attachment);
         await _context.SaveChangesAsync();
 
@@ -341,11 +346,11 @@ public class AttachmentServiceTests : IDisposable
             .ReturnsAsync(false);
 
         // Act
-        await _service.DeleteAsync(1);
+        await _service.DeleteAsync(attachment.Id);
 
         // Assert - attachment should still be deleted from database
         using var assertContext = _contextFactory.CreateDbContext();
-        var deletedAttachment = await assertContext.Attachments.FindAsync(1);
+        var deletedAttachment = await assertContext.Attachments.FindAsync(attachment.Id);
         deletedAttachment.Should().BeNull();
 
         _loggerMock.Verify(
@@ -362,16 +367,16 @@ public class AttachmentServiceTests : IDisposable
     public async Task DeleteAsync_SkipsFileDeleteWhenFilePathEmpty()
     {
         // Arrange
-        var attachment = TestDataBuilder.CreateAttachment(1, "no-path.txt", filePath: "");
+        var attachment = TestDataBuilder.CreateAttachment("no-path.txt", filePath: "");
         _context.Attachments.Add(attachment);
         await _context.SaveChangesAsync();
 
         // Act
-        await _service.DeleteAsync(1);
+        await _service.DeleteAsync(attachment.Id);
 
         // Assert
         using var assertContext = _contextFactory.CreateDbContext();
-        var deletedAttachment = await assertContext.Attachments.FindAsync(1);
+        var deletedAttachment = await assertContext.Attachments.FindAsync(attachment.Id);
         deletedAttachment.Should().BeNull();
 
         _fileStorageServiceMock.Verify(

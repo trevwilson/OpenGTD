@@ -8,5 +8,4 @@ public class InboxItemDto
     public string Type { get; set; } = string.Empty;
     public DateTime CapturedAt { get; set; }
     public string? SourcePath { get; set; }
-    public bool IsProcessed { get; set; }
 }

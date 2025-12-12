@@ -33,9 +33,9 @@ public class ContextServiceTests : IDisposable
     public async Task GetActiveContextsAsync_ReturnsOnlyActiveContexts()
     {
         // Arrange
-        var activeContext1 = TestDataBuilder.CreateContext(1, "@computer", isActive: true);
-        var activeContext2 = TestDataBuilder.CreateContext(2, "@phone", isActive: true);
-        var inactiveContext = TestDataBuilder.CreateContext(3, "@errands", isActive: false);
+        var activeContext1 = TestDataBuilder.CreateContext("@computer", isActive: true);
+        var activeContext2 = TestDataBuilder.CreateContext("@phone", isActive: true);
+        var inactiveContext = TestDataBuilder.CreateContext("@errands", isActive: false);
 
         _context.Contexts.AddRange(activeContext1, activeContext2, inactiveContext);
         await _context.SaveChangesAsync();
@@ -55,14 +55,9 @@ public class ContextServiceTests : IDisposable
     public async Task GetActiveContextsAsync_ReturnsContextsOrderedBySortOrder()
     {
         // Arrange
-        var context1 = TestDataBuilder.CreateContext(1, "@computer", isActive: true);
-        context1.SortOrder = 3;
-        
-        var context2 = TestDataBuilder.CreateContext(2, "@phone", isActive: true);
-        context2.SortOrder = 1;
-        
-        var context3 = TestDataBuilder.CreateContext(3, "@errands", isActive: true);
-        context3.SortOrder = 2;
+        var context1 = TestDataBuilder.CreateContext("@computer", isActive: true, sortOrder: 3);
+        var context2 = TestDataBuilder.CreateContext("@phone", isActive: true, sortOrder: 1);
+        var context3 = TestDataBuilder.CreateContext("@errands", isActive: true, sortOrder: 2);
 
         _context.Contexts.AddRange(context1, context2, context3);
         await _context.SaveChangesAsync();
@@ -81,8 +76,8 @@ public class ContextServiceTests : IDisposable
     public async Task GetActiveContextsAsync_ReturnsEmptyListWhenNoActiveContexts()
     {
         // Arrange
-        var inactiveContext1 = TestDataBuilder.CreateContext(1, "@computer", isActive: false);
-        var inactiveContext2 = TestDataBuilder.CreateContext(2, "@phone", isActive: false);
+        var inactiveContext1 = TestDataBuilder.CreateContext("@computer", isActive: false);
+        var inactiveContext2 = TestDataBuilder.CreateContext("@phone", isActive: false);
 
         _context.Contexts.AddRange(inactiveContext1, inactiveContext2);
         await _context.SaveChangesAsync();
@@ -108,12 +103,9 @@ public class ContextServiceTests : IDisposable
     public async Task GetAllAsync_ReturnsAllContexts_OrderedBySortOrder()
     {
         // Arrange
-        var context1 = TestDataBuilder.CreateContext(1, "computer", isActive: true);
-        context1.SortOrder = 3;
-        var context2 = TestDataBuilder.CreateContext(2, "phone", isActive: false);
-        context2.SortOrder = 1;
-        var context3 = TestDataBuilder.CreateContext(3, "errands", isActive: true);
-        context3.SortOrder = 2;
+        var context1 = TestDataBuilder.CreateContext("computer", isActive: true, sortOrder: 3);
+        var context2 = TestDataBuilder.CreateContext("phone", isActive: false, sortOrder: 1);
+        var context3 = TestDataBuilder.CreateContext("errands", isActive: true, sortOrder: 2);
 
         _context.Contexts.AddRange(context1, context2, context3);
         await _context.SaveChangesAsync();
@@ -132,18 +124,18 @@ public class ContextServiceTests : IDisposable
     public async Task GetByIdAsync_ReturnsContext_WhenExists()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext(1, "computer");
+        var context = TestDataBuilder.CreateContext("computer");
         context.DisplayName = "@computer";
         context.Description = "Computer tasks";
         _context.Contexts.Add(context);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByIdAsync(1);
+        var result = await _service.GetByIdAsync(context.Id);
 
         // Assert
         result.Should().NotBeNull();
-        result!.Id.Should().Be(1);
+        result!.Id.Should().Be(context.Id);
         result.Name.Should().Be("computer");
         result.DisplayName.Should().Be("@computer");
         result.Description.Should().Be("Computer tasks");
@@ -206,8 +198,7 @@ public class ContextServiceTests : IDisposable
     public async Task CreateAsync_CreatesContext_WithAutoCalculatedSortOrder()
     {
         // Arrange
-        var existingContext = TestDataBuilder.CreateContext(1, "existing");
-        existingContext.SortOrder = 5;
+        var existingContext = TestDataBuilder.CreateContext("existing", sortOrder: 5);
         _context.Contexts.Add(existingContext);
         await _context.SaveChangesAsync();
 
@@ -250,7 +241,7 @@ public class ContextServiceTests : IDisposable
     public async Task CreateAsync_ThrowsException_WhenNameNotUnique()
     {
         // Arrange
-        var existing = TestDataBuilder.CreateContext(1, "computer");
+        var existing = TestDataBuilder.CreateContext("computer");
         _context.Contexts.Add(existing);
         await _context.SaveChangesAsync();
 
@@ -272,7 +263,7 @@ public class ContextServiceTests : IDisposable
     public async Task CreateAsync_ThrowsException_WhenNameNotUnique_CaseInsensitive()
     {
         // Arrange
-        var existing = TestDataBuilder.CreateContext(1, "computer");
+        var existing = TestDataBuilder.CreateContext("computer");
         _context.Contexts.Add(existing);
         await _context.SaveChangesAsync();
 
@@ -294,7 +285,7 @@ public class ContextServiceTests : IDisposable
     public async Task UpdateAsync_UpdatesContext_WhenValid()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext(1, "computer");
+        var context = TestDataBuilder.CreateContext("computer");
         context.DisplayName = "@computer";
         _context.Contexts.Add(context);
         await _context.SaveChangesAsync();
@@ -310,7 +301,7 @@ public class ContextServiceTests : IDisposable
         };
 
         // Act
-        var result = await _service.UpdateAsync(1, dto);
+        var result = await _service.UpdateAsync(context.Id, dto);
 
         // Assert
         result.Name.Should().Be("laptop");
@@ -321,7 +312,7 @@ public class ContextServiceTests : IDisposable
         result.SortOrder.Should().Be(5);
 
         using var assertContext = _contextFactory.CreateDbContext();
-        var updated = await assertContext.Contexts.FindAsync(1);
+        var updated = await assertContext.Contexts.FindAsync(context.Id);
         updated!.Name.Should().Be("laptop");
         updated.DisplayName.Should().Be("@laptop");
     }
@@ -347,8 +338,8 @@ public class ContextServiceTests : IDisposable
     public async Task UpdateAsync_ThrowsException_WhenNameNotUnique()
     {
         // Arrange
-        var context1 = TestDataBuilder.CreateContext(1, "computer");
-        var context2 = TestDataBuilder.CreateContext(2, "phone");
+        var context1 = TestDataBuilder.CreateContext("computer");
+        var context2 = TestDataBuilder.CreateContext("phone");
         _context.Contexts.AddRange(context1, context2);
         await _context.SaveChangesAsync();
 
@@ -359,7 +350,7 @@ public class ContextServiceTests : IDisposable
         };
 
         // Act
-        var act = async () => await _service.UpdateAsync(1, dto);
+        var act = async () => await _service.UpdateAsync(context1.Id, dto);
 
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>()
@@ -370,7 +361,7 @@ public class ContextServiceTests : IDisposable
     public async Task UpdateAsync_AllowsSameName_ForSameContext()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext(1, "computer");
+        var context = TestDataBuilder.CreateContext("computer");
         context.DisplayName = "@computer";
         _context.Contexts.Add(context);
         await _context.SaveChangesAsync();
@@ -384,7 +375,7 @@ public class ContextServiceTests : IDisposable
         };
 
         // Act
-        var result = await _service.UpdateAsync(1, dto);
+        var result = await _service.UpdateAsync(context.Id, dto);
 
         // Assert
         result.Name.Should().Be("computer");
@@ -395,16 +386,16 @@ public class ContextServiceTests : IDisposable
     public async Task DeleteAsync_DeletesContext_WhenValid()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext(1, "computer");
+        var context = TestDataBuilder.CreateContext("computer");
         _context.Contexts.Add(context);
         await _context.SaveChangesAsync();
 
         // Act
-        await _service.DeleteAsync(1);
+        await _service.DeleteAsync(context.Id);
 
         // Assert
         using var assertContext = _contextFactory.CreateDbContext();
-        var deleted = await assertContext.Contexts.FindAsync(1);
+        var deleted = await assertContext.Contexts.FindAsync(context.Id);
         deleted.Should().BeNull();
     }
 
@@ -422,19 +413,20 @@ public class ContextServiceTests : IDisposable
     public async Task DeleteAsync_SetsActionItemContextToNull()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext(1, "computer");
+        var context = TestDataBuilder.CreateContext("computer");
         _context.Contexts.Add(context);
-        
-        var actionItem = TestDataBuilder.CreateActionItem(1, "Test Action", contextId: 1);
+        await _context.SaveChangesAsync();
+
+        var actionItem = TestDataBuilder.CreateActionItem("Test Action", contextId: context.Id);
         _context.ActionItems.Add(actionItem);
         await _context.SaveChangesAsync();
 
         // Act
-        await _service.DeleteAsync(1);
+        await _service.DeleteAsync(context.Id);
 
         // Assert
         using var assertContext = _contextFactory.CreateDbContext();
-        var action = await assertContext.ActionItems.FindAsync(1);
+        var action = await assertContext.ActionItems.FindAsync(actionItem.Id);
         action.Should().NotBeNull();
         action!.ContextId.Should().BeNull();
     }
@@ -443,24 +435,21 @@ public class ContextServiceTests : IDisposable
     public async Task ReorderAsync_UpdatesSortOrder_Correctly()
     {
         // Arrange
-        var context1 = TestDataBuilder.CreateContext(1, "first");
-        context1.SortOrder = 1;
-        var context2 = TestDataBuilder.CreateContext(2, "second");
-        context2.SortOrder = 2;
-        var context3 = TestDataBuilder.CreateContext(3, "third");
-        context3.SortOrder = 3;
+        var context1 = TestDataBuilder.CreateContext("first", sortOrder: 1);
+        var context2 = TestDataBuilder.CreateContext("second", sortOrder: 2);
+        var context3 = TestDataBuilder.CreateContext("third", sortOrder: 3);
 
         _context.Contexts.AddRange(context1, context2, context3);
         await _context.SaveChangesAsync();
 
-        // Act - Reorder to: 3, 1, 2
-        await _service.ReorderAsync(new List<int> { 3, 1, 2 });
+        // Act - Reorder to: third, first, second
+        await _service.ReorderAsync(new List<int> { context3.Id, context1.Id, context2.Id });
 
         // Assert
         using var assertContext = _contextFactory.CreateDbContext();
-        var updated1 = await assertContext.Contexts.FindAsync(1);
-        var updated2 = await assertContext.Contexts.FindAsync(2);
-        var updated3 = await assertContext.Contexts.FindAsync(3);
+        var updated1 = await assertContext.Contexts.FindAsync(context1.Id);
+        var updated2 = await assertContext.Contexts.FindAsync(context2.Id);
+        var updated3 = await assertContext.Contexts.FindAsync(context3.Id);
 
         updated1!.SortOrder.Should().Be(2); // Second position
         updated2!.SortOrder.Should().Be(3); // Third position
@@ -471,12 +460,12 @@ public class ContextServiceTests : IDisposable
     public async Task ReorderAsync_ThrowsException_WhenIdNotFound()
     {
         // Arrange
-        var context1 = TestDataBuilder.CreateContext(1, "first");
+        var context1 = TestDataBuilder.CreateContext("first");
         _context.Contexts.Add(context1);
         await _context.SaveChangesAsync();
 
         // Act
-        var act = async () => await _service.ReorderAsync(new List<int> { 1, 999 });
+        var act = async () => await _service.ReorderAsync(new List<int> { context1.Id, 999 });
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();
@@ -507,4 +496,3 @@ public class ContextServiceTests : IDisposable
         _context.Dispose();
     }
 }
-

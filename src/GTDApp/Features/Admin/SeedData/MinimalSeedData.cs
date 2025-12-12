@@ -25,16 +25,14 @@ public static class MinimalSeedData
                 Title = "Review quarterly budget",
                 Description = "Need to check the Q1 budget numbers",
                 Type = InboxItemType.Note,
-                CapturedAt = baseDate.AddHours(-2),
-                IsProcessed = false
+                CapturedAt = baseDate.AddHours(-2)
             },
             new InboxItem
             {
                 Id = 1002,
                 Title = "Call dentist to schedule cleaning",
                 Type = InboxItemType.Note,
-                CapturedAt = baseDate.AddHours(-1),
-                IsProcessed = false
+                CapturedAt = baseDate.AddHours(-1)
             },
             new InboxItem
             {
@@ -42,8 +40,7 @@ public static class MinimalSeedData
                 Title = "Research vacation destinations",
                 Description = "Looking for ideas for summer trip",
                 Type = InboxItemType.Note,
-                CapturedAt = baseDate,
-                IsProcessed = false
+                CapturedAt = baseDate
             }
         };
 

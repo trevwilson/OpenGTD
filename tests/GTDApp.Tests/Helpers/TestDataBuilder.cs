@@ -15,21 +15,19 @@ public static class TestDataBuilder
 {
     /// <summary>
     /// Creates a test inbox item.
+    /// Note: Do not set Id - let the database generate it for SQLite compatibility.
+    /// All inbox items are unprocessed - processed items are deleted.
     /// </summary>
     public static InboxItem CreateInboxItem(
-        int id = 1,
         string title = "Test Inbox Item",
-        string? description = null,
-        bool isProcessed = false)
+        string? description = null)
     {
         return new InboxItem
         {
-            Id = id,
             Title = title,
             Description = description,
             Type = InboxItemType.Note,
-            CapturedAt = DateTime.UtcNow,
-            IsProcessed = isProcessed
+            CapturedAt = DateTime.UtcNow
         };
     }
 
@@ -70,18 +68,18 @@ public static class TestDataBuilder
 
     /// <summary>
     /// Creates a test context.
+    /// Note: Do not set Id - let the database generate it for SQLite compatibility.
     /// </summary>
     public static Context CreateContext(
-        int id = 1,
         string name = "@computer",
-        bool isActive = true)
+        bool isActive = true,
+        int sortOrder = 1)
     {
         return new Context
         {
-            Id = id,
             Name = name,
             IsActive = isActive,
-            SortOrder = 1
+            SortOrder = sortOrder
         };
     }
 
@@ -122,9 +120,9 @@ public static class TestDataBuilder
 
     /// <summary>
     /// Creates a test action item.
+    /// Note: Do not set Id - let the database generate it for SQLite compatibility.
     /// </summary>
     public static ActionItem CreateActionItem(
-        int id = 1,
         string title = "Test Action",
         ActionItemStatus status = ActionItemStatus.Active,
         int? contextId = null,
@@ -133,7 +131,6 @@ public static class TestDataBuilder
     {
         return new ActionItem
         {
-            Id = id,
             Title = title,
             Description = "Test description",
             Status = status,
@@ -147,16 +144,15 @@ public static class TestDataBuilder
 
     /// <summary>
     /// Creates a test project.
+    /// Note: Do not set Id - let the database generate it for SQLite compatibility.
     /// </summary>
     public static Project CreateProject(
-        int id = 1,
         string title = "Test Project",
         ProjectStatus status = ProjectStatus.Active,
         Priority priority = Priority.Normal)
     {
         return new Project
         {
-            Id = id,
             Title = title,
             Description = "Test project description",
             DesiredOutcome = "Successful completion",
@@ -185,9 +181,9 @@ public static class TestDataBuilder
 
     /// <summary>
     /// Creates a test attachment.
+    /// Note: Do not set Id - let the database generate it for SQLite compatibility.
     /// </summary>
     public static Attachment CreateAttachment(
-        int id = 1,
         string fileName = "test-file.txt",
         string filePath = "2024/01/abc123_test-file.txt",
         AttachmentType type = AttachmentType.File,
@@ -199,7 +195,6 @@ public static class TestDataBuilder
     {
         return new Attachment
         {
-            Id = id,
             FileName = fileName,
             FilePath = filePath,
             Type = type,

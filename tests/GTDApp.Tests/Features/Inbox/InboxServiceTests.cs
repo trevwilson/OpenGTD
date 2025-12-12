@@ -28,37 +28,37 @@ public class InboxServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetUnprocessedItemsAsync_ReturnsOnlyUnprocessedItems()
+    public async Task GetUnprocessedItemsAsync_ReturnsAllItems()
     {
-        // Arrange
-        var processedItem = TestDataBuilder.CreateInboxItem(1, "Processed", isProcessed: true);
-        var unprocessedItem1 = TestDataBuilder.CreateInboxItem(2, "Unprocessed 1", isProcessed: false);
-        var unprocessedItem2 = TestDataBuilder.CreateInboxItem(3, "Unprocessed 2", isProcessed: false);
+        // Arrange - All items in inbox are unprocessed (processed items are deleted)
+        var item1 = TestDataBuilder.CreateInboxItem("Item 1");
+        var item2 = TestDataBuilder.CreateInboxItem("Item 2");
+        var item3 = TestDataBuilder.CreateInboxItem("Item 3");
 
-        _context.InboxItems.AddRange(processedItem, unprocessedItem1, unprocessedItem2);
+        _context.InboxItems.AddRange(item1, item2, item3);
         await _context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetUnprocessedItemsAsync();
 
         // Assert
-        result.Should().HaveCount(2);
-        result.Should().OnlyContain(x => !x.IsProcessed);
-        result.Should().Contain(x => x.Title == "Unprocessed 1");
-        result.Should().Contain(x => x.Title == "Unprocessed 2");
+        result.Should().HaveCount(3);
+        result.Should().Contain(x => x.Title == "Item 1");
+        result.Should().Contain(x => x.Title == "Item 2");
+        result.Should().Contain(x => x.Title == "Item 3");
     }
 
     [Fact]
     public async Task GetUnprocessedItemsAsync_ReturnsItemsOrderedByCapturedAt()
     {
         // Arrange
-        var item1 = TestDataBuilder.CreateInboxItem(1, "First", isProcessed: false);
+        var item1 = TestDataBuilder.CreateInboxItem("First");
         item1.CapturedAt = DateTime.UtcNow.AddHours(-2);
 
-        var item2 = TestDataBuilder.CreateInboxItem(2, "Second", isProcessed: false);
+        var item2 = TestDataBuilder.CreateInboxItem("Second");
         item2.CapturedAt = DateTime.UtcNow.AddHours(-1);
 
-        var item3 = TestDataBuilder.CreateInboxItem(3, "Third", isProcessed: false);
+        var item3 = TestDataBuilder.CreateInboxItem("Third");
         item3.CapturedAt = DateTime.UtcNow;
 
         _context.InboxItems.AddRange(item1, item2, item3);
@@ -75,13 +75,13 @@ public class InboxServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetNextUnprocessedItemAsync_ReturnsFirstUnprocessedItem()
+    public async Task GetNextUnprocessedItemAsync_ReturnsFirstItem()
     {
         // Arrange
-        var item1 = TestDataBuilder.CreateInboxItem(1, "First", isProcessed: false);
+        var item1 = TestDataBuilder.CreateInboxItem("First");
         item1.CapturedAt = DateTime.UtcNow.AddHours(-1);
 
-        var item2 = TestDataBuilder.CreateInboxItem(2, "Second", isProcessed: false);
+        var item2 = TestDataBuilder.CreateInboxItem("Second");
         item2.CapturedAt = DateTime.UtcNow;
 
         _context.InboxItems.AddRange(item1, item2);
@@ -96,13 +96,8 @@ public class InboxServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetNextUnprocessedItemAsync_ReturnsNullWhenNoUnprocessedItems()
+    public async Task GetNextUnprocessedItemAsync_ReturnsNullWhenNoItems()
     {
-        // Arrange
-        var processedItem = TestDataBuilder.CreateInboxItem(1, "Processed", isProcessed: true);
-        _context.InboxItems.Add(processedItem);
-        await _context.SaveChangesAsync();
-
         // Act
         var result = await _service.GetNextUnprocessedItemAsync();
 
@@ -114,16 +109,16 @@ public class InboxServiceTests : IDisposable
     public async Task GetByIdAsync_ReturnsItemWhenExists()
     {
         // Arrange
-        var item = TestDataBuilder.CreateInboxItem(1, "Test Item");
+        var item = TestDataBuilder.CreateInboxItem("Test Item");
         _context.InboxItems.Add(item);
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetByIdAsync(1);
+        var result = await _service.GetByIdAsync(item.Id);
 
         // Assert
         result.Should().NotBeNull();
-        result!.Id.Should().Be(1);
+        result!.Id.Should().Be(item.Id);
         result.Title.Should().Be("Test Item");
     }
 
@@ -147,7 +142,6 @@ public class InboxServiceTests : IDisposable
         result.Should().NotBeNull();
         result.Title.Should().Be("New Item");
         result.Description.Should().Be("Description");
-        result.IsProcessed.Should().BeFalse();
         result.Type.Should().Be(InboxItemType.Note.ToString());
 
         var savedItem = await _context.InboxItems.FindAsync(result.Id);
@@ -191,17 +185,17 @@ public class InboxServiceTests : IDisposable
     public async Task DeleteAsync_DeletesExistingItem()
     {
         // Arrange
-        var item = TestDataBuilder.CreateInboxItem(1, "To Delete");
+        var item = TestDataBuilder.CreateInboxItem("To Delete");
         _context.InboxItems.Add(item);
         await _context.SaveChangesAsync();
 
         // Act
-        await _service.DeleteAsync(1);
+        await _service.DeleteAsync(item.Id);
 
         // Assert
         // Use a fresh context to verify database state (matches production behavior)
         using var assertContext = _contextFactory.CreateDbContext();
-        var deletedItem = await assertContext.InboxItems.FindAsync(1);
+        var deletedItem = await assertContext.InboxItems.FindAsync(item.Id);
         deletedItem.Should().BeNull();
     }
 
@@ -235,12 +229,11 @@ public class InboxServiceTests : IDisposable
     [Fact]
     public async Task GetUnprocessedCountAsync_ReturnsCorrectCount()
     {
-        // Arrange
-        var processedItem = TestDataBuilder.CreateInboxItem(1, "Processed", isProcessed: true);
-        var unprocessedItem1 = TestDataBuilder.CreateInboxItem(2, "Unprocessed 1", isProcessed: false);
-        var unprocessedItem2 = TestDataBuilder.CreateInboxItem(3, "Unprocessed 2", isProcessed: false);
+        // Arrange - All items in inbox are unprocessed
+        var item1 = TestDataBuilder.CreateInboxItem("Item 1");
+        var item2 = TestDataBuilder.CreateInboxItem("Item 2");
 
-        _context.InboxItems.AddRange(processedItem, unprocessedItem1, unprocessedItem2);
+        _context.InboxItems.AddRange(item1, item2);
         await _context.SaveChangesAsync();
 
         // Act
@@ -251,13 +244,8 @@ public class InboxServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetUnprocessedCountAsync_ReturnsZeroWhenNoUnprocessedItems()
+    public async Task GetUnprocessedCountAsync_ReturnsZeroWhenNoItems()
     {
-        // Arrange
-        var processedItem = TestDataBuilder.CreateInboxItem(1, "Processed", isProcessed: true);
-        _context.InboxItems.Add(processedItem);
-        await _context.SaveChangesAsync();
-
         // Act
         var result = await _service.GetUnprocessedCountAsync();
 
@@ -287,7 +275,7 @@ public class InboxServiceTests : IDisposable
     public async Task DeleteAsync_FiresOnChangeEvent_WhenItemExists()
     {
         // Arrange
-        var item = TestDataBuilder.CreateInboxItem(1, "To Delete");
+        var item = TestDataBuilder.CreateInboxItem("To Delete");
         _context.InboxItems.Add(item);
         await _context.SaveChangesAsync();
 
@@ -299,7 +287,7 @@ public class InboxServiceTests : IDisposable
         };
 
         // Act
-        await _service.DeleteAsync(1);
+        await _service.DeleteAsync(item.Id);
 
         // Assert
         eventFired.Should().BeTrue();

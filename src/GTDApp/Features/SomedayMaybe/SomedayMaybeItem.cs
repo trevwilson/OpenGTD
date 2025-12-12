@@ -13,9 +13,10 @@ public class SomedayMaybeItem : BaseEntity
     public string? Description { get; set; }
 
     /// <summary>
-    /// Reference to the inbox item this came from (if any).
+    /// Source tracking metadata copied from the inbox item.
+    /// Preserved even if the original inbox item is cleaned up.
     /// </summary>
-    public int? SourceInboxItemId { get; set; }
+    public SourceMetadata Source { get; set; } = new();
 
     /// <summary>
     /// Optional date to review this item.

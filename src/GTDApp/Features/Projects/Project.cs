@@ -39,6 +39,12 @@ public class Project : BaseEntity
 
     public DateTime? CompletedAt { get; set; }
 
+    /// <summary>
+    /// Source tracking metadata copied from the inbox item.
+    /// Preserved even if the original inbox item is cleaned up.
+    /// </summary>
+    public SourceMetadata Source { get; set; } = new();
+
     // Navigation properties
     public ICollection<ActionItem> ActionItems { get; set; } = new List<ActionItem>();
     public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();

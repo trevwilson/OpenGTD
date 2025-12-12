@@ -1,7 +1,6 @@
 using GTDApp.Features.Actions;
 using GTDApp.Features.Actions.Dependencies;
 using GTDApp.Features.Inbox;
-using GTDApp.Features.Processing;
 using GTDApp.Features.Projects;
 using GTDApp.Features.Reference;
 using GTDApp.Features.SomedayMaybe;
@@ -15,7 +14,7 @@ namespace GTDApp.Features.Admin.SeedData;
 /// - Multiple projects with different statuses
 /// - Action items with dependencies
 /// - Various contexts, priorities, energy levels
-/// - Inbox items (processed and unprocessed)
+/// - Inbox items awaiting processing
 /// - Someday/Maybe items
 /// - Reference items with tags
 /// - Different task statuses and dates
@@ -28,17 +27,16 @@ public static class ComprehensiveSeedData
         var baseDate = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc);
 
         // ===== INBOX ITEMS =====
+        // Note: Processed items are deleted, so we only seed unprocessed items
         var inboxItems = new List<InboxItem>
         {
-            // Unprocessed items
             new InboxItem
             {
                 Id = 1001,
                 Title = "Review quarterly budget report",
                 Description = "Q1 financials need review before board meeting",
                 Type = InboxItemType.Note,
-                CapturedAt = baseDate.AddHours(-3),
-                IsProcessed = false
+                CapturedAt = baseDate.AddHours(-3)
             },
             new InboxItem
             {
@@ -46,8 +44,7 @@ public static class ComprehensiveSeedData
                 Title = "Call dentist office",
                 Description = "Schedule annual cleaning appointment",
                 Type = InboxItemType.Note,
-                CapturedAt = baseDate.AddHours(-2),
-                IsProcessed = false
+                CapturedAt = baseDate.AddHours(-2)
             },
             new InboxItem
             {
@@ -55,8 +52,7 @@ public static class ComprehensiveSeedData
                 Title = "Research vacation destinations",
                 Description = "Looking for ideas for summer trip - maybe Europe?",
                 Type = InboxItemType.Note,
-                CapturedAt = baseDate.AddHours(-1),
-                IsProcessed = false
+                CapturedAt = baseDate.AddHours(-1)
             },
             new InboxItem
             {
@@ -65,8 +61,7 @@ public static class ComprehensiveSeedData
                 Description = "Blazor Server best practices article",
                 Type = InboxItemType.Link,
                 SourcePath = "https://learn.microsoft.com/aspnet/core/blazor",
-                CapturedAt = baseDate,
-                IsProcessed = false
+                CapturedAt = baseDate
             },
             new InboxItem
             {
@@ -75,20 +70,7 @@ public static class ComprehensiveSeedData
                 Description = "Action items from team standup",
                 Type = InboxItemType.FileReference,
                 SourcePath = "/documents/meeting-notes-2024-12-08.pdf",
-                CapturedAt = baseDate.AddHours(-12),
-                IsProcessed = false
-            },
-            // Processed items (for reference)
-            new InboxItem
-            {
-                Id = 1006,
-                Title = "Fix broken garage door",
-                Type = InboxItemType.Note,
-                CapturedAt = baseDate.AddDays(-10),
-                IsProcessed = true,
-                ProcessingOutcome = ProcessingOutcome.ConvertedToAction,
-                ProcessedAt = baseDate.AddDays(-9),
-                ResultingActionItemId = 3001
+                CapturedAt = baseDate.AddHours(-12)
             }
         };
 
@@ -173,8 +155,7 @@ public static class ComprehensiveSeedData
                 EstimatedMinutes = 60,
                 IsNextAction = true,
                 DueDate = baseDate.AddDays(3),
-                CreatedAt = baseDate.AddDays(-9),
-                SourceInboxItemId = 1006
+                CreatedAt = baseDate.AddDays(-9)
             },
             new ActionItem
             {

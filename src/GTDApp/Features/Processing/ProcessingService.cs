@@ -10,14 +10,6 @@ using Microsoft.Extensions.Logging;
 
 namespace GTDApp.Features.Processing;
 
-// TODO: Improve inbox item conversion to preserve important data across all entity types:
-// - SourcePath (URL or file path where the item originated)
-// - ExternalId/ExternalSource (for integration traceability)
-// - CapturedAt (original capture timestamp vs entity CreatedAt)
-// Currently ActionItem has SourceInboxItemId FK but Project/SomedayMaybe/Reference don't.
-// Consider adding these fields directly to all entity types and copying at conversion time
-// rather than maintaining FK references to InboxItem (which may be cleaned up later).
-
 public class ProcessingService : IProcessingService
 {
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
@@ -45,16 +37,6 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        if (inboxItem.IsProcessed)
-        {
-            _logger.LogWarning("Attempted to convert already processed inbox item with ID: {InboxItemId}", dto.InboxItemId);
-            return new ProcessingResultDto
-            {
-                Success = false,
-                ErrorMessage = "Inbox item has already been processed"
-            };
-        }
-
         var actionItem = new ActionItem
         {
             Title = dto.Title,
@@ -69,15 +51,13 @@ public class ProcessingService : IProcessingService
             DueDate = dto.DueDate,
             Deadline = dto.Deadline,
             Status = ActionItemStatus.Active,
-            SourceInboxItemId = dto.InboxItemId
+            Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
         };
 
         context.ActionItems.Add(actionItem);
 
-        // Mark inbox item as processed
-        inboxItem.IsProcessed = true;
-        inboxItem.ProcessedAt = DateTime.UtcNow;
-        inboxItem.ProcessingOutcome = ProcessingOutcome.ConvertedToAction;
+        // Delete the inbox item - source metadata is preserved on the action item
+        context.InboxItems.Remove(inboxItem);
 
         await context.SaveChangesAsync();
 
@@ -105,15 +85,6 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        if (inboxItem.IsProcessed)
-        {
-            return new ProcessingResultDto
-            {
-                Success = false,
-                ErrorMessage = "Inbox item has already been processed"
-            };
-        }
-
         var project = new Project
         {
             Title = dto.ProjectTitle,
@@ -122,7 +93,8 @@ public class ProcessingService : IProcessingService
             Priority = dto.ProjectPriority,
             DueDate = dto.ProjectDueDate,
             Deadline = dto.ProjectDeadline,
-            Status = ProjectStatus.Active
+            Status = ProjectStatus.Active,
+            Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
         };
 
         context.Projects.Add(project);
@@ -146,10 +118,8 @@ public class ProcessingService : IProcessingService
             context.ActionItems.Add(initialAction);
         }
 
-        // Mark inbox item as processed
-        inboxItem.IsProcessed = true;
-        inboxItem.ProcessedAt = DateTime.UtcNow;
-        inboxItem.ProcessingOutcome = ProcessingOutcome.ConvertedToProject;
+        // Delete the inbox item - source metadata is preserved on the project
+        context.InboxItems.Remove(inboxItem);
 
         await context.SaveChangesAsync();
 
@@ -174,30 +144,19 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        if (inboxItem.IsProcessed)
-        {
-            return new ProcessingResultDto
-            {
-                Success = false,
-                ErrorMessage = "Inbox item has already been processed"
-            };
-        }
-
         var somedayItem = new SomedayMaybeItem
         {
             Title = dto.Title,
             Description = dto.Description,
             Category = dto.Category,
             ReviewDate = dto.ReviewDate,
-            SourceInboxItemId = dto.InboxItemId
+            Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
         };
 
         context.SomedayMaybeItems.Add(somedayItem);
 
-        // Mark inbox item as processed
-        inboxItem.IsProcessed = true;
-        inboxItem.ProcessedAt = DateTime.UtcNow;
-        inboxItem.ProcessingOutcome = ProcessingOutcome.SomedayMaybe;
+        // Delete the inbox item - source metadata is preserved on the someday/maybe item
+        context.InboxItems.Remove(inboxItem);
 
         await context.SaveChangesAsync();
 
@@ -222,21 +181,12 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        if (inboxItem.IsProcessed)
-        {
-            return new ProcessingResultDto
-            {
-                Success = false,
-                ErrorMessage = "Inbox item has already been processed"
-            };
-        }
-
         var referenceItem = new ReferenceItem
         {
             Title = dto.Title,
             Description = dto.Description,
             FilePath = dto.FilePath ?? inboxItem.SourcePath,
-            SourceInboxItemId = dto.InboxItemId
+            Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
         };
 
         context.ReferenceItems.Add(referenceItem);
@@ -277,10 +227,8 @@ public class ProcessingService : IProcessingService
             context.ReferenceTags.AddRange(referenceTags);
         }
 
-        // Mark inbox item as processed
-        inboxItem.IsProcessed = true;
-        inboxItem.ProcessedAt = DateTime.UtcNow;
-        inboxItem.ProcessingOutcome = ProcessingOutcome.Reference;
+        // Delete the inbox item - source metadata is preserved on the reference item
+        context.InboxItems.Remove(inboxItem);
 
         await context.SaveChangesAsync();
 
@@ -305,20 +253,8 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        if (inboxItem.IsProcessed)
-        {
-            return new ProcessingResultDto
-            {
-                Success = false,
-                ErrorMessage = "Inbox item has already been processed"
-            };
-        }
-
-        // Mark as processed with Deleted outcome (keeps history)
-        inboxItem.IsProcessed = true;
-        inboxItem.ProcessedAt = DateTime.UtcNow;
-        inboxItem.ProcessingOutcome = ProcessingOutcome.Deleted;
-
+        // Delete the inbox item
+        context.InboxItems.Remove(inboxItem);
         await context.SaveChangesAsync();
 
         return new ProcessingResultDto
