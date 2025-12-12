@@ -1,111 +1,105 @@
-// Simple inbox drop handler
-// Captures drop data during the event for retrieval by Blazor
-
-window.GTD = window.GTD || {};
-
-window.GTD.inboxDrop = {
-    _lastDropData: null,
-    _filesReadingPromise: null,
-
-    // Called during drop event to capture data before it's cleared
-    captureDropData: function(event) {
+/**
+ * Inbox drop handler for drag-and-drop capture.
+ * Captures drop data during the event for retrieval by Blazor.
+ */
+import { DropSourceType } from './types.js';
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+class InboxDrop {
+    constructor() {
+        this.lastDropData = null;
+        this.filesReadingPromise = null;
+    }
+    /**
+     * Called during drop event to capture data before it's cleared.
+     * Must be called synchronously during the event.
+     */
+    captureDropData(event) {
         console.log('[InboxDrop] Capturing drop data');
-
         const dt = event.dataTransfer;
         if (!dt) {
             console.log('[InboxDrop] No dataTransfer');
-            this._lastDropData = null;
+            this.lastDropData = null;
             return;
         }
-
         console.log('[InboxDrop] Types:', Array.from(dt.types));
         console.log('[InboxDrop] Files:', dt.files?.length);
-
-        // Capture synchronously
+        // Capture text data synchronously (must happen during event)
         const data = {
             files: [],
             plainText: dt.getData('text/plain') || null,
             htmlContent: dt.getData('text/html') || null,
             urls: [],
-            detectedSource: 0 // Unknown - use numeric to match C# enum
+            detectedSource: DropSourceType.Unknown
         };
-
-        // Extract URLs
+        // Extract URLs from uri-list or plain text
         const uriList = dt.getData('text/uri-list');
         if (uriList) {
             data.urls = uriList.split('\n').filter(u => u && !u.startsWith('#'));
-        } else if (data.plainText) {
+        }
+        else if (data.plainText) {
             const urlMatch = data.plainText.match(/https?:\/\/[^\s]+/gi);
-            if (urlMatch) data.urls = urlMatch;
-        }
-
-        // We'll read files async and store
-        const filePromises = [];
-        if (dt.files && dt.files.length > 0) {
-            for (let i = 0; i < dt.files.length; i++) {
-                const file = dt.files[i];
-                filePromises.push(this._readFile(file));
+            if (urlMatch) {
+                data.urls = urlMatch;
             }
         }
-
-        // Detect source - use numeric values to match C# enum
-        // 0=Unknown, 1=LocalFiles, 2=GmailUrl, 3=OutlookUrl, 4=WebUrl, 5=PlainText, 6=RichText
-        if (dt.files && dt.files.length > 0) {
-            data.detectedSource = 1; // LocalFiles
-        } else if (data.urls.length > 0) {
-            const url = data.urls[0].toLowerCase();
-            if (url.includes('mail.google.com')) {
-                data.detectedSource = 2; // GmailUrl
-            } else if (url.includes('outlook.')) {
-                data.detectedSource = 3; // OutlookUrl
-            } else {
-                data.detectedSource = 4; // WebUrl
-            }
-        } else if (data.plainText) {
-            data.detectedSource = 5; // PlainText
-        }
-
+        // Detect source type
+        data.detectedSource = this.detectSourceType(dt, data);
         // Store partial data immediately
-        this._lastDropData = data;
-
-        // Read files async (they persist after event)
-        if (filePromises.length > 0) {
-            this._filesReadingPromise = Promise.all(filePromises).then(files => {
+        this.lastDropData = data;
+        // Read files asynchronously (File objects persist after event)
+        if (dt.files && dt.files.length > 0) {
+            const filePromises = Array.from(dt.files).map(file => this.readFile(file));
+            this.filesReadingPromise = Promise.all(filePromises).then(files => {
                 data.files = files;
-                this._lastDropData = data;
+                this.lastDropData = data;
                 console.log('[InboxDrop] Files read:', files.length);
-                this._filesReadingPromise = null;
+                this.filesReadingPromise = null;
+                return files;
             });
-        } else {
-            this._filesReadingPromise = null;
         }
-
-        console.log('[InboxDrop] Captured:', data.detectedSource);
-    },
-
-    // Called by Blazor to retrieve the captured data
-    getDropData: async function() {
-        console.log('[InboxDrop] getDropData called, current data:', this._lastDropData);
-
+        else {
+            this.filesReadingPromise = null;
+        }
+        console.log('[InboxDrop] Captured source:', DropSourceType[data.detectedSource]);
+    }
+    /**
+     * Called by Blazor to retrieve the captured data.
+     */
+    async getDropData() {
+        console.log('[InboxDrop] getDropData called, current data:', this.lastDropData);
         // Wait for file reading to complete if in progress
-        if (this._filesReadingPromise) {
+        if (this.filesReadingPromise) {
             console.log('[InboxDrop] Waiting for files to finish reading...');
-            await this._filesReadingPromise;
+            await this.filesReadingPromise;
             console.log('[InboxDrop] Files finished reading');
         }
-
-        const data = this._lastDropData;
-        this._lastDropData = null;
-
+        const data = this.lastDropData;
+        this.lastDropData = null;
         console.log('[InboxDrop] Returning data:', data);
         return data;
-    },
-
-    _readFile: function(file) {
+    }
+    detectSourceType(dt, data) {
+        if (dt.files && dt.files.length > 0) {
+            return DropSourceType.LocalFiles;
+        }
+        if (data.urls.length > 0) {
+            const url = data.urls[0].toLowerCase();
+            if (url.includes('mail.google.com')) {
+                return DropSourceType.GmailUrl;
+            }
+            if (url.includes('outlook.')) {
+                return DropSourceType.OutlookUrl;
+            }
+            return DropSourceType.WebUrl;
+        }
+        if (data.plainText) {
+            return DropSourceType.PlainText;
+        }
+        return DropSourceType.Unknown;
+    }
+    readFile(file) {
         return new Promise((resolve) => {
-            // Skip reading content for large files (> 5MB) to avoid SignalR message size limits
-            const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-
+            // Skip reading content for large files to avoid SignalR message size limits
             if (file.size > MAX_FILE_SIZE) {
                 console.log('[InboxDrop] File too large for inline transfer:', file.name, file.size);
                 resolve({
@@ -116,14 +110,14 @@ window.GTD.inboxDrop = {
                 });
                 return;
             }
-
             const reader = new FileReader();
             reader.onload = () => {
+                const result = reader.result;
                 resolve({
                     fileName: file.name,
                     mimeType: file.type || 'application/octet-stream',
                     size: file.size,
-                    contentBase64: reader.result.split(',')[1]
+                    contentBase64: result.split(',')[1] || ''
                 });
             };
             reader.onerror = () => {
@@ -138,53 +132,55 @@ window.GTD.inboxDrop = {
             reader.readAsDataURL(file);
         });
     }
-};
-
-// Set up global capture on drop zones
-document.addEventListener('DOMContentLoaded', () => {
+}
+// Initialize global namespace and handler
+window.GTD = window.GTD || {};
+window.GTD.inboxDrop = new InboxDrop();
+// Set up global event listeners
+function initializeEventListeners() {
     console.log('[InboxDrop] Setting up event listeners');
-
     let dragCounter = 0;
-
     // Track when drag enters/leaves the document to toggle fullpage drop zone
     document.addEventListener('dragenter', (e) => {
         dragCounter++;
         if (dragCounter === 1) {
             document.body.classList.add('is-dragging');
         }
-        // Always prevent default to enable dropping
         e.preventDefault();
     }, true);
-
-    document.addEventListener('dragleave', (e) => {
+    document.addEventListener('dragleave', () => {
         dragCounter--;
         if (dragCounter === 0) {
             document.body.classList.remove('is-dragging');
         }
     }, true);
-
     document.addEventListener('dragover', (e) => {
-        // Always prevent default to enable dropping
         e.preventDefault();
     }, true);
-
     // Capture phase listener to grab data before it's cleared
-    // DO NOT stopPropagation - Blazor needs to receive the event too
     document.addEventListener('drop', (e) => {
         // Reset drag state
         dragCounter = 0;
         document.body.classList.remove('is-dragging');
-
-        const dropZone = e.target.closest('.inbox-drop-zone');
+        const target = e.target;
+        const dropZone = target.closest('.inbox-drop-zone');
         if (dropZone) {
             console.log('[InboxDrop] Drop on inbox zone');
-            e.preventDefault(); // Prevent browser default, but let event bubble to Blazor
+            e.preventDefault();
             window.GTD.inboxDrop.captureDropData(e);
-        } else {
-            // Prevent Chrome default even outside drop zones
+        }
+        else {
+            // Prevent browser default even outside drop zones
             e.preventDefault();
         }
     }, true);
-});
-
+}
+// Initialize on DOM ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeEventListeners);
+}
+else {
+    initializeEventListeners();
+}
 console.log('[InboxDrop] Script loaded');
+//# sourceMappingURL=inbox-drop.js.map

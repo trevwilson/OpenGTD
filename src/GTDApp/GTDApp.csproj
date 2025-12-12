@@ -5,7 +5,17 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>GTDApp</RootNamespace>
+    <TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
   </PropertyGroup>
+
+  <!-- TypeScript compilation -->
+  <Target Name="NpmInstall" BeforeTargets="TypeScriptCompile" Condition="!Exists('node_modules')">
+    <Exec Command="npm install" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="TypeScriptCompile" BeforeTargets="BeforeBuild" Inputs="Scripts\**\*.ts" Outputs="wwwroot\js\inbox-drop.js">
+    <Exec Command="npx tsc" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
 
   <ItemGroup>
     <InternalsVisibleTo Include="GTDApp.Tests" />
