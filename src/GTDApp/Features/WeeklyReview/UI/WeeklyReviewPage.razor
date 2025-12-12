@@ -148,10 +148,7 @@ else
                                     <div class="d-flex justify-content-between align-items-start">
                                         <div class="flex-grow-1">
                                             <h5 class="mb-1">@project.Title</h5>
-                                            @if (!string.IsNullOrWhiteSpace(project.Description))
-                                            {
-                                                <p class="mb-2 text-muted small">@project.Description</p>
-                                            }
+                                            <DisplayDescription Content="@project.Description" Small="true" />
                                             <div class="d-flex gap-2 flex-wrap">
                                                 <span class="badge bg-secondary">@project.Status</span>
                                                 @if (!project.HasNextAction && project.Status == ProjectStatus.Active)
@@ -235,10 +232,7 @@ else
                                     <div class="d-flex justify-content-between align-items-start">
                                         <div class="flex-grow-1">
                                             <h5 class="mb-1">@item.Title</h5>
-                                            @if (!string.IsNullOrWhiteSpace(item.Description))
-                                            {
-                                                <p class="mb-2 text-muted small">@item.Description</p>
-                                            }
+                                            <DisplayDescription Content="@item.Description" Small="true" />
                                             <div class="d-flex gap-2 flex-wrap">
                                                 @if (!string.IsNullOrWhiteSpace(item.Category))
                                                 {

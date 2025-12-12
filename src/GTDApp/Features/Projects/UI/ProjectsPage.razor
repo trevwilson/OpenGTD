@@ -87,10 +87,7 @@ else
                             }
                         </div>
 
-                        @if (!string.IsNullOrWhiteSpace(project.Description))
-                        {
-                            <p class="card-text text-muted small">@project.Description</p>
-                        }
+                        <DisplayDescription Content="@project.Description" Small="true" />
 
                         @if (!string.IsNullOrWhiteSpace(project.DesiredOutcome))
                         {

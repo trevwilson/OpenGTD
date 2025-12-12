@@ -1,0 +1,9 @@
+@if (!string.IsNullOrWhiteSpace(Content))
+{
+    <UrlText Content="@Content" />
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string? Content { get; set; }
+}

@@ -1,0 +1,32 @@
+@if (!string.IsNullOrWhiteSpace(Content))
+{
+    <p class="@CssClass"><UrlText Content="@Content" /></p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string? Content { get; set; }
+
+    /// <summary>
+    /// Renders with smaller text (adds 'small' class)
+    /// </summary>
+    [Parameter]
+    public bool Small { get; set; }
+
+    /// <summary>
+    /// Additional CSS classes to append
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    private string CssClass
+    {
+        get
+        {
+            var classes = "mb-2 text-muted";
+            if (Small) classes += " small";
+            if (!string.IsNullOrWhiteSpace(Class)) classes += $" {Class}";
+            return classes;
+        }
+    }
+}

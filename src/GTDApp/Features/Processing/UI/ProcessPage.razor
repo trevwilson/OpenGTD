@@ -35,13 +35,10 @@ else
         </div>
         <div class="card-body">
             <h4 class="card-title">@_currentItem.Title</h4>
-            @if (!string.IsNullOrEmpty(_currentItem.Description))
-            {
-                <p class="card-text text-muted">@_currentItem.Description</p>
-            }
+            <DisplayDescription Content="@_currentItem.Description" />
             @if (!string.IsNullOrEmpty(_currentItem.SourcePath))
             {
-                <p class="card-text"><small class="text-muted">Source: @_currentItem.SourcePath</small></p>
+                <p class="card-text"><small class="text-muted">Source: <UrlText Content="@_currentItem.SourcePath" /></small></p>
             }
             <p class="card-text"><small class="text-muted">Captured: @_currentItem.CapturedAt.ToLocalTime().ToString("g")</small></p>
         </div>

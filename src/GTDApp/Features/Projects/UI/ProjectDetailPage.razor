@@ -39,10 +39,7 @@ else
                 <h1 class="mb-0">@_project.Title</h1>
                 <span class="badge @GetStatusBadgeClass(_project.Status) fs-6">@_project.Status</span>
             </div>
-            @if (!string.IsNullOrEmpty(_project.Description))
-            {
-                <p class="text-muted mb-2">@_project.Description</p>
-            }
+            <DisplayDescription Content="@_project.Description" />
             @if (!string.IsNullOrEmpty(_project.DesiredOutcome))
             {
                 <div class="alert alert-info mb-0">
@@ -184,10 +181,7 @@ else
                                             @action.Title
                                         </h6>
                                     </div>
-                                    @if (!string.IsNullOrEmpty(action.Description))
-                                    {
-                                        <p class="text-muted small mb-2">@action.Description</p>
-                                    }
+                                    <DisplayDescription Content="@action.Description" Small="true" />
                                     <div class="d-flex flex-wrap gap-2">
                                         @if (!string.IsNullOrEmpty(action.ContextName))
                                         {
