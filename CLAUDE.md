@@ -21,6 +21,19 @@ don't pull it to their location just because they need it.
 
 When working on frontend components, it's likely that the app is already running under "dotnet watch" and using hot reload. This means that running builds from the command line will fail, but you should be able to interact using your chrome devtools tooling
 
+### Local Development
+
+Check `src/GTDApp/Properties/launchSettings.json` for the `applicationUrl` port. Key routes include `/next-actions`, `/tasks`, `/inbox`, `/process`, `/projects`, `/contexts`, `/someday-maybe`, `/weekly-review`.
+
+### Razor Imports Structure
+
+The project uses a **root `_Imports.razor`** at `src/GTDApp/` containing all common imports. Child `_Imports.razor` files in `Features/` and `Web/Components/` only contain area-specific additions. This pattern:
+- Eliminates duplication
+- Ensures new shared components are available everywhere
+- Cascades properly (Blazor imports flow to subfolders)
+
+If a component renders as a raw HTML tag instead of being processed, verify it's imported in the root `_Imports.razor`.
+
 ## Build and Test Commands
 
 ```bash

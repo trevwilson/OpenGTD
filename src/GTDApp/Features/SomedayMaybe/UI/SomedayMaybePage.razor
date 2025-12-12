@@ -87,10 +87,7 @@ else
                     <div class="d-flex justify-content-between align-items-start">
                         <div class="flex-grow-1">
                             <h5 class="mb-1">@item.Title</h5>
-                            @if (!string.IsNullOrWhiteSpace(item.Description))
-                            {
-                                <p class="mb-2 text-muted">@item.Description</p>
-                            }
+                            <DisplayDescription Content="@item.Description" />
                             <div class="d-flex gap-3 flex-wrap">
                                 @if (!string.IsNullOrWhiteSpace(item.Category))
                                 {

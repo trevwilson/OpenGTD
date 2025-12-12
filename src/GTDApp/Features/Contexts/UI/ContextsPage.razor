@@ -69,10 +69,7 @@ else
                                 }
                             </div>
                         </div>
-                        @if (!string.IsNullOrEmpty(context.Description))
-                        {
-                            <p class="card-text text-muted">@context.Description</p>
-                        }
+                        <DisplayDescription Content="@context.Description" />
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <span class="badge @(context.IsActive ? "bg-success" : "bg-secondary")">
                                 @(context.IsActive ? "Active" : "Inactive")

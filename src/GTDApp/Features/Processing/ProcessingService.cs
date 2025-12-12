@@ -10,6 +10,14 @@ using Microsoft.Extensions.Logging;
 
 namespace GTDApp.Features.Processing;
 
+// TODO: Improve inbox item conversion to preserve important data across all entity types:
+// - SourcePath (URL or file path where the item originated)
+// - ExternalId/ExternalSource (for integration traceability)
+// - CapturedAt (original capture timestamp vs entity CreatedAt)
+// Currently ActionItem has SourceInboxItemId FK but Project/SomedayMaybe/Reference don't.
+// Consider adding these fields directly to all entity types and copying at conversion time
+// rather than maintaining FK references to InboxItem (which may be cleaned up later).
+
 public class ProcessingService : IProcessingService
 {
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
