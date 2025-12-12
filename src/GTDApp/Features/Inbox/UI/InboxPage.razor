@@ -1,5 +1,6 @@
 @page "/inbox"
 @rendermode InteractiveServer
+@implements IDisposable
 @inject IInboxService InboxService
 
 <PageTitle>Inbox - GTD App</PageTitle>
@@ -59,7 +60,7 @@ else
                     </small>
                 </div>
                 <div>
-                    <a href="/process" class="btn btn-sm btn-outline-primary">Process</a>
+                    <a href="/process/@item.Id" class="btn btn-sm btn-outline-primary">Process</a>
                     <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteItem(item.Id)">Delete</button>
                 </div>
             </div>
@@ -79,7 +80,14 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        InboxService.OnChange += OnInboxChangedAsync;
         await LoadItems();
+    }
+
+    private async Task OnInboxChangedAsync()
+    {
+        await LoadItems();
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadItems()
@@ -111,5 +119,10 @@ else
     {
         await InboxService.DeleteAsync(id);
         await LoadItems();
+    }
+
+    public void Dispose()
+    {
+        InboxService.OnChange -= OnInboxChangedAsync;
     }
 }

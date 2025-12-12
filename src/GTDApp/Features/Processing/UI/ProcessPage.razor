@@ -1,4 +1,5 @@
 @page "/process"
+@page "/process/{ItemId:int}"
 @rendermode InteractiveServer
 @inject IInboxService InboxService
 @inject IProcessingService ProcessingService
@@ -351,6 +352,10 @@ else
     private string? _errorMessage;
     private string _tagsInput = string.Empty;
 
+    // Route parameter for single-item mode
+    [Parameter] public int? ItemId { get; set; }
+    private bool _singleItemMode => ItemId.HasValue;
+
     // Form DTOs
     private ConvertToActionDto _actionDto = new();
     private ConvertToProjectDto _projectDto = new();
@@ -360,14 +365,42 @@ else
     protected override async Task OnInitializedAsync()
     {
         _contexts = await ContextService.GetActiveContextsAsync();
-        await LoadNextItem();
+
+        if (_singleItemMode)
+        {
+            await LoadSpecificItem(ItemId!.Value);
+        }
+        else
+        {
+            await LoadNextItem();
+        }
+
         _loading = false;
     }
 
     private async Task LoadNextItem()
     {
+        // In single-item mode, return to inbox after processing
+        if (_singleItemMode)
+        {
+            Navigation.NavigateTo("/inbox");
+            return;
+        }
+
         _currentItem = await InboxService.GetNextUnprocessedItemAsync();
         _totalCount = await InboxService.GetUnprocessedCountAsync() + _processedCount;
+        ResetForNewItem();
+    }
+
+    private async Task LoadSpecificItem(int itemId)
+    {
+        _currentItem = await InboxService.GetByIdAsync(itemId);
+        _totalCount = 1;
+        ResetForNewItem();
+    }
+
+    private void ResetForNewItem()
+    {
         _currentStep = ProcessingStep.IsActionable;
         _errorMessage = null;
 

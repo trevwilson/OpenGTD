@@ -1,4 +1,5 @@
 using GTDApp.Features.Actions;
+using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Processing;
@@ -179,6 +180,60 @@ public static class TestDataBuilder
             DesiredOutcome = "Test outcome",
             Priority = Priority.Normal,
             InitialActionTitle = initialActionTitle
+        };
+    }
+
+    /// <summary>
+    /// Creates a test attachment.
+    /// </summary>
+    public static Attachment CreateAttachment(
+        int id = 1,
+        string fileName = "test-file.txt",
+        string filePath = "2024/01/abc123_test-file.txt",
+        AttachmentType type = AttachmentType.File,
+        string? mimeType = "text/plain",
+        long? fileSize = 1024,
+        int? inboxItemId = null,
+        int? actionItemId = null,
+        int? projectId = null)
+    {
+        return new Attachment
+        {
+            Id = id,
+            FileName = fileName,
+            FilePath = filePath,
+            Type = type,
+            MimeType = mimeType,
+            FileSize = fileSize,
+            InboxItemId = inboxItemId,
+            ActionItemId = actionItemId,
+            ProjectId = projectId
+        };
+    }
+
+    /// <summary>
+    /// Creates a test CreateAttachmentDto.
+    /// </summary>
+    public static CreateAttachmentDto CreateCreateAttachmentDto(
+        string fileName = "test-file.txt",
+        string filePath = "2024/01/abc123_test-file.txt",
+        AttachmentType type = AttachmentType.File,
+        string? mimeType = "text/plain",
+        long? fileSize = 1024,
+        int? inboxItemId = null,
+        int? actionItemId = null,
+        int? projectId = null)
+    {
+        return new CreateAttachmentDto
+        {
+            FileName = fileName,
+            FilePath = filePath,
+            Type = type,
+            MimeType = mimeType,
+            FileSize = fileSize,
+            InboxItemId = inboxItemId,
+            ActionItemId = actionItemId,
+            ProjectId = projectId
         };
     }
 }

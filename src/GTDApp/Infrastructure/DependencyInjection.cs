@@ -1,5 +1,6 @@
 using GTDApp.Features.Actions;
 using GTDApp.Features.Admin;
+using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Processing;
@@ -63,6 +64,12 @@ public static class DependencyInjection
         services.AddScoped<IProjectService, ProjectService>();
         services.AddScoped<ISomedayMaybeService, SomedayMaybeService>();
         services.AddScoped<IWeeklyReviewService, WeeklyReviewService>();
+
+        // Register file storage (singleton - no per-request state)
+        services.AddSingleton<IFileStorageService, LocalFileStorageService>();
+
+        // Register attachment service
+        services.AddScoped<IAttachmentService, AttachmentService>();
 
         // Register database seeder (scoped for use in admin pages)
         services.AddScoped<DatabaseSeeder>();

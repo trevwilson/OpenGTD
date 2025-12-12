@@ -4,6 +4,23 @@ This GTD app aims to be a **universal inbox** - a frictionless capture point for
 
 When working on inbox capture, integrations, or connectors, read `docs/INBOX_VISION.md` for detailed guidance.
 
+## Best Practices
+
+Make use of TODO comments, especially when your work leads you to a realization about the project or code that isn't specifically related to what you're working on. Try to make these notes helpful for both humans and future AI agents, and bring them up to your current user when writing them so that they can decide how to address them and structure commits
+
+### "Owner vs Consumer" Principle for Code Placement
+
+When deciding where code lives, identify the owner (the authority that produces, 
+manages, or is the source of truth for something) versus consumers (code that uses 
+or reacts to it). 
+
+Code always lives with its owner. Consumers import/reference/subscribe to it — they
+don't pull it to their location just because they need it.
+
+### Hot Reload
+
+When working on frontend components, it's likely that the app is already running under "dotnet watch" and using hot reload. This means that running builds from the command line will fail, but you should be able to interact using your chrome devtools tooling
+
 ## Build and Test Commands
 
 ```bash
@@ -99,6 +116,66 @@ This is required for Blazor Server because SignalR connections persist across mu
 - **No repository pattern** - DbContext already implements Repository + Unit of Work
 - Features can reference other features (e.g., Processing references Actions, Projects, etc.)
 
+### Real-Time UI Updates Pattern
+
+Services can notify components of state changes using an `OnChange` event pattern. This enables multiple components to stay in sync without polling.
+
+**Service side** (owner of the event):
+```csharp
+public interface IMyService
+{
+    event Func<Task>? OnChange;
+    // ... other methods
+}
+
+public class MyService : IMyService
+{
+    public event Func<Task>? OnChange;
+
+    private async Task NotifyChangeAsync()
+    {
+        if (OnChange != null) await OnChange.Invoke();
+    }
+
+    public async Task CreateAsync(...)
+    {
+        // ... create logic
+        await NotifyChangeAsync();  // Notify after state changes
+    }
+}
+```
+
+**Component side** (consumer/subscriber):
+```razor
+@implements IDisposable
+@inject IMyService MyService
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        MyService.OnChange += OnChangedAsync;
+        await LoadDataAsync();
+    }
+
+    private async Task OnChangedAsync()
+    {
+        await LoadDataAsync();
+        await InvokeAsync(StateHasChanged);  // Required for Blazor thread safety
+    }
+
+    public void Dispose()
+    {
+        MyService.OnChange -= OnChangedAsync;  // Prevent memory leaks
+    }
+}
+```
+
+**Important notes:**
+- Services are scoped per SignalR circuit, so components in the same browser tab share the same service instance
+- Always unsubscribe in `Dispose()` to prevent memory leaks
+- Use `InvokeAsync(StateHasChanged)` for thread-safe UI updates
+- Hot reload may disconnect the SignalR circuit; a page refresh re-establishes it
+
 ## Testing Requirements
 
 **All new service methods MUST have unit tests.**
@@ -162,6 +239,24 @@ This matches production behavior where each request gets a new context.
 
 ```
 InboxItem → Process → ActionItem | Project | SomedayMaybeItem | ReferenceItem | Delete
+```
+
+## Technology Stack
+
+.NET 10, Blazor Server, EF Core 10, SQLite, Serilog, xUnit, Moq, FluentAssertions
+
+## Error Handling
+
+- `EntityNotFoundException` for not-found scenarios (throws from services)
+- `ErrorBoundary` components for Blazor UI errors
+- Global exception handling middleware for HTTP requests
+
+## Logging
+
+Use Serilog structured logging with contextual information:
+```csharp
+_logger.LogInformation("Operation started with ID: {Id}", id);
+_logger.LogError(ex, "Error occurred: {Message}", ex.Message);
 ```
 
 ## What NOT to Do

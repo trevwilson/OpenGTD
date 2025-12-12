@@ -9,10 +9,20 @@ public class InboxService : IInboxService
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly ILogger<InboxService> _logger;
 
+    public event Func<Task>? OnChange;
+
     public InboxService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<InboxService> logger)
     {
         _contextFactory = contextFactory;
         _logger = logger;
+    }
+
+    private async Task NotifyChangeAsync()
+    {
+        if (OnChange != null)
+        {
+            await OnChange.Invoke();
+        }
     }
 
     public async Task<List<InboxItemDto>> GetUnprocessedItemsAsync()
@@ -45,14 +55,27 @@ public class InboxService : IInboxService
 
     public async Task<InboxItemDto> CreateAsync(string title, string? description = null)
     {
-        _logger.LogInformation("Creating new inbox item with title: {Title}", title);
+        return await CreateAsync(new CreateInboxItemDto
+        {
+            Title = title,
+            Description = description,
+            Type = InboxItemType.Note
+        });
+    }
+
+    public async Task<InboxItemDto> CreateAsync(CreateInboxItemDto dto)
+    {
+        _logger.LogInformation("Creating new inbox item with title: {Title}, type: {Type}", dto.Title, dto.Type);
 
         using var context = _contextFactory.CreateDbContext();
         var item = new InboxItem
         {
-            Title = title,
-            Description = description,
-            Type = InboxItemType.Note,
+            Title = dto.Title,
+            Description = dto.Description,
+            Type = dto.Type,
+            SourcePath = dto.SourcePath,
+            ExternalId = dto.ExternalId,
+            ExternalSource = dto.ExternalSource,
             CapturedAt = DateTime.UtcNow,
             IsProcessed = false
         };
@@ -61,6 +84,8 @@ public class InboxService : IInboxService
         await context.SaveChangesAsync();
 
         _logger.LogInformation("Created inbox item with ID: {InboxItemId}", item.Id);
+
+        await NotifyChangeAsync();
 
         return MapToDto(item);
     }
@@ -76,6 +101,7 @@ public class InboxService : IInboxService
             context.InboxItems.Remove(item);
             await context.SaveChangesAsync();
             _logger.LogInformation("Deleted inbox item with ID: {InboxItemId}", id);
+            await NotifyChangeAsync();
         }
         else
         {

@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
-@using Microsoft.AspNetCore.Components.Web
+
+<InboxDropZone FullPage="true" />
 
 <div class="page">
     <div class="sidebar">
@@ -12,7 +13,7 @@
         </div>
 
         <article class="content px-4">
-            <ErrorBoundary @ref="errorBoundary">
+            <ErrorBoundary @ref="_errorBoundary">
                 @Body
             </ErrorBoundary>
         </article>
@@ -26,11 +27,11 @@
 </div>
 
 @code {
-    private ErrorBoundary? errorBoundary;
+    private ErrorBoundary? _errorBoundary;
 
     protected override void OnParametersSet()
     {
         // Reset error boundary on navigation to allow recovery
-        errorBoundary?.Recover();
+        _errorBoundary?.Recover();
     }
 }
