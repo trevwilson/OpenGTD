@@ -7,6 +7,7 @@ using GTDApp.Features.Processing;
 using GTDApp.Features.Projects;
 using GTDApp.Features.SomedayMaybe;
 using GTDApp.Features.WeeklyReview;
+using GTDApp.Shared;
 using GTDApp.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -73,6 +74,9 @@ public static class DependencyInjection
 
         // Register database seeder (scoped for use in admin pages)
         services.AddScoped<DatabaseSeeder>();
+
+        // Register page header service (scoped per SignalR circuit)
+        services.AddScoped<IPageHeaderService, PageHeaderService>();
 
         return services;
     }

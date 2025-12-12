@@ -2,81 +2,115 @@
 @rendermode InteractiveServer
 @implements IDisposable
 @inject IInboxService InboxService
+@inject NavigationManager NavigationManager
 
 <PageTitle>Inbox - GTD App</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Inbox</h1>
-    <div>
-        @if (_items.Count > 0)
-        {
-            <a href="/process" class="btn btn-success me-2">
-                Process Inbox (@_items.Count)
-            </a>
-        }
-        <span class="badge bg-primary fs-5">@_items.Count items</span>
-    </div>
-</div>
-
-<div class="card mb-4">
-    <div class="card-body">
-        <h5 class="card-title">Quick Capture</h5>
-        <div class="row g-2">
-            <div class="col">
-                <input type="text" class="form-control" placeholder="What's on your mind?"
-                       @bind="_newItemTitle" @bind:event="oninput"
-                       @onkeypress="HandleKeyPress" />
-            </div>
-            <div class="col-auto">
-                <button class="btn btn-primary" @onclick="CaptureItem" disabled="@string.IsNullOrWhiteSpace(_newItemTitle)">
-                    Capture
-                </button>
-            </div>
+<div class="theme-dense">
+    <!-- Header -->
+    <div class="dense-header">
+        <h1>Inbox</h1>
+        <div class="dense-header-actions">
+            <span class="dense-count">@_items.Count items</span>
+            @if (_items.Count > 0)
+            {
+                <a href="/process" class="dense-btn dense-btn-primary">
+                    Process All
+                </a>
+            }
         </div>
     </div>
-</div>
 
-@if (_items.Count == 0)
-{
-    <div class="alert alert-success">
-        <h4 class="alert-heading">Inbox Zero!</h4>
-        <p class="mb-0">Your inbox is empty. Capture new items above or enjoy the clarity!</p>
+    <!-- Quick Capture -->
+    <div class="dense-capture">
+        <input type="text" placeholder="Quick capture... (Enter to add)"
+               @bind="_newItemTitle" @bind:event="oninput"
+               @onkeypress="HandleKeyPress" />
+        <button class="dense-btn dense-btn-primary" @onclick="CaptureItem"
+                disabled="@string.IsNullOrWhiteSpace(_newItemTitle)">
+            Add
+        </button>
     </div>
-}
-else
-{
-    <div class="list-group">
-        @foreach (var item in _items)
-        {
-            <div class="list-group-item d-flex justify-content-between align-items-center">
-                <div>
-                    <h6 class="mb-1">@item.Title</h6>
-                    <small class="text-muted">
-                        Captured @item.CapturedAt.ToLocalTime().ToString("MMM d, yyyy h:mm tt")
-                        @if (item.Type != "Note")
-                        {
-                            <span class="badge bg-secondary ms-2">@item.Type</span>
-                        }
-                    </small>
-                </div>
-                <div>
-                    <a href="/process/@item.Id" class="btn btn-sm btn-outline-primary">Process</a>
-                    <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteItem(item.Id)">Delete</button>
-                </div>
+
+    @if (_items.Count == 0)
+    {
+        <div class="dense-empty">
+            <div class="dense-empty-icon">✓</div>
+            <div>Inbox Zero - nothing to process</div>
+        </div>
+    }
+    else
+    {
+        <!-- Table -->
+        <div class="dense-table">
+            <div class="dense-table-header">
+                <div><input type="checkbox" class="dense-checkbox" @bind="_selectAll" @bind:after="ToggleSelectAll" /></div>
+                <div>Item</div>
+                <div>Type</div>
+                <div>Captured</div>
+                <div>Actions</div>
             </div>
-        }
-    </div>
 
-    <div class="mt-3">
-        <a href="/process" class="btn btn-success btn-lg">
-            Start Processing (@_items.Count items)
-        </a>
+            @foreach (var item in _items)
+            {
+                var typeClass = GetTypeClass(item.Type);
+                <div class="dense-row @(IsSelected(item.Id) ? "selected" : "")">
+                    <div>
+                        <input type="checkbox" class="dense-checkbox"
+                               checked="@IsSelected(item.Id)"
+                               @onchange="() => ToggleSelection(item.Id)" />
+                    </div>
+                    <div class="dense-title" @onclick="() => ProcessItem(item.Id)">
+                        @item.Title
+                    </div>
+                    <div>
+                        <span class="dense-type @typeClass">@item.Type</span>
+                    </div>
+                    <div class="dense-date">
+                        @FormatDate(item.CapturedAt)
+                    </div>
+                    <div class="dense-actions">
+                        <button class="dense-action-btn" @onclick="() => ProcessItem(item.Id)" title="Process">
+                            <i class="bi bi-arrow-right"></i>
+                        </button>
+                        <button class="dense-action-btn danger" @onclick="() => DeleteItem(item.Id)" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Footer with bulk actions -->
+        <div class="dense-footer">
+            <div class="dense-bulk-actions">
+                @if (_selectedIds.Count > 0)
+                {
+                    <span>@_selectedIds.Count selected</span>
+                    <button class="dense-btn" @onclick="DeleteSelected">Delete Selected</button>
+                }
+            </div>
+            <div>
+                <a href="/process" class="dense-btn dense-btn-primary">
+                    Start Processing →
+                </a>
+            </div>
+        </div>
+    }
+
+    <!-- Keyboard shortcuts hint -->
+    <div class="dense-shortcuts">
+        <div class="dense-shortcut"><span class="dense-key">↵</span> add</div>
+        <div class="dense-shortcut"><span class="dense-key">x</span> select</div>
+        <div class="dense-shortcut"><span class="dense-key">p</span> process</div>
     </div>
-}
+</div>
 
 @code {
     private List<InboxItemDto> _items = new();
     private string _newItemTitle = string.Empty;
+    private HashSet<int> _selectedIds = new();
+    private bool _selectAll = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -93,8 +127,9 @@ else
     private async Task LoadItems()
     {
         _items = await InboxService.GetUnprocessedItemsAsync();
-        // Sort by captured date descending for display
         _items = _items.OrderByDescending(i => i.CapturedAt).ToList();
+        // Clear selections that no longer exist
+        _selectedIds.RemoveWhere(id => !_items.Any(i => i.Id == id));
     }
 
     private async Task CaptureItem()
@@ -118,7 +153,65 @@ else
     private async Task DeleteItem(int id)
     {
         await InboxService.DeleteAsync(id);
+        _selectedIds.Remove(id);
         await LoadItems();
+    }
+
+    private async Task DeleteSelected()
+    {
+        foreach (var id in _selectedIds.ToList())
+        {
+            await InboxService.DeleteAsync(id);
+        }
+        _selectedIds.Clear();
+        await LoadItems();
+    }
+
+    private void ProcessItem(int id)
+    {
+        NavigationManager.NavigateTo($"/process/{id}");
+    }
+
+    private bool IsSelected(int id) => _selectedIds.Contains(id);
+
+    private void ToggleSelection(int id)
+    {
+        if (_selectedIds.Contains(id))
+            _selectedIds.Remove(id);
+        else
+            _selectedIds.Add(id);
+        _selectAll = _selectedIds.Count == _items.Count;
+    }
+
+    private void ToggleSelectAll()
+    {
+        if (_selectAll)
+            _selectedIds = _items.Select(i => i.Id).ToHashSet();
+        else
+            _selectedIds.Clear();
+    }
+
+    private string GetTypeClass(string type) => type.ToLower() switch
+    {
+        "email" => "email",
+        "filereference" => "file",
+        "url" or "urlreference" => "url",
+        _ => ""
+    };
+
+    private string FormatDate(DateTime date)
+    {
+        var local = date.ToLocalTime();
+        var today = DateTime.Today;
+        var yesterday = today.AddDays(-1);
+
+        if (local.Date == today)
+            return local.ToString("h:mm tt");
+        if (local.Date == yesterday)
+            return "Yesterday";
+        if (local.Date > today.AddDays(-7))
+            return local.ToString("ddd");
+        return local.ToString("MMM d");
     }
 
     public void Dispose()

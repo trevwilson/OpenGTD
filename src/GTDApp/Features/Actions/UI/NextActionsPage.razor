@@ -8,203 +8,187 @@
 
 <PageTitle>Next Actions - GTD App</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Next Actions</h1>
-    <span class="badge bg-primary fs-5">@_filteredActions.Count actions</span>
-</div>
+<div class="theme-terminal">
+    <!-- Header -->
+    <div class="term-header">
+        <h1>next_actions</h1>
+        <span class="term-count">@_filteredActions.Count items</span>
+    </div>
 
-<!-- Filters -->
-<div class="card mb-4">
-    <div class="card-body">
-        <h5 class="card-title">Filters</h5>
-        <div class="row g-3">
-            <!-- Context Filter -->
-            <div class="col-md-3">
-                <label class="form-label">Context</label>
-                <select class="form-select" @bind="_filter.ContextId" @bind:after="ApplyFilters">
-                    <option value="">All Contexts</option>
+    <!-- Filters -->
+    <div class="term-filters">
+        <div class="term-filter-row">
+            <div class="term-filter-group">
+                <label>Context</label>
+                <select class="term-select" @bind="_filter.ContextId" @bind:after="ApplyFilters">
+                    <option value="">all</option>
                     @foreach (var context in _contexts)
                     {
-                        <option value="@context.Id">@context.Name</option>
+                        <option value="@context.Id">@context.Name.ToLower()</option>
                     }
                 </select>
             </div>
 
-            <!-- Energy Level Filter -->
-            <div class="col-md-3">
-                <label class="form-label">Energy Level</label>
-                <select class="form-select" @bind="_selectedEnergyLevel" @bind:after="ApplyFilters">
-                    <option value="">Any Energy</option>
-                    <option value="@EnergyLevel.Low">Low</option>
-                    <option value="@EnergyLevel.Medium">Medium</option>
-                    <option value="@EnergyLevel.High">High</option>
+            <div class="term-filter-group">
+                <label>Energy</label>
+                <select class="term-select" @bind="_selectedEnergyLevel" @bind:after="ApplyFilters">
+                    <option value="">any</option>
+                    <option value="@EnergyLevel.Low">low</option>
+                    <option value="@EnergyLevel.Medium">medium</option>
+                    <option value="@EnergyLevel.High">high</option>
                 </select>
             </div>
 
-            <!-- Time Available Filter -->
-            <div class="col-md-3">
-                <label class="form-label">I Have...</label>
-                <select class="form-select" @bind="_selectedMaxMinutes" @bind:after="ApplyFilters">
-                    <option value="">Any Time</option>
-                    <option value="15">15 minutes</option>
-                    <option value="30">30 minutes</option>
-                    <option value="60">1 hour</option>
-                    <option value="120">2 hours</option>
+            <div class="term-filter-group">
+                <label>Time Available</label>
+                <select class="term-select" @bind="_selectedMaxMinutes" @bind:after="ApplyFilters">
+                    <option value="">any</option>
+                    <option value="15">15m</option>
+                    <option value="30">30m</option>
+                    <option value="60">1h</option>
+                    <option value="120">2h</option>
                 </select>
             </div>
 
-            <!-- Priority Filter -->
-            <div class="col-md-3">
-                <label class="form-label">Priority</label>
-                <select class="form-select" @bind="_selectedPriority" @bind:after="ApplyFilters">
-                    <option value="">Any Priority</option>
-                    <option value="@Priority.Low">Low</option>
-                    <option value="@Priority.Normal">Normal</option>
-                    <option value="@Priority.High">High</option>
+            <div class="term-filter-group">
+                <label>Priority</label>
+                <select class="term-select" @bind="_selectedPriority" @bind:after="ApplyFilters">
+                    <option value="">any</option>
+                    <option value="@Priority.Low">low</option>
+                    <option value="@Priority.Normal">normal</option>
+                    <option value="@Priority.High">high</option>
                 </select>
+            </div>
+
+            <div class="term-filter-group" style="flex: 0;">
+                <label>&nbsp;</label>
+                <button class="term-btn" @onclick="ClearFilters">reset</button>
             </div>
         </div>
 
-        <!-- Additional Filters -->
-        <div class="row g-3 mt-2">
-            <div class="col-md-3">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="nextActionsOnly"
-                           @bind="_filter.IsNextAction" @bind:after="ApplyFilters">
-                    <label class="form-check-label" for="nextActionsOnly">
-                        Next Actions Only
-                    </label>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="hasDeadline"
-                           @bind="_filter.HasDeadline" @bind:after="ApplyFilters">
-                    <label class="form-check-label" for="hasDeadline">
-                        Has Deadline
-                    </label>
-                </div>
-            </div>
-            <div class="col-md-6 text-end">
-                <button class="btn btn-outline-secondary" @onclick="ClearFilters">
-                    Clear Filters
-                </button>
-            </div>
+        <div class="term-filter-row" style="margin-top: 0.75rem;">
+            <label class="term-checkbox">
+                <input type="checkbox" @bind="_filter.IsNextAction" @bind:after="ApplyFilters" />
+                next actions only
+            </label>
+            <label class="term-checkbox">
+                <input type="checkbox" @bind="_filter.HasDeadline" @bind:after="ApplyFilters" />
+                has deadline
+            </label>
         </div>
     </div>
-</div>
 
-<!-- Action Items List -->
-@if (_isLoading)
-{
-    <div class="text-center py-5">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+    <!-- Action Items List -->
+    @if (_isLoading)
+    {
+        <div class="term-empty">
+            <p>loading...</p>
         </div>
-    </div>
-}
-else if (_filteredActions.Count == 0)
-{
-    <div class="alert alert-info">
-        <h4 class="alert-heading">No Actions Found</h4>
-        <p class="mb-0">
-            @if (_hasActiveFilters)
+    }
+    else if (_filteredActions.Count == 0)
+    {
+        <div class="term-empty">
+            <p class="term-empty-title">// no actions found</p>
+            <p>
+                @if (_hasActiveFilters)
+                {
+                    <text>adjust filters or <button class="term-btn" @onclick="ClearFilters">reset</button></text>
+                }
+                else
+                {
+                    <text>process your inbox to create actions</text>
+                }
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="term-list">
+            @foreach (var action in _filteredActions)
             {
-                <text>No actions match your current filters. Try adjusting the filters above.</text>
-            }
-            else
-            {
-                <text>You have no active next actions. Process your inbox to create some!</text>
-            }
-        </p>
-    </div>
-}
-else
-{
-    <div class="list-group">
-        @foreach (var action in _filteredActions)
-        {
-            <div class="list-group-item @(action.Deadline.HasValue && action.Deadline.Value < DateTime.UtcNow.AddDays(3) ? "border-danger" : "")">
-                <div class="d-flex w-100 justify-content-between align-items-start mb-2">
-                    <div class="flex-grow-1">
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <h5 class="mb-0 @(action.IsBlocked ? "text-muted" : "")">@action.Title</h5>
+                var isUrgent = action.Deadline.HasValue && action.Deadline.Value < DateTime.UtcNow.AddDays(1);
+                var isHighPriority = action.Priority == Priority.High;
+                var itemClass = isUrgent ? "urgent" : isHighPriority ? "high-priority" : "";
+
+                <div class="term-item @itemClass">
+                    <div class="term-item-status">
+                        @if (action.Priority == Priority.High)
+                        {
+                            <span class="term-item-priority high">HIGH</span>
+                        }
+                        else
+                        {
+                            <span class="term-item-priority normal">NORM</span>
+                        }
+                    </div>
+
+                    <div class="term-item-content">
+                        <h4 class="term-item-title @(action.IsBlocked ? "blocked" : "")">
+                            @action.Title
+                        </h4>
+
+                        @if (!string.IsNullOrWhiteSpace(action.Description))
+                        {
+                            <p class="term-item-desc">@action.Description</p>
+                        }
+
+                        <div class="term-item-meta">
                             @if (action.IsNextAction)
                             {
-                                <span class="badge bg-success">Next Action</span>
+                                <span class="term-tag next-action">next</span>
                             }
-                            @if (action.IsBlocked)
-                            {
-                                <span class="badge bg-danger" title="Blocked by incomplete prerequisites">Blocked</span>
-                            }
-                            @if (action.Priority == Priority.High)
-                            {
-                                <span class="badge bg-danger">High Priority</span>
-                            }
-                        </div>
-
-                        <DisplayDescription Content="@action.Description" />
-
-                        <div class="d-flex flex-wrap gap-2">
                             @if (!string.IsNullOrWhiteSpace(action.ContextName))
                             {
-                                <span class="badge bg-secondary">@action.ContextName</span>
+                                <span class="term-tag context">@@@action.ContextName.ToLower()</span>
                             }
                             @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
                             {
-                                <span class="badge bg-info">@action.ProjectTitle</span>
+                                <span class="term-tag project">#@action.ProjectTitle</span>
                             }
                             @if (action.EnergyLevel.HasValue)
                             {
-                                <span class="badge bg-light text-dark">
-                                    Energy: @action.EnergyLevel.Value
-                                </span>
+                                <span class="term-tag">~@action.EnergyLevel.Value.ToString().ToLower()</span>
                             }
                             @if (action.EstimatedMinutes.HasValue)
                             {
-                                <span class="badge bg-light text-dark">
-                                    ~@action.EstimatedMinutes min
-                                </span>
+                                <span class="term-tag">@action.EstimatedMinutes m</span>
                             }
                             @if (action.Deadline.HasValue)
                             {
                                 var daysUntil = (action.Deadline.Value - DateTime.UtcNow).Days;
-                                var badgeClass = daysUntil < 1 ? "bg-danger" : daysUntil < 3 ? "bg-warning" : "bg-light text-dark";
-                                <span class="badge @badgeClass">
-                                    Deadline: @action.Deadline.Value.ToLocalTime().ToString("MMM d")
+                                var deadlineClass = daysUntil < 1 ? "deadline urgent" : daysUntil < 3 ? "deadline" : "";
+                                <span class="term-tag @deadlineClass">
+                                    @action.Deadline.Value.ToLocalTime().ToString("MMM d")
                                     @if (daysUntil < 1)
                                     {
-                                        <text>(Overdue!)</text>
+                                        <text> !</text>
                                     }
                                     else if (daysUntil < 7)
                                     {
-                                        <text>(@daysUntil days)</text>
+                                        <text> (@daysUntil d)</text>
                                     }
                                 </span>
                             }
-                            @if (action.DueDate.HasValue && !action.Deadline.HasValue)
+                            @if (action.IsBlocked)
                             {
-                                <span class="badge bg-light text-dark">
-                                    Due: @action.DueDate.Value.ToLocalTime().ToString("MMM d")
-                                </span>
+                                <span class="term-tag" style="border-color: #f85149; color: #f85149;">blocked</span>
                             }
                         </div>
                     </div>
-                    <div class="btn-group ms-3">
-                        <button class="btn btn-sm btn-outline-success" @onclick="() => CompleteAction(action.Id)"
-                                title="Mark as complete">
+
+                    <div class="term-item-actions">
+                        <button class="term-action-btn" @onclick="() => CompleteAction(action.Id)" title="done [x]">
                             <i class="bi bi-check-lg"></i>
                         </button>
-                        <button class="btn btn-sm btn-outline-primary" @onclick="() => EditAction(action.Id)"
-                                title="Edit">
+                        <button class="term-action-btn edit" @onclick="() => EditAction(action.Id)" title="edit [e]">
                             <i class="bi bi-pencil"></i>
                         </button>
                     </div>
                 </div>
-            </div>
-        }
-    </div>
-}
+            }
+        </div>
+    }
+</div>
 
 <EditActionModal Show="_showEditModal"
                 ShowChanged="(bool value) => _showEditModal = value"

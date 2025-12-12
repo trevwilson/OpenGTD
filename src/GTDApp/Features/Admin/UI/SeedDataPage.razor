@@ -94,42 +94,55 @@ else
         </div>
         <div class="card-body">
             <div class="row g-3">
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h6 class="card-title">Minimal Seed Data</h6>
+                            <h6 class="card-title">Minimal</h6>
                             <p class="card-text text-muted small">
                                 Basic test data: 3 inbox items, 1 project with 2 actions.
-                                Good for quick testing of core functionality.
+                                Good for quick testing.
                             </p>
                             <button class="btn btn-primary w-100" @onclick="() => SeedData(SeedDataOption.Minimal)" disabled="@_isOperating">
-                                Seed Minimal Data
+                                Seed Minimal
                             </button>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h6 class="card-title">Comprehensive Seed Data</h6>
+                            <h6 class="card-title">Comprehensive</h6>
                             <p class="card-text text-muted small">
-                                Extensive test data covering many scenarios:
-                                multiple projects, dependencies, various contexts,
-                                different statuses, inbox items, references, tags, etc.
+                                Multiple projects, dependencies, contexts,
+                                statuses, references, and tags.
                             </p>
                             <button class="btn btn-primary w-100" @onclick="() => SeedData(SeedDataOption.Comprehensive)" disabled="@_isOperating">
-                                Seed Comprehensive Data
+                                Seed Comprehensive
                             </button>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
+                    <div class="card h-100 border-info">
+                        <div class="card-body">
+                            <h6 class="card-title text-info">UI Testing</h6>
+                            <p class="card-text text-muted small">
+                                Maximum variety: 40 inbox items, 30+ tasks with all
+                                priorities, deadlines, contexts, energy levels.
+                            </p>
+                            <button class="btn btn-info w-100" @onclick="() => SeedData(SeedDataOption.UITesting)" disabled="@_isOperating">
+                                Seed UI Testing
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
                     <div class="card h-100 border-danger">
                         <div class="card-body">
-                            <h6 class="card-title text-danger">Clear All Data</h6>
+                            <h6 class="card-title text-danger">Clear All</h6>
                             <p class="card-text text-muted small">
-                                Removes all data from the database (except default contexts).
-                                Use with caution - this cannot be undone!
+                                Removes all data (except default contexts).
+                                Cannot be undone!
                             </p>
                             <button class="btn btn-danger w-100" @onclick="ClearData" disabled="@_isOperating">
                                 Clear Database
@@ -151,14 +164,19 @@ else
                 Clear all existing data and seed with a fresh dataset. This is the recommended way to start fresh.
             </p>
             <div class="row g-3">
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <button class="btn btn-warning w-100" @onclick="() => ResetAndSeed(SeedDataOption.Minimal)" disabled="@_isOperating">
                         Reset & Seed Minimal
                     </button>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <button class="btn btn-warning w-100" @onclick="() => ResetAndSeed(SeedDataOption.Comprehensive)" disabled="@_isOperating">
                         Reset & Seed Comprehensive
+                    </button>
+                </div>
+                <div class="col-md-4">
+                    <button class="btn btn-info w-100" @onclick="() => ResetAndSeed(SeedDataOption.UITesting)" disabled="@_isOperating">
+                        Reset & Seed UI Testing
                     </button>
                 </div>
                 <div class="col-md-12">
@@ -262,6 +280,10 @@ else
                     await Seeder.SeedComprehensiveAsync();
                     _message = "Comprehensive seed data added successfully!";
                     break;
+                case SeedDataOption.UITesting:
+                    await Seeder.SeedUITestingAsync();
+                    _message = "UI testing seed data added successfully!";
+                    break;
             }
 
             await RefreshStats();
@@ -319,6 +341,9 @@ else
                     break;
                 case SeedDataOption.Comprehensive:
                     _message = "Database reset and seeded with comprehensive data!";
+                    break;
+                case SeedDataOption.UITesting:
+                    _message = "Database reset and seeded with UI testing data!";
                     break;
                 case SeedDataOption.None:
                     _message = "Database reset to empty state!";

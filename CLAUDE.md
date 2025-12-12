@@ -4,6 +4,8 @@ This GTD app aims to be a **universal inbox** - a frictionless capture point for
 
 When working on inbox capture, integrations, or connectors, read `docs/INBOX_VISION.md` for detailed guidance.
 
+When evaluating architectural changes, technology adoption, or significant refactors, read `docs/ARCHITECTURE_PRINCIPLES.md` for decision-making guidelines.
+
 ## Best Practices
 
 Make use of TODO comments, especially when your work leads you to a realization about the project or code that isn't specifically related to what you're working on. Try to make these notes helpful for both humans and future AI agents, and bring them up to your current user when writing them so that they can decide how to address them and structure commits
@@ -19,7 +21,7 @@ don't pull it to their location just because they need it.
 
 ### Hot Reload
 
-When working on frontend components, it's likely that the app is already running under "dotnet watch" and using hot reload. This means that running builds from the command line will fail, but you should be able to interact using your chrome devtools tooling
+When working on frontend components, it's likely that the app is already running under "dotnet watch" and using hot reload. This means that running builds from the command line may fail, but you should be able to interact using your chrome devtools tooling
 
 ### Local Development
 

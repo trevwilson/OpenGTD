@@ -85,6 +85,21 @@ public class DatabaseSeeder
     }
 
     /// <summary>
+    /// Seeds the database with UI testing data - maximum visual variety for design iteration.
+    /// </summary>
+    public async Task SeedUITestingAsync()
+    {
+        _logger.LogInformation("Seeding database with UI testing data...");
+
+        using var context = _contextFactory.CreateDbContext();
+
+        UITestingSeedData.Seed(context);
+        await context.SaveChangesAsync();
+
+        _logger.LogInformation("UI testing seed data added successfully");
+    }
+
+    /// <summary>
     /// Resets the database to a clean state and seeds with the specified data set.
     /// </summary>
     public async Task ResetAndSeedAsync(SeedDataOption option)
@@ -100,6 +115,9 @@ public class DatabaseSeeder
                 break;
             case SeedDataOption.Comprehensive:
                 await SeedComprehensiveAsync();
+                break;
+            case SeedDataOption.UITesting:
+                await SeedUITestingAsync();
                 break;
             case SeedDataOption.None:
                 _logger.LogInformation("Database reset to empty state (no seed data)");
@@ -300,7 +318,14 @@ public enum SeedDataOption
     /// <summary>
     /// Comprehensive seed data - covers wide variety of scenarios.
     /// </summary>
-    Comprehensive = 2
+    Comprehensive = 2,
+
+    /// <summary>
+    /// UI testing seed data - maximum visual variety for design iteration.
+    /// Many tasks with different priorities, contexts, deadlines, energy levels.
+    /// Large inbox for testing inbox UI.
+    /// </summary>
+    UITesting = 3
 }
 
 /// <summary>

@@ -1,4 +1,6 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject IPageHeaderService PageHeaderService
 
 <InboxDropZone FullPage="true" />
 
@@ -7,12 +9,21 @@
         <NavMenu />
     </div>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+    <main class="main-dark">
+        <div class="top-row">
+            @if (!string.IsNullOrEmpty(PageHeaderService.Title))
+            {
+                <div class="page-header">
+                    <h1>@PageHeaderService.Title</h1>
+                    @if (!string.IsNullOrEmpty(PageHeaderService.Subtitle))
+                    {
+                        <span class="page-header-subtitle">@PageHeaderService.Subtitle</span>
+                    }
+                </div>
+            }
         </div>
 
-        <article class="content px-4">
+        <article class="content">
             <ErrorBoundary @ref="_errorBoundary">
                 @Body
             </ErrorBoundary>
@@ -29,9 +40,24 @@
 @code {
     private ErrorBoundary? _errorBoundary;
 
+    protected override void OnInitialized()
+    {
+        PageHeaderService.OnChange += OnHeaderChanged;
+    }
+
+    private void OnHeaderChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
     protected override void OnParametersSet()
     {
         // Reset error boundary on navigation to allow recovery
         _errorBoundary?.Recover();
+    }
+
+    public void Dispose()
+    {
+        PageHeaderService.OnChange -= OnHeaderChanged;
     }
 }

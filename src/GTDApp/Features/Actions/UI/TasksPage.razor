@@ -5,221 +5,189 @@
 @using GTDApp.Features.Contexts
 @inject IActionService ActionService
 @inject IContextService ContextService
+@inject IPageHeaderService PageHeaderService
 
 <PageTitle>All Tasks - GTD App</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>All Tasks</h1>
-    <span class="badge bg-primary fs-5">@_filteredActions.Count tasks</span>
-</div>
+<div class="theme-cards-v2">
+    <!-- Header -->
+    <div class="cv2-header">
+        <h1>All Tasks</h1>
+        <span class="cv2-count">@_filteredActions.Count tasks</span>
+    </div>
 
-<!-- Status Filter Tabs -->
-<ul class="nav nav-tabs mb-3">
-    <li class="nav-item">
-        <button class="nav-link @(_selectedStatus == null ? "active" : "")"
+    <!-- Status Tabs -->
+    <div class="cv2-tabs">
+        <button class="cv2-tab @(_selectedStatus == null ? "active" : "")"
                 @onclick="() => FilterByStatus(null)">
-            Active (@_allActions.Count(a => a.Status == ActionItemStatus.Active))
+            Active<span class="cv2-tab-count">@_allActions.Count(a => a.Status == ActionItemStatus.Active)</span>
         </button>
-    </li>
-    <li class="nav-item">
-        <button class="nav-link @(_selectedStatus == ActionItemStatus.Waiting ? "active" : "")"
+        <button class="cv2-tab @(_selectedStatus == ActionItemStatus.Waiting ? "active" : "")"
                 @onclick="() => FilterByStatus(ActionItemStatus.Waiting)">
-            Waiting (@_allActions.Count(a => a.Status == ActionItemStatus.Waiting))
+            Waiting<span class="cv2-tab-count">@_allActions.Count(a => a.Status == ActionItemStatus.Waiting)</span>
         </button>
-    </li>
-    <li class="nav-item">
-        <button class="nav-link @(_selectedStatus == ActionItemStatus.Completed ? "active" : "")"
+        <button class="cv2-tab @(_selectedStatus == ActionItemStatus.Completed ? "active" : "")"
                 @onclick="() => FilterByStatus(ActionItemStatus.Completed)">
-            Completed (@_allActions.Count(a => a.Status == ActionItemStatus.Completed))
+            Completed<span class="cv2-tab-count">@_allActions.Count(a => a.Status == ActionItemStatus.Completed)</span>
         </button>
-    </li>
-</ul>
+    </div>
 
-<!-- Filters -->
-<div class="card mb-4">
-    <div class="card-body">
-        <h5 class="card-title">Filters</h5>
-        <div class="row g-3">
-            <!-- Context Filter -->
-            <div class="col-md-3">
-                <label class="form-label">Context</label>
-                <select class="form-select" @bind="_filter.ContextId" @bind:after="ApplyFilters">
-                    <option value="">All Contexts</option>
-                    @foreach (var context in _contexts)
-                    {
-                        <option value="@context.Id">@context.Name</option>
-                    }
-                </select>
-            </div>
-
-            <!-- Priority Filter -->
-            <div class="col-md-3">
-                <label class="form-label">Priority</label>
-                <select class="form-select" @bind="_selectedPriority" @bind:after="ApplyFilters">
-                    <option value="">Any Priority</option>
-                    <option value="@Priority.Low">Low</option>
-                    <option value="@Priority.Normal">Normal</option>
-                    <option value="@Priority.High">High</option>
-                </select>
-            </div>
-
-            <!-- Energy Level Filter -->
-            <div class="col-md-3">
-                <label class="form-label">Energy Level</label>
-                <select class="form-select" @bind="_selectedEnergyLevel" @bind:after="ApplyFilters">
-                    <option value="">Any Energy</option>
-                    <option value="@EnergyLevel.Low">Low</option>
-                    <option value="@EnergyLevel.Medium">Medium</option>
-                    <option value="@EnergyLevel.High">High</option>
-                </select>
-            </div>
-
-            <!-- Show Next Actions Only -->
-            <div class="col-md-3">
-                <div class="form-check mt-4">
-                    <input class="form-check-input" type="checkbox" id="nextActionsOnly"
-                           @bind="_filter.IsNextAction" @bind:after="ApplyFilters">
-                    <label class="form-check-label" for="nextActionsOnly">
-                        Next Actions Only
-                    </label>
-                </div>
-            </div>
+    <!-- Filters -->
+    <div class="cv2-filters">
+        <div class="cv2-filter-group">
+            <span class="cv2-filter-label">Context</span>
+            <select class="cv2-select" @bind="_filter.ContextId" @bind:after="ApplyFilters">
+                <option value="">All</option>
+                @foreach (var context in _contexts)
+                {
+                    <option value="@context.Id">@context.Name</option>
+                }
+            </select>
         </div>
 
-        <div class="row g-3 mt-1">
-            <div class="col-auto">
-                <button class="btn btn-outline-secondary btn-sm" @onclick="ClearFilters">
-                    Clear Filters
-                </button>
-            </div>
+        <div class="cv2-filter-group">
+            <span class="cv2-filter-label">Priority</span>
+            <select class="cv2-select" @bind="_selectedPriority" @bind:after="ApplyFilters">
+                <option value="">Any</option>
+                <option value="@Priority.Low">Low</option>
+                <option value="@Priority.Normal">Normal</option>
+                <option value="@Priority.High">High</option>
+            </select>
         </div>
-    </div>
-</div>
 
-<!-- Action Items List -->
-@if (_isLoading)
-{
-    <div class="text-center py-5">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+        <div class="cv2-filter-group">
+            <span class="cv2-filter-label">Energy</span>
+            <select class="cv2-select" @bind="_selectedEnergyLevel" @bind:after="ApplyFilters">
+                <option value="">Any</option>
+                <option value="@EnergyLevel.Low">Low</option>
+                <option value="@EnergyLevel.Medium">Medium</option>
+                <option value="@EnergyLevel.High">High</option>
+            </select>
         </div>
-    </div>
-}
-else if (_filteredActions.Count == 0)
-{
-    <div class="alert alert-info">
-        <h4 class="alert-heading">No Tasks Found</h4>
-        <p class="mb-0">
-            @if (_hasActiveFilters)
-            {
-                <text>No tasks match your current filters. Try adjusting the filters above.</text>
-            }
-            else
-            {
-                <text>You have no @(_selectedStatus?.ToString().ToLower() ?? "active") tasks. Process your inbox to create some!</text>
-            }
-        </p>
-    </div>
-}
-else
-{
-    <div class="list-group">
-        @foreach (var action in _filteredActions)
+
+        <div class="cv2-filter-group">
+            <span class="cv2-filter-label">Sort</span>
+            <select class="cv2-select" @bind="_sortBy" @bind:after="ApplySort">
+                <option value="priority">Priority</option>
+                <option value="deadline">Deadline</option>
+                <option value="created">Created</option>
+                <option value="title">Title</option>
+            </select>
+        </div>
+
+        <div class="cv2-filter-spacer"></div>
+
+        @if (_hasActiveFilters)
         {
-            <div class="list-group-item @(action.Deadline.HasValue && action.Deadline.Value < DateTime.UtcNow.AddDays(3) ? "border-danger" : "")">
-                <div class="d-flex w-100 justify-content-between align-items-start mb-2">
-                    <div class="flex-grow-1">
-                        <div class="d-flex align-items-center gap-2 mb-1">
-                            <h5 class="mb-0 @(action.IsBlocked ? "text-muted" : "")">@action.Title</h5>
-                            @if (action.IsNextAction)
-                            {
-                                <span class="badge bg-success">Next Action</span>
-                            }
-                            @if (action.IsBlocked)
-                            {
-                                <span class="badge bg-danger" title="Blocked by incomplete prerequisites">Blocked</span>
-                            }
-                            @if (action.Priority == Priority.High)
-                            {
-                                <span class="badge bg-danger">High Priority</span>
-                            }
-                            @if (action.Status != ActionItemStatus.Active)
-                            {
-                                <span class="badge bg-secondary">@action.Status</span>
-                            }
+            <button class="cv2-btn-text" @onclick="ClearFilters">Clear filters</button>
+        }
+    </div>
+
+    <!-- Cards Grid -->
+    @if (_isLoading)
+    {
+        <div class="cv2-loading">Loading...</div>
+    }
+    else if (_filteredActions.Count == 0)
+    {
+        <div class="cv2-empty">
+            <p class="cv2-empty-title">No tasks found</p>
+            <p>@(_hasActiveFilters ? "Try adjusting your filters" : "Process your inbox to create tasks")</p>
+        </div>
+    }
+    else
+    {
+        <div class="cv2-grid">
+            @foreach (var action in _filteredActions)
+            {
+                var isHighPriority = action.Priority == Priority.High;
+                var isUrgent = action.Deadline.HasValue && (action.Deadline.Value - DateTime.UtcNow).Days < 1;
+                var isCompleted = action.Status == ActionItemStatus.Completed;
+                var cardClass = $"{(isHighPriority ? "priority-high" : "")} {(action.IsBlocked ? "blocked" : "")} {(isCompleted ? "completed" : "")}";
+
+                <div class="cv2-card @cardClass" @onclick="() => EditAction(action.Id)">
+                    <!-- Content -->
+                    <div class="cv2-card-body">
+                        <div class="cv2-card-header">
+                            <h3 class="cv2-card-title">@action.Title</h3>
+                            <div class="cv2-card-badges">
+                                @if (action.IsNextAction)
+                                {
+                                    <span class="cv2-badge cv2-badge-next">Next</span>
+                                }
+                                @if (action.IsBlocked)
+                                {
+                                    <span class="cv2-badge cv2-badge-blocked">Blocked</span>
+                                }
+                                @if (action.Status == ActionItemStatus.Waiting)
+                                {
+                                    <span class="cv2-badge cv2-badge-waiting">Waiting</span>
+                                }
+                            </div>
                         </div>
 
-                        <DisplayDescription Content="@action.Description" />
+                        @if (!string.IsNullOrWhiteSpace(action.Description))
+                        {
+                            <p class="cv2-card-desc">@action.Description</p>
+                        }
 
-                        <div class="d-flex flex-wrap gap-2">
+                        <div class="cv2-card-tags">
                             @if (!string.IsNullOrWhiteSpace(action.ContextName))
                             {
-                                <span class="badge bg-secondary">@action.ContextName</span>
+                                <span class="cv2-tag cv2-tag-context">@action.ContextName</span>
                             }
                             @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
                             {
-                                <span class="badge bg-info">@action.ProjectTitle</span>
-                            }
-                            @if (action.EnergyLevel.HasValue)
-                            {
-                                <span class="badge bg-light text-dark">
-                                    Energy: @action.EnergyLevel.Value
-                                </span>
-                            }
-                            @if (action.EstimatedMinutes.HasValue)
-                            {
-                                <span class="badge bg-light text-dark">
-                                    ~@action.EstimatedMinutes min
-                                </span>
+                                <span class="cv2-tag cv2-tag-project">@action.ProjectTitle</span>
                             }
                             @if (action.Deadline.HasValue)
                             {
                                 var daysUntil = (action.Deadline.Value - DateTime.UtcNow).Days;
-                                var badgeClass = daysUntil < 1 ? "bg-danger" : daysUntil < 3 ? "bg-warning" : "bg-light text-dark";
-                                <span class="badge @badgeClass">
-                                    Deadline: @action.Deadline.Value.ToLocalTime().ToString("MMM d")
-                                    @if (daysUntil < 1)
+                                var deadlineClass = daysUntil < 1 ? "cv2-tag-deadline urgent" : "cv2-tag-deadline";
+                                <span class="cv2-tag @deadlineClass">
+                                    @action.Deadline.Value.ToLocalTime().ToString("MMM d")
+                                    @if (daysUntil < 0)
                                     {
-                                        <text>(Overdue!)</text>
+                                        <text> overdue</text>
                                     }
                                     else if (daysUntil < 7)
                                     {
-                                        <text>(@daysUntil days)</text>
+                                        <text> (@daysUntil d)</text>
                                     }
                                 </span>
                             }
-                            @if (action.DueDate.HasValue && !action.Deadline.HasValue)
+                            @if (action.EstimatedMinutes.HasValue)
                             {
-                                <span class="badge bg-light text-dark">
-                                    Due: @action.DueDate.Value.ToLocalTime().ToString("MMM d")
-                                </span>
+                                <span class="cv2-tag cv2-tag-time">~@action.EstimatedMinutes m</span>
                             }
-                            @if (action.CompletedAt.HasValue)
+                            @if (action.EnergyLevel.HasValue)
                             {
-                                <span class="badge bg-success">
-                                    Completed: @action.CompletedAt.Value.ToLocalTime().ToString("MMM d")
-                                </span>
+                                <span class="cv2-tag cv2-tag-energy">@action.EnergyLevel.Value.ToString().ToLower()</span>
                             }
                         </div>
-                    </div>
-                    @if (action.Status == ActionItemStatus.Active)
-                    {
-                        <div class="btn-group ms-3">
-                            <button class="btn btn-sm btn-outline-success" @onclick="() => CompleteAction(action.Id)"
+
+                        @* Complete button *@
+                        @if (action.Status == ActionItemStatus.Active)
+                        {
+                            <button class="cv2-complete-btn"
+                                    @onclick="() => CompleteAction(action.Id)"
+                                    @onclick:stopPropagation="true"
                                     title="Mark as complete">
                                 <i class="bi bi-check-lg"></i>
                             </button>
-                            <button class="btn btn-sm btn-outline-primary" @onclick="() => EditAction(action.Id)"
-                                    title="Edit">
-                                <i class="bi bi-pencil"></i>
-                            </button>
-                        </div>
-                    }
+                        }
+                        else if (isCompleted)
+                        {
+                            <div class="cv2-completed-indicator" title="Completed">
+                                <i class="bi bi-check-lg"></i>
+                            </div>
+                        }
+                    </div>
                 </div>
-            </div>
-        }
-    </div>
-}
+            }
+        </div>
+    }
+</div>
 
 <EditActionModal Show="_showEditModal"
                 ShowChanged="(bool value) => _showEditModal = value"
@@ -238,6 +206,9 @@ else
     private string? _selectedEnergyLevel = null;
     private string? _selectedPriority = null;
 
+    // Sort state
+    private string _sortBy = "priority";
+
     // Edit modal state
     private bool _showEditModal = false;
     private int? _editingActionId = null;
@@ -253,11 +224,18 @@ else
         ActionService.OnChange += OnDataChangedAsync;
         ContextService.OnChange += OnDataChangedAsync;
         await LoadData();
+        UpdatePageHeader();
+    }
+
+    private void UpdatePageHeader()
+    {
+        PageHeaderService.SetHeader("All Tasks", $"{_filteredActions.Count} tasks");
     }
 
     private async Task OnDataChangedAsync()
     {
         await LoadData();
+        UpdatePageHeader();
         await InvokeAsync(StateHasChanged);
     }
 
@@ -286,7 +264,36 @@ else
     {
         // Load all actions with current filters
         _allActions = await ActionService.GetAllActionsAsync(_filter);
-        _filteredActions = _allActions;
+        ApplySortToActions();
+    }
+
+    private void ApplySortToActions()
+    {
+        _filteredActions = _sortBy switch
+        {
+            "priority" => _allActions
+                .OrderByDescending(a => a.Priority == Priority.High)
+                .ThenByDescending(a => a.IsNextAction)
+                .ThenBy(a => a.Deadline ?? DateTime.MaxValue)
+                .ToList(),
+            "deadline" => _allActions
+                .OrderBy(a => a.Deadline ?? DateTime.MaxValue)
+                .ThenByDescending(a => a.Priority == Priority.High)
+                .ToList(),
+            "created" => _allActions
+                .OrderByDescending(a => a.CreatedAt)
+                .ToList(),
+            "title" => _allActions
+                .OrderBy(a => a.Title)
+                .ToList(),
+            _ => _allActions
+        };
+    }
+
+    private void ApplySort()
+    {
+        ApplySortToActions();
+        UpdatePageHeader();
     }
 
     private async Task ApplyFilters()
@@ -301,6 +308,7 @@ else
             : Enum.Parse<Priority>(_selectedPriority);
 
         await LoadAllActions();
+        UpdatePageHeader();
     }
 
     private async Task ClearFilters()
@@ -332,5 +340,6 @@ else
     {
         ActionService.OnChange -= OnDataChangedAsync;
         ContextService.OnChange -= OnDataChangedAsync;
+        PageHeaderService.Clear();
     }
 }
