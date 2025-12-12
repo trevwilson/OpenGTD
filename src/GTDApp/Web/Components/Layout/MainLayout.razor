@@ -11,7 +11,7 @@
      @ondragover="HandleDragOver"
      @ondragover:preventDefault
      @ondragleave="HandleDragLeave"
-     @ondrop="HandleDrop"
+     @ondrop="HandleDropEvent"
      @ondrop:preventDefault>
 
     <div class="page">
@@ -107,22 +107,29 @@
         }
     }
 
-    private async Task HandleDrop(DragEventArgs e)
+    private void HandleDropEvent(DragEventArgs e)
     {
+        // Just reset UI state - actual processing happens via JS callback
         _isDragOver = false;
         _dragEnterCount = 0;
+    }
+
+    [JSInvokable]
+    public async Task HandleDrop(DropDataDto dropData)
+    {
+        // Reset UI state
+        _isDragOver = false;
+        _dragEnterCount = 0;
+        await InvokeAsync(StateHasChanged);
+
+        if (dropData == null || !dropData.HasContent)
+        {
+            Logger.LogWarning("Drop event contained no usable data");
+            return;
+        }
 
         try
         {
-            // Get drop data via JS interop
-            var dropData = await JS.InvokeAsync<DropDataDto>("GTD.dragdrop.getDropData", e.DataTransfer);
-
-            if (dropData == null || !dropData.HasContent)
-            {
-                Logger.LogWarning("Drop event contained no usable data");
-                return;
-            }
-
             await ProcessDropDataAsync(dropData);
         }
         catch (Exception ex)

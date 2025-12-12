@@ -12,12 +12,27 @@ public class LocalFileStorageService : IFileStorageService
     private readonly ILogger<LocalFileStorageService> _logger;
 
     public LocalFileStorageService(ILogger<LocalFileStorageService> logger)
+        : this(logger, null)
+    {
+    }
+
+    /// <summary>
+    /// Constructor for testing with a custom base path.
+    /// </summary>
+    internal LocalFileStorageService(ILogger<LocalFileStorageService> logger, string? basePath)
     {
         _logger = logger;
 
-        // Store attachments in AppData/GTDApp/attachments
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        _basePath = Path.Combine(appData, "GTDApp", "attachments");
+        // Use provided path or default to AppData
+        if (string.IsNullOrEmpty(basePath))
+        {
+            var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            _basePath = Path.Combine(appData, "GTDApp", "attachments");
+        }
+        else
+        {
+            _basePath = basePath;
+        }
 
         // Ensure directory exists
         Directory.CreateDirectory(_basePath);

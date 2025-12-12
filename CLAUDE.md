@@ -164,6 +164,24 @@ This matches production behavior where each request gets a new context.
 InboxItem → Process → ActionItem | Project | SomedayMaybeItem | ReferenceItem | Delete
 ```
 
+## Technology Stack
+
+.NET 10, Blazor Server, EF Core 10, SQLite, Serilog, xUnit, Moq, FluentAssertions
+
+## Error Handling
+
+- `EntityNotFoundException` for not-found scenarios (throws from services)
+- `ErrorBoundary` components for Blazor UI errors
+- Global exception handling middleware for HTTP requests
+
+## Logging
+
+Use Serilog structured logging with contextual information:
+```csharp
+_logger.LogInformation("Operation started with ID: {Id}", id);
+_logger.LogError(ex, "Error occurred: {Message}", ex.Message);
+```
+
 ## What NOT to Do
 
 - **Don't inject DbContext directly** - Use IDbContextFactory
