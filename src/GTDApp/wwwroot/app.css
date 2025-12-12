@@ -1594,6 +1594,8 @@ body.is-dragging .inbox-drop-zone--fullpage {
     cursor: pointer;
     transition: all 0.15s;
     position: relative;
+    display: flex;
+    flex-direction: column;
 }
 
 .theme-cards-v2 .cv2-card:hover {
@@ -1603,6 +1605,14 @@ body.is-dragging .inbox-drop-zone--fullpage {
 
 .theme-cards-v2 .cv2-card.priority-high {
     border-left: 3px solid var(--cv2-danger);
+}
+
+.theme-cards-v2 .cv2-card.priority-normal {
+    border-left: 3px solid var(--cv2-warning);
+}
+
+.theme-cards-v2 .cv2-card.priority-low {
+    border-left: 3px solid var(--cv2-success);
 }
 
 .theme-cards-v2 .cv2-card.blocked {
@@ -1712,6 +1722,16 @@ body.is-dragging .inbox-drop-zone--fullpage {
     color: var(--cv2-purple);
 }
 
+.theme-cards-v2 .cv2-tag-due {
+    background: rgba(251, 191, 36, 0.10);
+    color: #d4a012;
+}
+
+.theme-cards-v2 .cv2-tag-due.urgent {
+    background: rgba(251, 191, 36, 0.18);
+    color: var(--cv2-warning);
+}
+
 .theme-cards-v2 .cv2-tag-deadline {
     background: rgba(251, 191, 36, 0.12);
     color: var(--cv2-warning);
@@ -1728,8 +1748,8 @@ body.is-dragging .inbox-drop-zone--fullpage {
 }
 
 .theme-cards-v2 .cv2-tag-time {
-    background: rgba(160, 164, 171, 0.15);
-    color: var(--cv2-text-secondary);
+    background: rgba(45, 212, 191, 0.12);
+    color: #2dd4bf;
 }
 
 /* Empty State */

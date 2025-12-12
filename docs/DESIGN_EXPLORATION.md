@@ -151,9 +151,30 @@ Purple:         #c4b5fd
 5. **Responsive behavior** - How many columns at different breakpoints?
 6. **Sidebar integration** - Current purple sidebar clashes with dark content area
 
+## Recent Changes (Round 3)
+
+### Layout Integration
+- Page title moved to top bar via `PageHeaderService`
+- Dark theme now covers entire main content area (excluding navbar)
+- Top bar shows page title + task count in dark theme style
+
+### Complete Button Redesign
+- Removed left-side checkbox (looked like multi-select)
+- Added green checkmark button (✓) in bottom-right of each card
+- Subtle green background, fills solid on hover
+- Native tooltip: "Mark as complete"
+
+### Tag Contrast Improvements
+- Energy tags (low/medium/high): cyan color (`--cv2-cyan`)
+- Time tags (~30m): lighter secondary color
+- Tags row has right padding to avoid overlapping complete button
+
+### Test Data
+- Added "UI Testing" seed option with 40 inbox items, 31 tasks
+- Maximum variety for design iteration
+
 ## Technical Notes
 
-- Hot reload disabled - need app restart for CSS changes
 - Bootstrap available but moving away from defaults
 - Using CSS custom properties for theming
 - Scoped styles via theme class (`.theme-cards-v2`)

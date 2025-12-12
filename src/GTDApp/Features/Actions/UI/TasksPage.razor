@@ -20,15 +20,15 @@
     <div class="cv2-tabs">
         <button class="cv2-tab @(_selectedStatus == null ? "active" : "")"
                 @onclick="() => FilterByStatus(null)">
-            Active<span class="cv2-tab-count">@_allActions.Count(a => a.Status == ActionItemStatus.Active)</span>
+            Active<span class="cv2-tab-count">@_activeCount</span>
         </button>
         <button class="cv2-tab @(_selectedStatus == ActionItemStatus.Waiting ? "active" : "")"
                 @onclick="() => FilterByStatus(ActionItemStatus.Waiting)">
-            Waiting<span class="cv2-tab-count">@_allActions.Count(a => a.Status == ActionItemStatus.Waiting)</span>
+            Waiting<span class="cv2-tab-count">@_waitingCount</span>
         </button>
         <button class="cv2-tab @(_selectedStatus == ActionItemStatus.Completed ? "active" : "")"
                 @onclick="() => FilterByStatus(ActionItemStatus.Completed)">
-            Completed<span class="cv2-tab-count">@_allActions.Count(a => a.Status == ActionItemStatus.Completed)</span>
+            Completed<span class="cv2-tab-count">@_completedCount</span>
         </button>
     </div>
 
@@ -100,10 +100,15 @@
         <div class="cv2-grid">
             @foreach (var action in _filteredActions)
             {
-                var isHighPriority = action.Priority == Priority.High;
-                var isUrgent = action.Deadline.HasValue && (action.Deadline.Value - DateTime.UtcNow).Days < 1;
+                var priorityClass = action.Priority switch
+                {
+                    Priority.High => "priority-high",
+                    Priority.Normal => "priority-normal",
+                    Priority.Low => "priority-low",
+                    _ => ""
+                };
                 var isCompleted = action.Status == ActionItemStatus.Completed;
-                var cardClass = $"{(isHighPriority ? "priority-high" : "")} {(action.IsBlocked ? "blocked" : "")} {(isCompleted ? "completed" : "")}";
+                var cardClass = $"{priorityClass} {(action.IsBlocked ? "blocked" : "")} {(isCompleted ? "completed" : "")}";
 
                 <div class="cv2-card @cardClass" @onclick="() => EditAction(action.Id)">
                     <!-- Content -->
@@ -134,35 +139,43 @@
                         <div class="cv2-card-tags">
                             @if (!string.IsNullOrWhiteSpace(action.ContextName))
                             {
-                                <span class="cv2-tag cv2-tag-context">@action.ContextName</span>
+                                <span class="cv2-tag cv2-tag-context">@($"@{action.ContextName}")</span>
                             }
                             @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
                             {
                                 <span class="cv2-tag cv2-tag-project">@action.ProjectTitle</span>
                             }
+                            @if (action.DueDate.HasValue)
+                            {
+                                var localDue = action.DueDate.Value.ToLocalTime().Date;
+                                var daysUntil = (localDue - DateTime.Today).Days;
+                                var dueClass = daysUntil < 1 ? "cv2-tag-due urgent" : "cv2-tag-due";
+                                <span class="cv2-tag @dueClass">
+                                    Due: @localDue.ToString("MMM d")@if (daysUntil < 0)
+                                    {<text> overdue</text>}
+                                    else if (daysUntil < 7)
+                                    {<text> (@daysUntil d)</text>}
+                                </span>
+                            }
                             @if (action.Deadline.HasValue)
                             {
-                                var daysUntil = (action.Deadline.Value - DateTime.UtcNow).Days;
+                                var localDeadline = action.Deadline.Value.ToLocalTime().Date;
+                                var daysUntil = (localDeadline - DateTime.Today).Days;
                                 var deadlineClass = daysUntil < 1 ? "cv2-tag-deadline urgent" : "cv2-tag-deadline";
                                 <span class="cv2-tag @deadlineClass">
-                                    @action.Deadline.Value.ToLocalTime().ToString("MMM d")
-                                    @if (daysUntil < 0)
-                                    {
-                                        <text> overdue</text>
-                                    }
+                                    Deadline: @localDeadline.ToString("MMM d")@if (daysUntil < 0)
+                                    {<text> overdue</text>}
                                     else if (daysUntil < 7)
-                                    {
-                                        <text> (@daysUntil d)</text>
-                                    }
+                                    {<text> (@daysUntil d)</text>}
                                 </span>
                             }
                             @if (action.EstimatedMinutes.HasValue)
                             {
-                                <span class="cv2-tag cv2-tag-time">~@action.EstimatedMinutes m</span>
+                                <span class="cv2-tag cv2-tag-time">@FormatDuration(action.EstimatedMinutes.Value)</span>
                             }
                             @if (action.EnergyLevel.HasValue)
                             {
-                                <span class="cv2-tag cv2-tag-energy">@action.EnergyLevel.Value.ToString().ToLower()</span>
+                                <span class="cv2-tag cv2-tag-energy">@($"{action.EnergyLevel.Value.ToString().ToLower()}-energy")</span>
                             }
                         </div>
 
@@ -178,9 +191,7 @@
                         }
                         else if (isCompleted)
                         {
-                            <div class="cv2-completed-indicator" title="Completed">
-                                <i class="bi bi-check-lg"></i>
-                            </div>
+                            <div class="cv2-completed-indicator" title="Completed"><i class="bi bi-check-lg"></i></div>
                         }
                     </div>
                 </div>
@@ -201,6 +212,11 @@
     private ActionFilterDto _filter = new();
     private bool _isLoading = true;
     private ActionItemStatus? _selectedStatus = null;
+
+    // Status counts (independent of current filter)
+    private int _activeCount = 0;
+    private int _waitingCount = 0;
+    private int _completedCount = 0;
 
     // Separate state for nullable enum filters
     private string? _selectedEnergyLevel = null;
@@ -245,12 +261,25 @@
         try
         {
             _contexts = await ContextService.GetActiveContextsAsync();
+            await LoadStatusCounts();
             await ApplyFilters();
         }
         finally
         {
             _isLoading = false;
         }
+    }
+
+    private async Task LoadStatusCounts()
+    {
+        // Load counts for each status (without other filters affecting them)
+        var activeItems = await ActionService.GetAllActionsAsync(new ActionFilterDto { Status = ActionItemStatus.Active });
+        var waitingItems = await ActionService.GetAllActionsAsync(new ActionFilterDto { Status = ActionItemStatus.Waiting });
+        var completedItems = await ActionService.GetAllActionsAsync(new ActionFilterDto { Status = ActionItemStatus.Completed });
+
+        _activeCount = activeItems.Count;
+        _waitingCount = waitingItems.Count;
+        _completedCount = completedItems.Count;
     }
 
     private async Task FilterByStatus(ActionItemStatus? status)
@@ -272,13 +301,13 @@
         _filteredActions = _sortBy switch
         {
             "priority" => _allActions
-                .OrderByDescending(a => a.Priority == Priority.High)
+                .OrderByDescending(a => a.Priority)
                 .ThenByDescending(a => a.IsNextAction)
                 .ThenBy(a => a.Deadline ?? DateTime.MaxValue)
                 .ToList(),
             "deadline" => _allActions
                 .OrderBy(a => a.Deadline ?? DateTime.MaxValue)
-                .ThenByDescending(a => a.Priority == Priority.High)
+                .ThenByDescending(a => a.Priority)
                 .ToList(),
             "created" => _allActions
                 .OrderByDescending(a => a.CreatedAt)
@@ -341,5 +370,19 @@
         ActionService.OnChange -= OnDataChangedAsync;
         ContextService.OnChange -= OnDataChangedAsync;
         PageHeaderService.Clear();
+    }
+
+    private static string FormatDuration(int minutes)
+    {
+        if (minutes < 60)
+            return $"{minutes}m";
+
+        var hours = minutes / 60;
+        var remainingMinutes = minutes % 60;
+
+        if (remainingMinutes == 0)
+            return $"{hours}h";
+
+        return $"{hours}h {remainingMinutes}m";
     }
 }
