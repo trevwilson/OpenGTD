@@ -5,173 +5,442 @@
 
 <PageTitle>Design Showcase - GTD App</PageTitle>
 
-<div class="container-fluid py-3">
-    <h2 class="mb-4">Design Direction Showcase</h2>
-    <p class="text-muted mb-4">Click each section to see the design in isolation, or scroll to compare.</p>
+<div class="container-fluid py-3" style="background: #0d0d12; min-height: 100vh;">
+    <div class="mb-4">
+        <h2 class="text-white mb-2">Ink Depth Refined</h2>
+        <p class="text-white-50">Your chosen direction: Ink Depth contrast + Editorial spacing/typography tags + Soft Glow's font sizing.</p>
+    </div>
 
-    <div class="row g-4">
-        <!-- Direction C: Cards -->
+    <!-- INK DEPTH REFINED - Featured at top -->
+    <div class="row g-4 mb-5">
         <div class="col-12">
-            <h4 class="border-bottom pb-2 mb-3">Direction C: Cards Layout</h4>
-            <div class="theme-cards" style="border-radius: 12px; overflow: hidden;">
-                <div class="cards-header">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <h4 class="text-white m-0">★ Ink Depth Refined</h4>
+                <span class="badge" style="background: rgba(230, 149, 106, 0.2); color: #e6956a;">Plus Jakarta Sans · Refined Hybrid</span>
+            </div>
+            <p class="text-white-50 small mb-3">Combines Ink Depth's high contrast with Editorial's generous spacing, text-only tags, and round checkboxes. Plus Jakarta Sans for warmth.</p>
+
+            <div class="theme-ink-refined" style="border-radius: 12px; overflow: hidden; padding: 1.5rem;">
+                <div class="ir-header">
                     <h1>Next Actions</h1>
-                    <span class="cards-count">@_actions.Count items</span>
+                    <span class="ir-count">@_actions.Count tasks</span>
                 </div>
-                <div class="cards-grid">
+
+                <div class="ir-tabs">
+                    <button class="ir-tab active">Active</button>
+                    <button class="ir-tab">Waiting</button>
+                    <button class="ir-tab">Done</button>
+                </div>
+
+                <div class="ir-filters">
+                    <div class="ir-filter-group">
+                        <span class="ir-filter-label">Context</span>
+                        <select class="ir-select"><option>All</option></select>
+                    </div>
+                    <div class="ir-filter-group">
+                        <span class="ir-filter-label">Priority</span>
+                        <select class="ir-select"><option>Any</option></select>
+                    </div>
+                </div>
+
+                <div class="ir-grid">
                     @foreach (var action in _actions.Take(6))
                     {
-                        <div class="card-item @(action.Priority == Priority.High ? "priority-high" : "")">
-                            <h3 class="card-title">@action.Title</h3>
+                        var priorityClass = action.Priority == Priority.High ? "priority-high" :
+                                           action.Priority == Priority.Normal ? "priority-normal" : "priority-low";
+                        <div class="ir-card @priorityClass">
+                            <div class="ir-card-header">
+                                <h4 class="ir-card-title">@action.Title</h4>
+                                @if (action.IsNextAction) { <span class="ir-badge">Next</span> }
+                            </div>
                             @if (!string.IsNullOrWhiteSpace(action.Description))
-                            {
-                                <p class="card-desc">@action.Description</p>
-                            }
-                            <div class="card-meta">
-                                @if (action.IsNextAction)
-                                {
-                                    <span class="card-tag next">Next</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(action.ContextName))
-                                {
-                                    <span class="card-tag context">@action.ContextName</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
-                                {
-                                    <span class="card-tag project">@action.ProjectTitle</span>
-                                }
-                                @if (action.Deadline.HasValue)
-                                {
-                                    <span class="card-tag deadline">@action.Deadline.Value.ToLocalTime().ToString("MMM d")</span>
-                                }
-                            </div>
-                            <div class="card-actions">
-                                <button class="card-btn primary">Done</button>
-                                <button class="card-btn">Edit</button>
-                            </div>
-                        </div>
-                    }
-                </div>
-            </div>
-        </div>
-
-        <!-- Direction D: Kanban -->
-        <div class="col-12">
-            <h4 class="border-bottom pb-2 mb-3">Direction D: Kanban Layout</h4>
-            <div class="theme-kanban" style="border-radius: 12px; overflow: hidden;">
-                <div class="kanban-header">
-                    <h1>Actions by Context</h1>
-                </div>
-                <div class="kanban-board">
-                    @foreach (var group in _actions.GroupBy(a => a.ContextName ?? "No Context").Take(4))
-                    {
-                        <div class="kanban-column">
-                            <div class="kanban-column-header">
-                                <span class="kanban-column-title">@group.Key</span>
-                                <span class="kanban-column-count">@group.Count()</span>
-                            </div>
-                            <div class="kanban-column-body">
-                                @foreach (var action in group.Take(4))
-                                {
-                                    <div class="kanban-card">
-                                        <h4 class="kanban-card-title">@action.Title</h4>
-                                        <div class="kanban-card-meta">
-                                            @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
-                                            {
-                                                <span class="kanban-tag project">@action.ProjectTitle</span>
-                                            }
-                                        </div>
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                    }
-                </div>
-            </div>
-        </div>
-
-        <!-- Direction E: Zen -->
-        <div class="col-12">
-            <h4 class="border-bottom pb-2 mb-3">Direction E: Minimal/Zen</h4>
-            <div class="theme-zen" style="border-radius: 12px; border: 1px solid #eee; max-width: 100%;">
-                <div class="zen-header">
-                    <h1>What needs doing</h1>
-                    <p class="zen-subtitle">@_actions.Count actions waiting</p>
-                </div>
-                <ul class="zen-list">
-                    @foreach (var action in _actions.Take(5))
-                    {
-                        <li class="zen-item @(action.Priority == Priority.High ? "highlighted" : "")">
-                            <div class="zen-checkbox"></div>
-                            <div class="zen-content">
-                                <p class="zen-title @(action.Priority == Priority.High ? "priority-high" : "")">@action.Title</p>
-                                <div class="zen-meta">
+                            { <p class="ir-card-desc">@action.Description</p> }
+                            <div class="ir-card-footer">
+                                <div class="ir-card-tags">
                                     @if (!string.IsNullOrWhiteSpace(action.ContextName))
-                                    {
-                                        <span>@action.ContextName</span>
-                                    }
-                                    @if (action.Deadline.HasValue)
-                                    {
-                                        <span class="zen-deadline">Due @action.Deadline.Value.ToLocalTime().ToString("MMM d")</span>
-                                    }
-                                </div>
-                            </div>
-                        </li>
-                    }
-                </ul>
-            </div>
-        </div>
-
-        <!-- Direction F: Color-Driven -->
-        <div class="col-12">
-            <h4 class="border-bottom pb-2 mb-3">Direction F: Color-Driven Organization</h4>
-            <div class="theme-color" style="border-radius: 12px; overflow: hidden;">
-                <div class="color-header">
-                    <h1>Actions</h1>
-                </div>
-                <div class="color-legend">
-                    <div class="color-legend-item">
-                        <div class="color-legend-dot home"></div>
-                        <span>home</span>
-                    </div>
-                    <div class="color-legend-item">
-                        <div class="color-legend-dot computer"></div>
-                        <span>computer</span>
-                    </div>
-                    <div class="color-legend-item">
-                        <div class="color-legend-dot phone"></div>
-                        <span>phone</span>
-                    </div>
-                    <div class="color-legend-item">
-                        <div class="color-legend-dot errands"></div>
-                        <span>errands</span>
-                    </div>
-                </div>
-                <div class="color-grid">
-                    @foreach (var action in _actions.Take(8))
-                    {
-                        var context = (action.ContextName ?? "").ToLower();
-                        <div class="color-item @(action.Priority == Priority.High ? "priority-high" : "")" data-context="@context">
-                            <div class="color-stripe"></div>
-                            <div class="color-content">
-                                <h4 class="color-title">@action.Title</h4>
-                                <div class="color-meta">
+                                    { <span class="ir-tag ir-tag-context">@action.ContextName</span> }
                                     @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
-                                    {
-                                        <span>@action.ProjectTitle</span>
-                                    }
-                                    @if (action.EstimatedMinutes.HasValue)
-                                    {
-                                        <span>~@action.EstimatedMinutes min</span>
-                                    }
+                                    { <span class="ir-tag ir-tag-project">@action.ProjectTitle</span> }
+                                    @if (action.Deadline.HasValue)
+                                    { <span class="ir-tag ir-tag-deadline">@action.Deadline.Value.ToLocalTime().ToString("MMM d")</span> }
                                 </div>
-                            </div>
-                            <div class="color-actions">
-                                <button class="color-btn"><i class="bi bi-check-lg"></i></button>
-                                <button class="color-btn"><i class="bi bi-pencil"></i></button>
+                                <button class="ir-complete"><i class="bi bi-check2"></i></button>
                             </div>
                         </div>
                     }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <hr class="border-secondary my-4" />
+    <h5 class="text-white-50 mb-4">Original Variations (for reference)</h5>
+
+    <div class="row g-4">
+        <!-- Variation 1: Warm Slate -->
+        <div class="col-12">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <h4 class="text-white m-0">1. Warm Slate</h4>
+                <span class="badge" style="background: rgba(232, 168, 124, 0.2); color: #e8a87c;">Plus Jakarta Sans · Stacked Paper</span>
+            </div>
+            <p class="text-white-50 small mb-3">Warm gray-browns with layered surfaces. Cards feel like stacked paper with subtle shadows creating depth.</p>
+
+            <div class="theme-warm-slate" style="border-radius: 12px; overflow: hidden; padding: 1.5rem;">
+                <div class="ws-header">
+                    <h1>Next Actions</h1>
+                    <span class="ws-count">@_actions.Count tasks</span>
+                </div>
+
+                <div class="ws-tabs">
+                    <button class="ws-tab active">Active</button>
+                    <button class="ws-tab">Waiting</button>
+                    <button class="ws-tab">Done</button>
+                </div>
+
+                <div class="ws-filters">
+                    <select class="ws-select"><option>All Contexts</option></select>
+                    <select class="ws-select"><option>Any Priority</option></select>
+                </div>
+
+                <div class="ws-grid">
+                    @foreach (var action in _actions.Take(4))
+                    {
+                        var priorityClass = action.Priority == Priority.High ? "priority-high" :
+                                           action.Priority == Priority.Normal ? "priority-normal" : "priority-low";
+                        <div class="ws-card @priorityClass">
+                            <div class="ws-card-header">
+                                <h4 class="ws-card-title">@action.Title</h4>
+                                @if (action.IsNextAction) { <span class="ws-badge">Next</span> }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(action.Description))
+                            { <p class="ws-card-desc">@action.Description</p> }
+                            <div class="ws-card-tags">
+                                @if (!string.IsNullOrWhiteSpace(action.ContextName))
+                                { <span class="ws-tag ws-tag-context">@action.ContextName</span> }
+                                @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                                { <span class="ws-tag ws-tag-project">@action.ProjectTitle</span> }
+                                @if (action.Deadline.HasValue)
+                                { <span class="ws-tag ws-tag-deadline">@action.Deadline.Value.ToLocalTime().ToString("MMM d")</span> }
+                            </div>
+                            <button class="ws-complete"><i class="bi bi-check2"></i></button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Variation 2: Frosted Layers -->
+        <div class="col-12">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <h4 class="text-white m-0">2. Frosted Layers</h4>
+                <span class="badge" style="background: rgba(240, 168, 117, 0.15); color: #f0a875;">Manrope · True Glass</span>
+            </div>
+            <p class="text-white-50 small mb-3">Real backdrop-filter blur creates actual translucency. Subtle ambient gradients add warmth without being distracting.</p>
+
+            <div class="theme-frosted-layers" style="border-radius: 12px; overflow: hidden; padding: 1.5rem;">
+                <div class="fl-header">
+                    <h1>All Tasks</h1>
+                    <span class="fl-count">@_actions.Count tasks</span>
+                </div>
+
+                <div class="fl-tabs">
+                    <button class="fl-tab active">Active</button>
+                    <button class="fl-tab">Waiting</button>
+                    <button class="fl-tab">Done</button>
+                </div>
+
+                <div class="fl-filters">
+                    <select class="fl-select"><option>All Contexts</option></select>
+                    <select class="fl-select"><option>Any Priority</option></select>
+                </div>
+
+                <div class="fl-grid">
+                    @foreach (var action in _actions.Take(4))
+                    {
+                        var priorityClass = action.Priority == Priority.High ? "priority-high" :
+                                           action.Priority == Priority.Normal ? "priority-normal" : "priority-low";
+                        <div class="fl-card @priorityClass">
+                            <div class="fl-card-header">
+                                <h4 class="fl-card-title">@action.Title</h4>
+                                @if (action.IsNextAction) { <span class="fl-badge">Next</span> }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(action.Description))
+                            { <p class="fl-card-desc">@action.Description</p> }
+                            <div class="fl-card-tags">
+                                @if (!string.IsNullOrWhiteSpace(action.ContextName))
+                                { <span class="fl-tag fl-tag-context">@action.ContextName</span> }
+                                @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                                { <span class="fl-tag fl-tag-project">@action.ProjectTitle</span> }
+                                @if (action.Deadline.HasValue)
+                                { <span class="fl-tag fl-tag-deadline">@action.Deadline.Value.ToLocalTime().ToString("MMM d")</span> }
+                            </div>
+                            <button class="fl-complete"><i class="bi bi-check2"></i></button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Variation 3: Ink Depth -->
+        <div class="col-12">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <h4 class="text-white m-0">3. Ink Depth</h4>
+                <span class="badge" style="background: rgba(230, 149, 106, 0.15); color: #e6956a;">Outfit · High Contrast</span>
+            </div>
+            <p class="text-white-50 small mb-3">Higher contrast with crisp shadows. Feels like ink on vellum - more assertive while still warm.</p>
+
+            <div class="theme-ink-depth" style="border-radius: 12px; overflow: hidden; padding: 1.5rem;">
+                <div class="id-header">
+                    <h1>Next Actions</h1>
+                    <span class="id-count">@_actions.Count tasks</span>
+                </div>
+
+                <div class="id-tabs">
+                    <button class="id-tab active">Active</button>
+                    <button class="id-tab">Waiting</button>
+                    <button class="id-tab">Done</button>
+                </div>
+
+                <div class="id-filters">
+                    <div class="id-filter-group">
+                        <span class="id-filter-label">Context</span>
+                        <select class="id-select"><option>All</option></select>
+                    </div>
+                    <div class="id-filter-group">
+                        <span class="id-filter-label">Priority</span>
+                        <select class="id-select"><option>Any</option></select>
+                    </div>
+                </div>
+
+                <div class="id-grid">
+                    @foreach (var action in _actions.Take(4))
+                    {
+                        var priorityClass = action.Priority == Priority.High ? "priority-high" :
+                                           action.Priority == Priority.Normal ? "priority-normal" : "priority-low";
+                        <div class="id-card @priorityClass">
+                            <div class="id-card-header">
+                                <h4 class="id-card-title">@action.Title</h4>
+                                @if (action.IsNextAction) { <span class="id-badge">Next</span> }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(action.Description))
+                            { <p class="id-card-desc">@action.Description</p> }
+                            <div class="id-card-tags">
+                                @if (!string.IsNullOrWhiteSpace(action.ContextName))
+                                { <span class="id-tag id-tag-context">@action.ContextName</span> }
+                                @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                                { <span class="id-tag id-tag-project">@action.ProjectTitle</span> }
+                                @if (action.Deadline.HasValue)
+                                { <span class="id-tag id-tag-deadline">@action.Deadline.Value.ToLocalTime().ToString("MMM d")</span> }
+                            </div>
+                            <button class="id-complete"><i class="bi bi-check2"></i></button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Variation 4: Soft Glow -->
+        <div class="col-12">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <h4 class="text-white m-0">4. Soft Glow</h4>
+                <span class="badge" style="background: rgba(150, 128, 192, 0.15); color: #9580c0;">Plus Jakarta Sans · Ambient Light</span>
+            </div>
+            <p class="text-white-50 small mb-3">Softer edges with ambient lighting effects. Priority indicators glow softly. Most calming of the set.</p>
+
+            <div class="theme-soft-glow" style="border-radius: 12px; overflow: hidden; padding: 1.5rem;">
+                <div class="sg-header">
+                    <h1>All Tasks</h1>
+                    <span class="sg-count">@_actions.Count tasks</span>
+                </div>
+
+                <div class="sg-tabs">
+                    <button class="sg-tab active">Active</button>
+                    <button class="sg-tab">Waiting</button>
+                    <button class="sg-tab">Done</button>
+                </div>
+
+                <div class="sg-filters">
+                    <select class="sg-select"><option>All Contexts</option></select>
+                    <select class="sg-select"><option>Any Priority</option></select>
+                </div>
+
+                <div class="sg-grid">
+                    @foreach (var action in _actions.Take(4))
+                    {
+                        var priorityClass = action.Priority == Priority.High ? "priority-high" :
+                                           action.Priority == Priority.Normal ? "priority-normal" : "priority-low";
+                        <div class="sg-card @priorityClass">
+                            <div class="sg-card-header">
+                                <h4 class="sg-card-title">@action.Title</h4>
+                                @if (action.IsNextAction) { <span class="sg-badge">Next</span> }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(action.Description))
+                            { <p class="sg-card-desc">@action.Description</p> }
+                            <div class="sg-card-tags">
+                                @if (!string.IsNullOrWhiteSpace(action.ContextName))
+                                { <span class="sg-tag sg-tag-context">@action.ContextName</span> }
+                                @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                                { <span class="sg-tag sg-tag-project">@action.ProjectTitle</span> }
+                                @if (action.Deadline.HasValue)
+                                { <span class="sg-tag sg-tag-deadline">@action.Deadline.Value.ToLocalTime().ToString("MMM d")</span> }
+                            </div>
+                            <button class="sg-complete"><i class="bi bi-check2"></i></button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Variation 5: Ember -->
+        <div class="col-12">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <h4 class="text-white m-0">5. Ember</h4>
+                <span class="badge" style="background: rgba(212, 149, 106, 0.15); color: #d4956a;">Manrope · Copper Warmth</span>
+            </div>
+            <p class="text-white-50 small mb-3">Warmest of the set with copper/amber accents. Deep layered surfaces feel cozy. Bottom gradient accent on cards.</p>
+
+            <div class="theme-ember" style="border-radius: 12px; overflow: hidden; padding: 1.5rem;">
+                <div class="em-header">
+                    <h1>Next Actions</h1>
+                    <span class="em-count">@_actions.Count tasks</span>
+                </div>
+
+                <div class="em-tabs">
+                    <button class="em-tab active">Active</button>
+                    <button class="em-tab">Waiting</button>
+                    <button class="em-tab">Done</button>
+                </div>
+
+                <div class="em-filters">
+                    <select class="em-select"><option>All Contexts</option></select>
+                    <select class="em-select"><option>Any Priority</option></select>
+                </div>
+
+                <div class="em-grid">
+                    @foreach (var action in _actions.Take(4))
+                    {
+                        var priorityClass = action.Priority == Priority.High ? "priority-high" :
+                                           action.Priority == Priority.Normal ? "priority-normal" : "priority-low";
+                        <div class="em-card @priorityClass">
+                            <div class="em-card-header">
+                                <h4 class="em-card-title">@action.Title</h4>
+                                @if (action.IsNextAction) { <span class="em-badge">Next</span> }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(action.Description))
+                            { <p class="em-card-desc">@action.Description</p> }
+                            <div class="em-card-tags">
+                                @if (!string.IsNullOrWhiteSpace(action.ContextName))
+                                { <span class="em-tag em-tag-context">@action.ContextName</span> }
+                                @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                                { <span class="em-tag em-tag-project">@action.ProjectTitle</span> }
+                                @if (action.Deadline.HasValue)
+                                { <span class="em-tag em-tag-deadline">@action.Deadline.Value.ToLocalTime().ToString("MMM d")</span> }
+                            </div>
+                            <button class="em-complete"><i class="bi bi-check2"></i></button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Approach B: Editorial -->
+        <div class="col-12">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <h4 class="text-white m-0">6. Editorial (Approach B)</h4>
+                <span class="badge" style="background: rgba(201, 120, 90, 0.15); color: #c9785a;">Newsreader + Jakarta · Magazine Feel</span>
+            </div>
+            <p class="text-white-50 small mb-3">Typography-driven with serif headings. More breathing room, content-focused. May feel less "app-like" but very readable.</p>
+
+            <div class="theme-editorial" style="border-radius: 12px; overflow: hidden; padding: 1.5rem;">
+                <div class="ed-header">
+                    <h1>Your Actions</h1>
+                    <div class="ed-header-meta">
+                        <span>@_actions.Count tasks</span>
+                        <span>@_actions.Count(a => a.Priority == Priority.High) high priority</span>
+                    </div>
+                </div>
+
+                <div class="ed-filters">
+                    <div class="ed-filter-group">
+                        <span class="ed-filter-label">Show</span>
+                        <select class="ed-select"><option>All Tasks</option></select>
+                    </div>
+                    <div class="ed-filter-group">
+                        <span class="ed-filter-label">Sort by</span>
+                        <select class="ed-select"><option>Priority</option></select>
+                    </div>
+                </div>
+
+                <div class="ed-grid">
+                    @foreach (var action in _actions.Take(4))
+                    {
+                        var priorityClass = action.Priority == Priority.High ? "priority-high" :
+                                           action.Priority == Priority.Normal ? "priority-normal" : "priority-low";
+                        <div class="ed-card @priorityClass">
+                            <div class="ed-card-header">
+                                <h4 class="ed-card-title">@action.Title</h4>
+                                @if (action.IsNextAction) { <span class="ed-badge">Next</span> }
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(action.Description))
+                            { <p class="ed-card-desc">@action.Description</p> }
+                            <div class="ed-card-footer">
+                                <div class="ed-card-tags">
+                                    @if (!string.IsNullOrWhiteSpace(action.ContextName))
+                                    { <span class="ed-tag ed-tag-context">@action.ContextName</span> }
+                                    @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                                    { <span class="ed-tag ed-tag-project">@action.ProjectTitle</span> }
+                                    @if (action.Deadline.HasValue)
+                                    { <span class="ed-tag ed-tag-deadline">@action.Deadline.Value.ToLocalTime().ToString("MMM d")</span> }
+                                </div>
+                                <button class="ed-complete"><i class="bi bi-check2"></i></button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="col-12 mt-4">
+            <div class="p-4" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;">
+                <h5 class="text-white mb-3">Quick Comparison</h5>
+                <div class="row g-3">
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="p-3" style="background: rgba(232, 168, 124, 0.08); border-radius: 8px;">
+                            <h6 style="color: #e8a87c; font-size: 0.8125rem;">Warm Slate</h6>
+                            <p class="small text-white-50 mb-0">Balanced warmth, stacked paper depth</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="p-3" style="background: rgba(240, 168, 117, 0.08); border-radius: 8px;">
+                            <h6 style="color: #f0a875; font-size: 0.8125rem;">Frosted Layers</h6>
+                            <p class="small text-white-50 mb-0">True glass, ambient gradients</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="p-3" style="background: rgba(230, 149, 106, 0.08); border-radius: 8px;">
+                            <h6 style="color: #e6956a; font-size: 0.8125rem;">Ink Depth</h6>
+                            <p class="small text-white-50 mb-0">High contrast, crisp shadows</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="p-3" style="background: rgba(150, 128, 192, 0.08); border-radius: 8px;">
+                            <h6 style="color: #9580c0; font-size: 0.8125rem;">Soft Glow</h6>
+                            <p class="small text-white-50 mb-0">Most calming, glowing accents</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="p-3" style="background: rgba(212, 149, 106, 0.08); border-radius: 8px;">
+                            <h6 style="color: #d4956a; font-size: 0.8125rem;">Ember</h6>
+                            <p class="small text-white-50 mb-0">Warmest, copper accents</p>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <div class="p-3" style="background: rgba(201, 120, 90, 0.08); border-radius: 8px;">
+                            <h6 style="color: #c9785a; font-size: 0.8125rem;">Editorial</h6>
+                            <p class="small text-white-50 mb-0">Typography-driven, spacious</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -184,5 +453,17 @@
     protected override async Task OnInitializedAsync()
     {
         _actions = await ActionService.GetNextActionsAsync(new ActionFilterDto());
+
+        if (_actions.Count == 0)
+        {
+            _actions = new List<ActionItemDto>
+            {
+                new() { Title = "Review quarterly goals", Description = "Go through the Q1 objectives and assess progress", Priority = Priority.High, IsNextAction = true, ContextName = "Computer", ProjectTitle = "Planning" },
+                new() { Title = "Schedule dentist appointment", Description = "Need to book for next month", Priority = Priority.Normal, IsNextAction = true, ContextName = "Phone", Deadline = DateTime.Now.AddDays(5) },
+                new() { Title = "Refactor authentication module", Description = "Clean up the login flow and add better error handling", Priority = Priority.High, IsNextAction = false, ContextName = "Computer", ProjectTitle = "App Rewrite" },
+                new() { Title = "Buy groceries", Description = "Weekly shopping list", Priority = Priority.Low, IsNextAction = true, ContextName = "Errands" },
+                new() { Title = "Read Clean Code chapter 5", Description = "Continue reading the book on software craftsmanship", Priority = Priority.Normal, IsNextAction = false, ContextName = "Home", ProjectTitle = "Learning" },
+            };
+        }
     }
 }
