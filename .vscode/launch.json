@@ -15,7 +15,8 @@
                 "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
             },
             "env": {
-                "ASPNETCORE_ENVIRONMENT": "Development"
+                "ASPNETCORE_ENVIRONMENT": "Development",
+                "ASPNETCORE_URLS": "http://localhost:5272"
             }
         },
         {
@@ -36,7 +37,8 @@
             },
             "env": {
                 "ASPNETCORE_ENVIRONMENT": "Development",
-                "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "true"
+                "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "true",
+                "ASPNETCORE_URLS": "http://localhost:5272"
             }
         },
         {
