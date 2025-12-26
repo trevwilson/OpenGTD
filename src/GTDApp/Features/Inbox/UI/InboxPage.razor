@@ -6,111 +6,87 @@
 
 <PageTitle>Inbox - GTD App</PageTitle>
 
-<div class="theme-dense">
-    <!-- Header -->
-    <div class="dense-header">
-        <h1>Inbox</h1>
-        <div class="dense-header-actions">
-            <span class="dense-count">@_items.Count items</span>
+<IrPageWrapper>
+    <IrHeader Title="Inbox" Subtitle="@($"{_items.Count} items")">
+        <Actions>
             @if (_items.Count > 0)
             {
-                <a href="/process" class="dense-btn dense-btn-primary">
+                <IrButton OnClick="@(() => NavigationManager.NavigateTo("/process"))">
                     Process All
-                </a>
+                </IrButton>
             }
-        </div>
-    </div>
+        </Actions>
+    </IrHeader>
 
     <!-- Quick Capture -->
-    <div class="dense-capture">
-        <input type="text" placeholder="Quick capture... (Enter to add)"
-               @bind="_newItemTitle" @bind:event="oninput"
-               @onkeypress="HandleKeyPress" />
-        <button class="dense-btn dense-btn-primary" @onclick="CaptureItem"
-                disabled="@string.IsNullOrWhiteSpace(_newItemTitle)">
+    <div class="ir-capture-row">
+        <IrInput @bind-Value="_newItemTitle"
+                 Placeholder="Quick capture... (Enter to add)"
+                 Immediate="true" />
+        <IrButton OnClick="CaptureItem" Disabled="@string.IsNullOrWhiteSpace(_newItemTitle)">
             Add
-        </button>
+        </IrButton>
     </div>
 
     @if (_items.Count == 0)
     {
-        <div class="dense-empty">
-            <div class="dense-empty-icon">✓</div>
-            <div>Inbox Zero - nothing to process</div>
-        </div>
+        <IrEmpty Title="Inbox Zero" Description="Nothing to process - you're all caught up!">
+            <Icon>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+            </Icon>
+        </IrEmpty>
     }
     else
     {
-        <!-- Table -->
-        <div class="dense-table">
-            <div class="dense-table-header">
-                <div><input type="checkbox" class="dense-checkbox" @bind="_selectAll" @bind:after="ToggleSelectAll" /></div>
-                <div>Item</div>
-                <div>Type</div>
-                <div>Captured</div>
-                <div>Actions</div>
-            </div>
-
+        <IrCardGrid>
             @foreach (var item in _items)
             {
-                var typeClass = GetTypeClass(item.Type);
-                <div class="dense-row @(IsSelected(item.Id) ? "selected" : "")">
-                    <div>
-                        <input type="checkbox" class="dense-checkbox"
-                               checked="@IsSelected(item.Id)"
-                               @onchange="() => ToggleSelection(item.Id)" />
+                <div class="ir-card ir-inbox-card" @onclick="() => ProcessItem(item.Id)">
+                    <div class="ir-card-header">
+                        <h3 class="ir-card-title">@item.Title</h3>
+                        <IrBadge Variant="@GetBadgeVariant(item.Type)">@GetTypeLabel(item.Type)</IrBadge>
                     </div>
-                    <div class="dense-title" @onclick="() => ProcessItem(item.Id)">
-                        @item.Title
-                    </div>
-                    <div>
-                        <span class="dense-type @typeClass">@item.Type</span>
-                    </div>
-                    <div class="dense-date">
-                        @FormatDate(item.CapturedAt)
-                    </div>
-                    <div class="dense-actions">
-                        <button class="dense-action-btn" @onclick="() => ProcessItem(item.Id)" title="Process">
-                            <i class="bi bi-arrow-right"></i>
-                        </button>
-                        <button class="dense-action-btn danger" @onclick="() => DeleteItem(item.Id)" title="Delete">
-                            <i class="bi bi-trash"></i>
-                        </button>
+                    <div class="ir-card-footer">
+                        <div class="ir-card-tags">
+                            <IrTag>@FormatDate(item.CapturedAt)</IrTag>
+                            @if (!string.IsNullOrEmpty(item.Source))
+                            {
+                                <IrTag>@item.Source</IrTag>
+                            }
+                        </div>
+                        <div class="ir-inbox-actions">
+                            <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
+                                    @onclick="() => ProcessItem(item.Id)"
+                                    @onclick:stopPropagation="true"
+                                    title="Process">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            </button>
+                            <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
+                                    @onclick="() => DeleteItem(item.Id)"
+                                    @onclick:stopPropagation="true"
+                                    title="Delete">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
             }
-        </div>
-
-        <!-- Footer with bulk actions -->
-        <div class="dense-footer">
-            <div class="dense-bulk-actions">
-                @if (_selectedIds.Count > 0)
-                {
-                    <span>@_selectedIds.Count selected</span>
-                    <button class="dense-btn" @onclick="DeleteSelected">Delete Selected</button>
-                }
-            </div>
-            <div>
-                <a href="/process" class="dense-btn dense-btn-primary">
-                    Start Processing →
-                </a>
-            </div>
-        </div>
+        </IrCardGrid>
     }
-
-    <!-- Keyboard shortcuts hint -->
-    <div class="dense-shortcuts">
-        <div class="dense-shortcut"><span class="dense-key">↵</span> add</div>
-        <div class="dense-shortcut"><span class="dense-key">x</span> select</div>
-        <div class="dense-shortcut"><span class="dense-key">p</span> process</div>
-    </div>
-</div>
+</IrPageWrapper>
 
 @code {
     private List<InboxItemDto> _items = new();
     private string _newItemTitle = string.Empty;
-    private HashSet<int> _selectedIds = new();
-    private bool _selectAll = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -128,8 +104,6 @@
     {
         _items = await InboxService.GetUnprocessedItemsAsync();
         _items = _items.OrderByDescending(i => i.CapturedAt).ToList();
-        // Clear selections that no longer exist
-        _selectedIds.RemoveWhere(id => !_items.Any(i => i.Id == id));
     }
 
     private async Task CaptureItem()
@@ -142,28 +116,9 @@
         await LoadItems();
     }
 
-    private async Task HandleKeyPress(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            await CaptureItem();
-        }
-    }
-
     private async Task DeleteItem(int id)
     {
         await InboxService.DeleteAsync(id);
-        _selectedIds.Remove(id);
-        await LoadItems();
-    }
-
-    private async Task DeleteSelected()
-    {
-        foreach (var id in _selectedIds.ToList())
-        {
-            await InboxService.DeleteAsync(id);
-        }
-        _selectedIds.Clear();
         await LoadItems();
     }
 
@@ -172,31 +127,21 @@
         NavigationManager.NavigateTo($"/process/{id}");
     }
 
-    private bool IsSelected(int id) => _selectedIds.Contains(id);
-
-    private void ToggleSelection(int id)
+    private IrBadgeVariant GetBadgeVariant(string type) => type.ToLower() switch
     {
-        if (_selectedIds.Contains(id))
-            _selectedIds.Remove(id);
-        else
-            _selectedIds.Add(id);
-        _selectAll = _selectedIds.Count == _items.Count;
-    }
+        "email" => IrBadgeVariant.Info,
+        "filereference" => IrBadgeVariant.Neutral,
+        "url" or "urlreference" => IrBadgeVariant.Success,
+        _ => IrBadgeVariant.Neutral
+    };
 
-    private void ToggleSelectAll()
+    private string GetTypeLabel(string type) => type.ToLower() switch
     {
-        if (_selectAll)
-            _selectedIds = _items.Select(i => i.Id).ToHashSet();
-        else
-            _selectedIds.Clear();
-    }
-
-    private string GetTypeClass(string type) => type.ToLower() switch
-    {
-        "email" => "email",
-        "filereference" => "file",
-        "url" or "urlreference" => "url",
-        _ => ""
+        "email" => "Email",
+        "filereference" => "File",
+        "url" or "urlreference" => "Link",
+        "thought" => "Thought",
+        _ => type
     };
 
     private string FormatDate(DateTime date)

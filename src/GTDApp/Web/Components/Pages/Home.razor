@@ -1,62 +1,61 @@
 @page "/"
 @inject IDbContextFactory<GTDDbContext> DbContextFactory
+@inject NavigationManager Navigation
 
 <PageTitle>GTD Dashboard</PageTitle>
 
-<h1>Getting Things Done</h1>
+<IrPageWrapper>
+    <IrHeader Title="Getting Things Done" Subtitle="Your productivity dashboard" />
 
-<div class="row mt-4">
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body text-center">
-                <h5 class="card-title">Inbox</h5>
-                <p class="display-4 text-primary">@_inboxCount</p>
-                <p class="card-text text-muted">items to process</p>
-                <a href="inbox" class="btn btn-primary">Go to Inbox</a>
-            </div>
+    <div class="ir-dashboard-grid">
+        <!-- Inbox Card -->
+        <div class="ir-metric-card @(_inboxCount > 0 ? "has-items" : "")">
+            <div class="ir-metric-label">Inbox</div>
+            <div class="ir-metric-value @(_inboxCount > 0 ? "ir-metric-accent" : "")">@_inboxCount</div>
+            <div class="ir-metric-desc">items to process</div>
+            <IrButton Variant="@(_inboxCount > 0 ? IrButtonVariant.Primary : IrButtonVariant.Secondary)"
+                      OnClick="@(() => Navigation.NavigateTo("/inbox"))">
+                Go to Inbox
+            </IrButton>
+        </div>
+
+        <!-- Next Actions Card -->
+        <div class="ir-metric-card">
+            <div class="ir-metric-label">Next Actions</div>
+            <div class="ir-metric-value ir-metric-success">@_nextActionsCount</div>
+            <div class="ir-metric-desc">available tasks</div>
+            <IrButton Variant="IrButtonVariant.Success"
+                      OnClick="@(() => Navigation.NavigateTo("/next-actions"))">
+                View Next Actions
+            </IrButton>
+        </div>
+
+        <!-- Projects Card -->
+        <div class="ir-metric-card">
+            <div class="ir-metric-label">Active Projects</div>
+            <div class="ir-metric-value ir-metric-info">@_activeProjectsCount</div>
+            <div class="ir-metric-desc">in progress</div>
+            <IrButton Variant="IrButtonVariant.Secondary"
+                      OnClick="@(() => Navigation.NavigateTo("/projects"))">
+                View Projects
+            </IrButton>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body text-center">
-                <h5 class="card-title">Next Actions</h5>
-                <p class="display-4 text-success">@_nextActionsCount</p>
-                <p class="card-text text-muted">available tasks</p>
-                <a href="next-actions" class="btn btn-success">View Next Actions</a>
-            </div>
+    <!-- Quick Capture Section -->
+    <div class="ir-section" style="margin-top: 2rem;">
+        <div class="ir-card" style="padding: 1.5rem;">
+            <h3 class="ir-card-title" style="margin-bottom: 0.5rem;">Quick Capture</h3>
+            <p style="color: var(--ir-text-secondary); margin-bottom: 1rem;">
+                Capture anything on your mind. Don't worry about organizing it now - just get it out of your head.
+            </p>
+            <IrButton Variant="IrButtonVariant.Secondary"
+                      OnClick="@(() => Navigation.NavigateTo("/inbox"))">
+                Capture to Inbox
+            </IrButton>
         </div>
     </div>
-
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body text-center">
-                <h5 class="card-title">Active Projects</h5>
-                <p class="display-4 text-info">@_activeProjectsCount</p>
-                <p class="card-text text-muted">in progress</p>
-                <a href="projects" class="btn btn-info">View Projects</a>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row mt-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5 class="mb-0">Quick Capture</h5>
-            </div>
-            <div class="card-body">
-                <p class="text-muted mb-3">
-                    Capture anything on your mind. Don't worry about organizing it now - just get it out of your head and into your inbox.
-                </p>
-                <a href="inbox" class="btn btn-outline-primary">
-                    Capture to Inbox
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
+</IrPageWrapper>
 
 @code {
     private int _inboxCount;
@@ -66,7 +65,6 @@
     protected override async Task OnInitializedAsync()
     {
         using var context = DbContextFactory.CreateDbContext();
-        // All inbox items are unprocessed - processed items are deleted
         _inboxCount = await context.InboxItems.CountAsync();
 
         _nextActionsCount = await context.ActionItems
