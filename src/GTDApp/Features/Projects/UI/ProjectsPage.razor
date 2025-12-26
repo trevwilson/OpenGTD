@@ -61,13 +61,16 @@
 
                 <IrCard Title="@project.Title"
                         Description="@project.Description"
-                        Priority="@project.Priority">
-                    <Tags>
+                        Priority="@project.Priority"
+                        OnClick="@(() => ViewProject(project.Id))">
+                    <HeaderBadges>
                         <IrBadge Variant="@GetStatusVariant(project.Status)">@project.Status</IrBadge>
                         @if (project.NextActionCount > 0)
                         {
                             <IrBadge Variant="IrBadgeVariant.Success">@project.NextActionCount Next</IrBadge>
                         }
+                    </HeaderBadges>
+                    <Tags>
                         @if (project.Deadline.HasValue)
                         {
                             var daysUntil = (project.Deadline.Value - DateTime.UtcNow).Days;
@@ -76,27 +79,20 @@
                             </IrTag>
                         }
                         <IrTag>@project.CompletedActionItemCount/@project.ActionItemCount tasks</IrTag>
-                    </Tags>
-                    <Actions>
-                        <!-- Progress bar -->
+                        <!-- Progress bar inline with tags -->
                         <div class="ir-progress" style="width: 60px;">
                             <div class="ir-progress-bar @(progressPercentage == 100 ? "success" : "")"
                                  style="width: @progressPercentage%"></div>
                         </div>
-                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
-                                @onclick="() => ViewProject(project.Id)"
-                                title="View">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                <circle cx="12" cy="12" r="3"></circle>
-                            </svg>
-                        </button>
+                    </Tags>
+                    <Actions>
                         @if (project.Status == ProjectStatus.Active)
                         {
                             <button type="button" class="ir-complete"
                                     @onclick="() => CompleteProject(project.Id)"
+                                    @onclick:stopPropagation="true"
                                     title="Complete">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                     <polyline points="20 6 9 17 4 12"></polyline>
                                 </svg>
                             </button>

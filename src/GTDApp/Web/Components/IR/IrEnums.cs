@@ -21,7 +21,8 @@ public enum IrButtonVariant
     Secondary,
     Danger,
     Ghost,
-    Success
+    Success,
+    Info
 }
 
 /// <summary>
@@ -71,5 +72,6 @@ public enum IrTagType
     Default,
     Context,
     Project,
-    Deadline
+    Deadline,
+    Energy
 }

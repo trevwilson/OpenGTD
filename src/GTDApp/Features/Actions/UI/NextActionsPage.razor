@@ -9,7 +9,11 @@
 <PageTitle>Next Actions - GTD App</PageTitle>
 
 <IrPageWrapper>
-    <IrHeader Title="Next Actions" Subtitle="@($"{_filteredActions.Count} items")" />
+    <IrHeader Title="Next Actions" Subtitle="@($"{_filteredActions.Count} items")">
+        <Actions>
+            <IrButton OnClick="ShowCreateModal">New Task</IrButton>
+        </Actions>
+    </IrHeader>
 
     <!-- Filters -->
     <IrFilters>
@@ -61,7 +65,6 @@
 
     <!-- Quick filters -->
     <div class="ir-filters" style="margin-top: -1rem;">
-        <IrCheckbox @bind-Value="_nextActionOnly" Label="Next actions only" />
         <IrCheckbox @bind-Value="_hasDeadlineOnly" Label="Has deadline" />
     </div>
 
@@ -98,8 +101,8 @@
                 <IrCard Title="@action.Title"
                         Description="@action.Description"
                         Priority="@action.Priority"
-                        OnComplete="@(() => CompleteAction(action.Id))">
-                    <Tags>
+                        OnClick="@(() => EditAction(action.Id))">
+                    <HeaderBadges>
                         @if (action.IsNextAction)
                         {
                             <IrBadge Variant="IrBadgeVariant.Success">Next</IrBadge>
@@ -107,6 +110,15 @@
                         @if (action.IsBlocked)
                         {
                             <IrBadge Variant="IrBadgeVariant.Warning">Blocked</IrBadge>
+                        }
+                    </HeaderBadges>
+                    <Tags>
+                        @if (action.Deadline.HasValue)
+                        {
+                            var daysUntil = (action.Deadline.Value - DateTime.UtcNow).Days;
+                            <IrTag Type="IrTagType.Deadline">
+                                @action.Deadline.Value.ToLocalTime().ToString("MMM d")@if (daysUntil < 1){<text> !</text>}
+                            </IrTag>
                         }
                         @if (!string.IsNullOrWhiteSpace(action.ContextName))
                         {
@@ -116,20 +128,13 @@
                         {
                             <IrTag Type="IrTagType.Project">@action.ProjectTitle</IrTag>
                         }
-                        @if (action.Deadline.HasValue)
+                        @if (action.EnergyLevel.HasValue)
                         {
-                            var daysUntil = (action.Deadline.Value - DateTime.UtcNow).Days;
-                            <IrTag Type="IrTagType.Deadline">
-                                @action.Deadline.Value.ToLocalTime().ToString("MMM d")@if (daysUntil < 1){<text> !</text>}
-                            </IrTag>
+                            <IrTag Type="IrTagType.Energy">~@action.EnergyLevel.Value.ToString().ToLower()</IrTag>
                         }
                         @if (action.EstimatedMinutes.HasValue)
                         {
                             <IrTag>@(action.EstimatedMinutes)m</IrTag>
-                        }
-                        @if (action.EnergyLevel.HasValue)
-                        {
-                            <IrTag>~@action.EnergyLevel.Value.ToString().ToLower()</IrTag>
                         }
                     </Tags>
                     <Actions>
@@ -139,14 +144,6 @@
                                 title="Mark as complete">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="20 6 9 17 4 12"></polyline>
-                            </svg>
-                        </button>
-                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
-                                @onclick="() => EditAction(action.Id)"
-                                title="Edit">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
                             </svg>
                         </button>
                     </Actions>
@@ -161,6 +158,73 @@
                 ActionId="_editingActionId"
                 OnSaved="HandleActionSaved" />
 
+<!-- Create Task Modal -->
+<IrModal Title="Create New Task" Show="_showCreateModal" OnClose="HideCreateModal" Size="IrModalSize.Large">
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(_createErrorMessage))
+        {
+            <IrAlert Variant="IrAlertVariant.Danger">@_createErrorMessage</IrAlert>
+        }
+
+        <IrFormGroup Label="Title" Required="true">
+            <IrInput @bind-Value="_newAction.Title" Placeholder="What needs to be done?" />
+        </IrFormGroup>
+
+        <IrFormGroup Label="Description">
+            <IrTextarea @bind-Value="_newAction.Description" Rows="3" />
+        </IrFormGroup>
+
+        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+            <IrFilterGroup Label="Context">
+                <IrSelect TValue="int?" @bind-Value="_newAction.ContextId">
+                    <option value="">No Context</option>
+                    @foreach (var context in _contexts)
+                    {
+                        <option value="@context.Id">@context.DisplayName</option>
+                    }
+                </IrSelect>
+            </IrFilterGroup>
+            <IrFilterGroup Label="Priority">
+                <IrSelect TValue="Priority" @bind-Value="_newAction.Priority">
+                    <option value="@Priority.Low">Low</option>
+                    <option value="@Priority.Normal">Normal</option>
+                    <option value="@Priority.High">High</option>
+                </IrSelect>
+            </IrFilterGroup>
+        </div>
+
+        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+            <IrFilterGroup Label="Energy Level">
+                <IrSelect TValue="EnergyLevel?" @bind-Value="_newAction.EnergyLevel">
+                    <option value="">Any Energy</option>
+                    <option value="@EnergyLevel.Low">Low</option>
+                    <option value="@EnergyLevel.Medium">Medium</option>
+                    <option value="@EnergyLevel.High">High</option>
+                </IrSelect>
+            </IrFilterGroup>
+            <IrFilterGroup Label="Time (min)">
+                <input type="number" class="ir-input" @bind="_newAction.EstimatedMinutes" placeholder="Minutes" />
+            </IrFilterGroup>
+        </div>
+
+        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+            <IrFilterGroup Label="Deadline">
+                <input type="date" class="ir-input" @bind="_newAction.Deadline" />
+            </IrFilterGroup>
+        </div>
+
+        <IrFormGroup Label="">
+            <IrCheckbox @bind-Value="_newAction.IsNextAction" Label="Mark as Next Action" />
+        </IrFormGroup>
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideCreateModal">Cancel</IrButton>
+        <IrButton OnClick="CreateAction" Disabled="@string.IsNullOrWhiteSpace(_newAction.Title)">
+            Create Task
+        </IrButton>
+    </FooterContent>
+</IrModal>
+
 @code {
     private List<ActionItemDto> _filteredActions = new();
     private List<ContextDto> _contexts = new();
@@ -172,13 +236,7 @@
     private string? _selectedPriority = null;
     private string? _selectedMaxMinutes = null;
 
-    // Quick filter checkboxes
-    private bool _nextActionOnly
-    {
-        get => _filter.IsNextAction ?? false;
-        set { _filter.IsNextAction = value ? true : null; _ = ApplyFilters(); }
-    }
-
+    // Quick filter checkbox
     private bool _hasDeadlineOnly
     {
         get => _filter.HasDeadline ?? false;
@@ -189,12 +247,16 @@
     private bool _showEditModal = false;
     private int? _editingActionId = null;
 
+    // Create modal state
+    private bool _showCreateModal = false;
+    private ActionItemDto _newAction = new();
+    private string? _createErrorMessage = null;
+
     private bool _hasActiveFilters =>
         _filter.ContextId.HasValue ||
         _filter.EnergyLevel.HasValue ||
         _filter.MaxEstimatedMinutes.HasValue ||
         _filter.Priority.HasValue ||
-        _filter.IsNextAction == true ||
         _filter.HasDeadline == true;
 
     protected override async Task OnInitializedAsync()
@@ -266,6 +328,40 @@
     private async Task HandleActionSaved()
     {
         await ApplyFilters();
+    }
+
+    private void ShowCreateModal()
+    {
+        _newAction = new ActionItemDto
+        {
+            Status = ActionItemStatus.Active,
+            Priority = Priority.Normal,
+            IsNextAction = true // Default to next action on this page
+        };
+        _createErrorMessage = null;
+        _showCreateModal = true;
+    }
+
+    private void HideCreateModal()
+    {
+        _showCreateModal = false;
+        _newAction = new ActionItemDto();
+        _createErrorMessage = null;
+    }
+
+    private async Task CreateAction()
+    {
+        try
+        {
+            _createErrorMessage = null;
+            await ActionService.CreateAsync(_newAction);
+            _showCreateModal = false;
+            await LoadData();
+        }
+        catch (Exception ex)
+        {
+            _createErrorMessage = $"Error creating task: {ex.Message}";
+        }
     }
 
     public void Dispose()

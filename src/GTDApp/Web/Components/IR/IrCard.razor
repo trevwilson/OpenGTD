@@ -18,13 +18,19 @@
     </IrCard>
 *@
 
-<div class="ir-card @PriorityClass" tabindex="0">
+<div class="ir-card @PriorityClass @(OnClick.HasDelegate ? "ir-card-clickable" : "")"
+     tabindex="0"
+     @onclick="HandleClick"
+     @onkeydown="HandleKeyDown">
     <div class="ir-card-header">
         <h3 class="ir-card-title">@Title</h3>
-        @if (!string.IsNullOrEmpty(BadgeText))
-        {
-            <span class="ir-badge">@BadgeText</span>
-        }
+        <div class="ir-card-header-badges">
+            @HeaderBadges
+            @if (!string.IsNullOrEmpty(BadgeText))
+            {
+                <span class="ir-badge">@BadgeText</span>
+            }
+        </div>
     </div>
 
     @if (!string.IsNullOrEmpty(Description))
@@ -70,6 +76,9 @@
     public string? BadgeText { get; set; }
 
     [Parameter]
+    public RenderFragment? HeaderBadges { get; set; }
+
+    [Parameter]
     public RenderFragment? Tags { get; set; }
 
     [Parameter]
@@ -77,6 +86,9 @@
 
     [Parameter]
     public EventCallback OnComplete { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
 
     private string PriorityClass => Priority switch
     {
@@ -86,4 +98,20 @@
         Priority.Urgent => "priority-high", // Urgent uses same visual as High
         _ => "priority-normal"
     };
+
+    private async Task HandleClick()
+    {
+        if (OnClick.HasDelegate)
+        {
+            await OnClick.InvokeAsync();
+        }
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (OnClick.HasDelegate && (e.Key == "Enter" || e.Key == " "))
+        {
+            await OnClick.InvokeAsync();
+        }
+    }
 }

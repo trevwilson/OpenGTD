@@ -29,6 +29,11 @@ public interface ISomedayMaybeService
     Task<SomedayMaybeItemDto?> GetByIdAsync(int id);
 
     /// <summary>
+    /// Creates a new someday/maybe item.
+    /// </summary>
+    Task<SomedayMaybeItemDto> CreateAsync(UpdateSomedayMaybeDto dto);
+
+    /// <summary>
     /// Updates an existing someday/maybe item.
     /// </summary>
     Task<SomedayMaybeItemDto> UpdateAsync(int id, UpdateSomedayMaybeDto dto);

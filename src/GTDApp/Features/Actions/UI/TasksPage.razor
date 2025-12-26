@@ -9,7 +9,11 @@
 <PageTitle>All Tasks - GTD App</PageTitle>
 
 <IrPageWrapper>
-    <IrHeader Title="All Tasks" Subtitle="@($"{_filteredActions.Count} tasks")" />
+    <IrHeader Title="All Tasks" Subtitle="@($"{_filteredActions.Count} tasks")">
+        <Actions>
+            <IrButton OnClick="ShowCreateModal">New Task</IrButton>
+        </Actions>
+    </IrHeader>
 
     <!-- Status Tabs -->
     <IrTabs>
@@ -97,8 +101,8 @@
                 <IrCard Title="@action.Title"
                         Description="@action.Description"
                         Priority="@action.Priority"
-                        OnComplete="@(() => CompleteAction(action.Id))">
-                    <Tags>
+                        OnClick="@(() => EditAction(action.Id))">
+                    <HeaderBadges>
                         @if (action.IsNextAction)
                         {
                             <IrBadge Variant="IrBadgeVariant.Success">Next</IrBadge>
@@ -111,6 +115,16 @@
                         {
                             <IrBadge Variant="IrBadgeVariant.Info">Waiting</IrBadge>
                         }
+                    </HeaderBadges>
+                    <Tags>
+                        @if (action.Deadline.HasValue)
+                        {
+                            var localDeadline = action.Deadline.Value.ToLocalTime().Date;
+                            var daysUntil = (localDeadline - DateTime.Today).Days;
+                            <IrTag Type="IrTagType.Deadline">
+                                @localDeadline.ToString("MMM d")@if (daysUntil < 1){<text> !</text>}
+                            </IrTag>
+                        }
                         @if (!string.IsNullOrWhiteSpace(action.ContextName))
                         {
                             <IrTag Type="IrTagType.Context">@($"@{action.ContextName}")</IrTag>
@@ -119,13 +133,9 @@
                         {
                             <IrTag Type="IrTagType.Project">@action.ProjectTitle</IrTag>
                         }
-                        @if (action.Deadline.HasValue)
+                        @if (action.EnergyLevel.HasValue)
                         {
-                            var localDeadline = action.Deadline.Value.ToLocalTime().Date;
-                            var daysUntil = (localDeadline - DateTime.Today).Days;
-                            <IrTag Type="IrTagType.Deadline">
-                                @localDeadline.ToString("MMM d")@if (daysUntil < 0){<text> overdue</text>}
-                            </IrTag>
+                            <IrTag Type="IrTagType.Energy">~@action.EnergyLevel.Value.ToString().ToLower()</IrTag>
                         }
                         @if (action.EstimatedMinutes.HasValue)
                         {
@@ -144,14 +154,6 @@
                                 </svg>
                             </button>
                         }
-                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
-                                @onclick="() => EditAction(action.Id)"
-                                title="Edit task">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                            </svg>
-                        </button>
                     </Actions>
                 </IrCard>
             }
@@ -163,6 +165,73 @@
                 ShowChanged="(bool value) => _showEditModal = value"
                 ActionId="_editingActionId"
                 OnSaved="HandleActionSaved" />
+
+<!-- Create Task Modal -->
+<IrModal Title="Create New Task" Show="_showCreateModal" OnClose="HideCreateModal" Size="IrModalSize.Large">
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(_createErrorMessage))
+        {
+            <IrAlert Variant="IrAlertVariant.Danger">@_createErrorMessage</IrAlert>
+        }
+
+        <IrFormGroup Label="Title" Required="true">
+            <IrInput @bind-Value="_newAction.Title" Placeholder="What needs to be done?" />
+        </IrFormGroup>
+
+        <IrFormGroup Label="Description">
+            <IrTextarea @bind-Value="_newAction.Description" Rows="3" />
+        </IrFormGroup>
+
+        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+            <IrFilterGroup Label="Context">
+                <IrSelect TValue="int?" @bind-Value="_newAction.ContextId">
+                    <option value="">No Context</option>
+                    @foreach (var context in _contexts)
+                    {
+                        <option value="@context.Id">@context.DisplayName</option>
+                    }
+                </IrSelect>
+            </IrFilterGroup>
+            <IrFilterGroup Label="Priority">
+                <IrSelect TValue="Priority" @bind-Value="_newAction.Priority">
+                    <option value="@Priority.Low">Low</option>
+                    <option value="@Priority.Normal">Normal</option>
+                    <option value="@Priority.High">High</option>
+                </IrSelect>
+            </IrFilterGroup>
+        </div>
+
+        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+            <IrFilterGroup Label="Energy Level">
+                <IrSelect TValue="EnergyLevel?" @bind-Value="_newAction.EnergyLevel">
+                    <option value="">Any Energy</option>
+                    <option value="@EnergyLevel.Low">Low</option>
+                    <option value="@EnergyLevel.Medium">Medium</option>
+                    <option value="@EnergyLevel.High">High</option>
+                </IrSelect>
+            </IrFilterGroup>
+            <IrFilterGroup Label="Time (min)">
+                <input type="number" class="ir-input" @bind="_newAction.EstimatedMinutes" placeholder="Minutes" />
+            </IrFilterGroup>
+        </div>
+
+        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+            <IrFilterGroup Label="Deadline">
+                <input type="date" class="ir-input" @bind="_newAction.Deadline" />
+            </IrFilterGroup>
+        </div>
+
+        <IrFormGroup Label="">
+            <IrCheckbox @bind-Value="_newAction.IsNextAction" Label="Mark as Next Action" />
+        </IrFormGroup>
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideCreateModal">Cancel</IrButton>
+        <IrButton OnClick="CreateAction" Disabled="@string.IsNullOrWhiteSpace(_newAction.Title)">
+            Create Task
+        </IrButton>
+    </FooterContent>
+</IrModal>
 
 @code {
     private List<ActionItemDto> _allActions = new();
@@ -187,6 +256,11 @@
     // Edit modal state
     private bool _showEditModal = false;
     private int? _editingActionId = null;
+
+    // Create modal state
+    private bool _showCreateModal = false;
+    private ActionItemDto _newAction = new();
+    private string? _createErrorMessage = null;
 
     private bool _hasActiveFilters =>
         _filter.ContextId.HasValue ||
@@ -313,6 +387,40 @@
     private async Task HandleActionSaved()
     {
         await ApplyFilters();
+    }
+
+    private void ShowCreateModal()
+    {
+        _newAction = new ActionItemDto
+        {
+            Status = ActionItemStatus.Active,
+            Priority = Priority.Normal,
+            IsNextAction = false
+        };
+        _createErrorMessage = null;
+        _showCreateModal = true;
+    }
+
+    private void HideCreateModal()
+    {
+        _showCreateModal = false;
+        _newAction = new ActionItemDto();
+        _createErrorMessage = null;
+    }
+
+    private async Task CreateAction()
+    {
+        try
+        {
+            _createErrorMessage = null;
+            await ActionService.CreateAsync(_newAction);
+            _showCreateModal = false;
+            await LoadData();
+        }
+        catch (Exception ex)
+        {
+            _createErrorMessage = $"Error creating task: {ex.Message}";
+        }
     }
 
     public void Dispose()

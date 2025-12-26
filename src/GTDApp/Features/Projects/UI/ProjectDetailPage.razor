@@ -159,9 +159,8 @@
                     <IrCard Title="@action.Title"
                             Description="@action.Description"
                             Priority="@action.Priority"
-                            Completed="@(action.Status == ActionItemStatus.Completed)"
-                            OnComplete="@(action.Status != ActionItemStatus.Completed ? () => CompleteAction(action.Id) : null)">
-                        <Tags>
+                            OnClick="@(() => EditAction(action.Id))">
+                        <HeaderBadges>
                             @if (action.IsNextAction)
                             {
                                 <IrBadge Variant="IrBadgeVariant.Success">Next</IrBadge>
@@ -170,17 +169,19 @@
                             {
                                 <IrBadge Variant="IrBadgeVariant.Warning">Waiting</IrBadge>
                             }
+                            @if (action.Status == ActionItemStatus.Completed)
+                            {
+                                <IrBadge Variant="IrBadgeVariant.Neutral">Done</IrBadge>
+                            }
                             @if (action.IsBlocked)
                             {
                                 <IrBadge Variant="IrBadgeVariant.Danger">Blocked</IrBadge>
                             }
+                        </HeaderBadges>
+                        <Tags>
                             @if (!string.IsNullOrEmpty(action.ContextName))
                             {
-                                <IrTag Type="IrTagType.Context">@action.ContextName</IrTag>
-                            }
-                            @if (action.EstimatedMinutes.HasValue)
-                            {
-                                <IrTag>@action.EstimatedMinutes min</IrTag>
+                                <IrTag Type="IrTagType.Context">@($"@{action.ContextName}")</IrTag>
                             }
                             @if (action.Deadline.HasValue)
                             {
@@ -189,23 +190,32 @@
                                     Due @action.Deadline.Value.ToString("MMM d")
                                 </IrTag>
                             }
+                            @if (action.EnergyLevel.HasValue)
+                            {
+                                <IrTag Type="IrTagType.Energy">~@action.EnergyLevel.Value.ToString().ToLower()</IrTag>
+                            }
+                            @if (action.EstimatedMinutes.HasValue)
+                            {
+                                <IrTag>@action.EstimatedMinutes min</IrTag>
+                            }
                         </Tags>
                         <Actions>
-                            @if (action.Status != ActionItemStatus.Completed)
+                            @if (action.Status == ActionItemStatus.Active)
                             {
-                                <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
-                                        @onclick="() => EditAction(action.Id)"
-                                        title="Edit">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                    </svg>
-                                </button>
                                 <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon @(action.IsNextAction ? "ir-btn-active" : "")"
                                         @onclick="() => ToggleNextAction(action)"
+                                        @onclick:stopPropagation="true"
                                         title="@(action.IsNextAction ? "Unmark" : "Mark") as Next Action">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="@(action.IsNextAction ? "currentColor" : "none")" stroke="currentColor" stroke-width="2">
                                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                    </svg>
+                                </button>
+                                <button type="button" class="ir-complete"
+                                        @onclick="() => CompleteAction(action.Id)"
+                                        @onclick:stopPropagation="true"
+                                        title="Mark as complete">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="20 6 9 17 4 12"></polyline>
                                     </svg>
                                 </button>
                             }

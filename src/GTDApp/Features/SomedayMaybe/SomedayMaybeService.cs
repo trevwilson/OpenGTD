@@ -117,6 +117,37 @@ public class SomedayMaybeService : ISomedayMaybeService
         };
     }
 
+    public async Task<SomedayMaybeItemDto> CreateAsync(UpdateSomedayMaybeDto dto)
+    {
+        using var context = _contextFactory.CreateDbContext();
+
+        var item = new SomedayMaybeItem
+        {
+            Title = dto.Title,
+            Description = dto.Description,
+            Category = dto.Category,
+            ReviewDate = dto.ReviewDate
+        };
+
+        context.SomedayMaybeItems.Add(item);
+        await context.SaveChangesAsync();
+
+        _logger.LogInformation("Created someday/maybe item with ID {ItemId}", item.Id);
+
+        await NotifyChangeAsync();
+
+        return new SomedayMaybeItemDto
+        {
+            Id = item.Id,
+            Title = item.Title,
+            Description = item.Description,
+            Category = item.Category,
+            ReviewDate = item.ReviewDate,
+            CreatedAt = item.CreatedAt,
+            ModifiedAt = item.ModifiedAt
+        };
+    }
+
     public async Task<SomedayMaybeItemDto> UpdateAsync(int id, UpdateSomedayMaybeDto dto)
     {
         using var context = _contextFactory.CreateDbContext();

@@ -12,7 +12,11 @@
 <PageTitle>Someday/Maybe - GTD App</PageTitle>
 
 <IrPageWrapper>
-    <IrHeader Title="Someday/Maybe" Subtitle="@($"{_filteredItems.Count} items")" />
+    <IrHeader Title="Someday/Maybe" Subtitle="@($"{_filteredItems.Count} items")">
+        <Actions>
+            <IrButton OnClick="ShowCreateModal">New Item</IrButton>
+        </Actions>
+    </IrHeader>
 
     <!-- View Mode Tabs -->
     <IrTabs>
@@ -67,12 +71,14 @@
         <IrCardGrid>
             @foreach (var item in _filteredItems)
             {
-                <IrCard Title="@item.Title" Description="@item.Description">
-                    <Tags>
+                <IrCard Title="@item.Title" Description="@item.Description" OnClick="@(() => EditItem(item.Id))">
+                    <HeaderBadges>
                         @if (!string.IsNullOrWhiteSpace(item.Category))
                         {
                             <IrBadge Variant="IrBadgeVariant.Neutral">@item.Category</IrBadge>
                         }
+                    </HeaderBadges>
+                    <Tags>
                         @if (item.ReviewDate.HasValue)
                         {
                             var isOverdue = item.ReviewDate.Value.Date < DateTime.UtcNow.Date;
@@ -84,16 +90,9 @@
                         <IrTag>Added @item.CreatedAt.ToString("MMM d, yyyy")</IrTag>
                     </Tags>
                     <Actions>
-                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
-                                @onclick="() => EditItem(item.Id)"
-                                title="Edit">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                            </svg>
-                        </button>
                         <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon ir-btn-success-hover"
                                 @onclick="() => ShowConvertModal(item.Id, item.Title)"
+                                @onclick:stopPropagation="true"
                                 title="Convert to Action">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -102,6 +101,7 @@
                         </button>
                         <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon ir-btn-danger-hover"
                                 @onclick="() => ConfirmDelete(item.Id, item.Title)"
+                                @onclick:stopPropagation="true"
                                 title="Delete">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="3 6 5 6 21 6"></polyline>
@@ -114,6 +114,34 @@
         </IrCardGrid>
     }
 </IrPageWrapper>
+
+<!-- Create Modal -->
+<IrModal Title="New Someday/Maybe Item" Show="_showCreateModal" OnClose="HideCreateModal">
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(_createErrorMessage))
+        {
+            <IrAlert Variant="IrAlertVariant.Danger">@_createErrorMessage</IrAlert>
+        }
+        <IrFormGroup Label="Title" Required="true">
+            <IrInput @bind-Value="_createDto.Title" Placeholder="What might you want to do someday?" />
+        </IrFormGroup>
+        <IrFormGroup Label="Description">
+            <IrTextarea @bind-Value="_createDto.Description" Rows="3" />
+        </IrFormGroup>
+        <IrFormGroup Label="Category">
+            <IrInput @bind-Value="_createDto.Category" Placeholder="e.g., Travel, Learning, Home" />
+        </IrFormGroup>
+        <IrFormGroup Label="Review Date">
+            <input type="date" class="ir-input" @bind="_createDto.ReviewDate" />
+        </IrFormGroup>
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideCreateModal">Cancel</IrButton>
+        <IrButton OnClick="CreateItem" Disabled="@(string.IsNullOrWhiteSpace(_createDto.Title) || _isCreating)">
+            Create Item
+        </IrButton>
+    </FooterContent>
+</IrModal>
 
 <!-- Edit Modal -->
 <IrModal Title="Edit Someday/Maybe Item" Show="_showEditModal" OnClose="HideEditModal">
@@ -246,9 +274,11 @@
     private string? _selectedCategory;
     private ViewMode _viewMode = ViewMode.All;
     private bool _isLoading = true;
+    private bool _showCreateModal = false;
     private bool _showEditModal = false;
     private bool _showConvertModal = false;
     private bool _showDeleteModal = false;
+    private bool _isCreating = false;
     private bool _isSaving = false;
     private bool _isConverting = false;
     private bool _isDeleting = false;
@@ -258,6 +288,8 @@
     private string _itemToConvertTitle = string.Empty;
     private string _itemToDeleteTitle = string.Empty;
     private string? _errorMessage = null;
+    private string? _createErrorMessage = null;
+    private UpdateSomedayMaybeDto _createDto = new();
     private UpdateSomedayMaybeDto _editDto = new();
     private ConvertSomedayMaybeToActionDto _convertDto = new();
 
@@ -305,6 +337,47 @@
         _ when !string.IsNullOrWhiteSpace(_selectedCategory) => $"No items found in category \"{_selectedCategory}\". Try selecting a different category.",
         _ => "Your Someday/Maybe list is empty. Items you defer during inbox processing will appear here."
     };
+
+    private void ShowCreateModal()
+    {
+        _createDto = new UpdateSomedayMaybeDto();
+        _createErrorMessage = null;
+        _showCreateModal = true;
+    }
+
+    private void HideCreateModal()
+    {
+        _showCreateModal = false;
+        _createDto = new UpdateSomedayMaybeDto();
+        _createErrorMessage = null;
+    }
+
+    private async Task CreateItem()
+    {
+        if (string.IsNullOrWhiteSpace(_createDto.Title))
+        {
+            _createErrorMessage = "Title is required.";
+            return;
+        }
+
+        _isCreating = true;
+        _createErrorMessage = null;
+
+        try
+        {
+            await SomedayMaybeService.CreateAsync(_createDto);
+            HideCreateModal();
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            _createErrorMessage = ex.Message;
+        }
+        finally
+        {
+            _isCreating = false;
+        }
+    }
 
     private void FilterByCategory()
     {
