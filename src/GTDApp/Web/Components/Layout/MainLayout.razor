@@ -4,25 +4,12 @@
 
 <InboxDropZone FullPage="true" />
 
-<div class="page">
-    <div class="sidebar">
+<div class="page theme-ink-refined">
+    <div class="sidebar ir-sidebar">
         <NavMenu />
     </div>
 
-    <main class="main-dark">
-        <div class="top-row">
-            @if (!string.IsNullOrEmpty(PageHeaderService.Title))
-            {
-                <div class="page-header">
-                    <h1>@PageHeaderService.Title</h1>
-                    @if (!string.IsNullOrEmpty(PageHeaderService.Subtitle))
-                    {
-                        <span class="page-header-subtitle">@PageHeaderService.Subtitle</span>
-                    }
-                </div>
-            }
-        </div>
-
+    <main>
         <article class="content">
             <ErrorBoundary @ref="_errorBoundary">
                 @Body

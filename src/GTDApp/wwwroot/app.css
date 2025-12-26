@@ -4930,3 +4930,12 @@ body.is-dragging .inbox-drop-zone--fullpage {
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--ir-border);
 }
+
+/* ========================================
+   SIDEBAR
+   ======================================== */
+
+.theme-ink-refined .ir-sidebar {
+    background: var(--ir-bg);
+    border-right: 1px solid var(--ir-border);
+}
