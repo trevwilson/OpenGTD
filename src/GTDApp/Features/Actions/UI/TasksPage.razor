@@ -5,200 +5,159 @@
 @using GTDApp.Features.Contexts
 @inject IActionService ActionService
 @inject IContextService ContextService
-@inject IPageHeaderService PageHeaderService
 
 <PageTitle>All Tasks - GTD App</PageTitle>
 
-<div class="theme-cards-v2">
-    <!-- Header -->
-    <div class="cv2-header">
-        <h1>All Tasks</h1>
-        <span class="cv2-count">@_filteredActions.Count tasks</span>
-    </div>
+<IrPageWrapper>
+    <IrHeader Title="All Tasks" Subtitle="@($"{_filteredActions.Count} tasks")" />
 
     <!-- Status Tabs -->
-    <div class="cv2-tabs">
-        <button class="cv2-tab @(_selectedStatus == null ? "active" : "")"
-                @onclick="() => FilterByStatus(null)">
-            Active<span class="cv2-tab-count">@_activeCount</span>
-        </button>
-        <button class="cv2-tab @(_selectedStatus == ActionItemStatus.Waiting ? "active" : "")"
-                @onclick="() => FilterByStatus(ActionItemStatus.Waiting)">
-            Waiting<span class="cv2-tab-count">@_waitingCount</span>
-        </button>
-        <button class="cv2-tab @(_selectedStatus == ActionItemStatus.Completed ? "active" : "")"
-                @onclick="() => FilterByStatus(ActionItemStatus.Completed)">
-            Completed<span class="cv2-tab-count">@_completedCount</span>
-        </button>
-    </div>
+    <IrTabs>
+        <IrTab Label="Active" Active="@(_selectedStatus == null)" Count="@_activeCount"
+               OnClick="@(() => FilterByStatus(null))" />
+        <IrTab Label="Waiting" Active="@(_selectedStatus == ActionItemStatus.Waiting)" Count="@_waitingCount"
+               OnClick="@(() => FilterByStatus(ActionItemStatus.Waiting))" />
+        <IrTab Label="Completed" Active="@(_selectedStatus == ActionItemStatus.Completed)" Count="@_completedCount"
+               OnClick="@(() => FilterByStatus(ActionItemStatus.Completed))" />
+    </IrTabs>
 
     <!-- Filters -->
-    <div class="cv2-filters">
-        <div class="cv2-filter-group">
-            <span class="cv2-filter-label">Context</span>
-            <select class="cv2-select" @bind="_filter.ContextId" @bind:after="ApplyFilters">
+    <IrFilters>
+        <IrFilterGroup Label="Context">
+            <IrSelect TValue="Guid?" @bind-Value="_filter.ContextId" @bind-Value:after="ApplyFilters">
                 <option value="">All</option>
                 @foreach (var context in _contexts)
                 {
                     <option value="@context.Id">@context.Name</option>
                 }
-            </select>
-        </div>
+            </IrSelect>
+        </IrFilterGroup>
 
-        <div class="cv2-filter-group">
-            <span class="cv2-filter-label">Priority</span>
-            <select class="cv2-select" @bind="_selectedPriority" @bind:after="ApplyFilters">
+        <IrFilterGroup Label="Priority">
+            <IrSelect TValue="string" @bind-Value="_selectedPriority" @bind-Value:after="ApplyFilters">
                 <option value="">Any</option>
-                <option value="@Priority.Low">Low</option>
-                <option value="@Priority.Normal">Normal</option>
-                <option value="@Priority.High">High</option>
-            </select>
-        </div>
+                <option value="@nameof(Priority.Low)">Low</option>
+                <option value="@nameof(Priority.Normal)">Normal</option>
+                <option value="@nameof(Priority.High)">High</option>
+            </IrSelect>
+        </IrFilterGroup>
 
-        <div class="cv2-filter-group">
-            <span class="cv2-filter-label">Energy</span>
-            <select class="cv2-select" @bind="_selectedEnergyLevel" @bind:after="ApplyFilters">
+        <IrFilterGroup Label="Energy">
+            <IrSelect TValue="string" @bind-Value="_selectedEnergyLevel" @bind-Value:after="ApplyFilters">
                 <option value="">Any</option>
-                <option value="@EnergyLevel.Low">Low</option>
-                <option value="@EnergyLevel.Medium">Medium</option>
-                <option value="@EnergyLevel.High">High</option>
-            </select>
-        </div>
+                <option value="@nameof(EnergyLevel.Low)">Low</option>
+                <option value="@nameof(EnergyLevel.Medium)">Medium</option>
+                <option value="@nameof(EnergyLevel.High)">High</option>
+            </IrSelect>
+        </IrFilterGroup>
 
-        <div class="cv2-filter-group">
-            <span class="cv2-filter-label">Sort</span>
-            <select class="cv2-select" @bind="_sortBy" @bind:after="ApplySort">
+        <IrFilterGroup Label="Sort">
+            <IrSelect TValue="string" @bind-Value="_sortBy" @bind-Value:after="ApplySort">
                 <option value="priority">Priority</option>
                 <option value="deadline">Deadline</option>
                 <option value="created">Created</option>
                 <option value="title">Title</option>
-            </select>
-        </div>
-
-        <div class="cv2-filter-spacer"></div>
+            </IrSelect>
+        </IrFilterGroup>
 
         @if (_hasActiveFilters)
         {
-            <button class="cv2-btn-text" @onclick="ClearFilters">Clear filters</button>
+            <IrButton Variant="IrButtonVariant.Ghost" Size="IrButtonSize.Small" OnClick="ClearFilters">
+                Clear filters
+            </IrButton>
         }
-    </div>
+    </IrFilters>
 
     <!-- Cards Grid -->
     @if (_isLoading)
     {
-        <div class="cv2-loading">Loading...</div>
+        <div class="ir-loading">
+            <IrSpinner />
+            <span class="ir-loading-text">Loading tasks...</span>
+        </div>
     }
     else if (_filteredActions.Count == 0)
     {
-        <div class="cv2-empty">
-            <p class="cv2-empty-title">No tasks found</p>
-            <p>@(_hasActiveFilters ? "Try adjusting your filters" : "Process your inbox to create tasks")</p>
-        </div>
+        <IrEmpty Title="No tasks found"
+                 Description="@(_hasActiveFilters ? "Try adjusting your filters" : "Process your inbox to create tasks")">
+            <Icon>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+            </Icon>
+        </IrEmpty>
     }
     else
     {
-        <div class="cv2-grid">
+        <IrCardGrid>
             @foreach (var action in _filteredActions)
             {
-                var priorityClass = action.Priority switch
-                {
-                    Priority.High => "priority-high",
-                    Priority.Normal => "priority-normal",
-                    Priority.Low => "priority-low",
-                    _ => ""
-                };
                 var isCompleted = action.Status == ActionItemStatus.Completed;
-                var cardClass = $"{priorityClass} {(action.IsBlocked ? "blocked" : "")} {(isCompleted ? "completed" : "")}";
 
-                <div class="cv2-card @cardClass" @onclick="() => EditAction(action.Id)">
-                    <!-- Content -->
-                    <div class="cv2-card-body">
-                        <div class="cv2-card-header">
-                            <h3 class="cv2-card-title">@action.Title</h3>
-                            <div class="cv2-card-badges">
-                                @if (action.IsNextAction)
-                                {
-                                    <span class="cv2-badge cv2-badge-next">Next</span>
-                                }
-                                @if (action.IsBlocked)
-                                {
-                                    <span class="cv2-badge cv2-badge-blocked">Blocked</span>
-                                }
-                                @if (action.Status == ActionItemStatus.Waiting)
-                                {
-                                    <span class="cv2-badge cv2-badge-waiting">Waiting</span>
-                                }
-                            </div>
-                        </div>
-
-                        @if (!string.IsNullOrWhiteSpace(action.Description))
+                <IrCard Title="@action.Title"
+                        Description="@action.Description"
+                        Priority="@action.Priority"
+                        OnComplete="@(() => CompleteAction(action.Id))">
+                    <Tags>
+                        @if (action.IsNextAction)
                         {
-                            <p class="cv2-card-desc">@action.Description</p>
+                            <IrBadge Variant="IrBadgeVariant.Success">Next</IrBadge>
                         }
-
-                        <div class="cv2-card-tags">
-                            @if (!string.IsNullOrWhiteSpace(action.ContextName))
-                            {
-                                <span class="cv2-tag cv2-tag-context">@($"@{action.ContextName}")</span>
-                            }
-                            @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
-                            {
-                                <span class="cv2-tag cv2-tag-project">@action.ProjectTitle</span>
-                            }
-                            @if (action.DueDate.HasValue)
-                            {
-                                var localDue = action.DueDate.Value.ToLocalTime().Date;
-                                var daysUntil = (localDue - DateTime.Today).Days;
-                                var dueClass = daysUntil < 1 ? "cv2-tag-due urgent" : "cv2-tag-due";
-                                <span class="cv2-tag @dueClass">
-                                    Due: @localDue.ToString("MMM d")@if (daysUntil < 0)
-                                    {<text> overdue</text>}
-                                    else if (daysUntil < 7)
-                                    {<text> (@daysUntil d)</text>}
-                                </span>
-                            }
-                            @if (action.Deadline.HasValue)
-                            {
-                                var localDeadline = action.Deadline.Value.ToLocalTime().Date;
-                                var daysUntil = (localDeadline - DateTime.Today).Days;
-                                var deadlineClass = daysUntil < 1 ? "cv2-tag-deadline urgent" : "cv2-tag-deadline";
-                                <span class="cv2-tag @deadlineClass">
-                                    Deadline: @localDeadline.ToString("MMM d")@if (daysUntil < 0)
-                                    {<text> overdue</text>}
-                                    else if (daysUntil < 7)
-                                    {<text> (@daysUntil d)</text>}
-                                </span>
-                            }
-                            @if (action.EstimatedMinutes.HasValue)
-                            {
-                                <span class="cv2-tag cv2-tag-time">@FormatDuration(action.EstimatedMinutes.Value)</span>
-                            }
-                            @if (action.EnergyLevel.HasValue)
-                            {
-                                <span class="cv2-tag cv2-tag-energy">@($"{action.EnergyLevel.Value.ToString().ToLower()}-energy")</span>
-                            }
-                        </div>
-
-                        @* Complete button *@
+                        @if (action.IsBlocked)
+                        {
+                            <IrBadge Variant="IrBadgeVariant.Warning">Blocked</IrBadge>
+                        }
+                        @if (action.Status == ActionItemStatus.Waiting)
+                        {
+                            <IrBadge Variant="IrBadgeVariant.Info">Waiting</IrBadge>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(action.ContextName))
+                        {
+                            <IrTag Type="IrTagType.Context">@($"@{action.ContextName}")</IrTag>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                        {
+                            <IrTag Type="IrTagType.Project">@action.ProjectTitle</IrTag>
+                        }
+                        @if (action.Deadline.HasValue)
+                        {
+                            var localDeadline = action.Deadline.Value.ToLocalTime().Date;
+                            var daysUntil = (localDeadline - DateTime.Today).Days;
+                            <IrTag Type="IrTagType.Deadline">
+                                @localDeadline.ToString("MMM d")@if (daysUntil < 0){<text> overdue</text>}
+                            </IrTag>
+                        }
+                        @if (action.EstimatedMinutes.HasValue)
+                        {
+                            <IrTag>@FormatDuration(action.EstimatedMinutes.Value)</IrTag>
+                        }
+                    </Tags>
+                    <Actions>
                         @if (action.Status == ActionItemStatus.Active)
                         {
-                            <button class="cv2-complete-btn"
+                            <button type="button" class="ir-complete"
                                     @onclick="() => CompleteAction(action.Id)"
                                     @onclick:stopPropagation="true"
                                     title="Mark as complete">
-                                <i class="bi bi-check-lg"></i>
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                </svg>
                             </button>
                         }
-                        else if (isCompleted)
-                        {
-                            <div class="cv2-completed-indicator" title="Completed"><i class="bi bi-check-lg"></i></div>
-                        }
-                    </div>
-                </div>
+                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
+                                @onclick="() => EditAction(action.Id)"
+                                title="Edit task">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                        </button>
+                    </Actions>
+                </IrCard>
             }
-        </div>
+        </IrCardGrid>
     }
-</div>
+</IrPageWrapper>
 
 <EditActionModal Show="_showEditModal"
                 ShowChanged="(bool value) => _showEditModal = value"
@@ -240,18 +199,11 @@
         ActionService.OnChange += OnDataChangedAsync;
         ContextService.OnChange += OnDataChangedAsync;
         await LoadData();
-        UpdatePageHeader();
-    }
-
-    private void UpdatePageHeader()
-    {
-        PageHeaderService.SetHeader("All Tasks", $"{_filteredActions.Count} tasks");
     }
 
     private async Task OnDataChangedAsync()
     {
         await LoadData();
-        UpdatePageHeader();
         await InvokeAsync(StateHasChanged);
     }
 
@@ -322,7 +274,6 @@
     private void ApplySort()
     {
         ApplySortToActions();
-        UpdatePageHeader();
     }
 
     private async Task ApplyFilters()
@@ -337,7 +288,6 @@
             : Enum.Parse<Priority>(_selectedPriority);
 
         await LoadAllActions();
-        UpdatePageHeader();
     }
 
     private async Task ClearFilters()
@@ -369,7 +319,6 @@
     {
         ActionService.OnChange -= OnDataChangedAsync;
         ContextService.OnChange -= OnDataChangedAsync;
-        PageHeaderService.Clear();
     }
 
     private static string FormatDuration(int minutes)

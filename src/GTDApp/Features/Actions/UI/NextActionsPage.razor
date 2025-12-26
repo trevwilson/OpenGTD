@@ -8,187 +8,153 @@
 
 <PageTitle>Next Actions - GTD App</PageTitle>
 
-<div class="theme-terminal">
-    <!-- Header -->
-    <div class="term-header">
-        <h1>next_actions</h1>
-        <span class="term-count">@_filteredActions.Count items</span>
-    </div>
+<IrPageWrapper>
+    <IrHeader Title="Next Actions" Subtitle="@($"{_filteredActions.Count} items")" />
 
     <!-- Filters -->
-    <div class="term-filters">
-        <div class="term-filter-row">
-            <div class="term-filter-group">
-                <label>Context</label>
-                <select class="term-select" @bind="_filter.ContextId" @bind:after="ApplyFilters">
-                    <option value="">all</option>
-                    @foreach (var context in _contexts)
-                    {
-                        <option value="@context.Id">@context.Name.ToLower()</option>
-                    }
-                </select>
-            </div>
+    <IrFilters>
+        <IrFilterGroup Label="Context">
+            <IrSelect TValue="Guid?" @bind-Value="_filter.ContextId" @bind-Value:after="ApplyFilters">
+                <option value="">All</option>
+                @foreach (var context in _contexts)
+                {
+                    <option value="@context.Id">@context.Name</option>
+                }
+            </IrSelect>
+        </IrFilterGroup>
 
-            <div class="term-filter-group">
-                <label>Energy</label>
-                <select class="term-select" @bind="_selectedEnergyLevel" @bind:after="ApplyFilters">
-                    <option value="">any</option>
-                    <option value="@EnergyLevel.Low">low</option>
-                    <option value="@EnergyLevel.Medium">medium</option>
-                    <option value="@EnergyLevel.High">high</option>
-                </select>
-            </div>
+        <IrFilterGroup Label="Energy">
+            <IrSelect TValue="string" @bind-Value="_selectedEnergyLevel" @bind-Value:after="ApplyFilters">
+                <option value="">Any</option>
+                <option value="@nameof(EnergyLevel.Low)">Low</option>
+                <option value="@nameof(EnergyLevel.Medium)">Medium</option>
+                <option value="@nameof(EnergyLevel.High)">High</option>
+            </IrSelect>
+        </IrFilterGroup>
 
-            <div class="term-filter-group">
-                <label>Time Available</label>
-                <select class="term-select" @bind="_selectedMaxMinutes" @bind:after="ApplyFilters">
-                    <option value="">any</option>
-                    <option value="15">15m</option>
-                    <option value="30">30m</option>
-                    <option value="60">1h</option>
-                    <option value="120">2h</option>
-                </select>
-            </div>
+        <IrFilterGroup Label="Time Available">
+            <IrSelect TValue="string" @bind-Value="_selectedMaxMinutes" @bind-Value:after="ApplyFilters">
+                <option value="">Any</option>
+                <option value="15">15m</option>
+                <option value="30">30m</option>
+                <option value="60">1h</option>
+                <option value="120">2h</option>
+            </IrSelect>
+        </IrFilterGroup>
 
-            <div class="term-filter-group">
-                <label>Priority</label>
-                <select class="term-select" @bind="_selectedPriority" @bind:after="ApplyFilters">
-                    <option value="">any</option>
-                    <option value="@Priority.Low">low</option>
-                    <option value="@Priority.Normal">normal</option>
-                    <option value="@Priority.High">high</option>
-                </select>
-            </div>
+        <IrFilterGroup Label="Priority">
+            <IrSelect TValue="string" @bind-Value="_selectedPriority" @bind-Value:after="ApplyFilters">
+                <option value="">Any</option>
+                <option value="@nameof(Priority.Low)">Low</option>
+                <option value="@nameof(Priority.Normal)">Normal</option>
+                <option value="@nameof(Priority.High)">High</option>
+            </IrSelect>
+        </IrFilterGroup>
 
-            <div class="term-filter-group" style="flex: 0;">
-                <label>&nbsp;</label>
-                <button class="term-btn" @onclick="ClearFilters">reset</button>
-            </div>
-        </div>
+        @if (_hasActiveFilters)
+        {
+            <IrButton Variant="IrButtonVariant.Ghost" Size="IrButtonSize.Small" OnClick="ClearFilters">
+                Clear filters
+            </IrButton>
+        }
+    </IrFilters>
 
-        <div class="term-filter-row" style="margin-top: 0.75rem;">
-            <label class="term-checkbox">
-                <input type="checkbox" @bind="_filter.IsNextAction" @bind:after="ApplyFilters" />
-                next actions only
-            </label>
-            <label class="term-checkbox">
-                <input type="checkbox" @bind="_filter.HasDeadline" @bind:after="ApplyFilters" />
-                has deadline
-            </label>
-        </div>
+    <!-- Quick filters -->
+    <div class="ir-filters" style="margin-top: -1rem;">
+        <IrCheckbox @bind-Value="_nextActionOnly" Label="Next actions only" />
+        <IrCheckbox @bind-Value="_hasDeadlineOnly" Label="Has deadline" />
     </div>
 
-    <!-- Action Items List -->
+    <!-- Action Items -->
     @if (_isLoading)
     {
-        <div class="term-empty">
-            <p>loading...</p>
+        <div class="ir-loading">
+            <IrSpinner />
+            <span class="ir-loading-text">Loading actions...</span>
         </div>
     }
     else if (_filteredActions.Count == 0)
     {
-        <div class="term-empty">
-            <p class="term-empty-title">// no actions found</p>
-            <p>
-                @if (_hasActiveFilters)
-                {
-                    <text>adjust filters or <button class="term-btn" @onclick="ClearFilters">reset</button></text>
-                }
-                else
-                {
-                    <text>process your inbox to create actions</text>
-                }
-            </p>
-        </div>
+        <IrEmpty Title="No actions found"
+                 Description="@(_hasActiveFilters ? "Try adjusting your filters" : "Process your inbox to create actions")">
+            <Icon>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+            </Icon>
+            @if (_hasActiveFilters)
+            {
+                <Action>
+                    <IrButton Variant="IrButtonVariant.Secondary" OnClick="ClearFilters">Reset filters</IrButton>
+                </Action>
+            }
+        </IrEmpty>
     }
     else
     {
-        <div class="term-list">
+        <IrCardGrid>
             @foreach (var action in _filteredActions)
             {
-                var isUrgent = action.Deadline.HasValue && action.Deadline.Value < DateTime.UtcNow.AddDays(1);
-                var isHighPriority = action.Priority == Priority.High;
-                var itemClass = isUrgent ? "urgent" : isHighPriority ? "high-priority" : "";
-
-                <div class="term-item @itemClass">
-                    <div class="term-item-status">
-                        @if (action.Priority == Priority.High)
+                <IrCard Title="@action.Title"
+                        Description="@action.Description"
+                        Priority="@action.Priority"
+                        OnComplete="@(() => CompleteAction(action.Id))">
+                    <Tags>
+                        @if (action.IsNextAction)
                         {
-                            <span class="term-item-priority high">HIGH</span>
+                            <IrBadge Variant="IrBadgeVariant.Success">Next</IrBadge>
                         }
-                        else
+                        @if (action.IsBlocked)
                         {
-                            <span class="term-item-priority normal">NORM</span>
+                            <IrBadge Variant="IrBadgeVariant.Warning">Blocked</IrBadge>
                         }
-                    </div>
-
-                    <div class="term-item-content">
-                        <h4 class="term-item-title @(action.IsBlocked ? "blocked" : "")">
-                            @action.Title
-                        </h4>
-
-                        @if (!string.IsNullOrWhiteSpace(action.Description))
+                        @if (!string.IsNullOrWhiteSpace(action.ContextName))
                         {
-                            <p class="term-item-desc">@action.Description</p>
+                            <IrTag Type="IrTagType.Context">@($"@{action.ContextName}")</IrTag>
                         }
-
-                        <div class="term-item-meta">
-                            @if (action.IsNextAction)
-                            {
-                                <span class="term-tag next-action">next</span>
-                            }
-                            @if (!string.IsNullOrWhiteSpace(action.ContextName))
-                            {
-                                <span class="term-tag context">@@@action.ContextName.ToLower()</span>
-                            }
-                            @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
-                            {
-                                <span class="term-tag project">#@action.ProjectTitle</span>
-                            }
-                            @if (action.EnergyLevel.HasValue)
-                            {
-                                <span class="term-tag">~@action.EnergyLevel.Value.ToString().ToLower()</span>
-                            }
-                            @if (action.EstimatedMinutes.HasValue)
-                            {
-                                <span class="term-tag">@action.EstimatedMinutes m</span>
-                            }
-                            @if (action.Deadline.HasValue)
-                            {
-                                var daysUntil = (action.Deadline.Value - DateTime.UtcNow).Days;
-                                var deadlineClass = daysUntil < 1 ? "deadline urgent" : daysUntil < 3 ? "deadline" : "";
-                                <span class="term-tag @deadlineClass">
-                                    @action.Deadline.Value.ToLocalTime().ToString("MMM d")
-                                    @if (daysUntil < 1)
-                                    {
-                                        <text> !</text>
-                                    }
-                                    else if (daysUntil < 7)
-                                    {
-                                        <text> (@daysUntil d)</text>
-                                    }
-                                </span>
-                            }
-                            @if (action.IsBlocked)
-                            {
-                                <span class="term-tag" style="border-color: #f85149; color: #f85149;">blocked</span>
-                            }
-                        </div>
-                    </div>
-
-                    <div class="term-item-actions">
-                        <button class="term-action-btn" @onclick="() => CompleteAction(action.Id)" title="done [x]">
-                            <i class="bi bi-check-lg"></i>
+                        @if (!string.IsNullOrWhiteSpace(action.ProjectTitle))
+                        {
+                            <IrTag Type="IrTagType.Project">@action.ProjectTitle</IrTag>
+                        }
+                        @if (action.Deadline.HasValue)
+                        {
+                            var daysUntil = (action.Deadline.Value - DateTime.UtcNow).Days;
+                            <IrTag Type="IrTagType.Deadline">
+                                @action.Deadline.Value.ToLocalTime().ToString("MMM d")@if (daysUntil < 1){<text> !</text>}
+                            </IrTag>
+                        }
+                        @if (action.EstimatedMinutes.HasValue)
+                        {
+                            <IrTag>@(action.EstimatedMinutes)m</IrTag>
+                        }
+                        @if (action.EnergyLevel.HasValue)
+                        {
+                            <IrTag>~@action.EnergyLevel.Value.ToString().ToLower()</IrTag>
+                        }
+                    </Tags>
+                    <Actions>
+                        <button type="button" class="ir-complete"
+                                @onclick="() => CompleteAction(action.Id)"
+                                @onclick:stopPropagation="true"
+                                title="Mark as complete">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
                         </button>
-                        <button class="term-action-btn edit" @onclick="() => EditAction(action.Id)" title="edit [e]">
-                            <i class="bi bi-pencil"></i>
+                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
+                                @onclick="() => EditAction(action.Id)"
+                                title="Edit">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
                         </button>
-                    </div>
-                </div>
+                    </Actions>
+                </IrCard>
             }
-        </div>
+        </IrCardGrid>
     }
-</div>
+</IrPageWrapper>
 
 <EditActionModal Show="_showEditModal"
                 ShowChanged="(bool value) => _showEditModal = value"
@@ -205,6 +171,19 @@
     private string? _selectedEnergyLevel = null;
     private string? _selectedPriority = null;
     private string? _selectedMaxMinutes = null;
+
+    // Quick filter checkboxes
+    private bool _nextActionOnly
+    {
+        get => _filter.IsNextAction ?? false;
+        set { _filter.IsNextAction = value ? true : null; _ = ApplyFilters(); }
+    }
+
+    private bool _hasDeadlineOnly
+    {
+        get => _filter.HasDeadline ?? false;
+        set { _filter.HasDeadline = value ? true : null; _ = ApplyFilters(); }
+    }
 
     // Edit modal state
     private bool _showEditModal = false;
