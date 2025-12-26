@@ -5,7 +5,7 @@
             "name": "Debug (F5)",
             "type": "coreclr",
             "request": "launch",
-            "preLaunchTask": "build",
+            "preLaunchTask": "Start Chrome Debug",
             "program": "${workspaceFolder}/src/GTDApp/bin/Debug/net10.0/GTDApp.dll",
             "args": [],
             "cwd": "${workspaceFolder}/src/GTDApp",
@@ -32,7 +32,7 @@
             ],
             "cwd": "${workspaceFolder}/src/GTDApp",
             "serverReadyAction": {
-                "action": "openExternally",
+                "action": "debugWithChrome",
                 "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
             },
             "env": {
