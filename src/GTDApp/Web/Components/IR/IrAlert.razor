@@ -1,0 +1,85 @@
+@*
+    IrAlert - Alert/notification banner with icon and message.
+
+    Usage:
+    <IrAlert Variant="IrAlertVariant.Info" Title="Tip">
+        You can use keyboard shortcuts to navigate faster.
+    </IrAlert>
+
+    <IrAlert Variant="IrAlertVariant.Warning" Title="Warning">
+        This action cannot be undone.
+    </IrAlert>
+
+    <IrAlert Variant="IrAlertVariant.Danger" Title="Error">
+        Failed to save changes. Please try again.
+    </IrAlert>
+*@
+
+<div class="ir-alert @VariantClass" role="alert">
+    <div class="ir-alert-icon">
+        @switch (Variant)
+        {
+            case IrAlertVariant.Success:
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                break;
+            case IrAlertVariant.Warning:
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                break;
+            case IrAlertVariant.Danger:
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="15" y1="9" x2="9" y2="15"></line>
+                    <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+                break;
+            default: // Info
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+                break;
+        }
+    </div>
+    <div class="ir-alert-content">
+        @if (!string.IsNullOrEmpty(Title))
+        {
+            <h4 class="ir-alert-title">@Title</h4>
+        }
+        <p class="ir-alert-message">@ChildContent</p>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public IrAlertVariant Variant { get; set; } = IrAlertVariant.Info;
+
+    [Parameter]
+    public string? Title { get; set; }
+
+    private string VariantClass => Variant switch
+    {
+        IrAlertVariant.Success => "ir-alert-success",
+        IrAlertVariant.Warning => "ir-alert-warning",
+        IrAlertVariant.Danger => "ir-alert-danger",
+        _ => "ir-alert-info"
+    };
+}
+
+public enum IrAlertVariant
+{
+    Info,
+    Success,
+    Warning,
+    Danger
+}
