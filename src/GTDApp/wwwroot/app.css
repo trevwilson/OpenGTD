@@ -5039,3 +5039,395 @@ body.is-dragging .inbox-drop-zone--fullpage {
 .theme-ink-refined .ir-progress-bar.success {
     background: var(--ir-success);
 }
+
+/* ========================================
+   PROJECT DETAIL PAGE
+   ======================================== */
+
+.theme-ink-refined .ir-project-info {
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-project-meta {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.theme-ink-refined .ir-project-description {
+    color: var(--ir-muted);
+    margin-bottom: 1rem;
+    line-height: 1.6;
+}
+
+.theme-ink-refined .ir-stats-row {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--ir-border);
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-stat {
+    text-align: center;
+    min-width: 60px;
+}
+
+.theme-ink-refined .ir-stat-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    line-height: 1.2;
+}
+
+.theme-ink-refined .ir-stat-label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--ir-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.theme-ink-refined .ir-stat-success .ir-stat-value {
+    color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-timeline-section {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.theme-ink-refined .ir-text-muted {
+    color: var(--ir-muted);
+}
+
+.theme-ink-refined .ir-btn-active {
+    color: var(--ir-accent) !important;
+}
+
+.theme-ink-refined .ir-btn-success-hover:hover {
+    color: var(--ir-success);
+}
+
+/* ========================================
+   WIZARD / PROCESSING PAGE
+   ======================================== */
+
+.theme-ink-refined .ir-wizard-progress {
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-item {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-item-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.theme-ink-refined .ir-wizard-item-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.5rem 0;
+}
+
+.theme-ink-refined .ir-wizard-item-description {
+    color: var(--ir-muted);
+    margin: 0 0 1rem 0;
+    line-height: 1.6;
+}
+
+.theme-ink-refined .ir-wizard-item-meta {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-wizard-step {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    padding: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-question {
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-question h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.5rem 0;
+}
+
+.theme-ink-refined .ir-wizard-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.theme-ink-refined .ir-wizard-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-option {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+    width: 100%;
+}
+
+.theme-ink-refined .ir-wizard-option:hover {
+    border-color: var(--ir-accent);
+    background: var(--ir-surface);
+}
+
+.theme-ink-refined .ir-wizard-option-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.theme-ink-refined .ir-wizard-option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.theme-ink-refined .ir-wizard-option-text strong {
+    color: var(--ir-text);
+    font-weight: 600;
+}
+
+.theme-ink-refined .ir-wizard-option-text span {
+    color: var(--ir-muted);
+    font-size: 0.875rem;
+}
+
+.theme-ink-refined .ir-wizard-option-danger:hover {
+    border-color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-wizard-back {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-wizard-form {
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-divider {
+    border-top: 1px solid var(--ir-border);
+    margin: 1.5rem 0;
+}
+
+.theme-ink-refined .ir-wizard-section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.5rem 0;
+}
+
+/* ========================================
+   WEEKLY REVIEW DASHBOARD
+   ======================================== */
+
+.theme-ink-refined .ir-review-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .theme-ink-refined .ir-review-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.theme-ink-refined .ir-review-stat {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    padding: 1.25rem;
+    text-align: center;
+    transition: border-color 0.15s ease;
+}
+
+.theme-ink-refined .ir-review-stat.success {
+    border-color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-review-stat.warning {
+    border-color: var(--ir-warning);
+}
+
+.theme-ink-refined .ir-review-stat.danger {
+    border-color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-review-stat-value {
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--ir-text);
+    line-height: 1;
+}
+
+.theme-ink-refined .ir-review-stat.success .ir-review-stat-value {
+    color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-review-stat.warning .ir-review-stat-value {
+    color: var(--ir-warning);
+}
+
+.theme-ink-refined .ir-review-stat.danger .ir-review-stat-value {
+    color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-review-stat-label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--ir-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 0.5rem;
+}
+
+.theme-ink-refined .ir-review-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.theme-ink-refined .ir-review-section {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.theme-ink-refined .ir-review-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 1rem 1.25rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.15s ease;
+}
+
+.theme-ink-refined .ir-review-section-header:hover {
+    background: var(--ir-bg);
+}
+
+.theme-ink-refined .ir-review-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-review-section-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease, padding 0.3s ease;
+    padding: 0 1.25rem;
+}
+
+.theme-ink-refined .ir-review-section.expanded .ir-review-section-content {
+    max-height: 2000px;
+    padding: 0 1.25rem 1.25rem;
+}
+
+.theme-ink-refined .ir-review-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-review-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+}
+
+.theme-ink-refined .ir-review-item.warning {
+    border-left: 3px solid var(--ir-warning);
+}
+
+.theme-ink-refined .ir-review-item.danger {
+    border-left: 3px solid var(--ir-danger);
+}
+
+.theme-ink-refined .ir-review-item-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.theme-ink-refined .ir-review-item-content h4 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.25rem 0;
+}
+
+.theme-ink-refined .ir-review-item-desc {
+    font-size: 0.8125rem;
+    color: var(--ir-muted);
+    margin: 0 0 0.5rem 0;
+    line-height: 1.4;
+}
+
+.theme-ink-refined .ir-review-item-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.theme-ink-refined .ir-review-item-actions {
+    flex-shrink: 0;
+}
+
+.theme-ink-refined .ir-review-subsection-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.75rem 0;
+}

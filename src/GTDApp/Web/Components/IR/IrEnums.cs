@@ -1,0 +1,75 @@
+namespace GTDApp.Web.Components.IR;
+
+/// <summary>
+/// Variant options for IrBadge component.
+/// </summary>
+public enum IrBadgeVariant
+{
+    Success,
+    Warning,
+    Danger,
+    Info,
+    Neutral
+}
+
+/// <summary>
+/// Variant options for IrButton component.
+/// </summary>
+public enum IrButtonVariant
+{
+    Primary,
+    Secondary,
+    Danger,
+    Ghost,
+    Success
+}
+
+/// <summary>
+/// Size options for IrButton component.
+/// </summary>
+public enum IrButtonSize
+{
+    Normal,
+    Small
+}
+
+/// <summary>
+/// Size options for IrModal component.
+/// </summary>
+public enum IrModalSize
+{
+    Default,
+    Large
+}
+
+/// <summary>
+/// Size options for IrSpinner component.
+/// </summary>
+public enum IrSpinnerSize
+{
+    Default,
+    Small,
+    Large
+}
+
+/// <summary>
+/// Variant options for IrAlert component.
+/// </summary>
+public enum IrAlertVariant
+{
+    Info,
+    Success,
+    Warning,
+    Danger
+}
+
+/// <summary>
+/// Type options for IrTag component.
+/// </summary>
+public enum IrTagType
+{
+    Default,
+    Context,
+    Project,
+    Deadline
+}

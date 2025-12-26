@@ -9,199 +9,171 @@
 
 <PageTitle>Contexts - GTD App</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Contexts</h1>
-    <div>
-        <button class="btn btn-primary" @onclick="ShowCreateModal">
-            <i class="bi bi-plus-lg"></i> New Context
-        </button>
-    </div>
-</div>
+<IrPageWrapper>
+    <IrHeader Title="Contexts" Subtitle="@($"{_contexts.Count} contexts")">
+        <Actions>
+            <IrButton OnClick="ShowCreateModal">New Context</IrButton>
+        </Actions>
+    </IrHeader>
 
-<p class="text-muted">
-    Contexts help you filter tasks based on where you are or what tools you have available.
-</p>
+    <!-- Status Tabs -->
+    <IrTabs>
+        <IrTab Label="All" Active="@(_showInactive == null)" Count="@_allContexts.Count"
+               OnClick="@(() => FilterByActive(null))" />
+        <IrTab Label="Active" Active="@(_showInactive == false)"
+               Count="@_allContexts.Count(c => c.IsActive)"
+               OnClick="@(() => FilterByActive(false))" />
+        <IrTab Label="Inactive" Active="@(_showInactive == true)"
+               Count="@_allContexts.Count(c => !c.IsActive)"
+               OnClick="@(() => FilterByActive(true))" />
+    </IrTabs>
 
-@if (_isLoading)
-{
-    <div class="text-center py-5">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
+    @if (_isLoading)
+    {
+        <div class="ir-loading">
+            <IrSpinner />
+            <span class="ir-loading-text">Loading contexts...</span>
         </div>
-    </div>
-}
-else if (_contexts.Count == 0)
-{
-    <div class="alert alert-info">
-        <h4 class="alert-heading">No Contexts Found</h4>
-        <p class="mb-0">You haven't created any contexts yet. Click "New Context" to get started!</p>
-    </div>
-}
-else
-{
-    <div class="row">
-        @foreach (var context in _contexts)
-        {
-            <div class="col-md-4 mb-3">
-                <div class="card @(context.IsActive ? "" : "bg-light")">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <h5 class="card-title mb-0">
-                                @if (!string.IsNullOrEmpty(context.Icon))
-                                {
-                                    <span class="me-2">@context.Icon</span>
-                                }
-                                @context.DisplayName
-                            </h5>
-                            <div class="btn-group btn-group-sm">
-                                @if (_contexts.IndexOf(context) > 0)
-                                {
-                                    <button class="btn btn-outline-secondary" @onclick="() => MoveUp(context.Id)"
-                                            title="Move up" disabled="@_isReordering">
-                                        <i class="bi bi-arrow-up"></i>
-                                    </button>
-                                }
-                                @if (_contexts.IndexOf(context) < _contexts.Count - 1)
-                                {
-                                    <button class="btn btn-outline-secondary" @onclick="() => MoveDown(context.Id)"
-                                            title="Move down" disabled="@_isReordering">
-                                        <i class="bi bi-arrow-down"></i>
-                                    </button>
-                                }
-                            </div>
-                        </div>
-                        <DisplayDescription Content="@context.Description" />
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="badge @(context.IsActive ? "bg-success" : "bg-secondary")">
-                                @(context.IsActive ? "Active" : "Inactive")
-                            </span>
-                            @if (_actionItemCounts.ContainsKey(context.Id))
-                            {
-                                <small class="text-muted">
-                                    @_actionItemCounts[context.Id] action@((_actionItemCounts[context.Id] != 1 ? "s" : ""))
-                                </small>
-                            }
-                        </div>
-                        <div class="btn-group btn-group-sm w-100">
-                            <button class="btn btn-outline-primary" @onclick="() => EditContext(context.Id)">
-                                <i class="bi bi-pencil"></i> Edit
+    }
+    else if (_contexts.Count == 0)
+    {
+        <IrEmpty Title="No Contexts Found"
+                 Description="@(_showInactive.HasValue ? $"No {(_showInactive.Value ? "inactive" : "active")} contexts." : "You haven't created any contexts yet. Contexts help you filter tasks based on where you are or what tools you have available.")">
+            <Icon>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 16v-4"></path>
+                    <path d="M12 8h.01"></path>
+                </svg>
+            </Icon>
+            <Action>
+                <IrButton OnClick="ShowCreateModal">Create First Context</IrButton>
+            </Action>
+        </IrEmpty>
+    }
+    else
+    {
+        <IrCardGrid>
+            @foreach (var context in _contexts)
+            {
+                var index = _contexts.IndexOf(context);
+                <IrCard Title="@GetContextTitle(context)"
+                        Description="@context.Description">
+                    <Tags>
+                        <IrBadge Variant="@(context.IsActive ? IrBadgeVariant.Success : IrBadgeVariant.Neutral)">
+                            @(context.IsActive ? "Active" : "Inactive")
+                        </IrBadge>
+                        @if (_actionItemCounts.ContainsKey(context.Id))
+                        {
+                            <IrTag>@_actionItemCounts[context.Id] action@(_actionItemCounts[context.Id] != 1 ? "s" : "")</IrTag>
+                        }
+                    </Tags>
+                    <Actions>
+                        @if (index > 0)
+                        {
+                            <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
+                                    @onclick="() => MoveUp(context.Id)"
+                                    disabled="@_isReordering"
+                                    title="Move up">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 19V5"></path>
+                                    <polyline points="5 12 12 5 19 12"></polyline>
+                                </svg>
                             </button>
-                            <button class="btn btn-outline-danger" @onclick="() => ConfirmDelete(context.Id, context.DisplayName, _actionItemCounts.GetValueOrDefault(context.Id, 0))">
-                                <i class="bi bi-trash"></i> Delete
+                        }
+                        @if (index < _contexts.Count - 1)
+                        {
+                            <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
+                                    @onclick="() => MoveDown(context.Id)"
+                                    disabled="@_isReordering"
+                                    title="Move down">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 5v14"></path>
+                                    <polyline points="19 12 12 19 5 12"></polyline>
+                                </svg>
                             </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
-}
+                        }
+                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
+                                @onclick="() => EditContext(context.Id)"
+                                title="Edit">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                        </button>
+                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon ir-btn-danger-hover"
+                                @onclick="() => ConfirmDelete(context.Id, context.DisplayName, _actionItemCounts.GetValueOrDefault(context.Id, 0))"
+                                title="Delete">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                    </Actions>
+                </IrCard>
+            }
+        </IrCardGrid>
+    }
+</IrPageWrapper>
 
 <!-- Create/Edit Context Modal -->
-@if (_showModal)
-{
-    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">@(_isEditing ? "Edit Context" : "Create New Context")</h5>
-                    <button type="button" class="btn-close" @onclick="HideModal"></button>
-                </div>
-                <div class="modal-body">
-                    @if (!string.IsNullOrEmpty(_errorMessage))
-                    {
-                        <div class="alert alert-danger">@_errorMessage</div>
-                    }
-                    <div class="mb-3">
-                        <label class="form-label">Name <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" @bind="_contextDto.Name"
-                               placeholder="e.g., computer" />
-                        <small class="text-muted">Internal name (without @@ prefix)</small>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Display Name</label>
-                        <input type="text" class="form-control" @bind="_contextDto.DisplayName"
-                               placeholder="e.g., @@computer or 💻 Computer" />
-                        <small class="text-muted">Leave empty to auto-generate from name</small>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Description</label>
-                        <textarea class="form-control" rows="2" @bind="_contextDto.Description"
-                                  placeholder="Optional description of when to use this context"></textarea>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Icon</label>
-                        <input type="text" class="form-control" @bind="_contextDto.Icon"
-                               placeholder="e.g., 💻 or bi-laptop" />
-                        <small class="text-muted">Emoji or Bootstrap icon class</small>
-                    </div>
-                    <div class="mb-3">
-                        <div class="form-check">
-                            <input type="checkbox" class="form-check-input" @bind="_contextDto.IsActive" />
-                            <label class="form-check-label">Active</label>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Sort Order</label>
-                        <input type="number" class="form-control" @bind="_contextDto.SortOrder" />
-                        <small class="text-muted">Leave empty to auto-calculate</small>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="HideModal">Cancel</button>
-                    <button type="button" class="btn btn-primary" @onclick="SaveContext"
-                            disabled="@(string.IsNullOrWhiteSpace(_contextDto.Name) || _isSaving)">
-                        @if (_isSaving)
-                        {
-                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                        }
-                        @(_isEditing ? "Save Changes" : "Create Context")
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
+<IrModal Title="@(_isEditing ? "Edit Context" : "Create New Context")" Show="_showModal" OnClose="HideModal">
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <IrAlert Variant="IrAlertVariant.Danger">@_errorMessage</IrAlert>
+        }
+        <IrFormGroup Label="Name" Required="true" Hint="@("Internal name (without @ prefix)")">
+            <IrInput @bind-Value="_contextDto.Name" Placeholder="e.g., computer" />
+        </IrFormGroup>
+        <IrFormGroup Label="Display Name" Hint="Leave empty to auto-generate from name">
+            <IrInput @bind-Value="_contextDto.DisplayName" Placeholder="@("e.g., @computer or Computer")" />
+        </IrFormGroup>
+        <IrFormGroup Label="Description">
+            <IrTextarea @bind-Value="_contextDto.Description" Rows="2"
+                        Placeholder="Optional description of when to use this context" />
+        </IrFormGroup>
+        <IrFormGroup Label="Icon" Hint="Emoji or text prefix">
+            <IrInput @bind-Value="_contextDto.Icon" Placeholder="@("e.g., @ or emoji")" />
+        </IrFormGroup>
+        <IrFormGroup Label="">
+            <IrCheckbox @bind-Value="_contextDto.IsActive" Label="Active" />
+        </IrFormGroup>
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideModal">Cancel</IrButton>
+        <IrButton OnClick="SaveContext" Disabled="@(string.IsNullOrWhiteSpace(_contextDto.Name) || _isSaving)">
+            @(_isEditing ? "Save Changes" : "Create Context")
+        </IrButton>
+    </FooterContent>
+</IrModal>
 
 <!-- Delete Confirmation Modal -->
-@if (_showDeleteModal)
-{
-    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Delete Context</h5>
-                    <button type="button" class="btn-close" @onclick="HideDeleteModal"></button>
-                </div>
-                <div class="modal-body">
-                    <p>Are you sure you want to delete the context <strong>@_contextToDeleteName</strong>?</p>
-                    @if (_contextToDeleteActionCount > 0)
-                    {
-                        <div class="alert alert-warning">
-                            <i class="bi bi-exclamation-triangle"></i> This context is used by <strong>@_contextToDeleteActionCount</strong> action@((_contextToDeleteActionCount != 1 ? "s" : "")).
-                            Their context will be set to null when you delete this context.
-                        </div>
-                    }
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="HideDeleteModal">Cancel</button>
-                    <button type="button" class="btn btn-danger" @onclick="DeleteContext" disabled="@_isDeleting">
-                        @if (_isDeleting)
-                        {
-                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                        }
-                        Delete
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
+<IrModal Title="Delete Context" Show="_showDeleteModal" OnClose="HideDeleteModal">
+    <ChildContent>
+        <p>Are you sure you want to delete the context <strong>@_contextToDeleteName</strong>?</p>
+        @if (_contextToDeleteActionCount > 0)
+        {
+            <IrAlert Variant="IrAlertVariant.Warning" Title="Warning">
+                This context is used by <strong>@_contextToDeleteActionCount</strong> action@(_contextToDeleteActionCount != 1 ? "s" : "").
+                Their context will be cleared when you delete this.
+            </IrAlert>
+        }
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideDeleteModal">Cancel</IrButton>
+        <IrButton Variant="IrButtonVariant.Danger" OnClick="DeleteContext" Disabled="@_isDeleting">
+            Delete
+        </IrButton>
+    </FooterContent>
+</IrModal>
 
 @code {
+    private List<ContextDto> _allContexts = new();
     private List<ContextDto> _contexts = new();
     private Dictionary<int, int> _actionItemCounts = new();
     private bool _isLoading = true;
+    private bool? _showInactive = null; // null = all, false = active only, true = inactive only
     private bool _showModal = false;
     private bool _isEditing = false;
     private bool _isSaving = false;
@@ -232,13 +204,25 @@ else
         _isLoading = true;
         try
         {
-            _contexts = await ContextService.GetAllAsync();
+            _allContexts = await ContextService.GetAllAsync();
             await LoadActionItemCounts();
+            FilterByActive(_showInactive);
         }
         finally
         {
             _isLoading = false;
         }
+    }
+
+    private void FilterByActive(bool? showInactive)
+    {
+        _showInactive = showInactive;
+        _contexts = showInactive switch
+        {
+            null => _allContexts,
+            false => _allContexts.Where(c => c.IsActive).ToList(),
+            true => _allContexts.Where(c => !c.IsActive).ToList()
+        };
     }
 
     private async Task LoadActionItemCounts()
@@ -248,6 +232,15 @@ else
             .Where(a => a.ContextId != null)
             .GroupBy(a => a.ContextId!.Value)
             .ToDictionaryAsync(g => g.Key, g => g.Count());
+    }
+
+    private string GetContextTitle(ContextDto context)
+    {
+        if (!string.IsNullOrEmpty(context.Icon))
+        {
+            return $"{context.Icon} {context.DisplayName}";
+        }
+        return context.DisplayName;
     }
 
     private void ShowCreateModal()

@@ -8,324 +8,340 @@
 
 <PageTitle>Process Inbox - GTD App</PageTitle>
 
-<h1>Process Inbox</h1>
+<IrPageWrapper>
+    <IrHeader Title="Process Inbox" Subtitle="@GetProgressSubtitle()">
+        <Actions>
+            <IrButton Variant="IrButtonVariant.Secondary" OnClick="@(() => Navigation.NavigateTo("/inbox"))">
+                Exit
+            </IrButton>
+        </Actions>
+    </IrHeader>
 
-@if (_loading)
-{
-    <div class="d-flex justify-content-center my-5">
-        <div class="spinner-border" role="status">
-            <span class="visually-hidden">Loading...</span>
-        </div>
-    </div>
-}
-else if (_currentItem == null)
-{
-    <div class="alert alert-success">
-        <h4 class="alert-heading">Inbox Zero!</h4>
-        <p class="mb-0">All items have been processed. Great work!</p>
-    </div>
-    <a href="/inbox" class="btn btn-primary">Back to Inbox</a>
-}
-else
-{
-    <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>Processing Item @(_processedCount + 1) of @(_totalCount)</span>
-            <span class="badge bg-secondary">@_currentItem.Type</span>
-        </div>
-        <div class="card-body">
-            <h4 class="card-title">@_currentItem.Title</h4>
-            <DisplayDescription Content="@_currentItem.Description" />
-            @if (!string.IsNullOrEmpty(_currentItem.SourcePath))
-            {
-                <p class="card-text"><small class="text-muted">Source: <UrlText Content="@_currentItem.SourcePath" /></small></p>
-            }
-            <p class="card-text"><small class="text-muted">Captured: @_currentItem.CapturedAt.ToLocalTime().ToString("g")</small></p>
-        </div>
-    </div>
-
-    @* GTD Decision Tree *@
-    @switch (_currentStep)
+    @if (_loading)
     {
-        case ProcessingStep.IsActionable:
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Is this actionable?</h5>
-                    <p class="text-muted">Can you take a physical, visible action on this?</p>
-                    <div class="d-flex gap-2">
-                        <button class="btn btn-success btn-lg" @onclick="() => SetActionable(true)">
+        <div class="ir-loading">
+            <IrSpinner />
+            <span class="ir-loading-text">Loading inbox items...</span>
+        </div>
+    }
+    else if (_currentItem == null)
+    {
+        <IrEmpty Title="Inbox Zero!"
+                 Description="All items have been processed. Great work!">
+            <Icon>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+            </Icon>
+            <Action>
+                <IrButton OnClick="@(() => Navigation.NavigateTo("/inbox"))">Back to Inbox</IrButton>
+            </Action>
+        </IrEmpty>
+    }
+    else
+    {
+        <!-- Progress Bar -->
+        <div class="ir-wizard-progress">
+            <div class="ir-progress" style="height: 4px;">
+                <div class="ir-progress-bar" style="width: @((_processedCount * 100 / Math.Max(_totalCount, 1)))%"></div>
+            </div>
+        </div>
+
+        <!-- Current Item Card -->
+        <div class="ir-wizard-item">
+            <div class="ir-wizard-item-header">
+                <IrBadge Variant="IrBadgeVariant.Neutral">@_currentItem.Type</IrBadge>
+                @if (!string.IsNullOrEmpty(_currentItem.SourcePath))
+                {
+                    <span class="ir-text-muted">via <UrlText Content="@_currentItem.SourcePath" /></span>
+                }
+            </div>
+            <h2 class="ir-wizard-item-title">@_currentItem.Title</h2>
+            @if (!string.IsNullOrEmpty(_currentItem.Description))
+            {
+                <p class="ir-wizard-item-description">@_currentItem.Description</p>
+            }
+            <div class="ir-wizard-item-meta">
+                <IrTag>Captured @_currentItem.CapturedAt.ToLocalTime().ToString("MMM d, h:mm tt")</IrTag>
+            </div>
+        </div>
+
+        <!-- GTD Decision Tree -->
+        <div class="ir-wizard-step">
+            @switch (_currentStep)
+            {
+                case ProcessingStep.IsActionable:
+                    <div class="ir-wizard-question">
+                        <h3>Is this actionable?</h3>
+                        <p class="ir-text-muted">Can you take a physical, visible action on this?</p>
+                    </div>
+                    <div class="ir-wizard-actions">
+                        <IrButton Variant="IrButtonVariant.Success" OnClick="() => SetActionable(true)">
                             Yes, it's actionable
-                        </button>
-                        <button class="btn btn-secondary btn-lg" @onclick="() => SetActionable(false)">
+                        </IrButton>
+                        <IrButton Variant="IrButtonVariant.Secondary" OnClick="() => SetActionable(false)">
                             No, not actionable
+                        </IrButton>
+                    </div>
+                    break;
+
+                case ProcessingStep.NotActionableOptions:
+                    <div class="ir-wizard-question">
+                        <h3>What should we do with it?</h3>
+                    </div>
+                    <div class="ir-wizard-options">
+                        <button class="ir-wizard-option" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.Reference)">
+                            <span class="ir-wizard-option-icon">📚</span>
+                            <span class="ir-wizard-option-text">
+                                <strong>Reference</strong>
+                                <span>Save for later lookup</span>
+                            </span>
+                        </button>
+                        <button class="ir-wizard-option" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.SomedayMaybe)">
+                            <span class="ir-wizard-option-icon">💭</span>
+                            <span class="ir-wizard-option-text">
+                                <strong>Someday/Maybe</strong>
+                                <span>Might do this someday</span>
+                            </span>
+                        </button>
+                        <button class="ir-wizard-option ir-wizard-option-danger" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.Deleted)">
+                            <span class="ir-wizard-option-icon">🗑️</span>
+                            <span class="ir-wizard-option-text">
+                                <strong>Trash</strong>
+                                <span>Not needed</span>
+                            </span>
                         </button>
                     </div>
-                </div>
-            </div>
-            break;
-
-        case ProcessingStep.NotActionableOptions:
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">What should we do with it?</h5>
-                    <div class="d-grid gap-2">
-                        <button class="btn btn-outline-primary" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.Reference)">
-                            📚 Save as Reference - might be useful later
-                        </button>
-                        <button class="btn btn-outline-info" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.SomedayMaybe)">
-                            💭 Someday/Maybe - might want to do this someday
-                        </button>
-                        <button class="btn btn-outline-danger" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.Deleted)">
-                            🗑️ Trash - not needed
-                        </button>
+                    <div class="ir-wizard-back">
+                        <IrButton Variant="IrButtonVariant.Ghost" Size="IrButtonSize.Small" OnClick="() => _currentStep = ProcessingStep.IsActionable">
+                            ← Back
+                        </IrButton>
                     </div>
-                </div>
-            </div>
-            break;
+                    break;
 
-        case ProcessingStep.TwoMinuteRule:
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Can you do it in less than 2 minutes?</h5>
-                    <p class="text-muted">If so, do it now! Then mark it complete.</p>
-                    <div class="d-flex gap-2">
-                        <button class="btn btn-success" @onclick="DoItNow">
+                case ProcessingStep.TwoMinuteRule:
+                    <div class="ir-wizard-question">
+                        <h3>Can you do it in less than 2 minutes?</h3>
+                        <p class="ir-text-muted">If so, do it now! Then mark it complete.</p>
+                    </div>
+                    <div class="ir-wizard-actions">
+                        <IrButton Variant="IrButtonVariant.Success" OnClick="DoItNow">
                             ✅ Done! (Did it now)
-                        </button>
-                        <button class="btn btn-primary" @onclick="() => _currentStep = ProcessingStep.SingleOrProject">
-                            ⏱️ Takes longer than 2 minutes
-                        </button>
+                        </IrButton>
+                        <IrButton Variant="IrButtonVariant.Primary" OnClick="() => _currentStep = ProcessingStep.SingleOrProject">
+                            ⏱️ Takes longer
+                        </IrButton>
                     </div>
-                </div>
-            </div>
-            break;
+                    <div class="ir-wizard-back">
+                        <IrButton Variant="IrButtonVariant.Ghost" Size="IrButtonSize.Small" OnClick="() => _currentStep = ProcessingStep.IsActionable">
+                            ← Back
+                        </IrButton>
+                    </div>
+                    break;
 
-        case ProcessingStep.SingleOrProject:
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Is this a single action or a project?</h5>
-                    <p class="text-muted">A project is anything requiring more than one action step.</p>
-                    <div class="d-flex gap-2">
-                        <button class="btn btn-primary" @onclick="() => _currentStep = ProcessingStep.ActionDetails">
+                case ProcessingStep.SingleOrProject:
+                    <div class="ir-wizard-question">
+                        <h3>Is this a single action or a project?</h3>
+                        <p class="ir-text-muted">A project requires more than one action step.</p>
+                    </div>
+                    <div class="ir-wizard-actions">
+                        <IrButton Variant="IrButtonVariant.Primary" OnClick="() => _currentStep = ProcessingStep.ActionDetails">
                             ✓ Single Action
-                        </button>
-                        <button class="btn btn-info" @onclick="() => _currentStep = ProcessingStep.ProjectDetails">
+                        </IrButton>
+                        <IrButton Variant="IrButtonVariant.Secondary" OnClick="() => _currentStep = ProcessingStep.ProjectDetails">
                             📁 It's a Project
-                        </button>
+                        </IrButton>
                     </div>
-                </div>
-            </div>
-            break;
+                    <div class="ir-wizard-back">
+                        <IrButton Variant="IrButtonVariant.Ghost" Size="IrButtonSize.Small" OnClick="() => _currentStep = ProcessingStep.TwoMinuteRule">
+                            ← Back
+                        </IrButton>
+                    </div>
+                    break;
 
-        case ProcessingStep.ActionDetails:
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Action Details</h5>
-                    <EditForm Model="_actionDto" OnValidSubmit="ConvertToAction" FormName="actionForm">
-                        <div class="mb-3">
-                            <label class="form-label">Action Title</label>
-                            <InputText @bind-Value="_actionDto.Title" class="form-control" />
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Description (optional)</label>
-                            <InputTextArea @bind-Value="_actionDto.Description" class="form-control" rows="2" />
-                        </div>
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Context</label>
-                                <InputSelect @bind-Value="_actionDto.ContextId" class="form-select">
-                                    <option value="">-- Select Context --</option>
+                case ProcessingStep.ActionDetails:
+                    <div class="ir-wizard-question">
+                        <h3>Action Details</h3>
+                    </div>
+                    <div class="ir-wizard-form">
+                        <IrFormGroup Label="Action Title" Required="true">
+                            <IrInput @bind-Value="_actionDto.Title" />
+                        </IrFormGroup>
+                        <IrFormGroup Label="Description">
+                            <IrTextarea @bind-Value="_actionDto.Description" Rows="2" />
+                        </IrFormGroup>
+                        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+                            <IrFilterGroup Label="Context">
+                                <IrSelect TValue="int?" @bind-Value="_actionDto.ContextId">
+                                    <option value="">-- Select --</option>
                                     @foreach (var ctx in _contexts)
                                     {
                                         <option value="@ctx.Id">@ctx.Icon @ctx.DisplayName</option>
                                     }
-                                </InputSelect>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Priority</label>
-                                <InputSelect @bind-Value="_actionDto.Priority" class="form-select">
+                                </IrSelect>
+                            </IrFilterGroup>
+                            <IrFilterGroup Label="Priority">
+                                <IrSelect TValue="Priority" @bind-Value="_actionDto.Priority">
                                     @foreach (var p in Enum.GetValues<Priority>())
                                     {
                                         <option value="@p">@p</option>
                                     }
-                                </InputSelect>
-                            </div>
+                                </IrSelect>
+                            </IrFilterGroup>
                         </div>
-                        <div class="row mb-3">
-                            <div class="col-md-4">
-                                <label class="form-label">Energy Level</label>
-                                <InputSelect @bind-Value="_actionDto.EnergyLevel" class="form-select">
-                                    <option value="">-- Any --</option>
+                        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+                            <IrFilterGroup Label="Energy">
+                                <IrSelect TValue="EnergyLevel?" @bind-Value="_actionDto.EnergyLevel">
+                                    <option value="">Any</option>
                                     @foreach (var e in Enum.GetValues<EnergyLevel>())
                                     {
                                         <option value="@e">@e</option>
                                     }
-                                </InputSelect>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Est. Minutes</label>
-                                <InputNumber @bind-Value="_actionDto.EstimatedMinutes" class="form-control" />
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Due Date</label>
-                                <InputDate @bind-Value="_actionDto.DueDate" class="form-control" />
-                            </div>
+                                </IrSelect>
+                            </IrFilterGroup>
+                            <IrFilterGroup Label="Est. Minutes">
+                                <input type="number" class="ir-input" @bind="_actionDto.EstimatedMinutes" />
+                            </IrFilterGroup>
+                            <IrFilterGroup Label="Due Date">
+                                <input type="date" class="ir-input" @bind="_actionDto.DueDate" />
+                            </IrFilterGroup>
                         </div>
-                        <div class="mb-3 form-check">
-                            <InputCheckbox @bind-Value="_actionDto.IsNextAction" class="form-check-input" id="isNextAction" />
-                            <label class="form-check-label" for="isNextAction">Mark as Next Action</label>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-success">Create Action</button>
-                            <button type="button" class="btn btn-outline-secondary" @onclick="() => _currentStep = ProcessingStep.IsActionable">
-                                Back
-                            </button>
-                        </div>
-                    </EditForm>
-                </div>
-            </div>
-            break;
+                        <IrFormGroup Label="">
+                            <IrCheckbox @bind-Value="_actionDto.IsNextAction" Label="Mark as Next Action" />
+                        </IrFormGroup>
+                    </div>
+                    <div class="ir-wizard-actions">
+                        <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToAction">
+                            Create Action
+                        </IrButton>
+                        <IrButton Variant="IrButtonVariant.Ghost" OnClick="() => _currentStep = ProcessingStep.SingleOrProject">
+                            ← Back
+                        </IrButton>
+                    </div>
+                    break;
 
-        case ProcessingStep.ProjectDetails:
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Project Details</h5>
-                    <EditForm Model="_projectDto" OnValidSubmit="ConvertToProject" FormName="projectForm">
-                        <div class="mb-3">
-                            <label class="form-label">Project Title</label>
-                            <InputText @bind-Value="_projectDto.ProjectTitle" class="form-control" />
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Desired Outcome</label>
-                            <InputTextArea @bind-Value="_projectDto.DesiredOutcome" class="form-control" rows="2"
-                                placeholder="What does 'done' look like for this project?" />
-                        </div>
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Priority</label>
-                                <InputSelect @bind-Value="_projectDto.ProjectPriority" class="form-select">
+                case ProcessingStep.ProjectDetails:
+                    <div class="ir-wizard-question">
+                        <h3>Project Details</h3>
+                    </div>
+                    <div class="ir-wizard-form">
+                        <IrFormGroup Label="Project Title" Required="true">
+                            <IrInput @bind-Value="_projectDto.ProjectTitle" />
+                        </IrFormGroup>
+                        <IrFormGroup Label="Desired Outcome" Hint="What does 'done' look like?">
+                            <IrTextarea @bind-Value="_projectDto.DesiredOutcome" Rows="2" />
+                        </IrFormGroup>
+                        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+                            <IrFilterGroup Label="Priority">
+                                <IrSelect TValue="Priority" @bind-Value="_projectDto.ProjectPriority">
                                     @foreach (var p in Enum.GetValues<Priority>())
                                     {
                                         <option value="@p">@p</option>
                                     }
-                                </InputSelect>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Deadline (optional)</label>
-                                <InputDate @bind-Value="_projectDto.ProjectDeadline" class="form-control" />
-                            </div>
+                                </IrSelect>
+                            </IrFilterGroup>
+                            <IrFilterGroup Label="Deadline">
+                                <input type="date" class="ir-input" @bind="_projectDto.ProjectDeadline" />
+                            </IrFilterGroup>
                         </div>
 
-                        <hr />
-                        <h6>First Next Action (recommended)</h6>
-                        <p class="text-muted small">Every active project should have at least one next action.</p>
+                        <div class="ir-wizard-divider"></div>
 
-                        <div class="mb-3">
-                            <label class="form-label">What's the very next physical action?</label>
-                            <InputText @bind-Value="_projectDto.InitialActionTitle" class="form-control"
-                                placeholder="e.g., 'Call John to discuss requirements'" />
-                        </div>
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Context</label>
-                                <InputSelect @bind-Value="_projectDto.InitialActionContextId" class="form-select">
-                                    <option value="">-- Select Context --</option>
+                        <h4 class="ir-wizard-section-title">First Next Action</h4>
+                        <p class="ir-text-muted" style="margin-bottom: 1rem; font-size: 0.875rem;">Every active project should have at least one next action.</p>
+
+                        <IrFormGroup Label="What's the very next physical action?">
+                            <IrInput @bind-Value="_projectDto.InitialActionTitle" Placeholder="e.g., Call John to discuss requirements" />
+                        </IrFormGroup>
+                        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+                            <IrFilterGroup Label="Context">
+                                <IrSelect TValue="int?" @bind-Value="_projectDto.InitialActionContextId">
+                                    <option value="">-- Select --</option>
                                     @foreach (var ctx in _contexts)
                                     {
                                         <option value="@ctx.Id">@ctx.Icon @ctx.DisplayName</option>
                                     }
-                                </InputSelect>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Est. Minutes</label>
-                                <InputNumber @bind-Value="_projectDto.InitialActionEstimatedMinutes" class="form-control" />
-                            </div>
+                                </IrSelect>
+                            </IrFilterGroup>
+                            <IrFilterGroup Label="Est. Minutes">
+                                <input type="number" class="ir-input" @bind="_projectDto.InitialActionEstimatedMinutes" />
+                            </IrFilterGroup>
                         </div>
+                    </div>
+                    <div class="ir-wizard-actions">
+                        <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToProject">
+                            Create Project
+                        </IrButton>
+                        <IrButton Variant="IrButtonVariant.Ghost" OnClick="() => _currentStep = ProcessingStep.SingleOrProject">
+                            ← Back
+                        </IrButton>
+                    </div>
+                    break;
 
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-success">Create Project</button>
-                            <button type="button" class="btn btn-outline-secondary" @onclick="() => _currentStep = ProcessingStep.IsActionable">
-                                Back
-                            </button>
+                case ProcessingStep.SomedayMaybeDetails:
+                    <div class="ir-wizard-question">
+                        <h3>Someday/Maybe Details</h3>
+                    </div>
+                    <div class="ir-wizard-form">
+                        <IrFormGroup Label="Title" Required="true">
+                            <IrInput @bind-Value="_somedayDto.Title" />
+                        </IrFormGroup>
+                        <IrFormGroup Label="Notes">
+                            <IrTextarea @bind-Value="_somedayDto.Description" Rows="2" />
+                        </IrFormGroup>
+                        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+                            <IrFilterGroup Label="Category">
+                                <IrInput @bind-Value="_somedayDto.Category" Placeholder="e.g., Travel, Learning" />
+                            </IrFilterGroup>
+                            <IrFilterGroup Label="Review Date">
+                                <input type="date" class="ir-input" @bind="_somedayDto.ReviewDate" />
+                            </IrFilterGroup>
                         </div>
-                    </EditForm>
-                </div>
-            </div>
-            break;
+                    </div>
+                    <div class="ir-wizard-actions">
+                        <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToSomedayMaybe">
+                            Save to Someday/Maybe
+                        </IrButton>
+                        <IrButton Variant="IrButtonVariant.Ghost" OnClick="() => _currentStep = ProcessingStep.NotActionableOptions">
+                            ← Back
+                        </IrButton>
+                    </div>
+                    break;
 
-        case ProcessingStep.SomedayMaybeDetails:
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Someday/Maybe Details</h5>
-                    <EditForm Model="_somedayDto" OnValidSubmit="ConvertToSomedayMaybe" FormName="somedayForm">
-                        <div class="mb-3">
-                            <label class="form-label">Title</label>
-                            <InputText @bind-Value="_somedayDto.Title" class="form-control" />
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Notes (optional)</label>
-                            <InputTextArea @bind-Value="_somedayDto.Description" class="form-control" rows="2" />
-                        </div>
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Category</label>
-                                <InputText @bind-Value="_somedayDto.Category" class="form-control"
-                                    placeholder="e.g., Travel, Learning, Home" />
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Review Date</label>
-                                <InputDate @bind-Value="_somedayDto.ReviewDate" class="form-control" />
-                            </div>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-success">Save to Someday/Maybe</button>
-                            <button type="button" class="btn btn-outline-secondary" @onclick="() => _currentStep = ProcessingStep.IsActionable">
-                                Back
-                            </button>
-                        </div>
-                    </EditForm>
-                </div>
-            </div>
-            break;
+                case ProcessingStep.ReferenceDetails:
+                    <div class="ir-wizard-question">
+                        <h3>Reference Details</h3>
+                    </div>
+                    <div class="ir-wizard-form">
+                        <IrFormGroup Label="Title" Required="true">
+                            <IrInput @bind-Value="_referenceDto.Title" />
+                        </IrFormGroup>
+                        <IrFormGroup Label="Notes">
+                            <IrTextarea @bind-Value="_referenceDto.Description" Rows="2" />
+                        </IrFormGroup>
+                        <IrFormGroup Label="Tags" Hint="Comma-separated">
+                            <IrInput @bind-Value="_tagsInput" Placeholder="work, research, important" />
+                        </IrFormGroup>
+                    </div>
+                    <div class="ir-wizard-actions">
+                        <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToReference">
+                            Save as Reference
+                        </IrButton>
+                        <IrButton Variant="IrButtonVariant.Ghost" OnClick="() => _currentStep = ProcessingStep.NotActionableOptions">
+                            ← Back
+                        </IrButton>
+                    </div>
+                    break;
+            }
+        </div>
 
-        case ProcessingStep.ReferenceDetails:
-            <div class="card">
-                <div class="card-body">
-                    <h5 class="card-title">Reference Details</h5>
-                    <EditForm Model="_referenceDto" OnValidSubmit="ConvertToReference" FormName="referenceForm">
-                        <div class="mb-3">
-                            <label class="form-label">Title</label>
-                            <InputText @bind-Value="_referenceDto.Title" class="form-control" />
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Notes (optional)</label>
-                            <InputTextArea @bind-Value="_referenceDto.Description" class="form-control" rows="2" />
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Tags (comma-separated)</label>
-                            <InputText @bind-Value="_tagsInput" class="form-control" placeholder="work, research, important" />
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-success">Save as Reference</button>
-                            <button type="button" class="btn btn-outline-secondary" @onclick="() => _currentStep = ProcessingStep.IsActionable">
-                                Back
-                            </button>
-                        </div>
-                    </EditForm>
-                </div>
-            </div>
-            break;
+        @if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <IrAlert Variant="IrAlertVariant.Danger" style="margin-top: 1rem;">@_errorMessage</IrAlert>
+        }
     }
-
-    @if (!string.IsNullOrEmpty(_errorMessage))
-    {
-        <div class="alert alert-danger mt-3">@_errorMessage</div>
-    }
-
-    <div class="mt-4">
-        <a href="/inbox" class="btn btn-outline-secondary">Exit Processing</a>
-    </div>
-}
+</IrPageWrapper>
 
 @code {
     private enum ProcessingStep
@@ -373,6 +389,12 @@ else
         }
 
         _loading = false;
+    }
+
+    private string GetProgressSubtitle()
+    {
+        if (_loading || _currentItem == null) return "";
+        return $"Item {_processedCount + 1} of {_totalCount}";
     }
 
     private async Task LoadNextItem()

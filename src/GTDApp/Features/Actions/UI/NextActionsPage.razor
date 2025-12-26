@@ -14,7 +14,7 @@
     <!-- Filters -->
     <IrFilters>
         <IrFilterGroup Label="Context">
-            <IrSelect TValue="Guid?" @bind-Value="_filter.ContextId" @bind-Value:after="ApplyFilters">
+            <IrSelect TValue="int?" @bind-Value="_filter.ContextId" @bind-Value:after="ApplyFilters">
                 <option value="">All</option>
                 @foreach (var context in _contexts)
                 {
@@ -82,12 +82,12 @@
                     <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
                 </svg>
             </Icon>
-            @if (_hasActiveFilters)
-            {
-                <Action>
+            <Action>
+                @if (_hasActiveFilters)
+                {
                     <IrButton Variant="IrButtonVariant.Secondary" OnClick="ClearFilters">Reset filters</IrButton>
-                </Action>
-            }
+                }
+            </Action>
         </IrEmpty>
     }
     else

@@ -11,310 +11,230 @@
 
 <PageTitle>Someday/Maybe - GTD App</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Someday/Maybe</h1>
-</div>
+<IrPageWrapper>
+    <IrHeader Title="Someday/Maybe" Subtitle="@($"{_filteredItems.Count} items")" />
 
-@if (_isLoading)
-{
-    <div class="text-center py-5">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
-        </div>
-    </div>
-}
-else
-{
+    <!-- View Mode Tabs -->
+    <IrTabs>
+        <IrTab Label="All" Active="@(_viewMode == ViewMode.All)" Count="@_allItems.Count"
+               OnClick="@(() => SetViewMode(ViewMode.All))" />
+        <IrTab Label="Due for Review" Active="@(_viewMode == ViewMode.DueForReview)" Count="@_itemsDueForReview.Count"
+               OnClick="@(() => SetViewMode(ViewMode.DueForReview))" />
+    </IrTabs>
+
     <!-- Filters -->
-    <div class="card mb-4">
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label">Filter by Category</label>
-                    <select class="form-select" @bind="_selectedCategory" @bind:after="FilterByCategory">
-                        <option value="">All Categories</option>
-                        @foreach (var category in _categories)
-                        {
-                            <option value="@category">@category</option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">View</label>
-                    <div class="btn-group w-100" role="group">
-                        <button type="button"
-                                class="btn @(_viewMode == ViewMode.All ? "btn-primary" : "btn-outline-primary")"
-                                @onclick="() => SetViewMode(ViewMode.All)">
-                            All (@_allItems.Count)
-                        </button>
-                        <button type="button"
-                                class="btn @(_viewMode == ViewMode.DueForReview ? "btn-primary" : "btn-outline-primary")"
-                                @onclick="() => SetViewMode(ViewMode.DueForReview)">
-                            Due for Review (@_itemsDueForReview.Count)
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <IrFilters>
+        <IrFilterGroup Label="Category">
+            <IrSelect TValue="string" @bind-Value="_selectedCategory" @bind-Value:after="FilterByCategory">
+                <option value="">All Categories</option>
+                @foreach (var category in _categories)
+                {
+                    <option value="@category">@category</option>
+                }
+            </IrSelect>
+        </IrFilterGroup>
+    </IrFilters>
 
-    @if (_filteredItems.Count == 0)
+    @if (_isLoading)
     {
-        <div class="alert alert-info">
-            <h4 class="alert-heading">No Items Found</h4>
-            <p class="mb-0">
+        <div class="ir-loading">
+            <IrSpinner />
+            <span class="ir-loading-text">Loading items...</span>
+        </div>
+    }
+    else if (_filteredItems.Count == 0)
+    {
+        <IrEmpty Title="No Items Found"
+                 Description="@GetEmptyDescription()">
+            <Icon>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M8 15h8"></path>
+                    <path d="M9 9h.01"></path>
+                    <path d="M15 9h.01"></path>
+                </svg>
+            </Icon>
+            <Action>
                 @if (_viewMode == ViewMode.DueForReview)
                 {
-                    <text>No items are due for review right now. Great job staying on top of things!</text>
+                    <IrButton Variant="IrButtonVariant.Secondary" OnClick="@(() => SetViewMode(ViewMode.All))">View All Items</IrButton>
                 }
-                else if (!string.IsNullOrWhiteSpace(_selectedCategory))
-                {
-                    <text>No items found in category "@_selectedCategory". Try selecting a different category or view all items.</text>
-                }
-                else
-                {
-                    <text>Your Someday/Maybe list is empty. Items you defer during inbox processing will appear here.</text>
-                }
-            </p>
-        </div>
+            </Action>
+        </IrEmpty>
     }
     else
     {
-        <!-- Items List -->
-        <div class="list-group">
+        <IrCardGrid>
             @foreach (var item in _filteredItems)
             {
-                <div class="list-group-item">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div class="flex-grow-1">
-                            <h5 class="mb-1">@item.Title</h5>
-                            <DisplayDescription Content="@item.Description" />
-                            <div class="d-flex gap-3 flex-wrap">
-                                @if (!string.IsNullOrWhiteSpace(item.Category))
-                                {
-                                    <span class="badge bg-secondary">
-                                        <i class="bi bi-tag"></i> @item.Category
-                                    </span>
-                                }
-                                @if (item.ReviewDate.HasValue)
-                                {
-                                    var isOverdue = item.ReviewDate.Value.Date < DateTime.UtcNow.Date;
-                                    var isDueSoon = item.ReviewDate.Value.Date <= DateTime.UtcNow.AddDays(7).Date;
-                                    <span class="badge @(isOverdue ? "bg-danger" : isDueSoon ? "bg-warning" : "bg-info")">
-                                        <i class="bi bi-calendar"></i> Review: @item.ReviewDate.Value.ToString("MMM d, yyyy")
-                                        @if (isOverdue)
-                                        {
-                                            <text> (Overdue)</text>
-                                        }
-                                        else if (isDueSoon)
-                                        {
-                                            <text> (Due Soon)</text>
-                                        }
-                                    </span>
-                                }
-                                <small class="text-muted">
-                                    <i class="bi bi-clock"></i> Added @item.CreatedAt.ToString("MMM d, yyyy")
-                                </small>
-                            </div>
-                        </div>
-                        <div class="btn-group btn-group-sm ms-3">
-                            <button class="btn btn-outline-primary" @onclick="() => EditItem(item.Id)" title="Edit">
-                                <i class="bi bi-pencil"></i>
-                            </button>
-                            <button class="btn btn-outline-success" @onclick="() => ShowConvertModal(item.Id, item.Title)" title="Convert to Action">
-                                <i class="bi bi-arrow-right-circle"></i>
-                            </button>
-                            <button class="btn btn-outline-danger" @onclick="() => ConfirmDelete(item.Id, item.Title)" title="Delete">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <IrCard Title="@item.Title" Description="@item.Description">
+                    <Tags>
+                        @if (!string.IsNullOrWhiteSpace(item.Category))
+                        {
+                            <IrBadge Variant="IrBadgeVariant.Neutral">@item.Category</IrBadge>
+                        }
+                        @if (item.ReviewDate.HasValue)
+                        {
+                            var isOverdue = item.ReviewDate.Value.Date < DateTime.UtcNow.Date;
+                            var isDueSoon = item.ReviewDate.Value.Date <= DateTime.UtcNow.AddDays(7).Date;
+                            <IrTag Type="@(isOverdue ? IrTagType.Deadline : IrTagType.Default)">
+                                @(isOverdue ? "Overdue: " : isDueSoon ? "Due soon: " : "Review: ")@item.ReviewDate.Value.ToString("MMM d")
+                            </IrTag>
+                        }
+                        <IrTag>Added @item.CreatedAt.ToString("MMM d, yyyy")</IrTag>
+                    </Tags>
+                    <Actions>
+                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
+                                @onclick="() => EditItem(item.Id)"
+                                title="Edit">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                            </svg>
+                        </button>
+                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon ir-btn-success-hover"
+                                @onclick="() => ShowConvertModal(item.Id, item.Title)"
+                                title="Convert to Action">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </button>
+                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon ir-btn-danger-hover"
+                                @onclick="() => ConfirmDelete(item.Id, item.Title)"
+                                title="Delete">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                    </Actions>
+                </IrCard>
             }
-        </div>
+        </IrCardGrid>
     }
-}
+</IrPageWrapper>
 
 <!-- Edit Modal -->
-@if (_showEditModal)
-{
-    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Edit Someday/Maybe Item</h5>
-                    <button type="button" class="btn-close" @onclick="HideEditModal"></button>
-                </div>
-                <div class="modal-body">
-                    @if (!string.IsNullOrEmpty(_errorMessage))
-                    {
-                        <div class="alert alert-danger">@_errorMessage</div>
-                    }
-                    <div class="mb-3">
-                        <label class="form-label">Title <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" @bind="_editDto.Title" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Description</label>
-                        <textarea class="form-control" rows="3" @bind="_editDto.Description"></textarea>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Category</label>
-                        <input type="text" class="form-control" @bind="_editDto.Category"
-                               placeholder="e.g., Travel, Learning, Home" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Review Date</label>
-                        <input type="date" class="form-control" @bind="_editDto.ReviewDate" />
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="HideEditModal">Cancel</button>
-                    <button type="button" class="btn btn-primary" @onclick="SaveEdit"
-                            disabled="@(string.IsNullOrWhiteSpace(_editDto.Title) || _isSaving)">
-                        @if (_isSaving)
-                        {
-                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                        }
-                        Save Changes
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
+<IrModal Title="Edit Someday/Maybe Item" Show="_showEditModal" OnClose="HideEditModal">
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <IrAlert Variant="IrAlertVariant.Danger">@_errorMessage</IrAlert>
+        }
+        <IrFormGroup Label="Title" Required="true">
+            <IrInput @bind-Value="_editDto.Title" />
+        </IrFormGroup>
+        <IrFormGroup Label="Description">
+            <IrTextarea @bind-Value="_editDto.Description" Rows="3" />
+        </IrFormGroup>
+        <IrFormGroup Label="Category">
+            <IrInput @bind-Value="_editDto.Category" Placeholder="e.g., Travel, Learning, Home" />
+        </IrFormGroup>
+        <IrFormGroup Label="Review Date">
+            <input type="date" class="ir-input" @bind="_editDto.ReviewDate" />
+        </IrFormGroup>
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideEditModal">Cancel</IrButton>
+        <IrButton OnClick="SaveEdit" Disabled="@(string.IsNullOrWhiteSpace(_editDto.Title) || _isSaving)">
+            Save Changes
+        </IrButton>
+    </FooterContent>
+</IrModal>
 
 <!-- Convert to Action Modal -->
-@if (_showConvertModal)
-{
-    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Convert to Action</h5>
-                    <button type="button" class="btn-close" @onclick="HideConvertModal"></button>
-                </div>
-                <div class="modal-body">
-                    @if (!string.IsNullOrEmpty(_errorMessage))
+<IrModal Title="Convert to Action" Show="_showConvertModal" OnClose="HideConvertModal" Size="IrModalSize.Large">
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <IrAlert Variant="IrAlertVariant.Danger">@_errorMessage</IrAlert>
+        }
+        <IrAlert Variant="IrAlertVariant.Info">
+            Converting "<strong>@_itemToConvertTitle</strong>" to an action item.
+            The original someday/maybe item will be deleted.
+        </IrAlert>
+
+        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+            <IrFilterGroup Label="Context">
+                <IrSelect TValue="int?" @bind-Value="_convertDto.ContextId">
+                    <option value="">No Context</option>
+                    @foreach (var context in _contexts)
                     {
-                        <div class="alert alert-danger">@_errorMessage</div>
+                        <option value="@context.Id">@context.DisplayName</option>
                     }
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Converting "<strong>@_itemToConvertTitle</strong>" to an action item.
-                        The original someday/maybe item will be deleted.
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Context</label>
-                            <select class="form-select" @bind="_convertDto.ContextId">
-                                <option value="">No Context</option>
-                                @foreach (var context in _contexts)
-                                {
-                                    <option value="@context.Id">@context.DisplayName</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Project</label>
-                            <select class="form-select" @bind="_convertDto.ProjectId">
-                                <option value="">No Project</option>
-                                @foreach (var project in _projects)
-                                {
-                                    <option value="@project.Id">@project.Title</option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Priority</label>
-                            <select class="form-select" @bind="_convertDto.Priority">
-                                <option value="@Priority.Low">Low</option>
-                                <option value="@Priority.Normal">Normal</option>
-                                <option value="@Priority.High">High</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Energy Level</label>
-                            <select class="form-select" @bind="_convertDto.EnergyLevel">
-                                <option value="">Any Energy</option>
-                                <option value="@EnergyLevel.Low">Low</option>
-                                <option value="@EnergyLevel.Medium">Medium</option>
-                                <option value="@EnergyLevel.High">High</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Estimated Time (minutes)</label>
-                            <input type="number" class="form-control" @bind="_convertDto.EstimatedMinutes" />
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <div class="form-check mt-4">
-                                <input type="checkbox" class="form-check-input" @bind="_convertDto.IsNextAction" />
-                                <label class="form-check-label">Mark as Next Action</label>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Start Date</label>
-                            <input type="date" class="form-control" @bind="_convertDto.StartDate" />
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Due Date</label>
-                            <input type="date" class="form-control" @bind="_convertDto.DueDate" />
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Deadline</label>
-                            <input type="date" class="form-control" @bind="_convertDto.Deadline" />
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="HideConvertModal">Cancel</button>
-                    <button type="button" class="btn btn-success" @onclick="ConvertToAction"
-                            disabled="@_isConverting">
-                        @if (_isConverting)
-                        {
-                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                        }
-                        Convert to Action
-                    </button>
-                </div>
-            </div>
+                </IrSelect>
+            </IrFilterGroup>
+            <IrFilterGroup Label="Project">
+                <IrSelect TValue="int?" @bind-Value="_convertDto.ProjectId">
+                    <option value="">No Project</option>
+                    @foreach (var project in _projects)
+                    {
+                        <option value="@project.Id">@project.Title</option>
+                    }
+                </IrSelect>
+            </IrFilterGroup>
         </div>
-    </div>
-}
+
+        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+            <IrFilterGroup Label="Priority">
+                <IrSelect TValue="Priority" @bind-Value="_convertDto.Priority">
+                    <option value="@Priority.Low">Low</option>
+                    <option value="@Priority.Normal">Normal</option>
+                    <option value="@Priority.High">High</option>
+                </IrSelect>
+            </IrFilterGroup>
+            <IrFilterGroup Label="Energy Level">
+                <IrSelect TValue="EnergyLevel?" @bind-Value="_convertDto.EnergyLevel">
+                    <option value="">Any Energy</option>
+                    <option value="@EnergyLevel.Low">Low</option>
+                    <option value="@EnergyLevel.Medium">Medium</option>
+                    <option value="@EnergyLevel.High">High</option>
+                </IrSelect>
+            </IrFilterGroup>
+        </div>
+
+        <IrFormGroup Label="Estimated Time (minutes)">
+            <input type="number" class="ir-input" @bind="_convertDto.EstimatedMinutes" />
+        </IrFormGroup>
+
+        <IrFormGroup Label="">
+            <IrCheckbox @bind-Value="_convertDto.IsNextAction" Label="Mark as Next Action" />
+        </IrFormGroup>
+
+        <div class="ir-filters" style="margin-bottom: 1.25rem;">
+            <IrFilterGroup Label="Start Date">
+                <input type="date" class="ir-input" @bind="_convertDto.StartDate" />
+            </IrFilterGroup>
+            <IrFilterGroup Label="Due Date">
+                <input type="date" class="ir-input" @bind="_convertDto.DueDate" />
+            </IrFilterGroup>
+            <IrFilterGroup Label="Deadline">
+                <input type="date" class="ir-input" @bind="_convertDto.Deadline" />
+            </IrFilterGroup>
+        </div>
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideConvertModal">Cancel</IrButton>
+        <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToAction" Disabled="@_isConverting">
+            Convert to Action
+        </IrButton>
+    </FooterContent>
+</IrModal>
 
 <!-- Delete Confirmation Modal -->
-@if (_showDeleteModal)
-{
-    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Delete Someday/Maybe Item</h5>
-                    <button type="button" class="btn-close" @onclick="HideDeleteModal"></button>
-                </div>
-                <div class="modal-body">
-                    <p>Are you sure you want to delete "<strong>@_itemToDeleteTitle</strong>"?</p>
-                    <p class="text-muted small">This action cannot be undone.</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="HideDeleteModal">Cancel</button>
-                    <button type="button" class="btn btn-danger" @onclick="DeleteItem" disabled="@_isDeleting">
-                        @if (_isDeleting)
-                        {
-                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-                        }
-                        Delete
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-}
+<IrModal Title="Delete Someday/Maybe Item" Show="_showDeleteModal" OnClose="HideDeleteModal">
+    <ChildContent>
+        <p>Are you sure you want to delete "<strong>@_itemToDeleteTitle</strong>"?</p>
+        <p class="ir-text-muted">This action cannot be undone.</p>
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideDeleteModal">Cancel</IrButton>
+        <IrButton Variant="IrButtonVariant.Danger" OnClick="DeleteItem" Disabled="@_isDeleting">
+            Delete
+        </IrButton>
+    </FooterContent>
+</IrModal>
 
 @code {
     private List<SomedayMaybeItemDto> _allItems = new();
@@ -378,6 +298,13 @@ else
             _isLoading = false;
         }
     }
+
+    private string GetEmptyDescription() => _viewMode switch
+    {
+        ViewMode.DueForReview => "No items are due for review right now. Great job staying on top of things!",
+        _ when !string.IsNullOrWhiteSpace(_selectedCategory) => $"No items found in category \"{_selectedCategory}\". Try selecting a different category.",
+        _ => "Your Someday/Maybe list is empty. Items you defer during inbox processing will appear here."
+    };
 
     private void FilterByCategory()
     {
@@ -497,7 +424,6 @@ else
             var action = await SomedayMaybeService.ConvertToActionAsync(_convertingItemId.Value, _convertDto);
             HideConvertModal();
             await LoadDataAsync();
-            // Optionally navigate to the action or show a success message
             Navigation.NavigateTo("/tasks");
         }
         catch (Exception ex)

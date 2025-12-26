@@ -24,7 +24,7 @@
     <!-- Filters -->
     <IrFilters>
         <IrFilterGroup Label="Context">
-            <IrSelect TValue="Guid?" @bind-Value="_filter.ContextId" @bind-Value:after="ApplyFilters">
+            <IrSelect TValue="int?" @bind-Value="_filter.ContextId" @bind-Value:after="ApplyFilters">
                 <option value="">All</option>
                 @foreach (var context in _contexts)
                 {

@@ -52,9 +52,9 @@
                     <div class="ir-card-footer">
                         <div class="ir-card-tags">
                             <IrTag>@FormatDate(item.CapturedAt)</IrTag>
-                            @if (!string.IsNullOrEmpty(item.Source))
+                            @if (!string.IsNullOrEmpty(item.SourcePath))
                             {
-                                <IrTag>@item.Source</IrTag>
+                                <IrTag>@item.SourcePath</IrTag>
                             }
                         </div>
                         <div class="ir-inbox-actions">
