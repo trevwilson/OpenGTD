@@ -1,0 +1,24 @@
+@*
+    IrFilterGroup - Labeled container for a filter control.
+
+    Usage:
+    <IrFilterGroup Label="Context">
+        <IrSelect ... />
+    </IrFilterGroup>
+*@
+
+<div class="ir-filter-group">
+    @if (!string.IsNullOrEmpty(Label))
+    {
+        <label class="ir-filter-label">@Label</label>
+    }
+    @ChildContent
+</div>
+
+@code {
+    [Parameter]
+    public string? Label { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

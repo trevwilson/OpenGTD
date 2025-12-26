@@ -1,0 +1,71 @@
+@*
+    IrButton - Styled button with variants and sizes.
+
+    Usage:
+    <IrButton OnClick="HandleSave">Save</IrButton>
+    <IrButton Variant="IrButtonVariant.Secondary" OnClick="HandleCancel">Cancel</IrButton>
+    <IrButton Variant="IrButtonVariant.Danger" Size="IrButtonSize.Small">Delete</IrButton>
+    <IrButton Variant="IrButtonVariant.Ghost" IsIcon="true"><IconTrash /></IrButton>
+    <IrButton Type="submit">Submit Form</IrButton>
+*@
+
+<button type="@Type"
+        class="ir-btn @VariantClass @SizeClass @(IsIcon ? "ir-btn-icon" : "")"
+        disabled="@Disabled"
+        @onclick="OnClick">
+    @ChildContent
+</button>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public IrButtonVariant Variant { get; set; } = IrButtonVariant.Primary;
+
+    [Parameter]
+    public IrButtonSize Size { get; set; } = IrButtonSize.Normal;
+
+    [Parameter]
+    public bool IsIcon { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public string Type { get; set; } = "button";
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    private string VariantClass => Variant switch
+    {
+        IrButtonVariant.Primary => "ir-btn-primary",
+        IrButtonVariant.Secondary => "ir-btn-secondary",
+        IrButtonVariant.Danger => "ir-btn-danger",
+        IrButtonVariant.Ghost => "ir-btn-ghost",
+        IrButtonVariant.Success => "ir-btn-success",
+        _ => "ir-btn-primary"
+    };
+
+    private string SizeClass => Size switch
+    {
+        IrButtonSize.Small => "ir-btn-sm",
+        _ => ""
+    };
+}
+
+public enum IrButtonVariant
+{
+    Primary,
+    Secondary,
+    Danger,
+    Ghost,
+    Success
+}
+
+public enum IrButtonSize
+{
+    Normal,
+    Small
+}
