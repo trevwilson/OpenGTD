@@ -3921,6 +3921,21 @@ body.is-dragging .inbox-drop-zone--fullpage {
 .theme-ink-refined .ir-tab:hover { color: var(--ir-text-secondary); }
 .theme-ink-refined .ir-tab.active { color: var(--ir-text); border-bottom-color: var(--ir-accent); }
 
+.theme-ink-refined .ir-tab-count {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--ir-text-muted);
+    background: var(--ir-surface-raised);
+    padding: 0.125rem 0.375rem;
+    border-radius: 4px;
+    margin-left: 0.5rem;
+}
+
+.theme-ink-refined .ir-tab.active .ir-tab-count {
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+}
+
 .theme-ink-refined .ir-filters {
     display: flex;
     gap: 0.875rem;

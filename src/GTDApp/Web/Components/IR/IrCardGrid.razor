@@ -1,0 +1,19 @@
+@*
+    IrCardGrid - Responsive grid container for IrCard components.
+    Uses CSS Grid with auto-fill for responsive columns.
+
+    Usage:
+    <IrCardGrid>
+        <IrCard Title="Task 1" ... />
+        <IrCard Title="Task 2" ... />
+    </IrCardGrid>
+*@
+
+<div class="ir-grid">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

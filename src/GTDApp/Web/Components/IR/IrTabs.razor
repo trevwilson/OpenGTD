@@ -1,0 +1,19 @@
+@*
+    IrTabs - Container for IrTab components.
+    Renders as a horizontal tab bar with underline indicator.
+
+    Usage:
+    <IrTabs>
+        <IrTab Label="Active" Active="@(currentTab == 'active')" OnClick="@(() => currentTab = 'active')" />
+        <IrTab Label="Completed" Active="@(currentTab == 'completed')" OnClick="@(() => currentTab = 'completed')" />
+    </IrTabs>
+*@
+
+<div class="ir-tabs" role="tablist">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}
