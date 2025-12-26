@@ -22,7 +22,8 @@
     <div class="ir-capture-row">
         <IrInput @bind-Value="_newItemTitle"
                  Placeholder="Quick capture... (Enter to add)"
-                 Immediate="true" />
+                 Immediate="true"
+                 OnEnter="CaptureItem" />
         <IrButton OnClick="CaptureItem" Disabled="@string.IsNullOrWhiteSpace(_newItemTitle)">
             Add
         </IrButton>

@@ -322,6 +322,60 @@ public class SomedayMaybeServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateAsync_ValidDto_ReturnsCreatedItem()
+    {
+        // Arrange
+        var dto = new UpdateSomedayMaybeDto
+        {
+            Title = "New Idea",
+            Description = "Description of the idea",
+            Category = "Learning",
+            ReviewDate = DateTime.UtcNow.AddDays(30)
+        };
+
+        // Act
+        var result = await _service.CreateAsync(dto);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Id.Should().BeGreaterThan(0);
+        result.Title.Should().Be("New Idea");
+        result.Description.Should().Be("Description of the idea");
+        result.Category.Should().Be("Learning");
+        result.ReviewDate.Should().NotBeNull();
+
+        // Verify database state with fresh context
+        using var assertContext = _contextFactory.CreateDbContext();
+        var created = await assertContext.SomedayMaybeItems.FindAsync(result.Id);
+        created.Should().NotBeNull();
+        created!.Title.Should().Be("New Idea");
+        created.Description.Should().Be("Description of the idea");
+        created.Category.Should().Be("Learning");
+    }
+
+    [Fact]
+    public async Task CreateAsync_MinimalDto_ReturnsItemWithDefaults()
+    {
+        // Arrange - only required field
+        var dto = new UpdateSomedayMaybeDto
+        {
+            Title = "Simple Idea"
+        };
+
+        // Act
+        var result = await _service.CreateAsync(dto);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Id.Should().BeGreaterThan(0);
+        result.Title.Should().Be("Simple Idea");
+        result.Description.Should().BeNull();
+        result.Category.Should().BeNull();
+        result.ReviewDate.Should().BeNull();
+        result.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public async Task ConvertToActionAsync_CreatesAction_AndDeletesItem()
     {
         // Arrange

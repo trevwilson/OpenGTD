@@ -4,7 +4,7 @@
     Usage:
     <IrInput @bind-Value="title" Placeholder="Enter title..." />
     <IrInput @bind-Value="email" Type="email" />
-    <IrInput @bind-Value="count" Type="number" />
+    <IrInput @bind-Value="search" OnEnter="HandleSearch" Placeholder="Search..." />
 *@
 
 <input type="@Type"
@@ -14,7 +14,8 @@
        disabled="@Disabled"
        readonly="@ReadOnly"
        @onchange="HandleChange"
-       @oninput="HandleInput" />
+       @oninput="HandleInput"
+       @onkeydown="HandleKeyDown" />
 
 @code {
     [Parameter]
@@ -40,6 +41,20 @@
     /// </summary>
     [Parameter]
     public bool Immediate { get; set; }
+
+    /// <summary>
+    /// Callback invoked when Enter key is pressed.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnEnter { get; set; }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && OnEnter.HasDelegate)
+        {
+            await OnEnter.InvokeAsync();
+        }
+    }
 
     private async Task HandleChange(ChangeEventArgs e)
     {
