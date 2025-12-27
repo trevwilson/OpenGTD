@@ -1,3 +1,6 @@
+using Fluxor;
+using Fluxor.Blazor.Web.ReduxDevTools;
+using GTDApp.Features.Inbox.Store;
 using GTDApp.Infrastructure;
 using GTDApp.Shared.Persistence;
 using GTDApp.Web.Components;
@@ -28,6 +31,15 @@ builder.Host.UseSerilog();
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+// Add Fluxor state management
+builder.Services.AddFluxor(options =>
+{
+    options.ScanAssemblies(typeof(InboxState).Assembly);
+#if DEBUG
+    options.UseReduxDevTools();
+#endif
+});
 
 // Configure SignalR for larger file uploads via drag-and-drop
 // Default is 32KB which is too small for file attachments

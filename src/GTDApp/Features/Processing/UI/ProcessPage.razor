@@ -1,9 +1,9 @@
 @page "/process"
 @page "/process/{ItemId:int}"
-@rendermode InteractiveServer
 @inject IInboxService InboxService
 @inject IProcessingService ProcessingService
 @inject IContextService ContextService
+@inject IDispatcher Dispatcher
 @inject NavigationManager Navigation
 
 <PageTitle>Process Inbox - GTD App</PageTitle>
@@ -487,10 +487,12 @@
     {
         // Create action and immediately mark as complete
         _actionDto.IsNextAction = false;
+        var inboxItemId = _actionDto.InboxItemId;
         var result = await ProcessingService.ConvertToActionAsync(_actionDto);
 
         if (result.Success)
         {
+            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
             _processedCount++;
             await LoadNextItem();
         }
@@ -502,10 +504,12 @@
 
     private async Task ConvertToAction()
     {
+        var inboxItemId = _actionDto.InboxItemId;
         var result = await ProcessingService.ConvertToActionAsync(_actionDto);
 
         if (result.Success)
         {
+            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
             _processedCount++;
             await LoadNextItem();
         }
@@ -517,10 +521,12 @@
 
     private async Task ConvertToProject()
     {
+        var inboxItemId = _projectDto.InboxItemId;
         var result = await ProcessingService.ConvertToProjectAsync(_projectDto);
 
         if (result.Success)
         {
+            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
             _processedCount++;
             await LoadNextItem();
         }
@@ -532,10 +538,12 @@
 
     private async Task ConvertToSomedayMaybe()
     {
+        var inboxItemId = _somedayDto.InboxItemId;
         var result = await ProcessingService.ConvertToSomedayMaybeAsync(_somedayDto);
 
         if (result.Success)
         {
+            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
             _processedCount++;
             await LoadNextItem();
         }
@@ -555,10 +563,12 @@
                 .ToList();
         }
 
+        var inboxItemId = _referenceDto.InboxItemId;
         var result = await ProcessingService.ConvertToReferenceAsync(_referenceDto);
 
         if (result.Success)
         {
+            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
             _processedCount++;
             await LoadNextItem();
         }
@@ -572,10 +582,12 @@
     {
         if (_currentItem == null) return;
 
-        var result = await ProcessingService.DeleteInboxItemAsync(_currentItem.Id);
+        var inboxItemId = _currentItem.Id;
+        var result = await ProcessingService.DeleteInboxItemAsync(inboxItemId);
 
         if (result.Success)
         {
+            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
             _processedCount++;
             await LoadNextItem();
         }

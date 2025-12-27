@@ -253,63 +253,8 @@ public class InboxServiceTests : IDisposable
         result.Should().Be(0);
     }
 
-    [Fact]
-    public async Task CreateAsync_FiresOnChangeEvent()
-    {
-        // Arrange
-        var eventFired = false;
-        _service.OnChange += () =>
-        {
-            eventFired = true;
-            return Task.CompletedTask;
-        };
-
-        // Act
-        await _service.CreateAsync("New Item");
-
-        // Assert
-        eventFired.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task DeleteAsync_FiresOnChangeEvent_WhenItemExists()
-    {
-        // Arrange
-        var item = TestDataBuilder.CreateInboxItem("To Delete");
-        _context.InboxItems.Add(item);
-        await _context.SaveChangesAsync();
-
-        var eventFired = false;
-        _service.OnChange += () =>
-        {
-            eventFired = true;
-            return Task.CompletedTask;
-        };
-
-        // Act
-        await _service.DeleteAsync(item.Id);
-
-        // Assert
-        eventFired.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task DeleteAsync_DoesNotFireOnChangeEvent_WhenItemDoesNotExist()
-    {
-        // Arrange
-        var eventFired = false;
-        _service.OnChange += () =>
-        {
-            eventFired = true;
-            return Task.CompletedTask;
-        };
-
-        // Act
-        await _service.DeleteAsync(999);
-
-        // Assert
-        eventFired.Should().BeFalse();
-    }
+    // Note: OnChange event tests removed - state notifications now handled by Fluxor
+    // See InboxReducersTests for state management tests
 
     public void Dispose()
     {

@@ -9,20 +9,10 @@ public class InboxService : IInboxService
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly ILogger<InboxService> _logger;
 
-    public event Func<Task>? OnChange;
-
     public InboxService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<InboxService> logger)
     {
         _contextFactory = contextFactory;
         _logger = logger;
-    }
-
-    private async Task NotifyChangeAsync()
-    {
-        if (OnChange != null)
-        {
-            await OnChange.Invoke();
-        }
     }
 
     public async Task<List<InboxItemDto>> GetUnprocessedItemsAsync()
@@ -84,8 +74,6 @@ public class InboxService : IInboxService
 
         _logger.LogInformation("Created inbox item with ID: {InboxItemId}", item.Id);
 
-        await NotifyChangeAsync();
-
         return MapToDto(item);
     }
 
@@ -100,7 +88,6 @@ public class InboxService : IInboxService
             context.InboxItems.Remove(item);
             await context.SaveChangesAsync();
             _logger.LogInformation("Deleted inbox item with ID: {InboxItemId}", id);
-            await NotifyChangeAsync();
         }
         else
         {

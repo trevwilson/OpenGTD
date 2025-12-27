@@ -18,7 +18,8 @@
 </head>
 
 <body>
-    <Routes />
+    <Fluxor.Blazor.Web.StoreInitializer @rendermode="InteractiveServer" />
+    <Routes @rendermode="InteractiveServer" />
     <script src="_framework/blazor.web.js"></script>
     <script type="module" src="js/inbox-drop.js"></script>
 </body>

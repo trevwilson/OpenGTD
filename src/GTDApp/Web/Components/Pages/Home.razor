@@ -1,4 +1,7 @@
 @page "/"
+@inherits FluxorComponent
+@inject IState<InboxState> InboxState
+@inject IDispatcher Dispatcher
 @inject IDbContextFactory<GTDDbContext> DbContextFactory
 @inject NavigationManager Navigation
 
@@ -8,12 +11,12 @@
     <IrHeader Title="Getting Things Done" Subtitle="Your productivity dashboard" />
 
     <div class="ir-dashboard-grid">
-        <!-- Inbox Card -->
-        <div class="ir-metric-card @(_inboxCount > 0 ? "has-items" : "")">
+        <!-- Inbox Card - uses Fluxor state for live updates -->
+        <div class="ir-metric-card @(InboxState.Value.UnprocessedCount > 0 ? "has-items" : "")">
             <div class="ir-metric-label">Inbox</div>
-            <div class="ir-metric-value @(_inboxCount > 0 ? "ir-metric-accent" : "")">@_inboxCount</div>
+            <div class="ir-metric-value @(InboxState.Value.UnprocessedCount > 0 ? "ir-metric-accent" : "")">@InboxState.Value.UnprocessedCount</div>
             <div class="ir-metric-desc">items to process</div>
-            <IrButton Variant="@(_inboxCount > 0 ? IrButtonVariant.Primary : IrButtonVariant.Secondary)"
+            <IrButton Variant="@(InboxState.Value.UnprocessedCount > 0 ? IrButtonVariant.Primary : IrButtonVariant.Secondary)"
                       OnClick="@(() => Navigation.NavigateTo("/inbox"))">
                 Go to Inbox
             </IrButton>
@@ -58,14 +61,26 @@
 </IrPageWrapper>
 
 @code {
-    private int _inboxCount;
     private int _nextActionsCount;
     private int _activeProjectsCount;
 
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();  // Required for FluxorComponent subscription
+
+        // Load inbox if not already loaded
+        if (!InboxState.Value.HasLoaded && !InboxState.Value.IsLoading)
+        {
+            Dispatcher.Dispatch(new LoadInboxAction());
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        await base.OnInitializedAsync();  // Required for FluxorComponent
+
+        // Load non-Fluxor metrics (these will be migrated in future phases)
         using var context = DbContextFactory.CreateDbContext();
-        _inboxCount = await context.InboxItems.CountAsync();
 
         _nextActionsCount = await context.ActionItems
             .CountAsync(a => a.Status == ActionItemStatus.Active && a.IsNextAction);

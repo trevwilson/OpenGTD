@@ -381,6 +381,84 @@ public void ReduceCreateInboxItemSuccess_AddsItemAndIncrementsCount()
 
 **Integration Testing Effects**: Effects use the existing services, which are already tested. Effect tests verify the dispatch sequence.
 
+## Important Clarifications
+
+### 1. Initial Load Pattern Fix
+
+The NavMenu example in Phase 2 uses a flawed check:
+```csharp
+// BAD: What if there are legitimately 0 items?
+if (InboxState.Value.Items.Count == 0)
+{
+    Dispatcher.Dispatch(new LoadInboxAction());
+}
+```
+
+Instead, add a `HasLoaded` flag to state:
+```csharp
+public record InboxState
+{
+    public List<InboxItemDto> Items { get; init; } = new();
+    public int UnprocessedCount { get; init; }
+    public bool IsLoading { get; init; }
+    public bool HasLoaded { get; init; }  // Add this
+    public string? Error { get; init; }
+}
+
+// In component:
+if (!InboxState.Value.HasLoaded && !InboxState.Value.IsLoading)
+{
+    Dispatcher.Dispatch(new LoadInboxAction());
+}
+```
+
+### 2. Processing Feature Requires Special Handling
+
+**Critical**: The `ProcessingService` directly manipulates the DbContext, bypassing service-level `OnChange` events. When an inbox item is processed:
+- The inbox item is deleted
+- A new action/project/etc. is created
+- Neither InboxService nor ActionService OnChange events fire
+
+With Fluxor, Processing must dispatch to multiple stores. Options:
+
+**Option A: Effects handle cascade** (Recommended for pilot)
+```csharp
+// ProcessingEffects.cs
+[EffectMethod]
+public async Task HandleConvertToAction(ConvertToActionAction action, IDispatcher dispatcher)
+{
+    var result = await _processingService.ConvertToActionAsync(action.Dto);
+    if (result.Success)
+    {
+        // Dispatch to both stores
+        dispatcher.Dispatch(new InboxItemProcessedAction(action.Dto.InboxItemId));
+        dispatcher.Dispatch(new ActionCreatedFromProcessingAction(result.ResultingEntityId));
+    }
+}
+```
+
+**Option B: Single "ProcessingCompleted" action with multi-store reducers**
+More complex but keeps action dispatch simple.
+
+### 3. Migration Order Constraint
+
+**Do NOT remove OnChange from InboxService until:**
+1. All Inbox components are migrated to Fluxor
+2. Processing feature is migrated (or at minimum, its Effects dispatch inbox state changes)
+3. Any other consumers of InboxService.OnChange are migrated
+
+### 4. Selectors for Derived State
+
+For complex filtering/sorting, add selectors:
+```csharp
+// InboxSelectors.cs
+public static class InboxSelectors
+{
+    public static IEnumerable<InboxItemDto> GetRecentItems(InboxState state, int count = 5) =>
+        state.Items.OrderByDescending(i => i.CreatedAt).Take(count);
+}
+```
+
 ## Migration Checklist
 
 - [ ] Install Fluxor packages
@@ -389,8 +467,9 @@ public void ReduceCreateInboxItemSuccess_AddsItemAndIncrementsCount()
 - [ ] Add Fluxor imports to _Imports.razor
 - [ ] Create Inbox Store (State, Actions, Reducers, Effects)
 - [ ] Migrate InboxPage to FluxorComponent
-- [ ] Migrate NavMenu to FluxorComponent
+- [ ] Migrate NavMenu to FluxorComponent (inbox badge)
 - [ ] Migrate Home page inbox count display
+- [ ] **Migrate Processing feature Effects (dispatch to InboxState)**
 - [ ] Remove OnChange from IInboxService/InboxService
 - [ ] Add reducer unit tests
 - [ ] Verify Redux DevTools working in browser
