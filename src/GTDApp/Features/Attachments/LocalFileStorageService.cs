@@ -120,10 +120,12 @@ public class LocalFileStorageService : IFileStorageService
 
     /// <summary>
     /// Sanitizes a filename to remove invalid characters.
+    /// Uses explicit character list for cross-platform compatibility (Linux allows more chars than Windows).
     /// </summary>
     private static string SanitizeFileName(string fileName)
     {
-        var invalid = Path.GetInvalidFileNameChars();
+        // Explicit list ensures files saved on Linux are accessible on Windows
+        char[] invalid = ['<', '>', ':', '"', '/', '\\', '|', '?', '*', '\0'];
         var sanitized = string.Join("_", fileName.Split(invalid, StringSplitOptions.RemoveEmptyEntries));
 
         // Limit length
