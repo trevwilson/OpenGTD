@@ -561,6 +561,14 @@ body.is-dragging .inbox-drop-zone--fullpage {
     box-shadow: 0 0 0 2px var(--ir-bg), 0 0 0 4px var(--ir-focus-ring);
 }
 
+/* Exclude headings from focus ring - they receive programmatic focus
+   via Blazor's FocusOnNavigate for screen reader accessibility */
+.theme-ink-refined h1:focus-visible,
+.theme-ink-refined h2:focus-visible,
+.theme-ink-refined h3:focus-visible {
+    box-shadow: none;
+}
+
 .theme-ink-refined .ir-tab:focus-visible {
     box-shadow: 0 0 0 2px var(--ir-focus-ring);
 }
