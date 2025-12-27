@@ -1,3 +1,4 @@
+using FluentValidation;
 using GTDApp.Features.Actions;
 using GTDApp.Features.Actions.Dependencies;
 using GTDApp.Features.Contexts;
@@ -20,6 +21,7 @@ public class ActionServiceTests : IDisposable
     private readonly string _databaseName;
     private readonly GTDDbContext _context;
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly IValidator<ActionItemDto> _validator;
     private readonly Mock<ILogger<ActionService>> _loggerMock;
     private readonly ActionService _service;
 
@@ -28,8 +30,9 @@ public class ActionServiceTests : IDisposable
         _databaseName = Guid.NewGuid().ToString();
         _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
         _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
+        _validator = new ActionItemDtoValidator();
         _loggerMock = new Mock<ILogger<ActionService>>();
-        _service = new ActionService(_contextFactory, _loggerMock.Object);
+        _service = new ActionService(_contextFactory, _validator, _loggerMock.Object);
     }
 
     [Fact]

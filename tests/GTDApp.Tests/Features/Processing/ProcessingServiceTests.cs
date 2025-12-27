@@ -1,3 +1,4 @@
+using FluentValidation;
 using GTDApp.Features.Actions;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Processing;
@@ -17,6 +18,8 @@ public class ProcessingServiceTests : IDisposable
 {
     private readonly GTDDbContext _context;
     private readonly Mock<ILogger<ProcessingService>> _loggerMock;
+    private readonly IInboxService _inboxService;
+    private readonly IValidator<ActionItemDto> _actionValidator;
     private readonly ProcessingService _service;
 
     private readonly string _databaseName;
@@ -28,7 +31,9 @@ public class ProcessingServiceTests : IDisposable
         _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
         _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<ProcessingService>>();
-        _service = new ProcessingService(_contextFactory, _loggerMock.Object);
+        _inboxService = new InboxService(_contextFactory, Mock.Of<ILogger<InboxService>>());
+        _actionValidator = new ActionItemDtoValidator();
+        _service = new ProcessingService(_contextFactory, _inboxService, _actionValidator, _loggerMock.Object);
     }
 
     [Fact]
@@ -81,6 +86,46 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("Inbox item not found");
+    }
+
+    [Fact]
+    public async Task ConvertToActionAsync_ReturnsValidationErrorWhenTitleEmpty()
+    {
+        // Arrange
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
+        _context.InboxItems.Add(inboxItem);
+        await _context.SaveChangesAsync();
+
+        var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "");
+
+        // Act
+        var result = await _service.ConvertToActionAsync(dto);
+
+        // Assert
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("Validation failed");
+        result.ValidationErrors.Should().Contain("Title is required");
+    }
+
+    [Fact]
+    public async Task ConvertToActionAsync_ReturnsValidationErrorWhenDatesInvalid()
+    {
+        // Arrange
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
+        _context.InboxItems.Add(inboxItem);
+        await _context.SaveChangesAsync();
+
+        var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "Valid Title");
+        dto.StartDate = new DateTime(2025, 1, 15);
+        dto.DueDate = new DateTime(2025, 1, 10); // Before start date
+
+        // Act
+        var result = await _service.ConvertToActionAsync(dto);
+
+        // Assert
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("Validation failed");
+        result.ValidationErrors.Should().Contain("Start date must be on or before due date");
     }
 
     [Fact]

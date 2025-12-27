@@ -1,3 +1,4 @@
+using FluentValidation;
 using GTDApp.Features.Actions;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
@@ -13,17 +14,54 @@ namespace GTDApp.Features.Processing;
 public class ProcessingService : IProcessingService
 {
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly IInboxService _inboxService;
+    private readonly IValidator<ActionItemDto> _actionValidator;
     private readonly ILogger<ProcessingService> _logger;
 
-    public ProcessingService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<ProcessingService> logger)
+    public ProcessingService(
+        IDbContextFactory<GTDDbContext> contextFactory,
+        IInboxService inboxService,
+        IValidator<ActionItemDto> actionValidator,
+        ILogger<ProcessingService> logger)
     {
         _contextFactory = contextFactory;
+        _inboxService = inboxService;
+        _actionValidator = actionValidator;
         _logger = logger;
     }
 
     public async Task<ProcessingResultDto> ConvertToActionAsync(ConvertToActionDto dto)
     {
         _logger.LogInformation("Converting inbox item {InboxItemId} to action: {Title}", dto.InboxItemId, dto.Title);
+
+        // Validate the action data before proceeding
+        var actionDto = new ActionItemDto
+        {
+            Title = dto.Title,
+            Description = dto.Description,
+            ContextId = dto.ContextId,
+            ProjectId = dto.ProjectId,
+            IsNextAction = dto.IsNextAction,
+            Priority = dto.Priority,
+            EnergyLevel = dto.EnergyLevel,
+            EstimatedMinutes = dto.EstimatedMinutes,
+            StartDate = dto.StartDate,
+            DueDate = dto.DueDate,
+            Deadline = dto.Deadline
+        };
+
+        var validationResult = await _actionValidator.ValidateAsync(actionDto);
+        if (!validationResult.IsValid)
+        {
+            var errors = string.Join("; ", validationResult.Errors.Select(e => e.ErrorMessage));
+            _logger.LogWarning("Validation failed for inbox item {InboxItemId}: {Errors}", dto.InboxItemId, errors);
+            return new ProcessingResultDto
+            {
+                Success = false,
+                ErrorMessage = $"Validation failed: {errors}",
+                ValidationErrors = validationResult.Errors.Select(e => e.ErrorMessage).ToList()
+            };
+        }
 
         using var context = _contextFactory.CreateDbContext();
         var inboxItem = await context.InboxItems.FindAsync(dto.InboxItemId);
@@ -242,9 +280,17 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> DeleteInboxItemAsync(int inboxItemId)
     {
-        using var context = _contextFactory.CreateDbContext();
-        var inboxItem = await context.InboxItems.FindAsync(inboxItemId);
-        if (inboxItem == null)
+        try
+        {
+            await _inboxService.DeleteAsync(inboxItemId);
+
+            return new ProcessingResultDto
+            {
+                Success = true,
+                Outcome = ProcessingOutcome.Deleted
+            };
+        }
+        catch (Shared.Exceptions.EntityNotFoundException)
         {
             return new ProcessingResultDto
             {
@@ -252,15 +298,5 @@ public class ProcessingService : IProcessingService
                 ErrorMessage = "Inbox item not found"
             };
         }
-
-        // Delete the inbox item
-        context.InboxItems.Remove(inboxItem);
-        await context.SaveChangesAsync();
-
-        return new ProcessingResultDto
-        {
-            Success = true,
-            Outcome = ProcessingOutcome.Deleted
-        };
     }
 }

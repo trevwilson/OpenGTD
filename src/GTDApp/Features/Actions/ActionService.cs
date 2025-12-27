@@ -1,3 +1,4 @@
+using FluentValidation;
 using GTDApp.Features.Actions.Dependencies;
 using GTDApp.Shared.Exceptions;
 using GTDApp.Shared.Persistence;
@@ -9,13 +10,18 @@ namespace GTDApp.Features.Actions;
 public class ActionService : IActionService
 {
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly IValidator<ActionItemDto> _validator;
     private readonly ILogger<ActionService> _logger;
 
     public event Func<Task>? OnChange;
 
-    public ActionService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<ActionService> logger)
+    public ActionService(
+        IDbContextFactory<GTDDbContext> contextFactory,
+        IValidator<ActionItemDto> validator,
+        ILogger<ActionService> logger)
     {
         _contextFactory = contextFactory;
+        _validator = validator;
         _logger = logger;
     }
 
@@ -160,6 +166,9 @@ public class ActionService : IActionService
     {
         _logger.LogInformation("Creating new action item: {Title}", dto.Title);
 
+        // Validate before persisting
+        await _validator.ValidateAndThrowAsync(dto);
+
         using var context = _contextFactory.CreateDbContext();
         var action = new ActionItem
         {
@@ -198,6 +207,9 @@ public class ActionService : IActionService
     public async Task<ActionItemDto> UpdateAsync(int id, ActionItemDto dto)
     {
         _logger.LogInformation("Updating action item {Id}", id);
+
+        // Validate before persisting
+        await _validator.ValidateAndThrowAsync(dto);
 
         using var context = _contextFactory.CreateDbContext();
         var action = await context.ActionItems.FindAsync(id);

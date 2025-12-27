@@ -1,3 +1,4 @@
+using GTDApp.Shared.Exceptions;
 using GTDApp.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -83,16 +84,15 @@ public class InboxService : IInboxService
 
         using var context = _contextFactory.CreateDbContext();
         var item = await context.InboxItems.FindAsync(id);
-        if (item != null)
-        {
-            context.InboxItems.Remove(item);
-            await context.SaveChangesAsync();
-            _logger.LogInformation("Deleted inbox item with ID: {InboxItemId}", id);
-        }
-        else
+        if (item == null)
         {
             _logger.LogWarning("Attempted to delete non-existent inbox item with ID: {InboxItemId}", id);
+            throw new EntityNotFoundException("InboxItem", id);
         }
+
+        context.InboxItems.Remove(item);
+        await context.SaveChangesAsync();
+        _logger.LogInformation("Deleted inbox item with ID: {InboxItemId}", id);
     }
 
     public async Task<int> GetUnprocessedCountAsync()

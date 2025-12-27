@@ -1,3 +1,4 @@
+using FluentValidation;
 using GTDApp.Features.Actions;
 using GTDApp.Features.Admin;
 using GTDApp.Features.Attachments;
@@ -56,6 +57,9 @@ public static class DependencyInjection
             options.EnableSensitiveDataLogging();
 #endif
         });
+
+        // Register FluentValidation validators (auto-discovers all AbstractValidator<T> in assembly)
+        services.AddValidatorsFromAssemblyContaining<GTDDbContext>();
 
         // Register application services
         services.AddScoped<IInboxService, InboxService>();

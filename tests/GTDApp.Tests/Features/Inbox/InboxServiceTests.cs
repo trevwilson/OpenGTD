@@ -1,4 +1,5 @@
 using GTDApp.Features.Inbox;
+using GTDApp.Shared.Exceptions;
 using GTDApp.Shared.Persistence;
 using GTDApp.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -200,20 +201,27 @@ public class InboxServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteAsync_DoesNotThrowWhenItemNotFound()
+    public async Task DeleteAsync_ThrowsWhenItemNotFound()
     {
         // Act
         var act = async () => await _service.DeleteAsync(999);
 
         // Assert
-        await act.Should().NotThrowAsync();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
     }
 
     [Fact]
     public async Task DeleteAsync_LogsWarningWhenItemNotFound()
     {
         // Act
-        await _service.DeleteAsync(999);
+        try
+        {
+            await _service.DeleteAsync(999);
+        }
+        catch (EntityNotFoundException)
+        {
+            // Expected
+        }
 
         // Assert
         _loggerMock.Verify(
