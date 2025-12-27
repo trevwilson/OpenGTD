@@ -1,4 +1,6 @@
+using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
+using GTDApp.Features.Projects;
 using GTDApp.Shared.Exceptions;
 using GTDApp.Shared.Persistence;
 using GTDApp.Tests.Helpers;
@@ -17,6 +19,9 @@ public class InboxServiceTests : IDisposable
     private readonly GTDDbContext _context;
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly Mock<ILogger<InboxService>> _loggerMock;
+    private readonly Mock<IContextService> _contextServiceMock;
+    private readonly Mock<IProjectService> _projectServiceMock;
+    private readonly IInboxParserService _parser;
     private readonly InboxService _service;
 
     public InboxServiceTests()
@@ -25,7 +30,22 @@ public class InboxServiceTests : IDisposable
         _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
         _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<InboxService>>();
-        _service = new InboxService(_contextFactory, _loggerMock.Object);
+        _contextServiceMock = new Mock<IContextService>();
+        _projectServiceMock = new Mock<IProjectService>();
+        _parser = new InboxParserService();
+
+        // Setup mock returns for empty lists (no contexts/projects by default)
+        _contextServiceMock.Setup(x => x.GetActiveContextsAsync())
+            .ReturnsAsync(new List<ContextDto>());
+        _projectServiceMock.Setup(x => x.GetActiveProjectsAsync())
+            .ReturnsAsync(new List<ProjectDto>());
+
+        _service = new InboxService(
+            _contextFactory,
+            _parser,
+            _contextServiceMock.Object,
+            _projectServiceMock.Object,
+            _loggerMock.Object);
     }
 
     [Fact]

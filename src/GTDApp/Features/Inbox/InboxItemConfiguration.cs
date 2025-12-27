@@ -33,5 +33,29 @@ public class InboxItemConfiguration : IEntityTypeConfiguration<InboxItem>
 
         // Index for inbox ordering
         builder.HasIndex(i => i.CapturedAt);
+
+        // Parsed suggestions
+        builder.Property(i => i.RawTitle)
+            .HasMaxLength(500);
+
+        builder.Property(i => i.PendingProjectName)
+            .HasMaxLength(200);
+
+        builder.Property(i => i.SuggestedPriority)
+            .HasConversion<int?>();
+
+        builder.Property(i => i.SuggestedDestination)
+            .HasConversion<int?>();
+
+        // Foreign keys for suggested context/project (optional, no cascade delete)
+        builder.HasOne(i => i.SuggestedContext)
+            .WithMany()
+            .HasForeignKey(i => i.SuggestedContextId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        builder.HasOne(i => i.SuggestedProject)
+            .WithMany()
+            .HasForeignKey(i => i.SuggestedProjectId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
