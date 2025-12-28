@@ -2539,3 +2539,185 @@ body.is-dragging .inbox-drop-zone--fullpage {
 .theme-ink-refined .ir-help-row .ir-kbd {
     min-width: 2rem;
 }
+
+/* ========================================
+   PROCESSING FIELDS & INLINE EDITING
+   ======================================== */
+
+/* Inline title editing */
+.theme-ink-refined .ir-process-item-title-editable {
+    cursor: pointer;
+    position: relative;
+    padding-right: 1.5rem;
+    transition: color var(--ir-transition);
+}
+
+.theme-ink-refined .ir-process-item-title-editable:hover {
+    color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-process-title-edit-hint {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0;
+    font-size: 0.875rem;
+    color: var(--ir-text-muted);
+    transition: opacity var(--ir-transition);
+}
+
+.theme-ink-refined .ir-process-item-title-editable:hover .ir-process-title-edit-hint {
+    opacity: 1;
+}
+
+.theme-ink-refined .ir-process-title-edit {
+    margin: 0 0 0.5rem 0;
+}
+
+.theme-ink-refined .ir-process-title-input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    background: var(--ir-bg);
+    border: 2px solid var(--ir-accent);
+    border-radius: 6px;
+    color: var(--ir-text);
+    outline: none;
+}
+
+.theme-ink-refined .ir-process-title-input:focus {
+    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+}
+
+/* Field grid layout */
+.theme-ink-refined .ir-process-fields {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.875rem;
+}
+
+.theme-ink-refined .ir-process-fields-wide {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.theme-ink-refined .ir-process-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.theme-ink-refined .ir-process-field-full {
+    grid-column: 1 / -1;
+}
+
+.theme-ink-refined .ir-process-field-label {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-process-field-value {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    text-align: left;
+    transition: all var(--ir-transition);
+    min-height: 2.25rem;
+}
+
+.theme-ink-refined .ir-process-field-value:hover {
+    border-color: var(--ir-accent);
+    background: var(--ir-surface-raised);
+}
+
+/* Small keyboard hint badge */
+.theme-ink-refined .ir-kbd-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1rem;
+    height: 1rem;
+    padding: 0 0.25rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 3px;
+    font-size: 0.5625rem;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--ir-text-muted);
+    text-transform: uppercase;
+}
+
+/* Suggested badge (inline) */
+.theme-ink-refined .ir-process-suggested-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.375rem;
+    background: var(--ir-success-muted);
+    border-radius: 3px;
+    font-size: 0.625rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--ir-success);
+    margin-left: auto;
+}
+
+/* Priority colors */
+.theme-ink-refined .ir-priority-low {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-priority-high {
+    color: var(--ir-warning);
+    font-weight: 600;
+}
+
+.theme-ink-refined .ir-priority-urgent {
+    color: var(--ir-danger);
+    font-weight: 700;
+}
+
+/* Checkbox styling */
+.theme-ink-refined .ir-process-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+}
+
+.theme-ink-refined .ir-process-checkbox input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--ir-accent);
+    cursor: pointer;
+}
+
+/* Small input variant */
+.theme-ink-refined .ir-input-sm {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    min-height: 2.25rem;
+}
+
+/* Text utilities */
+.theme-ink-refined .ir-text-success {
+    color: var(--ir-success);
+}

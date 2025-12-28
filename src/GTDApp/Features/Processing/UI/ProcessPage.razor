@@ -55,7 +55,7 @@
             <span class="ir-process-count">@(_processedCount + 1) / @_totalCount</span>
         </div>
 
-        <!-- Current Item Display -->
+        <!-- Current Item Display with Inline Editing -->
         <div class="ir-process-item">
             <div class="ir-process-item-header">
                 <IrBadge Variant="IrBadgeVariant.Neutral">@_currentItem.Type</IrBadge>
@@ -64,7 +64,30 @@
                     <span class="ir-text-muted">via <UrlText Content="@_currentItem.SourcePath" /></span>
                 }
             </div>
-            <h2 class="ir-process-item-title">@_currentItem.Title</h2>
+
+            <!-- Inline Editable Title -->
+            @if (_isEditingTitle)
+            {
+                <div class="ir-process-title-edit">
+                    <input type="text"
+                           @ref="_titleInputRef"
+                           class="ir-process-title-input"
+                           value="@_editedTitle"
+                           @oninput="OnTitleInput"
+                           @onblur="CommitTitleEdit"
+                           @onkeydown="OnTitleKeyDown" />
+                </div>
+            }
+            else
+            {
+                <h2 class="ir-process-item-title ir-process-item-title-editable"
+                    @onclick="StartTitleEdit"
+                    title="Click to edit">
+                    @GetCurrentTitle()
+                    <span class="ir-process-title-edit-hint">✎</span>
+                </h2>
+            }
+
             @if (!string.IsNullOrEmpty(_currentItem.Description))
             {
                 <p class="ir-process-item-description">@_currentItem.Description</p>
@@ -146,44 +169,42 @@
                 </div>
             </div>
 
-            <!-- Metadata Section (visible for Action/Project) -->
-            @if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Project)
+            <!-- ACTION DETAILS -->
+            @if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
             {
                 <div class="ir-process-section">
-                    <div class="ir-process-section-label">DETAILS</div>
-                    <div class="ir-process-metadata">
-                        <!-- Context -->
-                        <div class="ir-process-meta-item">
-                            <div class="ir-process-meta-value @(_actionDto.ContextId.HasValue ? "has-value" : "")">
+                    <div class="ir-process-section-label">ACTION DETAILS</div>
+                    <div class="ir-process-fields">
+                        <!-- Row 1: Context + Project -->
+                        <div class="ir-process-field">
+                            <label class="ir-process-field-label">
+                                <span class="ir-kbd-sm">C</span> Context
+                            </label>
+                            <button class="ir-process-field-value" @onclick="OpenContextPicker">
                                 @if (_actionDto.ContextId.HasValue)
                                 {
                                     var ctx = _contexts.FirstOrDefault(c => c.Id == _actionDto.ContextId);
                                     <span>@(ctx?.Icon) @(ctx?.DisplayName ?? "Unknown")</span>
                                     @if (_currentItem.SuggestedContextId == _actionDto.ContextId)
                                     {
-                                        <span class="ir-process-suggested">@CheckIcon</span>
+                                        <span class="ir-process-suggested-badge">auto</span>
                                     }
                                 }
                                 else
                                 {
-                                    <span class="ir-text-muted">(no context)</span>
+                                    <span class="ir-text-muted">Select...</span>
                                 }
-                            </div>
-                            <button class="ir-process-meta-btn" @onclick="OpenContextPicker" title="Select context">
-                                <span class="ir-kbd">C</span> context
                             </button>
                         </div>
 
-                        <!-- Project -->
-                        <div class="ir-process-meta-item">
-                            <div class="ir-process-meta-value @(_actionDto.ProjectId.HasValue || !string.IsNullOrEmpty(_pendingProjectName) ? "has-value" : "")">
+                        <div class="ir-process-field">
+                            <label class="ir-process-field-label">
+                                <span class="ir-kbd-sm">O</span> Project
+                            </label>
+                            <button class="ir-process-field-value" @onclick="OpenProjectPicker">
                                 @if (!string.IsNullOrEmpty(_pendingProjectName))
                                 {
-                                    <span>+ @_pendingProjectName (new)</span>
-                                    @if (_currentItem.PendingProjectName == _pendingProjectName)
-                                    {
-                                        <span class="ir-process-suggested">@CheckIcon</span>
-                                    }
+                                    <span class="ir-text-success">+ @_pendingProjectName</span>
                                 }
                                 else if (_actionDto.ProjectId.HasValue)
                                 {
@@ -191,39 +212,200 @@
                                     <span>@(proj?.Title ?? "Unknown")</span>
                                     @if (_currentItem.SuggestedProjectId == _actionDto.ProjectId)
                                     {
-                                        <span class="ir-process-suggested">@CheckIcon</span>
+                                        <span class="ir-process-suggested-badge">auto</span>
                                     }
                                 }
                                 else
                                 {
-                                    <span class="ir-text-muted">(no project)</span>
+                                    <span class="ir-text-muted">Select...</span>
                                 }
-                            </div>
-                            <button class="ir-process-meta-btn" @onclick="OpenProjectPicker" title="Select project">
-                                <span class="ir-kbd">O</span> project
                             </button>
                         </div>
 
-                        <!-- Time Estimate -->
-                        <div class="ir-process-meta-item">
-                            <div class="ir-process-meta-value @(_actionDto.EstimatedMinutes.HasValue ? "has-value" : "")">
+                        <!-- Row 2: Time + Energy -->
+                        <div class="ir-process-field">
+                            <label class="ir-process-field-label">
+                                <span class="ir-kbd-sm">T</span> Time
+                            </label>
+                            <button class="ir-process-field-value" @onclick="OpenTimePicker">
                                 @if (_actionDto.EstimatedMinutes.HasValue)
                                 {
                                     <span>@FormatTime(_actionDto.EstimatedMinutes.Value)</span>
                                     @if (_currentItem.SuggestedTimeMinutes == _actionDto.EstimatedMinutes)
                                     {
-                                        <span class="ir-process-suggested">@CheckIcon</span>
+                                        <span class="ir-process-suggested-badge">auto</span>
                                     }
                                 }
                                 else
                                 {
-                                    <span class="ir-text-muted">(no estimate)</span>
+                                    <span class="ir-text-muted">Select...</span>
                                 }
-                            </div>
-                            <button class="ir-process-meta-btn" @onclick="OpenTimePicker" title="Set time estimate">
-                                <span class="ir-kbd">T</span> time
                             </button>
                         </div>
+
+                        <div class="ir-process-field">
+                            <label class="ir-process-field-label">
+                                <span class="ir-kbd-sm">N</span> Energy
+                            </label>
+                            <button class="ir-process-field-value" @onclick="OpenEnergyPicker">
+                                @if (_actionDto.EnergyLevel.HasValue)
+                                {
+                                    <span>@GetEnergyDisplay(_actionDto.EnergyLevel.Value)</span>
+                                }
+                                else
+                                {
+                                    <span class="ir-text-muted">Select...</span>
+                                }
+                            </button>
+                        </div>
+
+                        <!-- Row 3: Priority + Due Date -->
+                        <div class="ir-process-field">
+                            <label class="ir-process-field-label">
+                                <span class="ir-kbd-sm">I</span> Priority
+                            </label>
+                            <button class="ir-process-field-value" @onclick="OpenPriorityPicker">
+                                <span class="@GetPriorityClass(_actionDto.Priority)">@_actionDto.Priority</span>
+                                @if (_currentItem.SuggestedPriority == _actionDto.Priority && _actionDto.Priority != Priority.Normal)
+                                {
+                                    <span class="ir-process-suggested-badge">auto</span>
+                                }
+                            </button>
+                        </div>
+
+                        <div class="ir-process-field">
+                            <label class="ir-process-field-label">
+                                <span class="ir-kbd-sm">U</span> Due Date
+                            </label>
+                            <button class="ir-process-field-value" @onclick="OpenDueDatePicker">
+                                @if (_actionDto.DueDate.HasValue)
+                                {
+                                    <span>@FormatDate(_actionDto.DueDate.Value)</span>
+                                    @if (_currentItem.SuggestedDueDate.HasValue &&
+                                         DateOnly.FromDateTime(_actionDto.DueDate.Value) == _currentItem.SuggestedDueDate.Value)
+                                    {
+                                        <span class="ir-process-suggested-badge">auto</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="ir-text-muted">Select...</span>
+                                }
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- PROJECT DETAILS -->
+            @if (_selectedDestination == ProcessingDestination.Project)
+            {
+                <div class="ir-process-section">
+                    <div class="ir-process-section-label">PROJECT DETAILS</div>
+                    <div class="ir-process-fields ir-process-fields-wide">
+                        <!-- Desired Outcome (full width) -->
+                        <div class="ir-process-field ir-process-field-full">
+                            <label class="ir-process-field-label">Desired Outcome</label>
+                            <input type="text"
+                                   class="ir-input ir-input-sm"
+                                   placeholder="What does 'done' look like?"
+                                   value="@_projectDto.DesiredOutcome"
+                                   @oninput="e => _projectDto.DesiredOutcome = e.Value?.ToString()" />
+                        </div>
+
+                        <!-- Deadline -->
+                        <div class="ir-process-field">
+                            <label class="ir-process-field-label">
+                                <span class="ir-kbd-sm">U</span> Deadline
+                            </label>
+                            <button class="ir-process-field-value" @onclick="OpenProjectDeadlinePicker">
+                                @if (_projectDto.ProjectDeadline.HasValue)
+                                {
+                                    <span>@FormatDate(_projectDto.ProjectDeadline.Value)</span>
+                                }
+                                else
+                                {
+                                    <span class="ir-text-muted">Select...</span>
+                                }
+                            </button>
+                        </div>
+
+                        <!-- Priority -->
+                        <div class="ir-process-field">
+                            <label class="ir-process-field-label">
+                                <span class="ir-kbd-sm">I</span> Priority
+                            </label>
+                            <button class="ir-process-field-value" @onclick="OpenProjectPriorityPicker">
+                                <span class="@GetPriorityClass(_projectDto.ProjectPriority)">@_projectDto.ProjectPriority</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Initial Next Action (optional) -->
+                <div class="ir-process-section">
+                    <div class="ir-process-section-label">INITIAL NEXT ACTION <span class="ir-text-muted">(optional)</span></div>
+                    <div class="ir-process-fields ir-process-fields-wide">
+                        <div class="ir-process-field ir-process-field-full">
+                            <label class="ir-process-field-label">First Action</label>
+                            <input type="text"
+                                   class="ir-input ir-input-sm"
+                                   placeholder="What's the very next physical action?"
+                                   value="@_projectDto.InitialActionTitle"
+                                   @oninput="e => _projectDto.InitialActionTitle = e.Value?.ToString()" />
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(_projectDto.InitialActionTitle))
+                        {
+                            <div class="ir-process-field">
+                                <label class="ir-process-field-label">
+                                    <span class="ir-kbd-sm">C</span> Context
+                                </label>
+                                <button class="ir-process-field-value" @onclick="OpenInitialActionContextPicker">
+                                    @if (_projectDto.InitialActionContextId.HasValue)
+                                    {
+                                        var ctx = _contexts.FirstOrDefault(c => c.Id == _projectDto.InitialActionContextId);
+                                        <span>@(ctx?.Icon) @(ctx?.DisplayName ?? "Unknown")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="ir-text-muted">Select...</span>
+                                    }
+                                </button>
+                            </div>
+
+                            <div class="ir-process-field">
+                                <label class="ir-process-field-label">
+                                    <span class="ir-kbd-sm">T</span> Time
+                                </label>
+                                <button class="ir-process-field-value" @onclick="OpenInitialActionTimePicker">
+                                    @if (_projectDto.InitialActionEstimatedMinutes.HasValue)
+                                    {
+                                        <span>@FormatTime(_projectDto.InitialActionEstimatedMinutes.Value)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="ir-text-muted">Select...</span>
+                                    }
+                                </button>
+                            </div>
+
+                            <div class="ir-process-field">
+                                <label class="ir-process-field-label">
+                                    <span class="ir-kbd-sm">N</span> Energy
+                                </label>
+                                <button class="ir-process-field-value" @onclick="OpenInitialActionEnergyPicker">
+                                    @if (_projectDto.InitialActionEnergyLevel.HasValue)
+                                    {
+                                        <span>@GetEnergyDisplay(_projectDto.InitialActionEnergyLevel.Value)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="ir-text-muted">Select...</span>
+                                    }
+                                </button>
+                            </div>
+                        }
                     </div>
                 </div>
             }
@@ -231,21 +413,26 @@
             <!-- Action Footer -->
             <div class="ir-process-footer">
                 <div class="ir-process-footer-left">
-                    <button class="ir-process-edit-btn" @onclick="OpenTitleEdit" title="Edit title">
-                        <span class="ir-kbd">E</span> Edit
-                    </button>
+                    @if (_selectedDestination == ProcessingDestination.Action)
+                    {
+                        <label class="ir-process-checkbox">
+                            <input type="checkbox" checked="@_actionDto.IsNextAction"
+                                   @onchange="e => _actionDto.IsNextAction = (bool)(e.Value ?? false)" />
+                            <span>Next Action</span>
+                        </label>
+                    }
                 </div>
                 <div class="ir-process-footer-right">
                     <IrButton Variant="IrButtonVariant.Success"
                               OnClick="ConfirmProcessing"
                               Disabled="@(!_selectedDestination.HasValue || _processing)">
-                        <span class="ir-kbd">Enter</span>
                         @if (_processing)
                         {
                             <IrSpinner />
                         }
                         else
                         {
+                            <span class="ir-kbd">↵</span>
                             <span>Confirm</span>
                         }
                     </IrButton>
@@ -263,13 +450,13 @@
     <IrModal Title="Select Context" Show="@_showContextPicker" OnClose="CloseContextPicker">
         <ChildContent>
             <div class="ir-picker-list">
-                <button class="ir-picker-item @(_actionDto.ContextId == null ? "selected" : "")"
+                <button class="ir-picker-item @(GetCurrentContextId() == null ? "selected" : "")"
                         @onclick="() => SelectContext(null)">
                     <span>(No context)</span>
                 </button>
                 @foreach (var ctx in _contexts)
                 {
-                    <button class="ir-picker-item @(_actionDto.ContextId == ctx.Id ? "selected" : "")"
+                    <button class="ir-picker-item @(GetCurrentContextId() == ctx.Id ? "selected" : "")"
                             @onclick="() => SelectContext(ctx.Id)">
                         <span>@ctx.Icon @ctx.DisplayName</span>
                         @if (_currentItem?.SuggestedContextId == ctx.Id)
@@ -317,13 +504,13 @@
     <IrModal Title="Time Estimate" Show="@_showTimePicker" OnClose="CloseTimePicker">
         <ChildContent>
             <div class="ir-picker-list">
-                <button class="ir-picker-item @(_actionDto.EstimatedMinutes == null ? "selected" : "")"
+                <button class="ir-picker-item @(GetCurrentTimeEstimate() == null ? "selected" : "")"
                         @onclick="() => SelectTime(null)">
                     <span>(No estimate)</span>
                 </button>
                 @foreach (var minutes in new[] { 5, 10, 15, 30, 45, 60, 90, 120 })
                 {
-                    <button class="ir-picker-item @(_actionDto.EstimatedMinutes == minutes ? "selected" : "")"
+                    <button class="ir-picker-item @(GetCurrentTimeEstimate() == minutes ? "selected" : "")"
                             @onclick="() => SelectTime(minutes)">
                         <span>@FormatTime(minutes)</span>
                         @if (_currentItem?.SuggestedTimeMinutes == minutes)
@@ -336,7 +523,6 @@
             <div class="ir-form-group" style="margin-top: 1rem;">
                 <IrFormGroup Label="Custom (minutes)">
                     <input type="number"
-                           id="custom-time-input"
                            class="ir-input"
                            value="@_customTimeInput"
                            @onchange="HandleCustomTimeChange"
@@ -350,16 +536,102 @@
         </FooterContent>
     </IrModal>
 
-    <!-- Title Edit Modal -->
-    <IrModal Title="Edit Title" Show="@_showTitleEdit" OnClose="CloseTitleEdit">
+    <!-- Energy Picker Modal -->
+    <IrModal Title="Energy Level" Show="@_showEnergyPicker" OnClose="CloseEnergyPicker">
         <ChildContent>
-            <IrFormGroup Label="Title">
-                <IrInput @bind-Value="_editedTitle" />
-            </IrFormGroup>
+            <div class="ir-picker-list">
+                <button class="ir-picker-item @(GetCurrentEnergyLevel() == null ? "selected" : "")"
+                        @onclick="() => SelectEnergy(null)">
+                    <span>(No preference)</span>
+                </button>
+                <button class="ir-picker-item @(GetCurrentEnergyLevel() == EnergyLevel.Low ? "selected" : "")"
+                        @onclick="() => SelectEnergy(EnergyLevel.Low)">
+                    <span>🔋 Low — Can do when tired</span>
+                </button>
+                <button class="ir-picker-item @(GetCurrentEnergyLevel() == EnergyLevel.Medium ? "selected" : "")"
+                        @onclick="() => SelectEnergy(EnergyLevel.Medium)">
+                    <span>⚡ Medium — Normal focus</span>
+                </button>
+                <button class="ir-picker-item @(GetCurrentEnergyLevel() == EnergyLevel.High ? "selected" : "")"
+                        @onclick="() => SelectEnergy(EnergyLevel.High)">
+                    <span>🔥 High — Need full focus</span>
+                </button>
+            </div>
+        </ChildContent>
+    </IrModal>
+
+    <!-- Priority Picker Modal -->
+    <IrModal Title="Priority" Show="@_showPriorityPicker" OnClose="ClosePriorityPicker">
+        <ChildContent>
+            <div class="ir-picker-list">
+                <button class="ir-picker-item @(GetCurrentPriority() == Priority.Low ? "selected" : "")"
+                        @onclick="() => SelectPriority(Priority.Low)">
+                    <span class="ir-priority-low">Low</span>
+                </button>
+                <button class="ir-picker-item @(GetCurrentPriority() == Priority.Normal ? "selected" : "")"
+                        @onclick="() => SelectPriority(Priority.Normal)">
+                    <span>Normal</span>
+                    @if (_currentItem?.SuggestedPriority == null || _currentItem.SuggestedPriority == Priority.Normal)
+                    {
+                        <span class="ir-process-suggested">default</span>
+                    }
+                </button>
+                <button class="ir-picker-item @(GetCurrentPriority() == Priority.High ? "selected" : "")"
+                        @onclick="() => SelectPriority(Priority.High)">
+                    <span class="ir-priority-high">High</span>
+                    @if (_currentItem?.SuggestedPriority == Priority.High)
+                    {
+                        <span class="ir-process-suggested">suggested</span>
+                    }
+                </button>
+                <button class="ir-picker-item @(GetCurrentPriority() == Priority.Urgent ? "selected" : "")"
+                        @onclick="() => SelectPriority(Priority.Urgent)">
+                    <span class="ir-priority-urgent">Urgent</span>
+                    @if (_currentItem?.SuggestedPriority == Priority.Urgent)
+                    {
+                        <span class="ir-process-suggested">suggested</span>
+                    }
+                </button>
+            </div>
+        </ChildContent>
+    </IrModal>
+
+    <!-- Due Date Picker Modal -->
+    <IrModal Title="Due Date" Show="@_showDueDatePicker" OnClose="CloseDueDatePicker">
+        <ChildContent>
+            <div class="ir-picker-list">
+                <button class="ir-picker-item @(GetCurrentDueDate() == null ? "selected" : "")"
+                        @onclick="() => SelectDueDate(null)">
+                    <span>(No due date)</span>
+                </button>
+                <button class="ir-picker-item" @onclick="() => SelectDueDate(DateTime.Today)">
+                    <span>Today</span>
+                </button>
+                <button class="ir-picker-item" @onclick="() => SelectDueDate(DateTime.Today.AddDays(1))">
+                    <span>Tomorrow</span>
+                </button>
+                <button class="ir-picker-item" @onclick="() => SelectDueDate(GetNextWeekday(DateTime.Today, DayOfWeek.Monday))">
+                    <span>Next Monday</span>
+                </button>
+                <button class="ir-picker-item" @onclick="() => SelectDueDate(DateTime.Today.AddDays(7))">
+                    <span>In 1 week</span>
+                </button>
+                <button class="ir-picker-item" @onclick="() => SelectDueDate(DateTime.Today.AddMonths(1))">
+                    <span>In 1 month</span>
+                </button>
+            </div>
+            <div style="margin-top: 1rem;">
+                <IrFormGroup Label="Custom date">
+                    <input type="date"
+                           class="ir-input"
+                           value="@_customDateInput?.ToString("yyyy-MM-dd")"
+                           @onchange="HandleCustomDateChange" />
+                </IrFormGroup>
+            </div>
         </ChildContent>
         <FooterContent>
-            <IrButton Variant="IrButtonVariant.Secondary" OnClick="CloseTitleEdit">Cancel</IrButton>
-            <IrButton OnClick="ApplyTitleEdit">Save</IrButton>
+            <IrButton Variant="IrButtonVariant.Secondary" OnClick="CloseDueDatePicker">Cancel</IrButton>
+            <IrButton OnClick="ApplyCustomDate" Disabled="@(!_customDateInput.HasValue)">Apply</IrButton>
         </FooterContent>
     </IrModal>
 
@@ -377,16 +649,18 @@
                     <div class="ir-help-row"><span class="ir-kbd">X</span> Trash</div>
                 </div>
                 <div class="ir-help-section">
-                    <h4>Details</h4>
-                    <div class="ir-help-row"><span class="ir-kbd">C</span> Select context</div>
-                    <div class="ir-help-row"><span class="ir-kbd">O</span> Select project</div>
+                    <h4>Action Details</h4>
+                    <div class="ir-help-row"><span class="ir-kbd">C</span> Context</div>
+                    <div class="ir-help-row"><span class="ir-kbd">O</span> Project</div>
                     <div class="ir-help-row"><span class="ir-kbd">T</span> Time estimate</div>
-                    <div class="ir-help-row"><span class="ir-kbd">E</span> Edit title</div>
+                    <div class="ir-help-row"><span class="ir-kbd">N</span> Energy level</div>
+                    <div class="ir-help-row"><span class="ir-kbd">I</span> Priority</div>
+                    <div class="ir-help-row"><span class="ir-kbd">U</span> Due date</div>
                 </div>
                 <div class="ir-help-section">
                     <h4>Actions</h4>
-                    <div class="ir-help-row"><span class="ir-kbd">Enter</span> Confirm & process</div>
-                    <div class="ir-help-row"><span class="ir-kbd">Esc</span> Close picker/modal</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Enter</span> Confirm</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Esc</span> Close modal</div>
                     <div class="ir-help-row"><span class="ir-kbd">?</span> Toggle help</div>
                 </div>
             </div>
@@ -395,7 +669,7 @@
 </IrPageWrapper>
 
 @code {
-    private const string CheckIcon = "\u2713"; // Unicode checkmark
+    private const string CheckIcon = "\u2713";
 
     private bool _loading = true;
     private bool _processing;
@@ -406,7 +680,6 @@
     private int _totalCount;
     private string? _errorMessage;
 
-    // Route parameter for single-item mode
     [Parameter] public int? ItemId { get; set; }
     private bool _singleItemMode => ItemId.HasValue;
 
@@ -420,37 +693,43 @@
     private ConvertToSomedayMaybeDto _somedayDto = new();
     private ConvertToReferenceDto _referenceDto = new();
 
+    // Inline title editing
+    private bool _isEditingTitle;
+    private string _editedTitle = string.Empty;
+    private ElementReference _titleInputRef;
+
     // Modal states
     private bool _showContextPicker;
     private bool _showProjectPicker;
     private bool _showTimePicker;
-    private bool _showTitleEdit;
+    private bool _showEnergyPicker;
+    private bool _showPriorityPicker;
+    private bool _showDueDatePicker;
     private bool _showHelp;
-    private string _editedTitle = string.Empty;
+
+    // Picker mode for initial action vs main action
+    private bool _isInitialActionPicker;
+
+    // Custom inputs
     private int? _customTimeInput;
+    private DateTime? _customDateInput;
 
     // JS Interop
     private DotNetObjectReference<ProcessPage>? _keyboardRef;
 
     protected override async Task OnInitializedAsync()
     {
-        // Load contexts and projects in parallel
         var contextsTask = ContextService.GetActiveContextsAsync();
         var projectsTask = ProjectService.GetActiveProjectsAsync();
-
         await Task.WhenAll(contextsTask, projectsTask);
 
         _contexts = contextsTask.Result;
         _projects = projectsTask.Result;
 
         if (_singleItemMode)
-        {
             await LoadSpecificItem(ItemId!.Value);
-        }
         else
-        {
             await LoadNextItem();
-        }
 
         _loading = false;
     }
@@ -462,39 +741,29 @@
             _keyboardRef = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("GTD.processingKeyboard.register", _keyboardRef);
         }
+
+        // Focus title input when entering edit mode
+        if (_isEditingTitle)
+        {
+            await JS.InvokeVoidAsync("eval", "document.querySelector('.ir-process-title-input')?.focus()");
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
         if (_keyboardRef != null)
         {
-            try
-            {
-                await JS.InvokeVoidAsync("GTD.processingKeyboard.unregister");
-            }
-            catch (JSDisconnectedException)
-            {
-                // Circuit disconnected, ignore
-            }
+            try { await JS.InvokeVoidAsync("GTD.processingKeyboard.unregister"); }
+            catch (JSDisconnectedException) { }
             _keyboardRef.Dispose();
         }
     }
 
-    private string GetProgressSubtitle()
-    {
-        if (_loading || _currentItem == null) return "";
-        return $"Processing inbox";
-    }
+    private string GetProgressSubtitle() => _loading || _currentItem == null ? "" : "Processing inbox";
 
     private async Task LoadNextItem()
     {
-        // In single-item mode, return to inbox after processing
-        if (_singleItemMode)
-        {
-            Navigation.NavigateTo("/inbox");
-            return;
-        }
-
+        if (_singleItemMode) { Navigation.NavigateTo("/inbox"); return; }
         _currentItem = await InboxService.GetNextUnprocessedItemAsync();
         _totalCount = await InboxService.GetUnprocessedCountAsync() + _processedCount;
         ResetForNewItem();
@@ -512,13 +781,12 @@
         _errorMessage = null;
         _processing = false;
         _pendingProjectName = null;
+        _isEditingTitle = false;
 
         if (_currentItem != null)
         {
-            // Pre-select destination from suggestion
             _selectedDestination = _currentItem.SuggestedDestination;
 
-            // Pre-populate action DTO with suggestions
             _actionDto = new ConvertToActionDto
             {
                 InboxItemId = _currentItem.Id,
@@ -528,28 +796,21 @@
                 ProjectId = _currentItem.SuggestedProjectId,
                 Priority = _currentItem.SuggestedPriority ?? Priority.Normal,
                 EstimatedMinutes = _currentItem.SuggestedTimeMinutes,
-                DueDate = _currentItem.SuggestedDueDate.HasValue
-                    ? _currentItem.SuggestedDueDate.Value.ToDateTime(TimeOnly.MinValue)
-                    : null,
+                DueDate = _currentItem.SuggestedDueDate?.ToDateTime(TimeOnly.MinValue),
                 IsNextAction = true
             };
 
-            // Handle pending project name
             _pendingProjectName = _currentItem.PendingProjectName;
 
-            // Project DTO
             _projectDto = new ConvertToProjectDto
             {
                 InboxItemId = _currentItem.Id,
                 ProjectTitle = _currentItem.Title,
                 ProjectDescription = _currentItem.Description,
                 ProjectPriority = _currentItem.SuggestedPriority ?? Priority.Normal,
-                ProjectDeadline = _currentItem.SuggestedDueDate.HasValue
-                    ? _currentItem.SuggestedDueDate.Value.ToDateTime(TimeOnly.MinValue)
-                    : null
+                ProjectDeadline = _currentItem.SuggestedDueDate?.ToDateTime(TimeOnly.MinValue)
             };
 
-            // Someday DTO
             _somedayDto = new ConvertToSomedayMaybeDto
             {
                 InboxItemId = _currentItem.Id,
@@ -557,7 +818,6 @@
                 Description = _currentItem.Description
             };
 
-            // Reference DTO
             _referenceDto = new ConvertToReferenceDto
             {
                 InboxItemId = _currentItem.Id,
@@ -574,92 +834,103 @@
         }
     }
 
+    // === Inline Title Editing ===
+
+    private string GetCurrentTitle() =>
+        _selectedDestination == ProcessingDestination.Project
+            ? _projectDto.ProjectTitle
+            : _actionDto.Title;
+
+    private void StartTitleEdit()
+    {
+        _editedTitle = GetCurrentTitle();
+        _isEditingTitle = true;
+    }
+
+    private void OnTitleInput(ChangeEventArgs e)
+    {
+        _editedTitle = e.Value?.ToString() ?? string.Empty;
+    }
+
+    private void OnTitleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") CommitTitleEdit();
+        else if (e.Key == "Escape") CancelTitleEdit();
+    }
+
+    private void CommitTitleEdit()
+    {
+        if (!string.IsNullOrWhiteSpace(_editedTitle))
+        {
+            _actionDto.Title = _editedTitle;
+            _projectDto.ProjectTitle = _editedTitle;
+            _somedayDto.Title = _editedTitle;
+            _referenceDto.Title = _editedTitle;
+        }
+        _isEditingTitle = false;
+    }
+
+    private void CancelTitleEdit()
+    {
+        _editedTitle = GetCurrentTitle();
+        _isEditingTitle = false;
+    }
+
     // === Keyboard Handler ===
 
     [JSInvokable]
     public async Task HandleKeyPress(string key, bool ctrl, bool shift, bool alt)
     {
-        // Close modals on Escape
         if (key == "Escape")
         {
+            if (_isEditingTitle) { CancelTitleEdit(); StateHasChanged(); return; }
             if (_showHelp) { CloseHelp(); return; }
             if (_showContextPicker) { CloseContextPicker(); return; }
             if (_showProjectPicker) { CloseProjectPicker(); return; }
             if (_showTimePicker) { CloseTimePicker(); return; }
-            if (_showTitleEdit) { CloseTitleEdit(); return; }
+            if (_showEnergyPicker) { CloseEnergyPicker(); return; }
+            if (_showPriorityPicker) { ClosePriorityPicker(); return; }
+            if (_showDueDatePicker) { CloseDueDatePicker(); return; }
             return;
         }
 
-        // If any modal is open, don't process other shortcuts
-        if (_showHelp || _showContextPicker || _showProjectPicker || _showTimePicker || _showTitleEdit)
-        {
-            return;
-        }
-
-        // Don't process if no item
+        if (AnyModalOpen() || _isEditingTitle) return;
         if (_currentItem == null) return;
 
         var lowerKey = key.ToLowerInvariant();
 
         switch (lowerKey)
         {
-            // Destinations
-            case "a":
-                SelectDestination(ProcessingDestination.Action);
-                break;
-            case "p":
-                SelectDestination(ProcessingDestination.Project);
-                break;
-            case "d":
-                SelectDestination(ProcessingDestination.Delegate);
-                break;
-            case "r":
-                SelectDestination(ProcessingDestination.Reference);
-                break;
-            case "s":
-                SelectDestination(ProcessingDestination.SomedayMaybe);
-                break;
-            case "x":
-                SelectDestination(ProcessingDestination.Trash);
-                break;
+            case "a": SelectDestination(ProcessingDestination.Action); break;
+            case "p": SelectDestination(ProcessingDestination.Project); break;
+            case "d": SelectDestination(ProcessingDestination.Delegate); break;
+            case "r": SelectDestination(ProcessingDestination.Reference); break;
+            case "s": SelectDestination(ProcessingDestination.SomedayMaybe); break;
+            case "x": SelectDestination(ProcessingDestination.Trash); break;
 
-            // Metadata
-            case "c":
-                OpenContextPicker();
-                break;
-            case "o":
-                OpenProjectPicker();
-                break;
-            case "t":
-                OpenTimePicker();
-                break;
-            case "e":
-                OpenTitleEdit();
-                break;
+            case "c": OpenContextPicker(); break;
+            case "o": if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate) OpenProjectPicker(); break;
+            case "t": OpenTimePicker(); break;
+            case "n": OpenEnergyPicker(); break;
+            case "i": OpenPriorityPicker(); break;
+            case "u": OpenDueDatePicker(); break;
 
-            // Actions
             case "enter":
                 if (_selectedDestination.HasValue && !_processing)
-                {
                     await ConfirmProcessing();
-                }
                 break;
 
-            // Help
-            case "?":
-                ToggleHelp();
-                break;
+            case "?": ToggleHelp(); break;
         }
 
         StateHasChanged();
     }
 
     [JSInvokable]
-    public Task HandleInputEnter(string elementId, string value)
-    {
-        // Handle Enter in input fields if needed
-        return Task.CompletedTask;
-    }
+    public Task HandleInputEnter(string elementId, string value) => Task.CompletedTask;
+
+    private bool AnyModalOpen() => _showHelp || _showContextPicker || _showProjectPicker ||
+        _showTimePicker || _showEnergyPicker || _showPriorityPicker || _showDueDatePicker;
 
     // === Destination Selection ===
 
@@ -669,40 +940,61 @@
         _errorMessage = null;
     }
 
-    // === Picker Methods ===
+    // === Picker Helpers (for shared modals) ===
+
+    private int? GetCurrentContextId() => _isInitialActionPicker
+        ? _projectDto.InitialActionContextId
+        : _actionDto.ContextId;
+
+    private int? GetCurrentTimeEstimate() => _isInitialActionPicker
+        ? _projectDto.InitialActionEstimatedMinutes
+        : _actionDto.EstimatedMinutes;
+
+    private EnergyLevel? GetCurrentEnergyLevel() => _isInitialActionPicker
+        ? _projectDto.InitialActionEnergyLevel
+        : _actionDto.EnergyLevel;
+
+    private Priority GetCurrentPriority() => _selectedDestination == ProcessingDestination.Project && !_isInitialActionPicker
+        ? _projectDto.ProjectPriority
+        : _actionDto.Priority;
+
+    private DateTime? GetCurrentDueDate() => _selectedDestination == ProcessingDestination.Project && !_isInitialActionPicker
+        ? _projectDto.ProjectDeadline
+        : _actionDto.DueDate;
+
+    // === Context Picker ===
 
     private void OpenContextPicker()
     {
-        if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Project)
+        if (_selectedDestination == ProcessingDestination.Action ||
+            _selectedDestination == ProcessingDestination.Delegate)
         {
+            _isInitialActionPicker = false;
             _showContextPicker = true;
         }
     }
 
-    private void CloseContextPicker()
+    private void OpenInitialActionContextPicker()
     {
-        _showContextPicker = false;
+        _isInitialActionPicker = true;
+        _showContextPicker = true;
     }
+
+    private void CloseContextPicker() => _showContextPicker = false;
 
     private void SelectContext(int? contextId)
     {
-        _actionDto.ContextId = contextId;
-        _projectDto.InitialActionContextId = contextId;
+        if (_isInitialActionPicker)
+            _projectDto.InitialActionContextId = contextId;
+        else
+            _actionDto.ContextId = contextId;
         CloseContextPicker();
     }
 
-    private void OpenProjectPicker()
-    {
-        if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Project)
-        {
-            _showProjectPicker = true;
-        }
-    }
+    // === Project Picker ===
 
-    private void CloseProjectPicker()
-    {
-        _showProjectPicker = false;
-    }
+    private void OpenProjectPicker() => _showProjectPicker = true;
+    private void CloseProjectPicker() => _showProjectPicker = false;
 
     private void SelectProject(int? projectId)
     {
@@ -718,79 +1010,159 @@
         CloseProjectPicker();
     }
 
+    // === Time Picker ===
+
     private void OpenTimePicker()
     {
-        if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Project)
+        if (_selectedDestination == ProcessingDestination.Action ||
+            _selectedDestination == ProcessingDestination.Delegate)
         {
+            _isInitialActionPicker = false;
             _customTimeInput = _actionDto.EstimatedMinutes;
             _showTimePicker = true;
         }
     }
 
-    private void CloseTimePicker()
+    private void OpenInitialActionTimePicker()
     {
-        _showTimePicker = false;
+        _isInitialActionPicker = true;
+        _customTimeInput = _projectDto.InitialActionEstimatedMinutes;
+        _showTimePicker = true;
     }
+
+    private void CloseTimePicker() => _showTimePicker = false;
 
     private void SelectTime(int? minutes)
     {
-        _actionDto.EstimatedMinutes = minutes;
-        _projectDto.InitialActionEstimatedMinutes = minutes;
+        if (_isInitialActionPicker)
+            _projectDto.InitialActionEstimatedMinutes = minutes;
+        else
+            _actionDto.EstimatedMinutes = minutes;
         CloseTimePicker();
     }
 
     private void HandleCustomTimeChange(ChangeEventArgs e)
     {
-        if (int.TryParse(e.Value?.ToString(), out var minutes) && minutes > 0)
-        {
-            _customTimeInput = minutes;
-        }
-        else
-        {
-            _customTimeInput = null;
-        }
+        _customTimeInput = int.TryParse(e.Value?.ToString(), out var m) && m > 0 ? m : null;
     }
 
     private void ApplyCustomTime()
     {
         if (_customTimeInput.HasValue && _customTimeInput.Value > 0)
-        {
             SelectTime(_customTimeInput.Value);
-        }
     }
 
-    private void OpenTitleEdit()
-    {
-        _editedTitle = _actionDto.Title;
-        _showTitleEdit = true;
-    }
+    // === Energy Picker ===
 
-    private void CloseTitleEdit()
+    private void OpenEnergyPicker()
     {
-        _showTitleEdit = false;
-    }
-
-    private void ApplyTitleEdit()
-    {
-        if (!string.IsNullOrWhiteSpace(_editedTitle))
+        if (_selectedDestination == ProcessingDestination.Action ||
+            _selectedDestination == ProcessingDestination.Delegate)
         {
-            _actionDto.Title = _editedTitle;
-            _projectDto.ProjectTitle = _editedTitle;
-            _somedayDto.Title = _editedTitle;
-            _referenceDto.Title = _editedTitle;
+            _isInitialActionPicker = false;
+            _showEnergyPicker = true;
         }
-        CloseTitleEdit();
     }
 
-    private void ToggleHelp()
+    private void OpenInitialActionEnergyPicker()
     {
-        _showHelp = !_showHelp;
+        _isInitialActionPicker = true;
+        _showEnergyPicker = true;
     }
 
-    private void CloseHelp()
+    private void CloseEnergyPicker() => _showEnergyPicker = false;
+
+    private void SelectEnergy(EnergyLevel? level)
     {
-        _showHelp = false;
+        if (_isInitialActionPicker)
+            _projectDto.InitialActionEnergyLevel = level;
+        else
+            _actionDto.EnergyLevel = level;
+        CloseEnergyPicker();
     }
+
+    // === Priority Picker ===
+
+    private void OpenPriorityPicker()
+    {
+        if (_selectedDestination == ProcessingDestination.Action ||
+            _selectedDestination == ProcessingDestination.Delegate)
+        {
+            _isInitialActionPicker = false;
+            _showPriorityPicker = true;
+        }
+    }
+
+    private void OpenProjectPriorityPicker()
+    {
+        _isInitialActionPicker = false;
+        _showPriorityPicker = true;
+    }
+
+    private void ClosePriorityPicker() => _showPriorityPicker = false;
+
+    private void SelectPriority(Priority priority)
+    {
+        if (_selectedDestination == ProcessingDestination.Project && !_isInitialActionPicker)
+            _projectDto.ProjectPriority = priority;
+        else
+            _actionDto.Priority = priority;
+        ClosePriorityPicker();
+    }
+
+    // === Due Date Picker ===
+
+    private void OpenDueDatePicker()
+    {
+        if (_selectedDestination == ProcessingDestination.Action ||
+            _selectedDestination == ProcessingDestination.Delegate)
+        {
+            _isInitialActionPicker = false;
+            _customDateInput = _actionDto.DueDate;
+            _showDueDatePicker = true;
+        }
+    }
+
+    private void OpenProjectDeadlinePicker()
+    {
+        _isInitialActionPicker = false;
+        _customDateInput = _projectDto.ProjectDeadline;
+        _showDueDatePicker = true;
+    }
+
+    private void CloseDueDatePicker() => _showDueDatePicker = false;
+
+    private void SelectDueDate(DateTime? date)
+    {
+        if (_selectedDestination == ProcessingDestination.Project && !_isInitialActionPicker)
+            _projectDto.ProjectDeadline = date;
+        else
+            _actionDto.DueDate = date;
+        CloseDueDatePicker();
+    }
+
+    private void HandleCustomDateChange(ChangeEventArgs e)
+    {
+        _customDateInput = DateTime.TryParse(e.Value?.ToString(), out var d) ? d : null;
+    }
+
+    private void ApplyCustomDate()
+    {
+        if (_customDateInput.HasValue)
+            SelectDueDate(_customDateInput.Value);
+    }
+
+    private static DateTime GetNextWeekday(DateTime from, DayOfWeek dayOfWeek)
+    {
+        var daysUntil = ((int)dayOfWeek - (int)from.DayOfWeek + 7) % 7;
+        if (daysUntil == 0) daysUntil = 7;
+        return from.AddDays(daysUntil);
+    }
+
+    // === Help ===
+
+    private void ToggleHelp() => _showHelp = !_showHelp;
+    private void CloseHelp() => _showHelp = false;
 
     // === Processing ===
 
@@ -810,28 +1182,19 @@
             switch (_selectedDestination.Value)
             {
                 case ProcessingDestination.Action:
-                    // Create project first if pending
                     if (!string.IsNullOrEmpty(_pendingProjectName) && !_actionDto.ProjectId.HasValue)
                     {
-                        var newProject = await ProjectService.CreateAsync(new CreateProjectDto
-                        {
-                            Title = _pendingProjectName
-                        });
+                        var newProject = await ProjectService.CreateAsync(new CreateProjectDto { Title = _pendingProjectName });
                         _actionDto.ProjectId = newProject.Id;
                     }
                     result = await ProcessingService.ConvertToActionAsync(_actionDto);
                     break;
 
                 case ProcessingDestination.Project:
-                    // Copy context/time to project DTO
-                    _projectDto.InitialActionContextId = _actionDto.ContextId;
-                    _projectDto.InitialActionEstimatedMinutes = _actionDto.EstimatedMinutes;
                     result = await ProcessingService.ConvertToProjectAsync(_projectDto);
                     break;
 
                 case ProcessingDestination.Delegate:
-                    // For now, treat delegate as an action with a note
-                    // TODO: Implement proper delegation with waiting-for tracking
                     _actionDto.Description = $"[DELEGATED] {_actionDto.Description}".Trim();
                     result = await ProcessingService.ConvertToActionAsync(_actionDto);
                     break;
@@ -867,7 +1230,7 @@
         }
         catch (Exception ex)
         {
-            _errorMessage = $"Error processing item: {ex.Message}";
+            _errorMessage = $"Error: {ex.Message}";
         }
         finally
         {
@@ -875,14 +1238,37 @@
         }
     }
 
-    // === Helpers ===
+    // === Display Helpers ===
 
     private static string FormatTime(int minutes)
     {
-        if (minutes < 60)
-            return $"{minutes}min";
-        if (minutes % 60 == 0)
-            return $"{minutes / 60}h";
+        if (minutes < 60) return $"{minutes}min";
+        if (minutes % 60 == 0) return $"{minutes / 60}h";
         return $"{minutes / 60}h {minutes % 60}m";
     }
+
+    private static string FormatDate(DateTime date)
+    {
+        var today = DateTime.Today;
+        if (date.Date == today) return "Today";
+        if (date.Date == today.AddDays(1)) return "Tomorrow";
+        if (date.Date.CompareTo(today.AddDays(7)) < 0) return date.ToString("dddd");
+        return date.ToString("MMM d");
+    }
+
+    private static string GetEnergyDisplay(EnergyLevel level) => level switch
+    {
+        EnergyLevel.Low => "🔋 Low",
+        EnergyLevel.Medium => "⚡ Medium",
+        EnergyLevel.High => "🔥 High",
+        _ => level.ToString()
+    };
+
+    private static string GetPriorityClass(Priority priority) => priority switch
+    {
+        Priority.Low => "ir-priority-low",
+        Priority.High => "ir-priority-high",
+        Priority.Urgent => "ir-priority-urgent",
+        _ => ""
+    };
 }
