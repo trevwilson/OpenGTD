@@ -77,7 +77,7 @@ class ProcessingKeyboard {
         const key = e.key.toLowerCase();
 
         // Single-key shortcuts (destinations + action details)
-        const singleKeyShortcuts = ['a', 'p', 'd', 'r', 's', 'x', 'c', 'o', 't', 'n', 'i', 'u', '?'];
+        const singleKeyShortcuts = ['a', 'p', 'd', 'r', 's', 'x', 'c', 'o', 't', 'n', 'i', 'u', 'w', 'f', '?'];
 
         if (singleKeyShortcuts.includes(key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
             e.preventDefault();

@@ -2710,6 +2710,105 @@ body.is-dragging .inbox-drop-zone--fullpage {
     cursor: pointer;
 }
 
+/* Inline dropdown overlay */
+.theme-ink-refined .ir-dropdown-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 20vh;
+}
+
+.theme-ink-refined .ir-inline-dropdown {
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    min-width: 200px;
+    max-width: 320px;
+    max-height: 50vh;
+    overflow-y: auto;
+    animation: ir-dropdown-appear 0.15s ease-out;
+}
+
+@keyframes ir-dropdown-appear {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.theme-ink-refined .ir-dropdown-header {
+    padding: 0.75rem 1rem 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ir-text-muted);
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.625rem 1rem;
+    background: transparent;
+    border: none;
+    text-align: left;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: background 0.1s ease;
+}
+
+.theme-ink-refined .ir-dropdown-item:hover {
+    background: var(--ir-surface);
+}
+
+.theme-ink-refined .ir-dropdown-item.selected {
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+    font-weight: 600;
+}
+
+.theme-ink-refined .ir-dropdown-item:last-child {
+    border-radius: 0 0 7px 7px;
+}
+
+.theme-ink-refined .ir-dropdown-item:first-child:not(.ir-dropdown-header ~ .ir-dropdown-item) {
+    border-radius: 7px 7px 0 0;
+}
+
+/* Date input in dropdown */
+.theme-ink-refined .ir-dropdown-date-input {
+    width: 100%;
+    padding: 0.625rem 1rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    margin: 0.5rem 1rem 0.75rem;
+    box-sizing: border-box;
+}
+
+.theme-ink-refined .ir-dropdown-date-input:focus {
+    outline: none;
+    border-color: var(--ir-accent);
+}
+
 /* Small input variant */
 .theme-ink-refined .ir-input-sm {
     padding: 0.5rem 0.75rem;
