@@ -168,6 +168,37 @@
             {
                 <div class="ir-process-section">
                     <div class="ir-process-section-label">ACTION DETAILS</div>
+
+                    <!-- Description (full width, editable) -->
+                    <div class="ir-process-field ir-process-field-full" style="margin-bottom: 1rem;">
+                        <label class="ir-process-field-label">
+                            <span class="ir-kbd-sm">E</span> Description
+                        </label>
+                        @if (_isEditingDescription)
+                        {
+                            <textarea class="ir-input ir-input-sm"
+                                      rows="3"
+                                      placeholder="Add notes or details..."
+                                      @bind="_actionDto.Description"
+                                      @onblur="() => _isEditingDescription = false"
+                                      id="description-input"></textarea>
+                        }
+                        else
+                        {
+                            <button class="ir-process-field-value"
+                                    @onclick="StartDescriptionEdit" @onclick:stopPropagation="true">
+                                @if (!string.IsNullOrEmpty(_actionDto.Description))
+                                {
+                                    <span class="ir-text-truncate">@_actionDto.Description</span>
+                                }
+                                else
+                                {
+                                    <span class="ir-text-muted">Add description...</span>
+                                }
+                            </button>
+                        }
+                    </div>
+
                     <div class="ir-process-fields">
                         <!-- Context -->
                         <div class="ir-process-field">
@@ -286,6 +317,42 @@
                                     {
                                         <span class="ir-process-suggested-badge">auto</span>
                                     }
+                                }
+                                else
+                                {
+                                    <span class="ir-text-muted">Select...</span>
+                                }
+                            </button>
+                        </div>
+
+                        <!-- Start Date -->
+                        <div class="ir-process-field">
+                            <label class="ir-process-field-label">
+                                <span class="ir-kbd-sm">B</span> Start Date
+                            </label>
+                            <button class="ir-process-field-value @(_activeDropdown == "startdate" ? "active" : "")"
+                                    @onclick="@(() => ToggleDropdown("startdate"))" @onclick:stopPropagation="true">
+                                @if (_actionDto.StartDate.HasValue)
+                                {
+                                    <span>@FormatDate(_actionDto.StartDate.Value)</span>
+                                }
+                                else
+                                {
+                                    <span class="ir-text-muted">Select...</span>
+                                }
+                            </button>
+                        </div>
+
+                        <!-- Deadline -->
+                        <div class="ir-process-field">
+                            <label class="ir-process-field-label">
+                                <span class="ir-kbd-sm">L</span> Deadline
+                            </label>
+                            <button class="ir-process-field-value @(_activeDropdown == "deadline" ? "active" : "")"
+                                    @onclick="@(() => ToggleDropdown("deadline"))" @onclick:stopPropagation="true">
+                                @if (_actionDto.Deadline.HasValue)
+                                {
+                                    <span>@FormatDate(_actionDto.Deadline.Value)</span>
                                 }
                                 else
                                 {
@@ -613,6 +680,63 @@
                 </div>
             }
 
+            @if (_activeDropdown == "startdate")
+            {
+                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
+                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
+                        <div class="ir-dropdown-header">Start Date</div>
+                        <button class="ir-dropdown-item @(_actionDto.StartDate == null ? "selected" : "")"
+                                @onclick="() => { _actionDto.StartDate = null; CloseAllDropdowns(); }">
+                            (No start date)
+                        </button>
+                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.StartDate = DateTime.Today; CloseAllDropdowns(); }">
+                            Today
+                        </button>
+                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.StartDate = DateTime.Today.AddDays(1); CloseAllDropdowns(); }">
+                            Tomorrow
+                        </button>
+                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.StartDate = GetNextWeekday(DateTime.Today, DayOfWeek.Monday); CloseAllDropdowns(); }">
+                            Next Monday
+                        </button>
+                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.StartDate = DateTime.Today.AddDays(7); CloseAllDropdowns(); }">
+                            In 1 week
+                        </button>
+                        <div style="padding: 0.5rem 1rem;">
+                            <input type="date" class="ir-input ir-input-sm"
+                                   value="@_actionDto.StartDate?.ToString("yyyy-MM-dd")"
+                                   @onchange="e => { if (DateTime.TryParse(e.Value?.ToString(), out var d)) { _actionDto.StartDate = d; CloseAllDropdowns(); } }" />
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (_activeDropdown == "deadline")
+            {
+                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
+                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
+                        <div class="ir-dropdown-header">Deadline</div>
+                        <button class="ir-dropdown-item @(_actionDto.Deadline == null ? "selected" : "")"
+                                @onclick="() => { _actionDto.Deadline = null; CloseAllDropdowns(); }">
+                            (No deadline)
+                        </button>
+                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.Deadline = DateTime.Today.AddDays(7); CloseAllDropdowns(); }">
+                            In 1 week
+                        </button>
+                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.Deadline = DateTime.Today.AddMonths(1); CloseAllDropdowns(); }">
+                            In 1 month
+                        </button>
+                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.Deadline = DateTime.Today.AddMonths(3); CloseAllDropdowns(); }">
+                            In 3 months
+                        </button>
+                        <div style="padding: 0.5rem 1rem;">
+                            <input type="date" class="ir-input ir-input-sm"
+                                   value="@_actionDto.Deadline?.ToString("yyyy-MM-dd")"
+                                   @onchange="e => { if (DateTime.TryParse(e.Value?.ToString(), out var d)) { _actionDto.Deadline = d; CloseAllDropdowns(); } }" />
+                        </div>
+                    </div>
+                </div>
+            }
+
             @if (_activeDropdown == "project-deadline")
             {
                 <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
@@ -865,6 +989,7 @@
     private bool _isEditingTitle;
     private string _editedTitle = string.Empty;
     private ElementReference _titleInputRef;
+    private bool _isEditingDescription;
 
     private string? _activeDropdown;
     private bool _showHelp;
@@ -1001,6 +1126,13 @@
         _isEditingTitle = true;
     }
 
+    private async Task StartDescriptionEdit()
+    {
+        _isEditingDescription = true;
+        await Task.Delay(50); // Allow render
+        await FocusElement("description-input");
+    }
+
     private void OnTitleInput(ChangeEventArgs e) => _editedTitle = e.Value?.ToString() ?? string.Empty;
 
     private void OnTitleKeyDown(KeyboardEventArgs e)
@@ -1098,6 +1230,18 @@
                     ToggleDropdown("duedate");
                 else if (_selectedDestination == ProcessingDestination.Project)
                     ToggleDropdown("project-deadline");
+                break;
+            case "b":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                    ToggleDropdown("startdate");
+                break;
+            case "l":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                    ToggleDropdown("deadline");
+                break;
+            case "e":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                    await StartDescriptionEdit();
                 break;
 
             // Project-specific
