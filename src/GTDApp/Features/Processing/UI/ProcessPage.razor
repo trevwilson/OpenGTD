@@ -1,16 +1,22 @@
 @page "/process"
 @page "/process/{ItemId:int}"
+@implements IAsyncDisposable
 @inject IInboxService InboxService
 @inject IProcessingService ProcessingService
 @inject IContextService ContextService
+@inject IProjectService ProjectService
 @inject IDispatcher Dispatcher
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Process Inbox - GTD App</PageTitle>
 
 <IrPageWrapper>
     <IrHeader Title="Process Inbox" Subtitle="@GetProgressSubtitle()">
         <Actions>
+            <IrButton Variant="IrButtonVariant.Ghost" Size="IrButtonSize.Small" OnClick="ToggleHelp">
+                <span class="ir-kbd">?</span> Help
+            </IrButton>
             <IrButton Variant="IrButtonVariant.Secondary" OnClick="@(() => Navigation.NavigateTo("/inbox"))">
                 Exit
             </IrButton>
@@ -42,298 +48,209 @@
     else
     {
         <!-- Progress Bar -->
-        <div class="ir-wizard-progress">
-            <div class="ir-progress" style="height: 4px;">
+        <div class="ir-process-progress">
+            <div class="ir-progress" style="height: 4px; flex: 1;">
                 <div class="ir-progress-bar" style="width: @((_processedCount * 100 / Math.Max(_totalCount, 1)))%"></div>
             </div>
+            <span class="ir-process-count">@(_processedCount + 1) / @_totalCount</span>
         </div>
 
-        <!-- Current Item Card -->
-        <div class="ir-wizard-item">
-            <div class="ir-wizard-item-header">
+        <!-- Current Item Display -->
+        <div class="ir-process-item">
+            <div class="ir-process-item-header">
                 <IrBadge Variant="IrBadgeVariant.Neutral">@_currentItem.Type</IrBadge>
                 @if (!string.IsNullOrEmpty(_currentItem.SourcePath))
                 {
                     <span class="ir-text-muted">via <UrlText Content="@_currentItem.SourcePath" /></span>
                 }
             </div>
-            <h2 class="ir-wizard-item-title">@_currentItem.Title</h2>
+            <h2 class="ir-process-item-title">@_currentItem.Title</h2>
             @if (!string.IsNullOrEmpty(_currentItem.Description))
             {
-                <p class="ir-wizard-item-description">@_currentItem.Description</p>
+                <p class="ir-process-item-description">@_currentItem.Description</p>
             }
-            <div class="ir-wizard-item-meta">
-                <IrTag>Captured @_currentItem.CapturedAt.ToLocalTime().ToString("MMM d, h:mm tt")</IrTag>
-            </div>
+            @if (!string.IsNullOrEmpty(_currentItem.RawTitle) && _currentItem.RawTitle != _currentItem.Title)
+            {
+                <div class="ir-process-item-raw">
+                    <span class="ir-text-muted">Original: @_currentItem.RawTitle</span>
+                </div>
+            }
         </div>
 
-        <!-- GTD Decision Tree -->
-        <div class="ir-wizard-step">
-            @switch (_currentStep)
+        <!-- Single-Screen Processing UI -->
+        <div class="ir-process-panel">
+            <!-- Destination Selection -->
+            <div class="ir-process-section">
+                <div class="ir-process-section-label">ACTIONABLE</div>
+                <div class="ir-process-destinations">
+                    <button class="ir-process-dest @(_selectedDestination == ProcessingDestination.Action ? "selected" : "")"
+                            @onclick="() => SelectDestination(ProcessingDestination.Action)">
+                        <span class="ir-kbd">A</span>
+                        <span class="ir-process-dest-label">Action</span>
+                        @if (_selectedDestination == ProcessingDestination.Action)
+                        {
+                            <span class="ir-process-check">@CheckIcon</span>
+                        }
+                    </button>
+                    <button class="ir-process-dest @(_selectedDestination == ProcessingDestination.Project ? "selected" : "")"
+                            @onclick="() => SelectDestination(ProcessingDestination.Project)">
+                        <span class="ir-kbd">P</span>
+                        <span class="ir-process-dest-label">Project</span>
+                        @if (_selectedDestination == ProcessingDestination.Project)
+                        {
+                            <span class="ir-process-check">@CheckIcon</span>
+                        }
+                    </button>
+                    <button class="ir-process-dest @(_selectedDestination == ProcessingDestination.Delegate ? "selected" : "")"
+                            @onclick="() => SelectDestination(ProcessingDestination.Delegate)">
+                        <span class="ir-kbd">D</span>
+                        <span class="ir-process-dest-label">Delegate</span>
+                        @if (_selectedDestination == ProcessingDestination.Delegate)
+                        {
+                            <span class="ir-process-check">@CheckIcon</span>
+                        }
+                    </button>
+                </div>
+            </div>
+
+            <div class="ir-process-section">
+                <div class="ir-process-section-label">NOT ACTIONABLE</div>
+                <div class="ir-process-destinations">
+                    <button class="ir-process-dest @(_selectedDestination == ProcessingDestination.Reference ? "selected" : "")"
+                            @onclick="() => SelectDestination(ProcessingDestination.Reference)">
+                        <span class="ir-kbd">R</span>
+                        <span class="ir-process-dest-label">Reference</span>
+                        @if (_selectedDestination == ProcessingDestination.Reference)
+                        {
+                            <span class="ir-process-check">@CheckIcon</span>
+                        }
+                    </button>
+                    <button class="ir-process-dest @(_selectedDestination == ProcessingDestination.SomedayMaybe ? "selected" : "")"
+                            @onclick="() => SelectDestination(ProcessingDestination.SomedayMaybe)">
+                        <span class="ir-kbd">S</span>
+                        <span class="ir-process-dest-label">Someday</span>
+                        @if (_selectedDestination == ProcessingDestination.SomedayMaybe)
+                        {
+                            <span class="ir-process-check">@CheckIcon</span>
+                        }
+                    </button>
+                    <button class="ir-process-dest ir-process-dest-danger @(_selectedDestination == ProcessingDestination.Trash ? "selected" : "")"
+                            @onclick="() => SelectDestination(ProcessingDestination.Trash)">
+                        <span class="ir-kbd">X</span>
+                        <span class="ir-process-dest-label">Trash</span>
+                        @if (_selectedDestination == ProcessingDestination.Trash)
+                        {
+                            <span class="ir-process-check">@CheckIcon</span>
+                        }
+                    </button>
+                </div>
+            </div>
+
+            <!-- Metadata Section (visible for Action/Project) -->
+            @if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Project)
             {
-                case ProcessingStep.IsActionable:
-                    <div class="ir-wizard-question">
-                        <h3>Is this actionable?</h3>
-                        <p class="ir-text-muted">Can you take a physical, visible action on this?</p>
-                    </div>
-                    <div class="ir-wizard-actions">
-                        <IrButton Variant="IrButtonVariant.Success" OnClick="() => SetActionable(true)">
-                            Yes, it's actionable
-                        </IrButton>
-                        <IrButton Variant="IrButtonVariant.Secondary" OnClick="() => SetActionable(false)">
-                            No, not actionable
-                        </IrButton>
-                    </div>
-                    break;
-
-                case ProcessingStep.NotActionableOptions:
-                    <div class="ir-wizard-question">
-                        <h3>What should we do with it?</h3>
-                    </div>
-                    <div class="ir-wizard-options">
-                        <button class="ir-wizard-option" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.Reference)">
-                            <span class="ir-wizard-option-icon">📚</span>
-                            <span class="ir-wizard-option-text">
-                                <strong>Reference</strong>
-                                <span>Save for later lookup</span>
-                            </span>
-                        </button>
-                        <button class="ir-wizard-option" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.SomedayMaybe)">
-                            <span class="ir-wizard-option-icon">💭</span>
-                            <span class="ir-wizard-option-text">
-                                <strong>Someday/Maybe</strong>
-                                <span>Might do this someday</span>
-                            </span>
-                        </button>
-                        <button class="ir-wizard-option ir-wizard-option-danger" @onclick="() => SetNonActionableOutcome(ProcessingOutcome.Deleted)">
-                            <span class="ir-wizard-option-icon">🗑️</span>
-                            <span class="ir-wizard-option-text">
-                                <strong>Trash</strong>
-                                <span>Not needed</span>
-                            </span>
-                        </button>
-                    </div>
-                    <div class="ir-wizard-back">
-                        <IrButton Variant="IrButtonVariant.Ghost" Size="IrButtonSize.Small" OnClick="() => _currentStep = ProcessingStep.IsActionable">
-                            ← Back
-                        </IrButton>
-                    </div>
-                    break;
-
-                case ProcessingStep.TwoMinuteRule:
-                    <div class="ir-wizard-question">
-                        <h3>Can you do it in less than 2 minutes?</h3>
-                        <p class="ir-text-muted">If so, do it now! Then mark it complete.</p>
-                    </div>
-                    <div class="ir-wizard-actions">
-                        <IrButton Variant="IrButtonVariant.Success" OnClick="DoItNow">
-                            ✅ Done! (Did it now)
-                        </IrButton>
-                        <IrButton Variant="IrButtonVariant.Primary" OnClick="() => _currentStep = ProcessingStep.SingleOrProject">
-                            ⏱️ Takes longer
-                        </IrButton>
-                    </div>
-                    <div class="ir-wizard-back">
-                        <IrButton Variant="IrButtonVariant.Ghost" Size="IrButtonSize.Small" OnClick="() => _currentStep = ProcessingStep.IsActionable">
-                            ← Back
-                        </IrButton>
-                    </div>
-                    break;
-
-                case ProcessingStep.SingleOrProject:
-                    <div class="ir-wizard-question">
-                        <h3>Is this a single action or a project?</h3>
-                        <p class="ir-text-muted">A project requires more than one action step.</p>
-                    </div>
-                    <div class="ir-wizard-actions">
-                        <IrButton Variant="IrButtonVariant.Primary" OnClick="() => _currentStep = ProcessingStep.ActionDetails">
-                            ✓ Single Action
-                        </IrButton>
-                        <IrButton Variant="IrButtonVariant.Secondary" OnClick="() => _currentStep = ProcessingStep.ProjectDetails">
-                            📁 It's a Project
-                        </IrButton>
-                    </div>
-                    <div class="ir-wizard-back">
-                        <IrButton Variant="IrButtonVariant.Ghost" Size="IrButtonSize.Small" OnClick="() => _currentStep = ProcessingStep.TwoMinuteRule">
-                            ← Back
-                        </IrButton>
-                    </div>
-                    break;
-
-                case ProcessingStep.ActionDetails:
-                    <div class="ir-wizard-question">
-                        <h3>Action Details</h3>
-                    </div>
-                    <div class="ir-wizard-form">
-                        <IrFormGroup Label="Action Title" Required="true">
-                            <IrInput @bind-Value="_actionDto.Title" />
-                        </IrFormGroup>
-                        <IrFormGroup Label="Description">
-                            <IrTextarea @bind-Value="_actionDto.Description" Rows="2" />
-                        </IrFormGroup>
-                        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-                            <IrFilterGroup Label="Context">
-                                <IrSelect TValue="int?" @bind-Value="_actionDto.ContextId">
-                                    <option value="">-- Select --</option>
-                                    @foreach (var ctx in _contexts)
+                <div class="ir-process-section">
+                    <div class="ir-process-section-label">DETAILS</div>
+                    <div class="ir-process-metadata">
+                        <!-- Context -->
+                        <div class="ir-process-meta-item">
+                            <div class="ir-process-meta-value @(_actionDto.ContextId.HasValue ? "has-value" : "")">
+                                @if (_actionDto.ContextId.HasValue)
+                                {
+                                    var ctx = _contexts.FirstOrDefault(c => c.Id == _actionDto.ContextId);
+                                    <span>@(ctx?.Icon) @(ctx?.DisplayName ?? "Unknown")</span>
+                                    @if (_currentItem.SuggestedContextId == _actionDto.ContextId)
                                     {
-                                        <option value="@ctx.Id">@ctx.Icon @ctx.DisplayName</option>
+                                        <span class="ir-process-suggested">@CheckIcon</span>
                                     }
-                                </IrSelect>
-                            </IrFilterGroup>
-                            <IrFilterGroup Label="Priority">
-                                <IrSelect TValue="Priority" @bind-Value="_actionDto.Priority">
-                                    @foreach (var p in Enum.GetValues<Priority>())
-                                    {
-                                        <option value="@p">@p</option>
-                                    }
-                                </IrSelect>
-                            </IrFilterGroup>
-                        </div>
-                        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-                            <IrFilterGroup Label="Energy">
-                                <IrSelect TValue="EnergyLevel?" @bind-Value="_actionDto.EnergyLevel">
-                                    <option value="">Any</option>
-                                    @foreach (var e in Enum.GetValues<EnergyLevel>())
-                                    {
-                                        <option value="@e">@e</option>
-                                    }
-                                </IrSelect>
-                            </IrFilterGroup>
-                            <IrFilterGroup Label="Est. Minutes">
-                                <input type="number" class="ir-input" @bind="_actionDto.EstimatedMinutes" />
-                            </IrFilterGroup>
-                            <IrFilterGroup Label="Due Date">
-                                <input type="date" class="ir-input" @bind="_actionDto.DueDate" />
-                            </IrFilterGroup>
-                        </div>
-                        <IrFormGroup Label="">
-                            <IrCheckbox @bind-Value="_actionDto.IsNextAction" Label="Mark as Next Action" />
-                        </IrFormGroup>
-                    </div>
-                    <div class="ir-wizard-actions">
-                        <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToAction">
-                            Create Action
-                        </IrButton>
-                        <IrButton Variant="IrButtonVariant.Ghost" OnClick="() => _currentStep = ProcessingStep.SingleOrProject">
-                            ← Back
-                        </IrButton>
-                    </div>
-                    break;
-
-                case ProcessingStep.ProjectDetails:
-                    <div class="ir-wizard-question">
-                        <h3>Project Details</h3>
-                    </div>
-                    <div class="ir-wizard-form">
-                        <IrFormGroup Label="Project Title" Required="true">
-                            <IrInput @bind-Value="_projectDto.ProjectTitle" />
-                        </IrFormGroup>
-                        <IrFormGroup Label="Desired Outcome" Hint="What does 'done' look like?">
-                            <IrTextarea @bind-Value="_projectDto.DesiredOutcome" Rows="2" />
-                        </IrFormGroup>
-                        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-                            <IrFilterGroup Label="Priority">
-                                <IrSelect TValue="Priority" @bind-Value="_projectDto.ProjectPriority">
-                                    @foreach (var p in Enum.GetValues<Priority>())
-                                    {
-                                        <option value="@p">@p</option>
-                                    }
-                                </IrSelect>
-                            </IrFilterGroup>
-                            <IrFilterGroup Label="Deadline">
-                                <input type="date" class="ir-input" @bind="_projectDto.ProjectDeadline" />
-                            </IrFilterGroup>
+                                }
+                                else
+                                {
+                                    <span class="ir-text-muted">(no context)</span>
+                                }
+                            </div>
+                            <button class="ir-process-meta-btn" @onclick="OpenContextPicker" title="Select context">
+                                <span class="ir-kbd">C</span> context
+                            </button>
                         </div>
 
-                        <div class="ir-wizard-divider"></div>
-
-                        <h4 class="ir-wizard-section-title">First Next Action</h4>
-                        <p class="ir-text-muted" style="margin-bottom: 1rem; font-size: 0.875rem;">Every active project should have at least one next action.</p>
-
-                        <IrFormGroup Label="What's the very next physical action?">
-                            <IrInput @bind-Value="_projectDto.InitialActionTitle" Placeholder="e.g., Call John to discuss requirements" />
-                        </IrFormGroup>
-                        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-                            <IrFilterGroup Label="Context">
-                                <IrSelect TValue="int?" @bind-Value="_projectDto.InitialActionContextId">
-                                    <option value="">-- Select --</option>
-                                    @foreach (var ctx in _contexts)
+                        <!-- Project -->
+                        <div class="ir-process-meta-item">
+                            <div class="ir-process-meta-value @(_actionDto.ProjectId.HasValue || !string.IsNullOrEmpty(_pendingProjectName) ? "has-value" : "")">
+                                @if (!string.IsNullOrEmpty(_pendingProjectName))
+                                {
+                                    <span>+ @_pendingProjectName (new)</span>
+                                    @if (_currentItem.PendingProjectName == _pendingProjectName)
                                     {
-                                        <option value="@ctx.Id">@ctx.Icon @ctx.DisplayName</option>
+                                        <span class="ir-process-suggested">@CheckIcon</span>
                                     }
-                                </IrSelect>
-                            </IrFilterGroup>
-                            <IrFilterGroup Label="Est. Minutes">
-                                <input type="number" class="ir-input" @bind="_projectDto.InitialActionEstimatedMinutes" />
-                            </IrFilterGroup>
+                                }
+                                else if (_actionDto.ProjectId.HasValue)
+                                {
+                                    var proj = _projects.FirstOrDefault(p => p.Id == _actionDto.ProjectId);
+                                    <span>@(proj?.Title ?? "Unknown")</span>
+                                    @if (_currentItem.SuggestedProjectId == _actionDto.ProjectId)
+                                    {
+                                        <span class="ir-process-suggested">@CheckIcon</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="ir-text-muted">(no project)</span>
+                                }
+                            </div>
+                            <button class="ir-process-meta-btn" @onclick="OpenProjectPicker" title="Select project">
+                                <span class="ir-kbd">O</span> project
+                            </button>
+                        </div>
+
+                        <!-- Time Estimate -->
+                        <div class="ir-process-meta-item">
+                            <div class="ir-process-meta-value @(_actionDto.EstimatedMinutes.HasValue ? "has-value" : "")">
+                                @if (_actionDto.EstimatedMinutes.HasValue)
+                                {
+                                    <span>@FormatTime(_actionDto.EstimatedMinutes.Value)</span>
+                                    @if (_currentItem.SuggestedTimeMinutes == _actionDto.EstimatedMinutes)
+                                    {
+                                        <span class="ir-process-suggested">@CheckIcon</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="ir-text-muted">(no estimate)</span>
+                                }
+                            </div>
+                            <button class="ir-process-meta-btn" @onclick="OpenTimePicker" title="Set time estimate">
+                                <span class="ir-kbd">T</span> time
+                            </button>
                         </div>
                     </div>
-                    <div class="ir-wizard-actions">
-                        <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToProject">
-                            Create Project
-                        </IrButton>
-                        <IrButton Variant="IrButtonVariant.Ghost" OnClick="() => _currentStep = ProcessingStep.SingleOrProject">
-                            ← Back
-                        </IrButton>
-                    </div>
-                    break;
-
-                case ProcessingStep.SomedayMaybeDetails:
-                    <div class="ir-wizard-question">
-                        <h3>Someday/Maybe Details</h3>
-                    </div>
-                    <div class="ir-wizard-form">
-                        <IrFormGroup Label="Title" Required="true">
-                            <IrInput @bind-Value="_somedayDto.Title" />
-                        </IrFormGroup>
-                        <IrFormGroup Label="Notes">
-                            <IrTextarea @bind-Value="_somedayDto.Description" Rows="2" />
-                        </IrFormGroup>
-                        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-                            <IrFilterGroup Label="Category">
-                                <IrInput @bind-Value="_somedayDto.Category" Placeholder="e.g., Travel, Learning" />
-                            </IrFilterGroup>
-                            <IrFilterGroup Label="Review Date">
-                                <input type="date" class="ir-input" @bind="_somedayDto.ReviewDate" />
-                            </IrFilterGroup>
-                        </div>
-                    </div>
-                    <div class="ir-wizard-actions">
-                        <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToSomedayMaybe">
-                            Save to Someday/Maybe
-                        </IrButton>
-                        <IrButton Variant="IrButtonVariant.Ghost" OnClick="() => _currentStep = ProcessingStep.NotActionableOptions">
-                            ← Back
-                        </IrButton>
-                    </div>
-                    break;
-
-                case ProcessingStep.ReferenceDetails:
-                    <div class="ir-wizard-question">
-                        <h3>Reference Details</h3>
-                    </div>
-                    <div class="ir-wizard-form">
-                        <IrFormGroup Label="Title" Required="true">
-                            <IrInput @bind-Value="_referenceDto.Title" />
-                        </IrFormGroup>
-                        <IrFormGroup Label="Notes">
-                            <IrTextarea @bind-Value="_referenceDto.Description" Rows="2" />
-                        </IrFormGroup>
-                        <IrFormGroup Label="Tags" Hint="Comma-separated">
-                            <IrInput @bind-Value="_tagsInput" Placeholder="work, research, important" />
-                        </IrFormGroup>
-                    </div>
-                    <div class="ir-wizard-actions">
-                        <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToReference">
-                            Save as Reference
-                        </IrButton>
-                        <IrButton Variant="IrButtonVariant.Ghost" OnClick="() => _currentStep = ProcessingStep.NotActionableOptions">
-                            ← Back
-                        </IrButton>
-                    </div>
-                    break;
+                </div>
             }
+
+            <!-- Action Footer -->
+            <div class="ir-process-footer">
+                <div class="ir-process-footer-left">
+                    <button class="ir-process-edit-btn" @onclick="OpenTitleEdit" title="Edit title">
+                        <span class="ir-kbd">E</span> Edit
+                    </button>
+                </div>
+                <div class="ir-process-footer-right">
+                    <IrButton Variant="IrButtonVariant.Success"
+                              OnClick="ConfirmProcessing"
+                              Disabled="@(!_selectedDestination.HasValue || _processing)">
+                        <span class="ir-kbd">Enter</span>
+                        @if (_processing)
+                        {
+                            <IrSpinner />
+                        }
+                        else
+                        {
+                            <span>Confirm</span>
+                        }
+                    </IrButton>
+                </div>
+            </div>
         </div>
 
         @if (!string.IsNullOrEmpty(_errorMessage))
@@ -341,33 +258,161 @@
             <IrAlert Variant="IrAlertVariant.Danger" style="margin-top: 1rem;">@_errorMessage</IrAlert>
         }
     }
+
+    <!-- Context Picker Modal -->
+    <IrModal Title="Select Context" Show="@_showContextPicker" OnClose="CloseContextPicker">
+        <ChildContent>
+            <div class="ir-picker-list">
+                <button class="ir-picker-item @(_actionDto.ContextId == null ? "selected" : "")"
+                        @onclick="() => SelectContext(null)">
+                    <span>(No context)</span>
+                </button>
+                @foreach (var ctx in _contexts)
+                {
+                    <button class="ir-picker-item @(_actionDto.ContextId == ctx.Id ? "selected" : "")"
+                            @onclick="() => SelectContext(ctx.Id)">
+                        <span>@ctx.Icon @ctx.DisplayName</span>
+                        @if (_currentItem?.SuggestedContextId == ctx.Id)
+                        {
+                            <span class="ir-process-suggested">suggested</span>
+                        }
+                    </button>
+                }
+            </div>
+        </ChildContent>
+    </IrModal>
+
+    <!-- Project Picker Modal -->
+    <IrModal Title="Select Project" Show="@_showProjectPicker" OnClose="CloseProjectPicker">
+        <ChildContent>
+            <div class="ir-picker-list">
+                <button class="ir-picker-item @(_actionDto.ProjectId == null && string.IsNullOrEmpty(_pendingProjectName) ? "selected" : "")"
+                        @onclick="() => SelectProject(null)">
+                    <span>(No project)</span>
+                </button>
+                @if (!string.IsNullOrEmpty(_currentItem?.PendingProjectName))
+                {
+                    <button class="ir-picker-item ir-picker-item-new @(_pendingProjectName == _currentItem.PendingProjectName ? "selected" : "")"
+                            @onclick="() => SelectPendingProject(_currentItem.PendingProjectName)">
+                        <span>+ Create "@_currentItem.PendingProjectName"</span>
+                        <span class="ir-process-suggested">from input</span>
+                    </button>
+                }
+                @foreach (var proj in _projects)
+                {
+                    <button class="ir-picker-item @(_actionDto.ProjectId == proj.Id ? "selected" : "")"
+                            @onclick="() => SelectProject(proj.Id)">
+                        <span>@proj.Title</span>
+                        @if (_currentItem?.SuggestedProjectId == proj.Id)
+                        {
+                            <span class="ir-process-suggested">suggested</span>
+                        }
+                    </button>
+                }
+            </div>
+        </ChildContent>
+    </IrModal>
+
+    <!-- Time Picker Modal -->
+    <IrModal Title="Time Estimate" Show="@_showTimePicker" OnClose="CloseTimePicker">
+        <ChildContent>
+            <div class="ir-picker-list">
+                <button class="ir-picker-item @(_actionDto.EstimatedMinutes == null ? "selected" : "")"
+                        @onclick="() => SelectTime(null)">
+                    <span>(No estimate)</span>
+                </button>
+                @foreach (var minutes in new[] { 5, 10, 15, 30, 45, 60, 90, 120 })
+                {
+                    <button class="ir-picker-item @(_actionDto.EstimatedMinutes == minutes ? "selected" : "")"
+                            @onclick="() => SelectTime(minutes)">
+                        <span>@FormatTime(minutes)</span>
+                        @if (_currentItem?.SuggestedTimeMinutes == minutes)
+                        {
+                            <span class="ir-process-suggested">suggested</span>
+                        }
+                    </button>
+                }
+            </div>
+            <div class="ir-form-group" style="margin-top: 1rem;">
+                <IrFormGroup Label="Custom (minutes)">
+                    <input type="number"
+                           id="custom-time-input"
+                           class="ir-input"
+                           value="@_customTimeInput"
+                           @onchange="HandleCustomTimeChange"
+                           placeholder="e.g., 25" />
+                </IrFormGroup>
+            </div>
+        </ChildContent>
+        <FooterContent>
+            <IrButton Variant="IrButtonVariant.Secondary" OnClick="CloseTimePicker">Cancel</IrButton>
+            <IrButton OnClick="ApplyCustomTime">Apply</IrButton>
+        </FooterContent>
+    </IrModal>
+
+    <!-- Title Edit Modal -->
+    <IrModal Title="Edit Title" Show="@_showTitleEdit" OnClose="CloseTitleEdit">
+        <ChildContent>
+            <IrFormGroup Label="Title">
+                <IrInput @bind-Value="_editedTitle" />
+            </IrFormGroup>
+        </ChildContent>
+        <FooterContent>
+            <IrButton Variant="IrButtonVariant.Secondary" OnClick="CloseTitleEdit">Cancel</IrButton>
+            <IrButton OnClick="ApplyTitleEdit">Save</IrButton>
+        </FooterContent>
+    </IrModal>
+
+    <!-- Help Modal -->
+    <IrModal Title="Keyboard Shortcuts" Show="@_showHelp" OnClose="CloseHelp" Size="IrModalSize.Large">
+        <ChildContent>
+            <div class="ir-help-grid">
+                <div class="ir-help-section">
+                    <h4>Destinations</h4>
+                    <div class="ir-help-row"><span class="ir-kbd">A</span> Action</div>
+                    <div class="ir-help-row"><span class="ir-kbd">P</span> Project</div>
+                    <div class="ir-help-row"><span class="ir-kbd">D</span> Delegate</div>
+                    <div class="ir-help-row"><span class="ir-kbd">R</span> Reference</div>
+                    <div class="ir-help-row"><span class="ir-kbd">S</span> Someday/Maybe</div>
+                    <div class="ir-help-row"><span class="ir-kbd">X</span> Trash</div>
+                </div>
+                <div class="ir-help-section">
+                    <h4>Details</h4>
+                    <div class="ir-help-row"><span class="ir-kbd">C</span> Select context</div>
+                    <div class="ir-help-row"><span class="ir-kbd">O</span> Select project</div>
+                    <div class="ir-help-row"><span class="ir-kbd">T</span> Time estimate</div>
+                    <div class="ir-help-row"><span class="ir-kbd">E</span> Edit title</div>
+                </div>
+                <div class="ir-help-section">
+                    <h4>Actions</h4>
+                    <div class="ir-help-row"><span class="ir-kbd">Enter</span> Confirm & process</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Esc</span> Close picker/modal</div>
+                    <div class="ir-help-row"><span class="ir-kbd">?</span> Toggle help</div>
+                </div>
+            </div>
+        </ChildContent>
+    </IrModal>
 </IrPageWrapper>
 
 @code {
-    private enum ProcessingStep
-    {
-        IsActionable,
-        NotActionableOptions,
-        TwoMinuteRule,
-        SingleOrProject,
-        ActionDetails,
-        ProjectDetails,
-        SomedayMaybeDetails,
-        ReferenceDetails
-    }
+    private const string CheckIcon = "\u2713"; // Unicode checkmark
 
     private bool _loading = true;
+    private bool _processing;
     private InboxItemDto? _currentItem;
     private List<ContextDto> _contexts = new();
-    private ProcessingStep _currentStep = ProcessingStep.IsActionable;
+    private List<ProjectDto> _projects = new();
     private int _processedCount;
     private int _totalCount;
     private string? _errorMessage;
-    private string _tagsInput = string.Empty;
 
     // Route parameter for single-item mode
     [Parameter] public int? ItemId { get; set; }
     private bool _singleItemMode => ItemId.HasValue;
+
+    // Selection state
+    private ProcessingDestination? _selectedDestination;
+    private string? _pendingProjectName;
 
     // Form DTOs
     private ConvertToActionDto _actionDto = new();
@@ -375,9 +420,28 @@
     private ConvertToSomedayMaybeDto _somedayDto = new();
     private ConvertToReferenceDto _referenceDto = new();
 
+    // Modal states
+    private bool _showContextPicker;
+    private bool _showProjectPicker;
+    private bool _showTimePicker;
+    private bool _showTitleEdit;
+    private bool _showHelp;
+    private string _editedTitle = string.Empty;
+    private int? _customTimeInput;
+
+    // JS Interop
+    private DotNetObjectReference<ProcessPage>? _keyboardRef;
+
     protected override async Task OnInitializedAsync()
     {
-        _contexts = await ContextService.GetActiveContextsAsync();
+        // Load contexts and projects in parallel
+        var contextsTask = ContextService.GetActiveContextsAsync();
+        var projectsTask = ProjectService.GetActiveProjectsAsync();
+
+        await Task.WhenAll(contextsTask, projectsTask);
+
+        _contexts = contextsTask.Result;
+        _projects = projectsTask.Result;
 
         if (_singleItemMode)
         {
@@ -391,10 +455,35 @@
         _loading = false;
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _keyboardRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("GTD.processingKeyboard.register", _keyboardRef);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_keyboardRef != null)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("GTD.processingKeyboard.unregister");
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit disconnected, ignore
+            }
+            _keyboardRef.Dispose();
+        }
+    }
+
     private string GetProgressSubtitle()
     {
         if (_loading || _currentItem == null) return "";
-        return $"Item {_processedCount + 1} of {_totalCount}";
+        return $"Processing inbox";
     }
 
     private async Task LoadNextItem()
@@ -420,29 +509,47 @@
 
     private void ResetForNewItem()
     {
-        _currentStep = ProcessingStep.IsActionable;
         _errorMessage = null;
+        _processing = false;
+        _pendingProjectName = null;
 
         if (_currentItem != null)
         {
-            // Pre-populate DTOs with item data
+            // Pre-select destination from suggestion
+            _selectedDestination = _currentItem.SuggestedDestination;
+
+            // Pre-populate action DTO with suggestions
             _actionDto = new ConvertToActionDto
             {
                 InboxItemId = _currentItem.Id,
                 Title = _currentItem.Title,
                 Description = _currentItem.Description,
-                IsNextAction = true,
-                Priority = Priority.Normal
+                ContextId = _currentItem.SuggestedContextId,
+                ProjectId = _currentItem.SuggestedProjectId,
+                Priority = _currentItem.SuggestedPriority ?? Priority.Normal,
+                EstimatedMinutes = _currentItem.SuggestedTimeMinutes,
+                DueDate = _currentItem.SuggestedDueDate.HasValue
+                    ? _currentItem.SuggestedDueDate.Value.ToDateTime(TimeOnly.MinValue)
+                    : null,
+                IsNextAction = true
             };
 
+            // Handle pending project name
+            _pendingProjectName = _currentItem.PendingProjectName;
+
+            // Project DTO
             _projectDto = new ConvertToProjectDto
             {
                 InboxItemId = _currentItem.Id,
                 ProjectTitle = _currentItem.Title,
                 ProjectDescription = _currentItem.Description,
-                ProjectPriority = Priority.Normal
+                ProjectPriority = _currentItem.SuggestedPriority ?? Priority.Normal,
+                ProjectDeadline = _currentItem.SuggestedDueDate.HasValue
+                    ? _currentItem.SuggestedDueDate.Value.ToDateTime(TimeOnly.MinValue)
+                    : null
             };
 
+            // Someday DTO
             _somedayDto = new ConvertToSomedayMaybeDto
             {
                 InboxItemId = _currentItem.Id,
@@ -450,6 +557,7 @@
                 Description = _currentItem.Description
             };
 
+            // Reference DTO
             _referenceDto = new ConvertToReferenceDto
             {
                 InboxItemId = _currentItem.Id,
@@ -458,142 +566,323 @@
                 FilePath = _currentItem.SourcePath
             };
 
-            _tagsInput = string.Empty;
-        }
-    }
-
-    private void SetActionable(bool isActionable)
-    {
-        _currentStep = isActionable ? ProcessingStep.TwoMinuteRule : ProcessingStep.NotActionableOptions;
-    }
-
-    private async Task SetNonActionableOutcome(ProcessingOutcome outcome)
-    {
-        switch (outcome)
-        {
-            case ProcessingOutcome.Reference:
-                _currentStep = ProcessingStep.ReferenceDetails;
-                break;
-            case ProcessingOutcome.SomedayMaybe:
-                _currentStep = ProcessingStep.SomedayMaybeDetails;
-                break;
-            case ProcessingOutcome.Deleted:
-                await DeleteItem();
-                break;
-        }
-    }
-
-    private async Task DoItNow()
-    {
-        // Create action and immediately mark as complete
-        _actionDto.IsNextAction = false;
-        var inboxItemId = _actionDto.InboxItemId;
-        var result = await ProcessingService.ConvertToActionAsync(_actionDto);
-
-        if (result.Success)
-        {
-            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
-            _processedCount++;
-            await LoadNextItem();
+            _editedTitle = _currentItem.Title;
         }
         else
         {
-            _errorMessage = result.ErrorMessage;
+            _selectedDestination = null;
         }
     }
 
-    private async Task ConvertToAction()
+    // === Keyboard Handler ===
+
+    [JSInvokable]
+    public async Task HandleKeyPress(string key, bool ctrl, bool shift, bool alt)
     {
-        var inboxItemId = _actionDto.InboxItemId;
-        var result = await ProcessingService.ConvertToActionAsync(_actionDto);
-
-        if (result.Success)
+        // Close modals on Escape
+        if (key == "Escape")
         {
-            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
-            _processedCount++;
-            await LoadNextItem();
-        }
-        else
-        {
-            _errorMessage = result.ErrorMessage;
-        }
-    }
-
-    private async Task ConvertToProject()
-    {
-        var inboxItemId = _projectDto.InboxItemId;
-        var result = await ProcessingService.ConvertToProjectAsync(_projectDto);
-
-        if (result.Success)
-        {
-            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
-            _processedCount++;
-            await LoadNextItem();
-        }
-        else
-        {
-            _errorMessage = result.ErrorMessage;
-        }
-    }
-
-    private async Task ConvertToSomedayMaybe()
-    {
-        var inboxItemId = _somedayDto.InboxItemId;
-        var result = await ProcessingService.ConvertToSomedayMaybeAsync(_somedayDto);
-
-        if (result.Success)
-        {
-            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
-            _processedCount++;
-            await LoadNextItem();
-        }
-        else
-        {
-            _errorMessage = result.ErrorMessage;
-        }
-    }
-
-    private async Task ConvertToReference()
-    {
-        // Parse tags from comma-separated input
-        if (!string.IsNullOrWhiteSpace(_tagsInput))
-        {
-            _referenceDto.Tags = _tagsInput
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .ToList();
+            if (_showHelp) { CloseHelp(); return; }
+            if (_showContextPicker) { CloseContextPicker(); return; }
+            if (_showProjectPicker) { CloseProjectPicker(); return; }
+            if (_showTimePicker) { CloseTimePicker(); return; }
+            if (_showTitleEdit) { CloseTitleEdit(); return; }
+            return;
         }
 
-        var inboxItemId = _referenceDto.InboxItemId;
-        var result = await ProcessingService.ConvertToReferenceAsync(_referenceDto);
-
-        if (result.Success)
+        // If any modal is open, don't process other shortcuts
+        if (_showHelp || _showContextPicker || _showProjectPicker || _showTimePicker || _showTitleEdit)
         {
-            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
-            _processedCount++;
-            await LoadNextItem();
+            return;
         }
-        else
-        {
-            _errorMessage = result.ErrorMessage;
-        }
-    }
 
-    private async Task DeleteItem()
-    {
+        // Don't process if no item
         if (_currentItem == null) return;
 
-        var inboxItemId = _currentItem.Id;
-        var result = await ProcessingService.DeleteInboxItemAsync(inboxItemId);
+        var lowerKey = key.ToLowerInvariant();
 
-        if (result.Success)
+        switch (lowerKey)
         {
-            Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
-            _processedCount++;
-            await LoadNextItem();
+            // Destinations
+            case "a":
+                SelectDestination(ProcessingDestination.Action);
+                break;
+            case "p":
+                SelectDestination(ProcessingDestination.Project);
+                break;
+            case "d":
+                SelectDestination(ProcessingDestination.Delegate);
+                break;
+            case "r":
+                SelectDestination(ProcessingDestination.Reference);
+                break;
+            case "s":
+                SelectDestination(ProcessingDestination.SomedayMaybe);
+                break;
+            case "x":
+                SelectDestination(ProcessingDestination.Trash);
+                break;
+
+            // Metadata
+            case "c":
+                OpenContextPicker();
+                break;
+            case "o":
+                OpenProjectPicker();
+                break;
+            case "t":
+                OpenTimePicker();
+                break;
+            case "e":
+                OpenTitleEdit();
+                break;
+
+            // Actions
+            case "enter":
+                if (_selectedDestination.HasValue && !_processing)
+                {
+                    await ConfirmProcessing();
+                }
+                break;
+
+            // Help
+            case "?":
+                ToggleHelp();
+                break;
+        }
+
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public Task HandleInputEnter(string elementId, string value)
+    {
+        // Handle Enter in input fields if needed
+        return Task.CompletedTask;
+    }
+
+    // === Destination Selection ===
+
+    private void SelectDestination(ProcessingDestination destination)
+    {
+        _selectedDestination = destination;
+        _errorMessage = null;
+    }
+
+    // === Picker Methods ===
+
+    private void OpenContextPicker()
+    {
+        if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Project)
+        {
+            _showContextPicker = true;
+        }
+    }
+
+    private void CloseContextPicker()
+    {
+        _showContextPicker = false;
+    }
+
+    private void SelectContext(int? contextId)
+    {
+        _actionDto.ContextId = contextId;
+        _projectDto.InitialActionContextId = contextId;
+        CloseContextPicker();
+    }
+
+    private void OpenProjectPicker()
+    {
+        if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Project)
+        {
+            _showProjectPicker = true;
+        }
+    }
+
+    private void CloseProjectPicker()
+    {
+        _showProjectPicker = false;
+    }
+
+    private void SelectProject(int? projectId)
+    {
+        _actionDto.ProjectId = projectId;
+        _pendingProjectName = null;
+        CloseProjectPicker();
+    }
+
+    private void SelectPendingProject(string? projectName)
+    {
+        _pendingProjectName = projectName;
+        _actionDto.ProjectId = null;
+        CloseProjectPicker();
+    }
+
+    private void OpenTimePicker()
+    {
+        if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Project)
+        {
+            _customTimeInput = _actionDto.EstimatedMinutes;
+            _showTimePicker = true;
+        }
+    }
+
+    private void CloseTimePicker()
+    {
+        _showTimePicker = false;
+    }
+
+    private void SelectTime(int? minutes)
+    {
+        _actionDto.EstimatedMinutes = minutes;
+        _projectDto.InitialActionEstimatedMinutes = minutes;
+        CloseTimePicker();
+    }
+
+    private void HandleCustomTimeChange(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var minutes) && minutes > 0)
+        {
+            _customTimeInput = minutes;
         }
         else
         {
-            _errorMessage = result.ErrorMessage;
+            _customTimeInput = null;
         }
+    }
+
+    private void ApplyCustomTime()
+    {
+        if (_customTimeInput.HasValue && _customTimeInput.Value > 0)
+        {
+            SelectTime(_customTimeInput.Value);
+        }
+    }
+
+    private void OpenTitleEdit()
+    {
+        _editedTitle = _actionDto.Title;
+        _showTitleEdit = true;
+    }
+
+    private void CloseTitleEdit()
+    {
+        _showTitleEdit = false;
+    }
+
+    private void ApplyTitleEdit()
+    {
+        if (!string.IsNullOrWhiteSpace(_editedTitle))
+        {
+            _actionDto.Title = _editedTitle;
+            _projectDto.ProjectTitle = _editedTitle;
+            _somedayDto.Title = _editedTitle;
+            _referenceDto.Title = _editedTitle;
+        }
+        CloseTitleEdit();
+    }
+
+    private void ToggleHelp()
+    {
+        _showHelp = !_showHelp;
+    }
+
+    private void CloseHelp()
+    {
+        _showHelp = false;
+    }
+
+    // === Processing ===
+
+    private async Task ConfirmProcessing()
+    {
+        if (!_selectedDestination.HasValue || _currentItem == null || _processing)
+            return;
+
+        _processing = true;
+        _errorMessage = null;
+
+        try
+        {
+            var inboxItemId = _currentItem.Id;
+            ProcessingResultDto result;
+
+            switch (_selectedDestination.Value)
+            {
+                case ProcessingDestination.Action:
+                    // Create project first if pending
+                    if (!string.IsNullOrEmpty(_pendingProjectName) && !_actionDto.ProjectId.HasValue)
+                    {
+                        var newProject = await ProjectService.CreateAsync(new CreateProjectDto
+                        {
+                            Title = _pendingProjectName
+                        });
+                        _actionDto.ProjectId = newProject.Id;
+                    }
+                    result = await ProcessingService.ConvertToActionAsync(_actionDto);
+                    break;
+
+                case ProcessingDestination.Project:
+                    // Copy context/time to project DTO
+                    _projectDto.InitialActionContextId = _actionDto.ContextId;
+                    _projectDto.InitialActionEstimatedMinutes = _actionDto.EstimatedMinutes;
+                    result = await ProcessingService.ConvertToProjectAsync(_projectDto);
+                    break;
+
+                case ProcessingDestination.Delegate:
+                    // For now, treat delegate as an action with a note
+                    // TODO: Implement proper delegation with waiting-for tracking
+                    _actionDto.Description = $"[DELEGATED] {_actionDto.Description}".Trim();
+                    result = await ProcessingService.ConvertToActionAsync(_actionDto);
+                    break;
+
+                case ProcessingDestination.Reference:
+                    result = await ProcessingService.ConvertToReferenceAsync(_referenceDto);
+                    break;
+
+                case ProcessingDestination.SomedayMaybe:
+                    result = await ProcessingService.ConvertToSomedayMaybeAsync(_somedayDto);
+                    break;
+
+                case ProcessingDestination.Trash:
+                    result = await ProcessingService.DeleteInboxItemAsync(inboxItemId);
+                    break;
+
+                default:
+                    _errorMessage = "Unknown destination";
+                    _processing = false;
+                    return;
+            }
+
+            if (result.Success)
+            {
+                Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
+                _processedCount++;
+                await LoadNextItem();
+            }
+            else
+            {
+                _errorMessage = result.ErrorMessage;
+            }
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error processing item: {ex.Message}";
+        }
+        finally
+        {
+            _processing = false;
+        }
+    }
+
+    // === Helpers ===
+
+    private static string FormatTime(int minutes)
+    {
+        if (minutes < 60)
+            return $"{minutes}min";
+        if (minutes % 60 == 0)
+            return $"{minutes / 60}h";
+        return $"{minutes / 60}h {minutes % 60}m";
     }
 }
