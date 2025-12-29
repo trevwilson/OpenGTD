@@ -431,66 +431,6 @@ public class ContextServiceTests : IDisposable
         action!.ContextId.Should().BeNull();
     }
 
-    [Fact]
-    public async Task ReorderAsync_UpdatesSortOrder_Correctly()
-    {
-        // Arrange
-        var context1 = TestDataBuilder.CreateContext("first", sortOrder: 1);
-        var context2 = TestDataBuilder.CreateContext("second", sortOrder: 2);
-        var context3 = TestDataBuilder.CreateContext("third", sortOrder: 3);
-
-        _context.Contexts.AddRange(context1, context2, context3);
-        await _context.SaveChangesAsync();
-
-        // Act - Reorder to: third, first, second
-        await _service.ReorderAsync(new List<int> { context3.Id, context1.Id, context2.Id });
-
-        // Assert
-        using var assertContext = _contextFactory.CreateDbContext();
-        var updated1 = await assertContext.Contexts.FindAsync(context1.Id);
-        var updated2 = await assertContext.Contexts.FindAsync(context2.Id);
-        var updated3 = await assertContext.Contexts.FindAsync(context3.Id);
-
-        updated1!.SortOrder.Should().Be(2); // Second position
-        updated2!.SortOrder.Should().Be(3); // Third position
-        updated3!.SortOrder.Should().Be(1); // First position
-    }
-
-    [Fact]
-    public async Task ReorderAsync_ThrowsException_WhenIdNotFound()
-    {
-        // Arrange
-        var context1 = TestDataBuilder.CreateContext("first");
-        _context.Contexts.Add(context1);
-        await _context.SaveChangesAsync();
-
-        // Act
-        var act = async () => await _service.ReorderAsync(new List<int> { context1.Id, 999 });
-
-        // Assert
-        await act.Should().ThrowAsync<EntityNotFoundException>();
-    }
-
-    [Fact]
-    public async Task ReorderAsync_ThrowsException_WhenListIsEmpty()
-    {
-        // Act
-        var act = async () => await _service.ReorderAsync(new List<int>());
-
-        // Assert
-        await act.Should().ThrowAsync<ArgumentException>();
-    }
-
-    [Fact]
-    public async Task ReorderAsync_ThrowsException_WhenListIsNull()
-    {
-        // Act
-        var act = async () => await _service.ReorderAsync(null!);
-
-        // Assert
-        await act.Should().ThrowAsync<ArgumentException>();
-    }
-
     public void Dispose()
     {
         _context.Dispose();

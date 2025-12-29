@@ -40,7 +40,7 @@
         {
             "label": "Start Chrome Debug",
             "type": "shell",
-            "command": "cmd.exe /c start \"\" \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --remote-debugging-port=9222 --user-data-dir=\"C:\\temp\\chrome-debug-profile\"",
+            "command": "cmd.exe /c start \"\" \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --remote-debugging-port=9222 --user-data-dir=\"C:\\temp\\chrome-debug-profile\" http://localhost:5272",
             "problemMatcher": [],
             "dependsOn": "build"
         }

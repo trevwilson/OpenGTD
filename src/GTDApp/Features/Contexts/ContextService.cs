@@ -233,42 +233,4 @@ public class ContextService : IContextService
 
         await NotifyChangeAsync();
     }
-
-    public async Task ReorderAsync(List<int> contextIds)
-    {
-        if (contextIds == null || contextIds.Count == 0)
-        {
-            throw new ArgumentException("Context IDs list cannot be null or empty.", nameof(contextIds));
-        }
-
-        using var context = _contextFactory.CreateDbContext();
-
-        // Validate all IDs exist
-        var existingIds = await context.Contexts
-            .Where(c => contextIds.Contains(c.Id))
-            .Select(c => c.Id)
-            .ToListAsync();
-
-        if (existingIds.Count != contextIds.Count)
-        {
-            var missingIds = contextIds.Except(existingIds).ToList();
-            throw new EntityNotFoundException($"One or more contexts not found. Missing IDs: {string.Join(", ", missingIds)}");
-        }
-
-        // Update SortOrder for each context based on position in list
-        for (int i = 0; i < contextIds.Count; i++)
-        {
-            var contextEntity = await context.Contexts.FindAsync(contextIds[i]);
-            if (contextEntity != null)
-            {
-                contextEntity.SortOrder = i + 1;
-            }
-        }
-
-        await context.SaveChangesAsync();
-
-        _logger.LogInformation("Reordered {Count} contexts", contextIds.Count);
-
-        await NotifyChangeAsync();
-    }
 }

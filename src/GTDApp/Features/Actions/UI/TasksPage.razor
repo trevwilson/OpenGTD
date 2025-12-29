@@ -16,12 +16,14 @@
 
     <!-- Status Tabs -->
     <IrTabs>
-        <IrTab Label="Active" Active="@(_selectedStatus == null)" Count="@_activeCount"
-               OnClick="@(() => FilterByStatus(null))" />
+        <IrTab Label="Active" Active="@(_selectedStatus == ActionItemStatus.Active)" Count="@_activeCount"
+               OnClick="@(() => FilterByStatus(ActionItemStatus.Active))" />
         <IrTab Label="Waiting" Active="@(_selectedStatus == ActionItemStatus.Waiting)" Count="@_waitingCount"
                OnClick="@(() => FilterByStatus(ActionItemStatus.Waiting))" />
         <IrTab Label="Completed" Active="@(_selectedStatus == ActionItemStatus.Completed)" Count="@_completedCount"
                OnClick="@(() => FilterByStatus(ActionItemStatus.Completed))" />
+        <IrTab Label="All" Active="@(_selectedStatus == null)" Count="@_allCount"
+               OnClick="@(() => FilterByStatus(null))" />
     </IrTabs>
 
     <!-- Filters -->
@@ -236,14 +238,15 @@
     private List<ActionItemDto> _allActions = new();
     private List<ActionItemDto> _filteredActions = new();
     private List<ContextDto> _contexts = new();
-    private ActionFilterDto _filter = new();
+    private ActionFilterDto _filter = new() { Status = ActionItemStatus.Active };
     private bool _isLoading = true;
-    private ActionItemStatus? _selectedStatus = null;
+    private ActionItemStatus? _selectedStatus = ActionItemStatus.Active;
 
     // Status counts (independent of current filter)
     private int _activeCount = 0;
     private int _waitingCount = 0;
     private int _completedCount = 0;
+    private int _allCount = 0;
 
     // Separate state for nullable enum filters
     private string? _selectedEnergyLevel = null;
@@ -305,6 +308,7 @@
         _activeCount = activeItems.Count;
         _waitingCount = waitingItems.Count;
         _completedCount = completedItems.Count;
+        _allCount = _activeCount + _waitingCount + _completedCount;
     }
 
     private async Task FilterByStatus(ActionItemStatus? status)

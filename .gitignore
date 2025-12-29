@@ -102,3 +102,4 @@ publish/
 node_modules/
 npm-debug.log*
 *.tsbuildinfo
+.worktrees/
