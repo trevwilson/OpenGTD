@@ -1,10 +1,12 @@
 @page "/contexts"
 @implements IDisposable
+@implements IAsyncDisposable
 @using GTDApp.Features.Contexts
 @using GTDApp.Shared.Persistence
 @using Microsoft.EntityFrameworkCore
 @inject IContextService ContextService
 @inject IDbContextFactory<GTDDbContext> DbContextFactory
+@inject IJSRuntime JS
 
 <PageTitle>Contexts - GTD App</PageTitle>
 
@@ -111,10 +113,17 @@
         </IrFormGroup>
     </ChildContent>
     <FooterContent>
-        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideModal">Cancel</IrButton>
-        <IrButton OnClick="SaveContext" Disabled="@(string.IsNullOrWhiteSpace(_contextDto.Name) || _isSaving)">
-            @(_isEditing ? "Save Changes" : "Create Context")
-        </IrButton>
+        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+            <span class="ir-text-muted" style="font-size: 0.75rem;">
+                <span class="ir-kbd-sm">Ctrl</span>+<span class="ir-kbd-sm">↵</span> to save
+            </span>
+            <div style="display: flex; gap: 0.5rem;">
+                <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideModal">Cancel</IrButton>
+                <IrButton OnClick="SaveContext" Disabled="@(string.IsNullOrWhiteSpace(_contextDto.Name) || _isSaving)">
+                    @(_isEditing ? "Save Changes" : "Create Context")
+                </IrButton>
+            </div>
+        </div>
     </FooterContent>
 </IrModal>
 
@@ -155,6 +164,9 @@
     private int _contextToDeleteActionCount = 0;
     private string? _errorMessage = null;
     private CreateContextDto _contextDto = new();
+
+    private DotNetObjectReference<ContextsPage>? _dotNetRef;
+    private bool _keyboardRegistered;
 
     protected override async Task OnInitializedAsync()
     {
@@ -212,13 +224,14 @@
         return context.DisplayName;
     }
 
-    private void ShowCreateModal()
+    private async Task ShowCreateModal()
     {
         _isEditing = false;
         _editingContextId = null;
         _contextDto = new CreateContextDto { IsActive = true };
         _errorMessage = null;
         _showModal = true;
+        await RegisterKeyboardHandler();
     }
 
     private async Task EditContext(int id)
@@ -245,10 +258,12 @@
         };
 
         _showModal = true;
+        await RegisterKeyboardHandler();
     }
 
-    private void HideModal()
+    private async Task HideModal()
     {
+        await UnregisterKeyboardHandler();
         _showModal = false;
         _isEditing = false;
         _editingContextId = null;
@@ -287,7 +302,7 @@
                 await ContextService.CreateAsync(_contextDto);
             }
 
-            HideModal();
+            await HideModal();
             await LoadContexts();
         }
         catch (Exception ex)
@@ -345,5 +360,63 @@
     public void Dispose()
     {
         ContextService.OnChange -= OnDataChangedAsync;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_keyboardRegistered)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("GTD.formKeyboard.unregister");
+            }
+            catch { /* Ignore disposal errors */ }
+        }
+        _dotNetRef?.Dispose();
+        Dispose();
+    }
+
+    private async Task RegisterKeyboardHandler()
+    {
+        if (_keyboardRegistered) return;
+        _dotNetRef = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("GTD.formKeyboard.register", _dotNetRef, Array.Empty<string>(), "ContextsModal");
+        _keyboardRegistered = true;
+    }
+
+    private async Task UnregisterKeyboardHandler()
+    {
+        if (!_keyboardRegistered) return;
+        await JS.InvokeVoidAsync("GTD.formKeyboard.unregister");
+        _keyboardRegistered = false;
+    }
+
+    [JSInvokable]
+    public async Task HandleKeyPress(string key, bool ctrl, bool shift, bool alt)
+    {
+        if (!_showModal) return;
+
+        // Ctrl+Enter to save
+        if (key == "Ctrl+Enter" || (key == "Enter" && ctrl))
+        {
+            if (!string.IsNullOrWhiteSpace(_contextDto.Name))
+            {
+                await SaveContext();
+            }
+            return;
+        }
+
+        // Escape to close
+        if (key == "Escape")
+        {
+            await HideModal();
+            StateHasChanged();
+        }
+    }
+
+    [JSInvokable]
+    public Task HandleInputEnter(string elementId, string value)
+    {
+        return Task.CompletedTask;
     }
 }

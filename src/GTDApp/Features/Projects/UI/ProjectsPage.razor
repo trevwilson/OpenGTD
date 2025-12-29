@@ -1,8 +1,10 @@
 @page "/projects"
 @implements IDisposable
+@implements IAsyncDisposable
 @using GTDApp.Features.Projects
 @inject IProjectService ProjectService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Projects - GTD App</PageTitle>
 
@@ -116,23 +118,31 @@
             <IrTextarea @bind-Value="_newProject.DesiredOutcome" Rows="2" />
         </IrFormGroup>
         <div class="ir-filters" style="margin-bottom: 1.25rem;">
-            <IrFilterGroup Label="Priority">
-                <IrSelect TValue="Priority" @bind-Value="_newProject.Priority">
+            <div class="ir-filter-group">
+                <label class="ir-filter-label"><span class="ir-kbd-sm">I</span> Priority</label>
+                <select id="create-project-priority" class="ir-select" @bind="_newProject.Priority">
                     <option value="@Priority.Low">Low</option>
                     <option value="@Priority.Normal">Normal</option>
                     <option value="@Priority.High">High</option>
-                </IrSelect>
-            </IrFilterGroup>
+                </select>
+            </div>
         </div>
         <IrFormGroup Label="First Next Action" Hint="What's the very first physical action?">
             <IrInput @bind-Value="_newProject.InitialActionTitle" Placeholder="Optional" />
         </IrFormGroup>
     </ChildContent>
     <FooterContent>
-        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideCreateModal">Cancel</IrButton>
-        <IrButton OnClick="CreateProject" Disabled="@string.IsNullOrWhiteSpace(_newProject.Title)">
-            Create Project
-        </IrButton>
+        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+            <span class="ir-text-muted" style="font-size: 0.75rem;">
+                <span class="ir-kbd-sm">Ctrl</span>+<span class="ir-kbd-sm">↵</span> to create
+            </span>
+            <div style="display: flex; gap: 0.5rem;">
+                <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideCreateModal">Cancel</IrButton>
+                <IrButton OnClick="CreateProject" Disabled="@string.IsNullOrWhiteSpace(_newProject.Title)">
+                    Create Project
+                </IrButton>
+            </div>
+        </div>
     </FooterContent>
 </IrModal>
 
@@ -143,6 +153,9 @@
     private bool _isLoading = true;
     private bool _showCreateModal = false;
     private CreateProjectDto _newProject = new();
+
+    private DotNetObjectReference<ProjectsPage>? _dotNetRef;
+    private bool _keyboardRegistered;
 
     protected override async Task OnInitializedAsync()
     {
@@ -178,14 +191,16 @@
             : _allProjects;
     }
 
-    private void ShowCreateModal()
+    private async Task ShowCreateModal()
     {
         _newProject = new CreateProjectDto { Priority = Priority.Normal };
         _showCreateModal = true;
+        await RegisterKeyboardHandler();
     }
 
-    private void HideCreateModal()
+    private async Task HideCreateModal()
     {
+        await UnregisterKeyboardHandler();
         _showCreateModal = false;
     }
 
@@ -218,5 +233,71 @@
     public void Dispose()
     {
         ProjectService.OnChange -= OnDataChangedAsync;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_keyboardRegistered)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("GTD.formKeyboard.unregister");
+            }
+            catch { /* Ignore disposal errors */ }
+        }
+        _dotNetRef?.Dispose();
+        Dispose();
+    }
+
+    private async Task RegisterKeyboardHandler()
+    {
+        if (_keyboardRegistered) return;
+        _dotNetRef = DotNetObjectReference.Create(this);
+        var shortcuts = new[] { "i" };
+        await JS.InvokeVoidAsync("GTD.formKeyboard.register", _dotNetRef, shortcuts, "ProjectsCreate");
+        _keyboardRegistered = true;
+    }
+
+    private async Task UnregisterKeyboardHandler()
+    {
+        if (!_keyboardRegistered) return;
+        await JS.InvokeVoidAsync("GTD.formKeyboard.unregister");
+        _keyboardRegistered = false;
+    }
+
+    [JSInvokable]
+    public async Task HandleKeyPress(string key, bool ctrl, bool shift, bool alt)
+    {
+        if (!_showCreateModal) return;
+
+        // Ctrl+Enter to create
+        if (key == "Ctrl+Enter" || (key == "Enter" && ctrl))
+        {
+            if (!string.IsNullOrWhiteSpace(_newProject.Title))
+            {
+                await CreateProject();
+            }
+            return;
+        }
+
+        // Escape to close
+        if (key == "Escape")
+        {
+            await HideCreateModal();
+            StateHasChanged();
+            return;
+        }
+
+        // Priority shortcut
+        if (key.ToLowerInvariant() == "i")
+        {
+            await JS.InvokeVoidAsync("GTD.formKeyboard.focusElement", "create-project-priority");
+        }
+    }
+
+    [JSInvokable]
+    public Task HandleInputEnter(string elementId, string value)
+    {
+        return Task.CompletedTask;
     }
 }

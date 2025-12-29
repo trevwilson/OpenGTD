@@ -368,6 +368,7 @@ body.is-dragging .inbox-drop-zone--fullpage {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    min-width: 140px; /* Consistent sizing across modals */
 }
 
 .theme-ink-refined .ir-filter-label {
@@ -2638,6 +2639,7 @@ body.is-dragging .inbox-drop-zone--fullpage {
     text-align: left;
     transition: all var(--ir-transition);
     min-height: 2.25rem;
+    min-width: 140px; /* Prevent layout shifts when dropdowns open */
 }
 
 .theme-ink-refined .ir-process-field-value:hover {
