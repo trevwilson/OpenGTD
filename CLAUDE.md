@@ -92,13 +92,11 @@ Each feature contains all related files:
 - **Interface** (e.g., `IActionService.cs`)
 - **Service** (e.g., `ActionService.cs`)
 - **Configuration** (e.g., `ActionItemConfiguration.cs`)
-- **Store/** subfolder for Fluxor state (e.g., `Store/InboxState.cs`, `Store/InboxReducers.cs`)
 - **UI/** subfolder for Razor pages (e.g., `UI/NextActionsPage.razor`)
 
 ### Namespace Conventions
 
 - `GTDApp.Features.{FeatureName}` - All feature code
-- `GTDApp.Features.{FeatureName}.Store` - Fluxor state, actions, reducers, effects
 - `GTDApp.Features.{FeatureName}.UI` - Razor components (auto-discovered)
 - `GTDApp.Shared` - Shared types (Priority, BaseEntity)
 - `GTDApp.Shared.Exceptions` - Exception types
@@ -133,116 +131,82 @@ This is required for Blazor Server because SignalR connections persist across mu
 - **No repository pattern** - DbContext already implements Repository + Unit of Work
 - Features can reference other features (e.g., Processing references Actions, Projects, etc.)
 
-### State Management with Fluxor
+### State Management with OnChange Events
 
-The app uses **Fluxor** (Redux pattern for Blazor) for centralized state management. This replaces manual `OnChange` event subscriptions with a predictable, unidirectional data flow.
+Services that need to notify UI components of data changes expose an `OnChange` event. Components subscribe in `OnInitializedAsync` and unsubscribe in `Dispose`.
 
-**Store structure** (in `Features/{Feature}/Store/`):
-```
-Store/
-├── {Feature}State.cs      # Immutable state record
-├── {Feature}Actions.cs    # Action records (events)
-├── {Feature}Reducers.cs   # Pure functions for state transitions
-└── {Feature}Effects.cs    # Side effects (API calls)
-```
-
-**State** (immutable record with `[FeatureState]` attribute):
+**Service interface pattern:**
 ```csharp
-[FeatureState]
-public record InboxState
+public interface IInboxService
 {
-    public IReadOnlyList<InboxItemDto> Items { get; init; } = Array.Empty<InboxItemDto>();
-    public int UnprocessedCount { get; init; }
-    public bool IsLoading { get; init; }
-    public bool HasLoaded { get; init; }  // Prevents duplicate fetches
-    public string? Error { get; init; }
-    public InboxState() { }  // Required for Fluxor
+    event Func<Task>? OnChange;
+    Task<List<InboxItemDto>> GetUnprocessedItemsAsync();
+    Task<int> GetUnprocessedCountAsync();
+    // ... other methods
 }
 ```
 
-**Actions** (simple record types):
+**Service implementation:**
 ```csharp
-public record LoadInboxAction;
-public record LoadInboxSuccessAction(IReadOnlyList<InboxItemDto> Items, int Count);
-public record LoadInboxFailureAction(string Error);
-```
-
-**Reducers** (pure functions, static class):
-```csharp
-public static class InboxReducers
+public class InboxService : IInboxService
 {
-    [ReducerMethod]
-    public static InboxState ReduceLoadInboxSuccess(InboxState state, LoadInboxSuccessAction action) =>
-        state with
-        {
-            Items = action.Items,
-            UnprocessedCount = action.Count,
-            IsLoading = false,
-            HasLoaded = true,
-            Error = null
-        };
-}
-```
+    public event Func<Task>? OnChange;
 
-**Effects** (side effects call services, dispatch results):
-```csharp
-public class InboxEffects(IInboxService inboxService, ILogger<InboxEffects> logger)
-{
-    [EffectMethod]
-    public async Task HandleLoadInbox(LoadInboxAction action, IDispatcher dispatcher)
+    private async Task NotifyChangeAsync()
     {
-        try
+        if (OnChange != null)
         {
-            var items = await inboxService.GetUnprocessedItemsAsync();
-            var count = await inboxService.GetUnprocessedCountAsync();
-            dispatcher.Dispatch(new LoadInboxSuccessAction(items, count));
+            await OnChange.Invoke();
         }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Failed to load inbox");
-            dispatcher.Dispatch(new LoadInboxFailureAction(ex.Message));
-        }
+    }
+
+    public async Task<InboxItemDto> CreateAsync(CreateInboxItemDto dto)
+    {
+        // ... create logic
+        await NotifyChangeAsync();
+        return result;
     }
 }
 ```
 
-**Component usage** (inherit FluxorComponent for auto-subscription):
+**Component usage** (implement IDisposable):
 ```razor
-@inherits FluxorComponent
-@inject IState<InboxState> InboxState
-@inject IDispatcher Dispatcher
-
-<div>Count: @InboxState.Value.UnprocessedCount</div>
+@page "/inbox"
+@implements IDisposable
+@inject IInboxService InboxService
 
 @code {
-    protected override void OnInitialized()
+    private List<InboxItemDto> _items = new();
+
+    protected override async Task OnInitializedAsync()
     {
-        base.OnInitialized();  // Required for FluxorComponent
-        if (!InboxState.Value.HasLoaded && !InboxState.Value.IsLoading)
-        {
-            Dispatcher.Dispatch(new LoadInboxAction());
-        }
+        InboxService.OnChange += OnDataChangedAsync;
+        await LoadItems();
+    }
+
+    private async Task OnDataChangedAsync()
+    {
+        await LoadItems();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadItems()
+    {
+        _items = await InboxService.GetUnprocessedItemsAsync();
+    }
+
+    public void Dispose()
+    {
+        InboxService.OnChange -= OnDataChangedAsync;
     }
 }
-```
-
-**Cross-feature updates** (features can listen to other features' actions):
-```csharp
-// In InboxReducers, handle action from Processing feature
-[ReducerMethod]
-public static InboxState ReduceInboxItemProcessed(InboxState state, InboxItemProcessedAction action) =>
-    state with
-    {
-        Items = state.Items.Where(i => i.Id != action.InboxItemId).ToList(),
-        UnprocessedCount = Math.Max(0, state.UnprocessedCount - 1)
-    };
 ```
 
 **Important notes:**
-- State records must have a parameterless constructor for Fluxor
-- Use `HasLoaded` flag to prevent re-fetching on navigation
-- `FluxorComponent` auto-subscribes to state changes (no manual dispose needed)
-- Cross-feature actions enable coordinated state updates across stores
+- Always unsubscribe in `Dispose()` to prevent memory leaks
+- Use `await InvokeAsync(StateHasChanged)` when updating from event handlers
+- Load data with `await` in `OnInitializedAsync` for immediate rendering (no loading flash)
+- Cross-component updates happen automatically when services fire `OnChange`
 
 ## Testing Requirements
 
@@ -255,9 +219,7 @@ Tests mirror the feature structure:
 tests/GTDApp.Tests/Features/
 ├── Actions/ActionServiceTests.cs
 ├── Contexts/ContextServiceTests.cs
-├── Inbox/
-│   ├── InboxServiceTests.cs
-│   └── Store/InboxReducersTests.cs    # Fluxor reducer tests
+├── Inbox/InboxServiceTests.cs
 ├── Processing/ProcessingServiceTests.cs
 ├── Projects/ProjectServiceTests.cs
 ├── SomedayMaybe/SomedayMaybeServiceTests.cs
@@ -313,7 +275,7 @@ InboxItem → Process → ActionItem | Project | SomedayMaybeItem | ReferenceIte
 
 ## Technology Stack
 
-.NET 10, Blazor Server, EF Core 10, SQLite, Fluxor, Serilog, xUnit, Moq, FluentAssertions
+.NET 10, Blazor Server, EF Core 10, SQLite, Serilog, xUnit, Moq, FluentAssertions
 
 ## Error Handling
 
