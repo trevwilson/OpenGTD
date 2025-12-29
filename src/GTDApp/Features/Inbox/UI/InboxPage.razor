@@ -1,15 +1,14 @@
 @page "/inbox"
-@inherits FluxorComponent
-@inject IState<InboxState> InboxState
-@inject IDispatcher Dispatcher
+@implements IDisposable
+@inject IInboxService InboxService
 @inject NavigationManager NavigationManager
 
 <PageTitle>Inbox - GTD App</PageTitle>
 
 <IrPageWrapper>
-    <IrHeader Title="Inbox" Subtitle="@($"{InboxState.Value.Items.Count} items")">
+    <IrHeader Title="Inbox" Subtitle="@($"{_items.Count} items")">
         <Actions>
-            @if (InboxState.Value.Items.Count > 0)
+            @if (_items.Count > 0)
             {
                 <IrButton OnClick="@(() => NavigationManager.NavigateTo("/process"))">
                     Process All
@@ -29,11 +28,11 @@
         </IrButton>
     </div>
 
-    @if (InboxState.Value.IsLoading)
+    @if (_isLoading)
     {
         <IrEmpty Title="Loading..." Description="Fetching inbox items..." />
     }
-    else if (InboxState.Value.Items.Count == 0)
+    else if (_items.Count == 0)
     {
         <IrEmpty Title="Inbox Zero" Description="Nothing to process - you're all caught up!">
             <Icon>
@@ -47,7 +46,7 @@
     else
     {
         <IrCardGrid>
-            @foreach (var item in InboxState.Value.Items.OrderByDescending(i => i.CapturedAt))
+            @foreach (var item in _items.OrderByDescending(i => i.CapturedAt))
             {
                 <div class="ir-card ir-inbox-card" @onclick="() => ProcessItem(item.Id)">
                     <div class="ir-card-header">
@@ -90,30 +89,49 @@
 </IrPageWrapper>
 
 @code {
+    private List<InboxItemDto> _items = new();
     private string _newItemTitle = string.Empty;
+    private bool _isLoading = true;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        base.OnInitialized();
+        InboxService.OnChange += OnDataChangedAsync;
+        await LoadItems();
+    }
 
-        if (!InboxState.Value.HasLoaded && !InboxState.Value.IsLoading)
+    private async Task OnDataChangedAsync()
+    {
+        await LoadItems();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadItems()
+    {
+        _isLoading = true;
+        try
         {
-            Dispatcher.Dispatch(new LoadInboxAction());
+            _items = await InboxService.GetUnprocessedItemsAsync();
+        }
+        finally
+        {
+            _isLoading = false;
         }
     }
 
-    private void CaptureItem()
+    private async Task CaptureItem()
     {
         if (string.IsNullOrWhiteSpace(_newItemTitle))
             return;
 
-        Dispatcher.Dispatch(new CreateInboxItemAction(_newItemTitle.Trim()));
+        await InboxService.CreateAsync(_newItemTitle.Trim());
         _newItemTitle = string.Empty;
+        await LoadItems();
     }
 
-    private void DeleteItem(int id)
+    private async Task DeleteItem(int id)
     {
-        Dispatcher.Dispatch(new DeleteInboxItemAction(id));
+        await InboxService.DeleteAsync(id);
+        await LoadItems();
     }
 
     private void ProcessItem(int id)
@@ -151,5 +169,10 @@
         if (local.Date > today.AddDays(-7))
             return local.ToString("ddd");
         return local.ToString("MMM d");
+    }
+
+    public void Dispose()
+    {
+        InboxService.OnChange -= OnDataChangedAsync;
     }
 }

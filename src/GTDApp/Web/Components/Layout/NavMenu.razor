@@ -1,7 +1,6 @@
-@inherits FluxorComponent
+@implements IDisposable
 @using Microsoft.AspNetCore.Hosting
-@inject IState<InboxState> InboxState
-@inject IDispatcher Dispatcher
+@inject IInboxService InboxService
 @inject IWebHostEnvironment Environment
 
 <div class="nav-header">
@@ -22,9 +21,9 @@
             <NavLink class="nav-link" href="inbox">
                 <span class="bi bi-inbox-fill-nav-menu" aria-hidden="true"></span>
                 Inbox
-                @if (InboxState.Value.UnprocessedCount > 0)
+                @if (_unprocessedCount > 0)
                 {
-                    <span class="nav-badge">@InboxState.Value.UnprocessedCount</span>
+                    <span class="nav-badge">@_unprocessedCount</span>
                 }
             </NavLink>
         </div>
@@ -84,16 +83,28 @@
 </div>
 
 @code {
+    private int _unprocessedCount;
     private bool IsAdminEnabled => Environment.IsDevelopment();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        base.OnInitialized();  // Required for FluxorComponent subscription
+        InboxService.OnChange += OnDataChangedAsync;
+        await LoadCount();
+    }
 
-        // Load inbox if not already loaded (NavMenu may initialize before InboxPage)
-        if (!InboxState.Value.HasLoaded && !InboxState.Value.IsLoading)
-        {
-            Dispatcher.Dispatch(new LoadInboxAction());
-        }
+    private async Task OnDataChangedAsync()
+    {
+        await LoadCount();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadCount()
+    {
+        _unprocessedCount = await InboxService.GetUnprocessedCountAsync();
+    }
+
+    public void Dispose()
+    {
+        InboxService.OnChange -= OnDataChangedAsync;
     }
 }
