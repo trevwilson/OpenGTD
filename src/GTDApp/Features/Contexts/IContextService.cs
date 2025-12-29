@@ -9,5 +9,4 @@ public interface IContextService
     Task<ContextDto> CreateAsync(CreateContextDto dto);
     Task<ContextDto> UpdateAsync(int id, UpdateContextDto dto);
     Task DeleteAsync(int id);
-    Task ReorderAsync(List<int> contextIds);
 }
