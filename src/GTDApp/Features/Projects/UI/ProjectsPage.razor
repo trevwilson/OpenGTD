@@ -15,8 +15,6 @@
 
     <!-- Status Tabs -->
     <IrTabs>
-        <IrTab Label="All" Active="@(_selectedStatus == null)" Count="@_allProjects.Count"
-               OnClick="@(() => FilterByStatus(null))" />
         <IrTab Label="Active" Active="@(_selectedStatus == ProjectStatus.Active)"
                Count="@_allProjects.Count(p => p.Status == ProjectStatus.Active)"
                OnClick="@(() => FilterByStatus(ProjectStatus.Active))" />
@@ -26,6 +24,8 @@
         <IrTab Label="Completed" Active="@(_selectedStatus == ProjectStatus.Completed)"
                Count="@_allProjects.Count(p => p.Status == ProjectStatus.Completed)"
                OnClick="@(() => FilterByStatus(ProjectStatus.Completed))" />
+        <IrTab Label="All" Active="@(_selectedStatus == null)" Count="@_allProjects.Count"
+               OnClick="@(() => FilterByStatus(null))" />
     </IrTabs>
 
     @if (_isLoading)
@@ -139,7 +139,7 @@
 @code {
     private List<ProjectDto> _allProjects = new();
     private List<ProjectDto> _filteredProjects = new();
-    private ProjectStatus? _selectedStatus = null;
+    private ProjectStatus? _selectedStatus = ProjectStatus.Active;
     private bool _isLoading = true;
     private bool _showCreateModal = false;
     private CreateProjectDto _newProject = new();
