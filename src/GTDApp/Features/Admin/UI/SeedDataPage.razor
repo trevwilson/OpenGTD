@@ -11,216 +11,211 @@
 
 @if (!IsAdminEnabled)
 {
-    <div class="alert alert-danger">
-        <h4>Access Denied</h4>
-        <p>This admin page is only available in Development mode on localhost.</p>
-        <a href="/" class="btn btn-primary">Go Home</a>
-    </div>
+    <IrPageWrapper>
+        <IrAlert Variant="IrAlertVariant.Danger" Title="Access Denied">
+            This admin page is only available in Development mode on localhost.
+        </IrAlert>
+        <div style="margin-top: 1rem;">
+            <IrButton OnClick="@(() => Navigation.NavigateTo("/"))">Go Home</IrButton>
+        </div>
+    </IrPageWrapper>
 }
 else
 {
-    <h1>Database Seed Data Management</h1>
+    <IrPageWrapper>
+        <IrHeader Title="Seed Data Management" Subtitle="Manage test data for development and manual testing" />
 
-    <p class="text-muted">
-        Use this page to manage test data in your database. This is useful for manual testing and development.
-    </p>
+        @if (_isLoading)
+        {
+            <div class="ir-loading">
+                <IrSpinner />
+                <span class="ir-loading-text">Loading database statistics...</span>
+            </div>
+        }
+        else
+        {
+            <!-- Status Message -->
+            @if (!string.IsNullOrEmpty(_message))
+            {
+                <div class="ir-alert @(_isError ? "ir-alert-danger" : "ir-alert-success") ir-alert-dismissible" style="margin-bottom: 1.5rem;">
+                    <div class="ir-alert-icon">
+                        @if (_isError)
+                        {
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="15" y1="9" x2="9" y2="15"></line>
+                                <line x1="9" y1="9" x2="15" y2="15"></line>
+                            </svg>
+                        }
+                        else
+                        {
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                        }
+                    </div>
+                    <div class="ir-alert-content">
+                        <p class="ir-alert-message">@_message</p>
+                    </div>
+                    <button type="button" class="ir-alert-close" @onclick="() => _message = null">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            }
 
-@if (_isLoading)
-{
-    <div class="text-center py-5">
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading...</span>
-        </div>
-    </div>
-}
-else
-{
-    <!-- Current Database Stats -->
-    <div class="card mb-4">
-        <div class="card-header">
-            <h5 class="mb-0">Current Database Statistics</h5>
-        </div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-3">
-                    <div class="mb-3">
-                        <strong>Inbox Items:</strong> @_stats.InboxItems
-                        <small class="text-muted">(@_stats.UnprocessedInboxItems unprocessed)</small>
-                    </div>
+            <!-- Database Statistics -->
+            <div class="ir-section">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                    <h2 class="ir-section-title" style="margin: 0; border: none; padding: 0;">Current Database Statistics</h2>
+                    <IrButton Variant="IrButtonVariant.Ghost" Size="IrButtonSize.Small" OnClick="RefreshStats">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.375rem;">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                        </svg>
+                        Refresh
+                    </IrButton>
                 </div>
-                <div class="col-md-3">
-                    <div class="mb-3">
-                        <strong>Projects:</strong> @_stats.Projects
-                        <small class="text-muted">(@_stats.ActiveProjects active)</small>
+                <div class="ir-admin-stats">
+                    <div class="ir-admin-stat">
+                        <div class="ir-admin-stat-label">Inbox Items</div>
+                        <div class="ir-admin-stat-value">@_stats.InboxItems</div>
+                        <div class="ir-admin-stat-sub">@_stats.UnprocessedInboxItems unprocessed</div>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="mb-3">
-                        <strong>Action Items:</strong> @_stats.ActionItems
-                        <small class="text-muted">(@_stats.ActiveActions active, @_stats.NextActions next actions)</small>
+                    <div class="ir-admin-stat">
+                        <div class="ir-admin-stat-label">Projects</div>
+                        <div class="ir-admin-stat-value">@_stats.Projects</div>
+                        <div class="ir-admin-stat-sub">@_stats.ActiveProjects active</div>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="mb-3">
-                        <strong>Other:</strong>
-                        <small class="d-block text-muted">
-                            Someday/Maybe: @_stats.SomedayMaybeItems<br />
-                            References: @_stats.ReferenceItems<br />
-                            Tags: @_stats.Tags<br />
-                            Dependencies: @_stats.TaskDependencies
-                        </small>
+                    <div class="ir-admin-stat">
+                        <div class="ir-admin-stat-label">Action Items</div>
+                        <div class="ir-admin-stat-value">@_stats.ActionItems</div>
+                        <div class="ir-admin-stat-sub">@_stats.ActiveActions active, @_stats.NextActions next</div>
+                    </div>
+                    <div class="ir-admin-stat">
+                        <div class="ir-admin-stat-label">Someday/Maybe</div>
+                        <div class="ir-admin-stat-value">@_stats.SomedayMaybeItems</div>
+                    </div>
+                    <div class="ir-admin-stat">
+                        <div class="ir-admin-stat-label">References</div>
+                        <div class="ir-admin-stat-value">@_stats.ReferenceItems</div>
+                    </div>
+                    <div class="ir-admin-stat">
+                        <div class="ir-admin-stat-label">Tags</div>
+                        <div class="ir-admin-stat-value">@_stats.Tags</div>
                     </div>
                 </div>
             </div>
-            <button class="btn btn-sm btn-outline-primary" @onclick="RefreshStats">
-                <i class="bi bi-arrow-clockwise"></i> Refresh Stats
-            </button>
-        </div>
-    </div>
 
-    @if (!string.IsNullOrEmpty(_message))
-    {
-        <div class="alert alert-@(_isError ? "danger" : "success") alert-dismissible fade show" role="alert">
-            @_message
-            <button type="button" class="btn-close" @onclick="() => _message = null"></button>
-        </div>
-    }
-
-    <!-- Seed Data Options -->
-    <div class="card mb-4">
-        <div class="card-header">
-            <h5 class="mb-0">Seed Data Options</h5>
-        </div>
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-md-3">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <h6 class="card-title">Minimal</h6>
-                            <p class="card-text text-muted small">
-                                Basic test data: 3 inbox items, 1 project with 2 actions.
-                                Good for quick testing.
-                            </p>
-                            <button class="btn btn-primary w-100" @onclick="() => SeedData(SeedDataOption.Minimal)" disabled="@_isOperating">
-                                Seed Minimal
-                            </button>
-                        </div>
+            <!-- Seed Data Options -->
+            <div class="ir-section">
+                <h2 class="ir-section-title">Seed Data Options</h2>
+                <div class="ir-admin-grid">
+                    <div class="ir-admin-card">
+                        <h3 class="ir-admin-card-title">Minimal</h3>
+                        <p class="ir-admin-card-desc">
+                            Basic test data: 3 inbox items, 1 project with 2 actions. Good for quick testing.
+                        </p>
+                        <IrButton OnClick="@(() => SeedData(SeedDataOption.Minimal))" Disabled="@_isOperating">
+                            Seed Minimal
+                        </IrButton>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card h-100">
-                        <div class="card-body">
-                            <h6 class="card-title">Comprehensive</h6>
-                            <p class="card-text text-muted small">
-                                Multiple projects, dependencies, contexts,
-                                statuses, references, and tags.
-                            </p>
-                            <button class="btn btn-primary w-100" @onclick="() => SeedData(SeedDataOption.Comprehensive)" disabled="@_isOperating">
-                                Seed Comprehensive
-                            </button>
-                        </div>
+                    <div class="ir-admin-card">
+                        <h3 class="ir-admin-card-title">Comprehensive</h3>
+                        <p class="ir-admin-card-desc">
+                            Multiple projects, dependencies, contexts, statuses, references, and tags.
+                        </p>
+                        <IrButton OnClick="@(() => SeedData(SeedDataOption.Comprehensive))" Disabled="@_isOperating">
+                            Seed Comprehensive
+                        </IrButton>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card h-100 border-info">
-                        <div class="card-body">
-                            <h6 class="card-title text-info">UI Testing</h6>
-                            <p class="card-text text-muted small">
-                                Maximum variety: 40 inbox items, 30+ tasks with all
-                                priorities, deadlines, contexts, energy levels.
-                            </p>
-                            <button class="btn btn-info w-100" @onclick="() => SeedData(SeedDataOption.UITesting)" disabled="@_isOperating">
-                                Seed UI Testing
-                            </button>
-                        </div>
+                    <div class="ir-admin-card ir-admin-card-accent">
+                        <h3 class="ir-admin-card-title ir-text-accent">UI Testing</h3>
+                        <p class="ir-admin-card-desc">
+                            Maximum variety: 40 inbox items, 30+ tasks with all priorities, deadlines, contexts, energy levels.
+                        </p>
+                        <IrButton Variant="IrButtonVariant.Info" OnClick="@(() => SeedData(SeedDataOption.UITesting))" Disabled="@_isOperating">
+                            Seed UI Testing
+                        </IrButton>
                     </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="card h-100 border-danger">
-                        <div class="card-body">
-                            <h6 class="card-title text-danger">Clear All</h6>
-                            <p class="card-text text-muted small">
-                                Removes all data (except default contexts).
-                                Cannot be undone!
-                            </p>
-                            <button class="btn btn-danger w-100" @onclick="ClearData" disabled="@_isOperating">
-                                Clear Database
-                            </button>
-                        </div>
+                    <div class="ir-admin-card ir-admin-card-danger">
+                        <h3 class="ir-admin-card-title ir-text-danger">Clear All</h3>
+                        <p class="ir-admin-card-desc">
+                            Removes all data (except default contexts). Cannot be undone!
+                        </p>
+                        <IrButton Variant="IrButtonVariant.Danger" OnClick="ClearData" Disabled="@_isOperating">
+                            Clear Database
+                        </IrButton>
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Reset and Seed -->
-    <div class="card">
-        <div class="card-header">
-            <h5 class="mb-0">Reset and Seed</h5>
-        </div>
-        <div class="card-body">
-            <p class="text-muted">
-                Clear all existing data and seed with a fresh dataset. This is the recommended way to start fresh.
-            </p>
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <button class="btn btn-warning w-100" @onclick="() => ResetAndSeed(SeedDataOption.Minimal)" disabled="@_isOperating">
+            <!-- Reset and Seed -->
+            <div class="ir-section">
+                <h2 class="ir-section-title">Reset and Seed</h2>
+                <p style="color: var(--ir-muted); font-size: 0.875rem; margin-bottom: 1rem;">
+                    Clear all existing data and seed with a fresh dataset. This is the recommended way to start fresh.
+                </p>
+                <div class="ir-admin-actions">
+                    <IrButton Variant="IrButtonVariant.Warning" OnClick="@(() => ResetAndSeed(SeedDataOption.Minimal))" Disabled="@_isOperating">
                         Reset & Seed Minimal
-                    </button>
-                </div>
-                <div class="col-md-4">
-                    <button class="btn btn-warning w-100" @onclick="() => ResetAndSeed(SeedDataOption.Comprehensive)" disabled="@_isOperating">
+                    </IrButton>
+                    <IrButton Variant="IrButtonVariant.Warning" OnClick="@(() => ResetAndSeed(SeedDataOption.Comprehensive))" Disabled="@_isOperating">
                         Reset & Seed Comprehensive
-                    </button>
-                </div>
-                <div class="col-md-4">
-                    <button class="btn btn-info w-100" @onclick="() => ResetAndSeed(SeedDataOption.UITesting)" disabled="@_isOperating">
+                    </IrButton>
+                    <IrButton Variant="IrButtonVariant.Info" OnClick="@(() => ResetAndSeed(SeedDataOption.UITesting))" Disabled="@_isOperating">
                         Reset & Seed UI Testing
-                    </button>
+                    </IrButton>
                 </div>
-                <div class="col-md-12">
-                    <button class="btn btn-outline-danger w-100" @onclick="() => ResetAndSeed(SeedDataOption.None)" disabled="@_isOperating">
+                <div style="margin-top: 0.75rem;">
+                    <IrButton Variant="IrButtonVariant.Ghost" OnClick="@(() => ResetAndSeed(SeedDataOption.None))" Disabled="@_isOperating">
                         Reset to Empty (No Seed Data)
-                    </button>
+                    </IrButton>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Save/Load Database State -->
-    <div class="card mt-4">
-        <div class="card-header">
-            <h5 class="mb-0">Save/Load Database State</h5>
-        </div>
-        <div class="card-body">
-            <p class="text-muted">
-                Export your current database state to a JSON file, or import a previously saved state.
-                Useful for preserving specific test scenarios.
-            </p>
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <button class="btn btn-success w-100" @onclick="ExportDatabase" disabled="@_isOperating">
-                        <i class="bi bi-download"></i> Export Database State
-                    </button>
-                    <small class="text-muted d-block mt-2">
-                        Downloads a JSON file with all current data
-                    </small>
-                </div>
-                <div class="col-md-6">
-                    <div class="mb-2">
-                        <InputFile OnChange="HandleFileSelected" class="form-control" disabled="@_isOperating" accept=".json" />
+            <!-- Save/Load Database State -->
+            <div class="ir-section">
+                <h2 class="ir-section-title">Save/Load Database State</h2>
+                <p style="color: var(--ir-muted); font-size: 0.875rem; margin-bottom: 1rem;">
+                    Export your current database state to a JSON file, or import a previously saved state.
+                    Useful for preserving specific test scenarios.
+                </p>
+                <div class="ir-admin-grid" style="grid-template-columns: repeat(2, 1fr);">
+                    <div class="ir-admin-card">
+                        <h3 class="ir-admin-card-title">Export</h3>
+                        <p class="ir-admin-card-desc">Downloads a JSON file with all current data</p>
+                        <IrButton Variant="IrButtonVariant.Success" OnClick="ExportDatabase" Disabled="@_isOperating">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.375rem;">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Export Database
+                        </IrButton>
                     </div>
-                    <button class="btn btn-primary w-100" @onclick="ImportDatabase" disabled="@_isOperating || _selectedFile == null">
-                        <i class="bi bi-upload"></i> Import Database State
-                    </button>
-                    <small class="text-muted d-block mt-2">
-                        Loads data from a previously exported JSON file
-                    </small>
+                    <div class="ir-admin-card">
+                        <h3 class="ir-admin-card-title">Import</h3>
+                        <p class="ir-admin-card-desc">Load data from a previously exported JSON file</p>
+                        <div class="ir-admin-file-upload">
+                            <InputFile OnChange="HandleFileSelected" disabled="@_isOperating" accept=".json" />
+                        </div>
+                        <IrButton OnClick="ImportDatabase" Disabled="@(_isOperating || _selectedFile == null)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.375rem;">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                            Import Database
+                        </IrButton>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-    }
+        }
+    </IrPageWrapper>
 }
 
 @code {

@@ -680,6 +680,18 @@ body.is-dragging .inbox-drop-zone--fullpage {
     border-color: #5a9ab8;
 }
 
+/* Warning button */
+.theme-ink-refined .ir-btn-warning {
+    background: var(--ir-warning);
+    color: #1a1a1f;
+    border-color: var(--ir-warning);
+}
+
+.theme-ink-refined .ir-btn-warning:hover:not(:disabled) {
+    background: #c9983d;
+    border-color: #c9983d;
+}
+
 /* Small button */
 .theme-ink-refined .ir-btn-sm {
     padding: 0.375rem 0.75rem;
@@ -2107,4 +2119,159 @@ body.is-dragging .inbox-drop-zone--fullpage {
     .theme-ink-refined .ir-spinner svg {
         animation-duration: 2s;
     }
+}
+
+/* ============================================================
+   ADMIN PAGE STYLES
+   ============================================================ */
+
+.theme-ink-refined .ir-admin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-admin-card {
+    background: var(--ir-surface-raised);
+    border: 1px solid var(--ir-border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.theme-ink-refined .ir-admin-card.ir-admin-card-accent {
+    border-color: var(--ir-cool);
+}
+
+.theme-ink-refined .ir-admin-card.ir-admin-card-danger {
+    border-color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-admin-card-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0;
+}
+
+.theme-ink-refined .ir-admin-card-title.ir-text-accent {
+    color: var(--ir-cool);
+}
+
+.theme-ink-refined .ir-admin-card-title.ir-text-danger {
+    color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-admin-card-desc {
+    font-size: 0.8125rem;
+    color: var(--ir-muted);
+    margin: 0;
+    flex: 1;
+}
+
+.theme-ink-refined .ir-admin-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+}
+
+.theme-ink-refined .ir-admin-stat {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    padding: 1rem;
+}
+
+.theme-ink-refined .ir-admin-stat-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ir-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.25rem;
+}
+
+.theme-ink-refined .ir-admin-stat-value {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-admin-stat-sub {
+    font-size: 0.75rem;
+    color: var(--ir-text-secondary);
+    margin-top: 0.25rem;
+}
+
+.theme-ink-refined .ir-admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.theme-ink-refined .ir-admin-actions .ir-btn {
+    flex: 1;
+    min-width: 180px;
+}
+
+.theme-ink-refined .ir-admin-file-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-admin-file-upload input[type="file"] {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    padding: 0.5rem;
+    color: var(--ir-text);
+    font-size: 0.875rem;
+}
+
+.theme-ink-refined .ir-admin-file-upload input[type="file"]::file-selector-button {
+    background: var(--ir-surface-raised);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    padding: 0.375rem 0.75rem;
+    margin-right: 0.75rem;
+    color: var(--ir-text);
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.theme-ink-refined .ir-admin-file-upload input[type="file"]::file-selector-button:hover {
+    background: var(--ir-surface-hover);
+}
+
+.theme-ink-refined .ir-admin-help {
+    font-size: 0.75rem;
+    color: var(--ir-muted);
+    margin-top: 0.25rem;
+}
+
+/* Dismissible alert */
+.theme-ink-refined .ir-alert-dismissible {
+    position: relative;
+    padding-right: 2.5rem;
+}
+
+.theme-ink-refined .ir-alert-close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0.25rem;
+    opacity: 0.7;
+    transition: opacity 0.15s ease;
+}
+
+.theme-ink-refined .ir-alert-close:hover {
+    opacity: 1;
 }

@@ -20,6 +20,7 @@ public enum IrButtonVariant
     Primary,
     Secondary,
     Danger,
+    Warning,
     Ghost,
     Success,
     Info
