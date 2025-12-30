@@ -23,4 +23,6 @@ public class ConvertToProjectDto
     public int? InitialActionContextId { get; set; }
     public EnergyLevel? InitialActionEnergyLevel { get; set; }
     public int? InitialActionEstimatedMinutes { get; set; }
+    public Priority? InitialActionPriority { get; set; }
+    public DateTime? InitialActionDueDate { get; set; }
 }

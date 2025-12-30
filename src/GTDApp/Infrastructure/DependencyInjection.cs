@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssemblyContaining<GTDDbContext>();
 
         // Register application services
+        services.AddSingleton<IInboxParserService, InboxParserService>();
         services.AddScoped<IInboxService, InboxService>();
         services.AddScoped<IProcessingService, ProcessingService>();
         services.AddScoped<IContextService, ContextService>();

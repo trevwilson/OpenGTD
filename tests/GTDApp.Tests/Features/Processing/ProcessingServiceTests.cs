@@ -1,5 +1,6 @@
 using FluentValidation;
 using GTDApp.Features.Actions;
+using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Processing;
 using GTDApp.Features.Projects;
@@ -31,7 +32,19 @@ public class ProcessingServiceTests : IDisposable
         _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
         _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<ProcessingService>>();
-        _inboxService = new InboxService(_contextFactory, Mock.Of<ILogger<InboxService>>());
+
+        // Setup mocks for InboxService dependencies
+        var contextServiceMock = new Mock<IContextService>();
+        var projectServiceMock = new Mock<IProjectService>();
+        contextServiceMock.Setup(x => x.GetActiveContextsAsync()).ReturnsAsync(new List<ContextDto>());
+        projectServiceMock.Setup(x => x.GetActiveProjectsAsync()).ReturnsAsync(new List<ProjectDto>());
+
+        _inboxService = new InboxService(
+            _contextFactory,
+            new InboxParserService(),
+            contextServiceMock.Object,
+            projectServiceMock.Object,
+            Mock.Of<ILogger<InboxService>>());
         _actionValidator = new ActionItemDtoValidator();
         _service = new ProcessingService(_contextFactory, _inboxService, _actionValidator, _loggerMock.Object);
     }

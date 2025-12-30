@@ -1,4 +1,6 @@
 using GTDApp.Features.Attachments;
+using GTDApp.Features.Contexts;
+using GTDApp.Features.Projects;
 using GTDApp.Shared;
 
 namespace GTDApp.Features.Inbox;
@@ -42,6 +44,63 @@ public class InboxItem : BaseEntity
 
     #endregion
 
-    // Navigation properties
+    #region Parsed Suggestions
+
+    /// <summary>
+    /// Original input before metadata extraction, for debugging/audit.
+    /// </summary>
+    public string? RawTitle { get; set; }
+
+    /// <summary>
+    /// Suggested context extracted from inline syntax (e.g., @phone).
+    /// </summary>
+    public int? SuggestedContextId { get; set; }
+
+    /// <summary>
+    /// Suggested project extracted from inline syntax (e.g., +finance).
+    /// </summary>
+    public int? SuggestedProjectId { get; set; }
+
+    /// <summary>
+    /// Name of project to create during processing (from +new:name syntax).
+    /// </summary>
+    public string? PendingProjectName { get; set; }
+
+    /// <summary>
+    /// Suggested priority extracted from inline syntax (e.g., !high).
+    /// </summary>
+    public Priority? SuggestedPriority { get; set; }
+
+    /// <summary>
+    /// Suggested time estimate in minutes extracted from inline syntax (e.g., 5min).
+    /// </summary>
+    public int? SuggestedTimeMinutes { get; set; }
+
+    /// <summary>
+    /// Suggested due date extracted from inline syntax (e.g., due:friday).
+    /// </summary>
+    public DateOnly? SuggestedDueDate { get; set; }
+
+    /// <summary>
+    /// Suggested processing destination extracted from inline syntax (e.g., ~someday).
+    /// </summary>
+    public ProcessingDestination? SuggestedDestination { get; set; }
+
+    #endregion
+
+    #region Navigation Properties
+
     public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
+
+    /// <summary>
+    /// Navigation property for suggested context.
+    /// </summary>
+    public Context? SuggestedContext { get; set; }
+
+    /// <summary>
+    /// Navigation property for suggested project.
+    /// </summary>
+    public Project? SuggestedProject { get; set; }
+
+    #endregion
 }

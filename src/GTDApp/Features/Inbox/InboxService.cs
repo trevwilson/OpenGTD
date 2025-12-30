@@ -1,3 +1,5 @@
+using GTDApp.Features.Contexts;
+using GTDApp.Features.Projects;
 using GTDApp.Shared.Exceptions;
 using GTDApp.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -8,13 +10,24 @@ namespace GTDApp.Features.Inbox;
 public class InboxService : IInboxService
 {
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly IInboxParserService _parser;
+    private readonly IContextService _contextService;
+    private readonly IProjectService _projectService;
     private readonly ILogger<InboxService> _logger;
 
     public event Func<Task>? OnChange;
 
-    public InboxService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<InboxService> logger)
+    public InboxService(
+        IDbContextFactory<GTDDbContext> contextFactory,
+        IInboxParserService parser,
+        IContextService contextService,
+        IProjectService projectService,
+        ILogger<InboxService> logger)
     {
         _contextFactory = contextFactory;
+        _parser = parser;
+        _contextService = contextService;
+        _projectService = projectService;
         _logger = logger;
     }
 
@@ -30,10 +43,13 @@ public class InboxService : IInboxService
     {
         using var context = _contextFactory.CreateDbContext();
         // All items in inbox are unprocessed - processed items are deleted
-        return await context.InboxItems
+        var items = await context.InboxItems
+            .Include(i => i.SuggestedContext)
+            .Include(i => i.SuggestedProject)
             .OrderBy(i => i.CapturedAt)
-            .Select(i => MapToDto(i))
             .ToListAsync();
+
+        return items.Select(MapToDto).ToList();
     }
 
     public async Task<InboxItemDto?> GetNextUnprocessedItemAsync()
@@ -41,6 +57,8 @@ public class InboxService : IInboxService
         using var context = _contextFactory.CreateDbContext();
         // All items in inbox are unprocessed - processed items are deleted
         var item = await context.InboxItems
+            .Include(i => i.SuggestedContext)
+            .Include(i => i.SuggestedProject)
             .OrderBy(i => i.CapturedAt)
             .FirstOrDefaultAsync();
 
@@ -50,7 +68,11 @@ public class InboxService : IInboxService
     public async Task<InboxItemDto?> GetByIdAsync(int id)
     {
         using var context = _contextFactory.CreateDbContext();
-        var item = await context.InboxItems.FindAsync(id);
+        var item = await context.InboxItems
+            .Include(i => i.SuggestedContext)
+            .Include(i => i.SuggestedProject)
+            .FirstOrDefaultAsync(i => i.Id == id);
+
         return item == null ? null : MapToDto(item);
     }
 
@@ -68,22 +90,47 @@ public class InboxService : IInboxService
     {
         _logger.LogInformation("Creating new inbox item with title: {Title}, type: {Type}", dto.Title, dto.Type);
 
+        // Parse inline metadata from title
+        var contexts = await _contextService.GetActiveContextsAsync();
+        var projects = await _projectService.GetActiveProjectsAsync();
+        var parseResult = _parser.Parse(dto.Title, contexts, projects);
+
+        _logger.LogDebug(
+            "Parsed inbox item: cleaned='{CleanedTitle}', context={ContextId}, project={ProjectId}, pending={PendingProject}",
+            parseResult.CleanedTitle,
+            parseResult.ContextId,
+            parseResult.ProjectId,
+            parseResult.PendingProjectName);
+
         using var context = _contextFactory.CreateDbContext();
         var item = new InboxItem
         {
-            Title = dto.Title,
+            Title = parseResult.CleanedTitle,
+            RawTitle = dto.Title != parseResult.CleanedTitle ? dto.Title : null, // Only store if different
             Description = dto.Description,
             Type = dto.Type,
             SourcePath = dto.SourcePath,
             ExternalId = dto.ExternalId,
             ExternalSource = dto.ExternalSource,
-            CapturedAt = DateTime.UtcNow
+            CapturedAt = DateTime.UtcNow,
+            // Parsed suggestions
+            SuggestedContextId = parseResult.ContextId,
+            SuggestedProjectId = parseResult.ProjectId,
+            PendingProjectName = parseResult.PendingProjectName,
+            SuggestedPriority = parseResult.Priority,
+            SuggestedTimeMinutes = parseResult.TimeMinutes,
+            SuggestedDueDate = parseResult.DueDate,
+            SuggestedDestination = parseResult.Destination
         };
 
         context.InboxItems.Add(item);
         await context.SaveChangesAsync();
 
         _logger.LogInformation("Created inbox item with ID: {InboxItemId}", item.Id);
+
+        // Reload with navigation properties for DTO mapping
+        await context.Entry(item).Reference(i => i.SuggestedContext).LoadAsync();
+        await context.Entry(item).Reference(i => i.SuggestedProject).LoadAsync();
 
         await NotifyChangeAsync();
 
@@ -123,6 +170,17 @@ public class InboxService : IInboxService
         Description = item.Description,
         Type = item.Type.ToString(),
         CapturedAt = item.CapturedAt,
-        SourcePath = item.SourcePath
+        SourcePath = item.SourcePath,
+        // Parsed suggestions
+        RawTitle = item.RawTitle,
+        SuggestedContextId = item.SuggestedContextId,
+        SuggestedContextName = item.SuggestedContext?.DisplayName,
+        SuggestedProjectId = item.SuggestedProjectId,
+        SuggestedProjectTitle = item.SuggestedProject?.Title,
+        PendingProjectName = item.PendingProjectName,
+        SuggestedPriority = item.SuggestedPriority,
+        SuggestedTimeMinutes = item.SuggestedTimeMinutes,
+        SuggestedDueDate = item.SuggestedDueDate,
+        SuggestedDestination = item.SuggestedDestination
     };
 }

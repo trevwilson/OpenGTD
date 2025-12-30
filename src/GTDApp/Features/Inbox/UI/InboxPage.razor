@@ -2,6 +2,8 @@
 @implements IDisposable
 @inject IInboxService InboxService
 @inject NavigationManager NavigationManager
+@inject IContextService ContextService
+@inject IProjectService ProjectService
 
 <PageTitle>Inbox - GTD App</PageTitle>
 
@@ -17,15 +19,65 @@
         </Actions>
     </IrHeader>
 
-    <!-- Quick Capture -->
-    <div class="ir-capture-row">
-        <IrInput @bind-Value="_newItemTitle"
-                 Placeholder="Quick capture... (Enter to add)"
-                 Immediate="true"
-                 OnEnter="CaptureItem" />
-        <IrButton OnClick="CaptureItem" Disabled="@string.IsNullOrWhiteSpace(_newItemTitle)">
-            Add
-        </IrButton>
+    <!-- Quick Capture with Autocomplete -->
+    <div class="ir-capture-section">
+        <div class="ir-capture-row">
+            <InboxAutocompleteInput @bind-Value="_newItemTitle"
+                                    Placeholder="@_placeholderText"
+                                    OnEnter="CaptureItem"
+                                    @bind-ParseResult="_parseResult" />
+            <IrButton OnClick="CaptureItem" Disabled="@string.IsNullOrWhiteSpace(_newItemTitle)">
+                Add
+            </IrButton>
+        </div>
+
+        @if (_parseResult is not null && HasDetectedMetadata())
+        {
+            <div class="ir-capture-preview">
+                @if (_parseResult.ContextId.HasValue)
+                {
+                    <span class="ir-capture-preview-tag">
+                        <span class="ir-capture-preview-tag-icon">@@</span>@GetContextName(_parseResult.ContextId.Value)
+                    </span>
+                }
+                @if (_parseResult.ProjectId.HasValue)
+                {
+                    <span class="ir-capture-preview-tag">
+                        <span class="ir-capture-preview-tag-icon">+</span>@GetProjectName(_parseResult.ProjectId.Value)
+                    </span>
+                }
+                @if (!string.IsNullOrEmpty(_parseResult.PendingProjectName))
+                {
+                    <span class="ir-capture-preview-tag">
+                        <span class="ir-capture-preview-tag-icon">+</span>new: @_parseResult.PendingProjectName
+                    </span>
+                }
+                @if (_parseResult.TimeMinutes.HasValue)
+                {
+                    <span class="ir-capture-preview-tag">
+                        <span class="ir-capture-preview-tag-icon">~</span>@FormatTime(_parseResult.TimeMinutes.Value)
+                    </span>
+                }
+                @if (_parseResult.Priority.HasValue)
+                {
+                    <span class="ir-capture-preview-tag">
+                        <span class="ir-capture-preview-tag-icon">!</span>@_parseResult.Priority.Value
+                    </span>
+                }
+                @if (_parseResult.DueDate.HasValue)
+                {
+                    <span class="ir-capture-preview-tag">
+                        <span class="ir-capture-preview-tag-icon">due:</span>@_parseResult.DueDate.Value.ToString("MMM d")
+                    </span>
+                }
+                @if (_parseResult.Destination.HasValue)
+                {
+                    <span class="ir-capture-preview-tag">
+                        <span class="ir-capture-preview-tag-icon">~</span>@_parseResult.Destination.Value
+                    </span>
+                }
+            </div>
+        }
     </div>
 
     @if (_isLoading)
@@ -92,10 +144,17 @@
     private List<InboxItemDto> _items = new();
     private string _newItemTitle = string.Empty;
     private bool _isLoading = true;
+    private ParseResult? _parseResult;
+    private IReadOnlyList<ContextDto> _contexts = Array.Empty<ContextDto>();
+    private IReadOnlyList<ProjectDto> _projects = Array.Empty<ProjectDto>();
+    private const string _placeholderText = "Quick capture... (@context, +project, 5min, !high)";
 
     protected override async Task OnInitializedAsync()
     {
         InboxService.OnChange += OnDataChangedAsync;
+        // Load contexts and projects for preview display
+        _contexts = await ContextService.GetActiveContextsAsync();
+        _projects = await ProjectService.GetActiveProjectsAsync();
         await LoadItems();
     }
 
@@ -125,7 +184,8 @@
 
         await InboxService.CreateAsync(_newItemTitle.Trim());
         _newItemTitle = string.Empty;
-        await LoadItems();
+        _parseResult = null;
+        // OnChange event will trigger LoadItems via OnDataChangedAsync
     }
 
     private async Task DeleteItem(int id)
@@ -137,6 +197,37 @@
     private void ProcessItem(int id)
     {
         NavigationManager.NavigateTo($"/process/{id}");
+    }
+
+    private bool HasDetectedMetadata()
+    {
+        if (_parseResult is null) return false;
+        return _parseResult.ContextId.HasValue
+            || _parseResult.ProjectId.HasValue
+            || !string.IsNullOrEmpty(_parseResult.PendingProjectName)
+            || _parseResult.TimeMinutes.HasValue
+            || _parseResult.Priority.HasValue
+            || _parseResult.DueDate.HasValue
+            || _parseResult.Destination.HasValue;
+    }
+
+    private string GetContextName(int contextId)
+    {
+        return _contexts.FirstOrDefault(c => c.Id == contextId)?.DisplayName ?? "Unknown";
+    }
+
+    private string GetProjectName(int projectId)
+    {
+        return _projects.FirstOrDefault(p => p.Id == projectId)?.Title ?? "Unknown";
+    }
+
+    private string FormatTime(int minutes)
+    {
+        if (minutes < 60)
+            return $"{minutes}min";
+        var hours = minutes / 60;
+        var remainingMinutes = minutes % 60;
+        return remainingMinutes > 0 ? $"{hours}h {remainingMinutes}min" : $"{hours}h";
     }
 
     private IrBadgeVariant GetBadgeVariant(string type) => type.ToLower() switch

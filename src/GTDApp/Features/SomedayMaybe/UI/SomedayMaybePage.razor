@@ -1,5 +1,6 @@
 @page "/someday-maybe"
 @implements IDisposable
+@implements IAsyncDisposable
 @using GTDApp.Features.SomedayMaybe
 @using GTDApp.Features.Contexts
 @using GTDApp.Features.Projects
@@ -7,6 +8,7 @@
 @inject IContextService ContextService
 @inject IProjectService ProjectService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Someday/Maybe - GTD App</PageTitle>
 
@@ -183,69 +185,84 @@
         </IrAlert>
 
         <div class="ir-filters" style="margin-bottom: 1.25rem;">
-            <IrFilterGroup Label="Context">
-                <IrSelect TValue="int?" @bind-Value="_convertDto.ContextId">
+            <div class="ir-filter-group">
+                <label class="ir-filter-label"><span class="ir-kbd-sm">C</span> Context</label>
+                <select id="convert-context" class="ir-select" @bind="_convertDto.ContextId">
                     <option value="">No Context</option>
                     @foreach (var context in _contexts)
                     {
                         <option value="@context.Id">@context.DisplayName</option>
                     }
-                </IrSelect>
-            </IrFilterGroup>
-            <IrFilterGroup Label="Project">
-                <IrSelect TValue="int?" @bind-Value="_convertDto.ProjectId">
+                </select>
+            </div>
+            <div class="ir-filter-group">
+                <label class="ir-filter-label"><span class="ir-kbd-sm">O</span> Project</label>
+                <select id="convert-project" class="ir-select" @bind="_convertDto.ProjectId">
                     <option value="">No Project</option>
                     @foreach (var project in _projects)
                     {
                         <option value="@project.Id">@project.Title</option>
                     }
-                </IrSelect>
-            </IrFilterGroup>
+                </select>
+            </div>
         </div>
 
         <div class="ir-filters" style="margin-bottom: 1.25rem;">
-            <IrFilterGroup Label="Priority">
-                <IrSelect TValue="Priority" @bind-Value="_convertDto.Priority">
+            <div class="ir-filter-group">
+                <label class="ir-filter-label"><span class="ir-kbd-sm">I</span> Priority</label>
+                <select id="convert-priority" class="ir-select" @bind="_convertDto.Priority">
                     <option value="@Priority.Low">Low</option>
                     <option value="@Priority.Normal">Normal</option>
                     <option value="@Priority.High">High</option>
-                </IrSelect>
-            </IrFilterGroup>
-            <IrFilterGroup Label="Energy Level">
-                <IrSelect TValue="EnergyLevel?" @bind-Value="_convertDto.EnergyLevel">
+                </select>
+            </div>
+            <div class="ir-filter-group">
+                <label class="ir-filter-label"><span class="ir-kbd-sm">N</span> Energy</label>
+                <select id="convert-energy" class="ir-select" @bind="_convertDto.EnergyLevel">
                     <option value="">Any Energy</option>
                     <option value="@EnergyLevel.Low">Low</option>
                     <option value="@EnergyLevel.Medium">Medium</option>
                     <option value="@EnergyLevel.High">High</option>
-                </IrSelect>
-            </IrFilterGroup>
+                </select>
+            </div>
         </div>
 
-        <IrFormGroup Label="Estimated Time (minutes)">
-            <input type="number" class="ir-input" @bind="_convertDto.EstimatedMinutes" />
-        </IrFormGroup>
+        <div class="ir-filter-group" style="margin-bottom: 1.25rem;">
+            <label class="ir-filter-label"><span class="ir-kbd-sm">T</span> Time (minutes)</label>
+            <input type="number" id="convert-time" class="ir-input" style="max-width: 120px;" @bind="_convertDto.EstimatedMinutes" />
+        </div>
 
         <IrFormGroup Label="">
             <IrCheckbox @bind-Value="_convertDto.IsNextAction" Label="Mark as Next Action" />
         </IrFormGroup>
 
         <div class="ir-filters" style="margin-bottom: 1.25rem;">
-            <IrFilterGroup Label="Start Date">
-                <input type="date" class="ir-input" @bind="_convertDto.StartDate" />
-            </IrFilterGroup>
-            <IrFilterGroup Label="Due Date">
-                <input type="date" class="ir-input" @bind="_convertDto.DueDate" />
-            </IrFilterGroup>
-            <IrFilterGroup Label="Deadline">
-                <input type="date" class="ir-input" @bind="_convertDto.Deadline" />
-            </IrFilterGroup>
+            <div class="ir-filter-group">
+                <label class="ir-filter-label"><span class="ir-kbd-sm">B</span> Start</label>
+                <input type="date" id="convert-start" class="ir-input" @bind="_convertDto.StartDate" />
+            </div>
+            <div class="ir-filter-group">
+                <label class="ir-filter-label"><span class="ir-kbd-sm">U</span> Due</label>
+                <input type="date" id="convert-due" class="ir-input" @bind="_convertDto.DueDate" />
+            </div>
+            <div class="ir-filter-group">
+                <label class="ir-filter-label"><span class="ir-kbd-sm">L</span> Deadline</label>
+                <input type="date" id="convert-deadline" class="ir-input" @bind="_convertDto.Deadline" />
+            </div>
         </div>
     </ChildContent>
     <FooterContent>
-        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideConvertModal">Cancel</IrButton>
-        <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToAction" Disabled="@_isConverting">
-            Convert to Action
-        </IrButton>
+        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+            <span class="ir-text-muted" style="font-size: 0.75rem;">
+                <span class="ir-kbd-sm">Ctrl</span>+<span class="ir-kbd-sm">↵</span> to convert
+            </span>
+            <div style="display: flex; gap: 0.5rem;">
+                <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideConvertModal">Cancel</IrButton>
+                <IrButton Variant="IrButtonVariant.Success" OnClick="ConvertToAction" Disabled="@_isConverting">
+                    Convert to Action
+                </IrButton>
+            </div>
+        </div>
     </FooterContent>
 </IrModal>
 
@@ -291,6 +308,9 @@
     private UpdateSomedayMaybeDto _createDto = new();
     private UpdateSomedayMaybeDto _editDto = new();
     private ConvertSomedayMaybeToActionDto _convertDto = new();
+
+    private DotNetObjectReference<SomedayMaybePage>? _dotNetRef;
+    private bool _keyboardRegistered;
 
     private enum ViewMode
     {
@@ -459,7 +479,7 @@
         }
     }
 
-    private void ShowConvertModal(int id, string title)
+    private async Task ShowConvertModal(int id, string title)
     {
         _convertingItemId = id;
         _itemToConvertTitle = title;
@@ -470,10 +490,12 @@
         };
         _errorMessage = null;
         _showConvertModal = true;
+        await RegisterKeyboardHandler();
     }
 
-    private void HideConvertModal()
+    private async Task HideConvertModal()
     {
+        await UnregisterKeyboardHandler();
         _showConvertModal = false;
         _convertingItemId = null;
         _itemToConvertTitle = string.Empty;
@@ -494,7 +516,7 @@
         try
         {
             var action = await SomedayMaybeService.ConvertToActionAsync(_convertingItemId.Value, _convertDto);
-            HideConvertModal();
+            await HideConvertModal();
             await LoadDataAsync();
             Navigation.NavigateTo("/tasks");
         }
@@ -553,5 +575,83 @@
         SomedayMaybeService.OnChange -= OnDataChangedAsync;
         ContextService.OnChange -= OnDataChangedAsync;
         ProjectService.OnChange -= OnDataChangedAsync;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_keyboardRegistered)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("GTD.formKeyboard.unregister");
+            }
+            catch { /* Ignore disposal errors */ }
+        }
+        _dotNetRef?.Dispose();
+        Dispose();
+    }
+
+    private async Task RegisterKeyboardHandler()
+    {
+        if (_keyboardRegistered) return;
+        _dotNetRef = DotNetObjectReference.Create(this);
+        var shortcuts = new[] { "c", "o", "i", "n", "t", "b", "u", "l" };
+        await JS.InvokeVoidAsync("GTD.formKeyboard.register", _dotNetRef, shortcuts, "SomedayMaybeConvert");
+        _keyboardRegistered = true;
+    }
+
+    private async Task UnregisterKeyboardHandler()
+    {
+        if (!_keyboardRegistered) return;
+        await JS.InvokeVoidAsync("GTD.formKeyboard.unregister");
+        _keyboardRegistered = false;
+    }
+
+    [JSInvokable]
+    public async Task HandleKeyPress(string key, bool ctrl, bool shift, bool alt)
+    {
+        if (!_showConvertModal) return;
+
+        var lowerKey = key.ToLowerInvariant();
+
+        // Ctrl+Enter to convert
+        if (key == "Ctrl+Enter" || (key == "Enter" && ctrl))
+        {
+            await ConvertToAction();
+            return;
+        }
+
+        // Escape to close
+        if (key == "Escape")
+        {
+            await HideConvertModal();
+            StateHasChanged();
+            return;
+        }
+
+        // Field focus shortcuts
+        var elementId = lowerKey switch
+        {
+            "c" => "convert-context",
+            "o" => "convert-project",
+            "i" => "convert-priority",
+            "n" => "convert-energy",
+            "t" => "convert-time",
+            "b" => "convert-start",
+            "u" => "convert-due",
+            "l" => "convert-deadline",
+            _ => null
+        };
+
+        if (elementId != null)
+        {
+            await JS.InvokeVoidAsync("GTD.formKeyboard.focusElement", elementId);
+        }
+    }
+
+    [JSInvokable]
+    public Task HandleInputEnter(string elementId, string value)
+    {
+        return Task.CompletedTask;
     }
 }

@@ -1,7 +1,9 @@
 @using GTDApp.Features.Actions
 @using GTDApp.Features.Contexts
+@implements IAsyncDisposable
 @inject IActionService ActionService
 @inject IContextService ContextService
+@inject IJSRuntime JS
 
 <IrModal Title="Edit Action" Show="Show" OnClose="Close" Size="IrModalSize.Large">
     <ChildContent>
@@ -27,48 +29,56 @@
             </IrFormGroup>
 
             <div class="ir-filters" style="margin-bottom: 1.25rem;">
-                <IrFilterGroup Label="Context">
-                    <IrSelect TValue="int?" @bind-Value="_actionDto.ContextId">
+                <div class="ir-filter-group">
+                    <label class="ir-filter-label"><span class="ir-kbd-sm">C</span> Context</label>
+                    <select id="edit-action-context" class="ir-select" @bind="_actionDto.ContextId">
                         <option value="">No Context</option>
                         @foreach (var context in _contexts)
                         {
                             <option value="@context.Id">@context.DisplayName</option>
                         }
-                    </IrSelect>
-                </IrFilterGroup>
-                <IrFilterGroup Label="Priority">
-                    <IrSelect TValue="Priority" @bind-Value="_actionDto.Priority">
+                    </select>
+                </div>
+                <div class="ir-filter-group">
+                    <label class="ir-filter-label"><span class="ir-kbd-sm">I</span> Priority</label>
+                    <select id="edit-action-priority" class="ir-select" @bind="_actionDto.Priority">
                         <option value="@Priority.Low">Low</option>
                         <option value="@Priority.Normal">Normal</option>
                         <option value="@Priority.High">High</option>
-                    </IrSelect>
-                </IrFilterGroup>
+                        <option value="@Priority.Urgent">Urgent</option>
+                    </select>
+                </div>
             </div>
 
             <div class="ir-filters" style="margin-bottom: 1.25rem;">
-                <IrFilterGroup Label="Energy Level">
-                    <IrSelect TValue="EnergyLevel?" @bind-Value="_actionDto.EnergyLevel">
+                <div class="ir-filter-group">
+                    <label class="ir-filter-label"><span class="ir-kbd-sm">N</span> Energy</label>
+                    <select id="edit-action-energy" class="ir-select" @bind="_actionDto.EnergyLevel">
                         <option value="">Any Energy</option>
                         <option value="@EnergyLevel.Low">Low</option>
                         <option value="@EnergyLevel.Medium">Medium</option>
                         <option value="@EnergyLevel.High">High</option>
-                    </IrSelect>
-                </IrFilterGroup>
-                <IrFilterGroup Label="Time (min)">
-                    <input type="number" class="ir-input" @bind="_actionDto.EstimatedMinutes" placeholder="Minutes" />
-                </IrFilterGroup>
+                    </select>
+                </div>
+                <div class="ir-filter-group">
+                    <label class="ir-filter-label"><span class="ir-kbd-sm">T</span> Time</label>
+                    <input type="number" id="edit-action-time" class="ir-input" @bind="_actionDto.EstimatedMinutes" placeholder="Minutes" />
+                </div>
             </div>
 
             <div class="ir-filters" style="margin-bottom: 1.25rem;">
-                <IrFilterGroup Label="Start Date">
-                    <input type="date" class="ir-input" @bind="_actionDto.StartDate" />
-                </IrFilterGroup>
-                <IrFilterGroup Label="Due Date">
-                    <input type="date" class="ir-input" @bind="_actionDto.DueDate" />
-                </IrFilterGroup>
-                <IrFilterGroup Label="Deadline">
-                    <input type="date" class="ir-input" @bind="_actionDto.Deadline" />
-                </IrFilterGroup>
+                <div class="ir-filter-group">
+                    <label class="ir-filter-label"><span class="ir-kbd-sm">B</span> Start</label>
+                    <input type="date" id="edit-action-start" class="ir-input" @bind="_actionDto.StartDate" />
+                </div>
+                <div class="ir-filter-group">
+                    <label class="ir-filter-label"><span class="ir-kbd-sm">U</span> Due</label>
+                    <input type="date" id="edit-action-due" class="ir-input" @bind="_actionDto.DueDate" />
+                </div>
+                <div class="ir-filter-group">
+                    <label class="ir-filter-label"><span class="ir-kbd-sm">L</span> Deadline</label>
+                    <input type="date" id="edit-action-deadline" class="ir-input" @bind="_actionDto.Deadline" />
+                </div>
             </div>
 
             <IrFormGroup Label="">
@@ -154,14 +164,21 @@
         }
     </ChildContent>
     <FooterContent>
-        <IrButton Variant="IrButtonVariant.Secondary" OnClick="Close" Disabled="_isSaving">Cancel</IrButton>
-        <IrButton OnClick="HandleSave" Disabled="@(_isSaving || string.IsNullOrWhiteSpace(_actionDto.Title))">
-            @if (_isSaving)
-            {
-                <IrSpinner Size="IrSpinnerSize.Small" />
-            }
-            Save Changes
-        </IrButton>
+        <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+            <span class="ir-text-muted" style="font-size: 0.75rem;">
+                <span class="ir-kbd-sm">Ctrl</span>+<span class="ir-kbd-sm">↵</span> to save
+            </span>
+            <div style="display: flex; gap: 0.5rem;">
+                <IrButton Variant="IrButtonVariant.Secondary" OnClick="Close" Disabled="_isSaving">Cancel</IrButton>
+                <IrButton OnClick="HandleSave" Disabled="@(_isSaving || string.IsNullOrWhiteSpace(_actionDto.Title))">
+                    @if (_isSaving)
+                    {
+                        <IrSpinner Size="IrSpinnerSize.Small" />
+                    }
+                    Save Changes
+                </IrButton>
+            </div>
+        </div>
     </FooterContent>
 </IrModal>
 
@@ -207,12 +224,99 @@
     private int? _selectedPrerequisiteId;
     private string? _dependencyErrorMessage;
 
+    private DotNetObjectReference<EditActionModal>? _dotNetRef;
+    private bool _keyboardRegistered;
+
     protected override async Task OnParametersSetAsync()
     {
         if (Show && ActionId.HasValue)
         {
             await LoadAction();
+            await RegisterKeyboardHandler();
         }
+        else if (!Show && _keyboardRegistered)
+        {
+            await UnregisterKeyboardHandler();
+        }
+    }
+
+    private async Task RegisterKeyboardHandler()
+    {
+        if (_keyboardRegistered) return;
+        _dotNetRef = DotNetObjectReference.Create(this);
+        var shortcuts = new[] { "c", "i", "n", "t", "b", "u", "l" };
+        await JS.InvokeVoidAsync("GTD.formKeyboard.register", _dotNetRef, shortcuts, "EditActionModal");
+        _keyboardRegistered = true;
+    }
+
+    private async Task UnregisterKeyboardHandler()
+    {
+        if (!_keyboardRegistered) return;
+        await JS.InvokeVoidAsync("GTD.formKeyboard.unregister");
+        _keyboardRegistered = false;
+    }
+
+    [JSInvokable]
+    public async Task HandleKeyPress(string key, bool ctrl, bool shift, bool alt)
+    {
+        if (_showAddPrerequisiteModal) return; // Don't handle if sub-modal is open
+
+        var lowerKey = key.ToLowerInvariant();
+
+        // Ctrl+Enter to save
+        if (key == "Ctrl+Enter" || (key == "Enter" && ctrl))
+        {
+            if (!string.IsNullOrWhiteSpace(_actionDto.Title))
+            {
+                await HandleSave();
+            }
+            return;
+        }
+
+        // Escape to close
+        if (key == "Escape")
+        {
+            await Close();
+            return;
+        }
+
+        // Field focus shortcuts
+        var elementId = lowerKey switch
+        {
+            "c" => "edit-action-context",
+            "i" => "edit-action-priority",
+            "n" => "edit-action-energy",
+            "t" => "edit-action-time",
+            "b" => "edit-action-start",
+            "u" => "edit-action-due",
+            "l" => "edit-action-deadline",
+            _ => null
+        };
+
+        if (elementId != null)
+        {
+            await JS.InvokeVoidAsync("GTD.formKeyboard.focusElement", elementId);
+        }
+    }
+
+    [JSInvokable]
+    public Task HandleInputEnter(string elementId, string value)
+    {
+        // Could handle Enter in specific inputs if needed
+        return Task.CompletedTask;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_keyboardRegistered)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("GTD.formKeyboard.unregister");
+            }
+            catch { /* Ignore disposal errors */ }
+        }
+        _dotNetRef?.Dispose();
     }
 
     private async Task LoadAction()
@@ -270,6 +374,7 @@
 
     private async Task Close()
     {
+        await UnregisterKeyboardHandler();
         Show = false;
         await ShowChanged.InvokeAsync(false);
         _actionDto = new();

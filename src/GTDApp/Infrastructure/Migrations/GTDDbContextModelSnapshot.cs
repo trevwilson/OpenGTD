@@ -343,9 +343,35 @@ namespace GTDApp.Infrastructure.Migrations
                     b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PendingProjectName")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RawTitle")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SourcePath")
                         .HasMaxLength(2000)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("SuggestedContextId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SuggestedDestination")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly?>("SuggestedDueDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SuggestedPriority")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SuggestedProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SuggestedTimeMinutes")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -361,6 +387,10 @@ namespace GTDApp.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CapturedAt");
+
+                    b.HasIndex("SuggestedContextId");
+
+                    b.HasIndex("SuggestedProjectId");
 
                     b.ToTable("InboxItems", (string)null);
                 });
@@ -674,6 +704,23 @@ namespace GTDApp.Infrastructure.Migrations
                     b.Navigation("InboxItem");
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("GTDApp.Features.Inbox.InboxItem", b =>
+                {
+                    b.HasOne("GTDApp.Features.Contexts.Context", "SuggestedContext")
+                        .WithMany()
+                        .HasForeignKey("SuggestedContextId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("GTDApp.Features.Projects.Project", "SuggestedProject")
+                        .WithMany()
+                        .HasForeignKey("SuggestedProjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("SuggestedContext");
+
+                    b.Navigation("SuggestedProject");
                 });
 
             modelBuilder.Entity("GTDApp.Features.Reference.ReferenceTag", b =>
