@@ -7,6 +7,7 @@
     <IrInlineText @bind-Value="title" OnSave="HandleSave" />
     <IrInlineText @bind-Value="title" Size="IrInlineTextSize.Title" OnSave="HandleSave" />
     <IrInlineText @bind-Value="name" Placeholder="Enter name..." OnSave="HandleSave" />
+    <IrInlineText @bind-Value="title" KeyboardHint="Alt+H" @ref="_ref" OnSave="Save" />
 *@
 
 @if (_isEditing)
@@ -23,8 +24,7 @@
 else
 {
     <div class="ir-inline-text ir-inline-text-@SizeClass ir-inline-text-display @(string.IsNullOrEmpty(Value) ? "ir-inline-text-empty" : "")"
-         @onclick="StartEditing"
-         title="Click to edit">
+         @onclick="StartEditing">
         @if (!string.IsNullOrEmpty(Value))
         {
             <span class="ir-inline-text-value">@Value</span>
@@ -33,7 +33,13 @@ else
         {
             <span class="ir-inline-text-placeholder">@(Placeholder ?? "Click to edit...")</span>
         }
-        <span class="ir-inline-text-hint">✎</span>
+        <span class="ir-inline-text-hints">
+            @if (!string.IsNullOrEmpty(KeyboardHint))
+            {
+                <span class="ir-kbd-sm">@KeyboardHint</span>
+            }
+            <span class="ir-inline-text-pencil">✎</span>
+        </span>
     </div>
 }
 
@@ -78,6 +84,12 @@ else
     [Parameter]
     public bool ReadOnly { get; set; }
 
+    /// <summary>
+    /// Optional keyboard shortcut hint shown next to the edit icon (e.g., "Alt+H").
+    /// </summary>
+    [Parameter]
+    public string? KeyboardHint { get; set; }
+
     private string SizeClass => Size switch
     {
         IrInlineTextSize.Title => "title",
@@ -86,12 +98,16 @@ else
         _ => "default"
     };
 
-    private void StartEditing()
+    /// <summary>
+    /// Programmatically enter edit mode. Call via @ref for keyboard shortcuts.
+    /// </summary>
+    public void StartEditing()
     {
         if (ReadOnly) return;
 
         _editValue = Value ?? "";
         _isEditing = true;
+        StateHasChanged();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

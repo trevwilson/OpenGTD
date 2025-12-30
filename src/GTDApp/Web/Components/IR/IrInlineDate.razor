@@ -1,11 +1,11 @@
 @*
-    IrInlineDate - Inline editable date field with clear button.
+    IrInlineDate - Inline editable date field.
 
-    Displays as a tag-styled element. Click to edit, ✕ to clear.
+    Displays as a tag-styled element. Click to edit via date picker.
+    To clear: click to edit, clear the input value, then blur.
 
     Usage:
     <IrInlineDate @bind-Value="_dueDate" Label="Due" OnChange="SaveProject" />
-    <IrInlineDate @bind-Value="_deadline" Label="Deadline" AllowClear="true" OnChange="SaveProject" />
 *@
 
 <div class="ir-inline-date @(_isEditing ? "ir-inline-date-editing" : "") @(Value.HasValue ? "" : "ir-inline-date-empty")">
@@ -20,19 +20,13 @@
     }
     else if (Value.HasValue)
     {
-        <span class="ir-inline-date-display" @onclick="StartEditing" title="Click to change">
+        <span class="ir-inline-date-display" @onclick="StartEditing">
             @if (!string.IsNullOrEmpty(Label))
             {
                 <span class="ir-inline-date-label">@Label:</span>
             }
             <span class="ir-inline-date-value">@FormatDate(Value.Value)</span>
         </span>
-        @if (AllowClear)
-        {
-            <button type="button" class="ir-inline-date-clear" @onclick="ClearDate" @onclick:stopPropagation="true" title="Clear date">
-                ✕
-            </button>
-        }
     }
     else
     {
@@ -70,12 +64,6 @@
     /// </summary>
     [Parameter]
     public string? Label { get; set; }
-
-    /// <summary>
-    /// If true, shows a clear button when a date is set.
-    /// </summary>
-    [Parameter]
-    public bool AllowClear { get; set; } = true;
 
     /// <summary>
     /// Callback invoked after the value changes.
@@ -132,16 +120,6 @@
     {
         // Close editing without changing value
         _isEditing = false;
-    }
-
-    private async Task ClearDate()
-    {
-        await ValueChanged.InvokeAsync(null);
-
-        if (OnChange.HasDelegate)
-        {
-            await OnChange.InvokeAsync();
-        }
     }
 
     private static string FormatDate(DateTime date)

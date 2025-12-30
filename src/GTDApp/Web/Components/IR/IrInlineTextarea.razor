@@ -19,8 +19,7 @@
 else
 {
     <div class="ir-inline-textarea ir-inline-textarea-display @(string.IsNullOrEmpty(Value) ? "ir-inline-textarea-empty" : "")"
-         @onclick="StartEditing"
-         title="Click to edit">
+         @onclick="StartEditing">
         @if (!string.IsNullOrEmpty(Value))
         {
             <span class="ir-inline-textarea-value">@Value</span>

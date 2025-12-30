@@ -68,7 +68,9 @@
             <IrInlineText @bind-Value="_editedTitle"
                           Size="IrInlineTextSize.Title"
                           OnSave="SyncTitleToAllDtos"
-                          Placeholder="Enter title..." />
+                          Placeholder="Enter title..."
+                          KeyboardHint="Alt+H"
+                          @ref="_titleInlineText" />
 
             @if (!string.IsNullOrEmpty(_currentItem.Description))
             {
@@ -663,6 +665,7 @@
                 </div>
                 <div class="ir-help-section">
                     <h4>Fields</h4>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+H</span> Headline (title)</div>
                     <div class="ir-help-row"><span class="ir-kbd">Alt+D</span> Description</div>
                     <div class="ir-help-row"><span class="ir-kbd">Alt+C</span> Context</div>
                     <div class="ir-help-row"><span class="ir-kbd">Alt+P</span> Project</div>
@@ -722,6 +725,7 @@
 
     private string _editedTitle = string.Empty;
     private bool _isEditingDescription;
+    private IrInlineText? _titleInlineText;
 
     private string? _activeDropdown;
     private bool _showHelp;
@@ -1044,6 +1048,12 @@
 
         switch (key)
         {
+            // H = Headline (title)
+            case "Alt+H":
+                _titleInlineText?.StartEditing();
+                StateHasChanged();
+                return;
+
             // D = Description
             case "Alt+D":
                 if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
