@@ -6,6 +6,7 @@ using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Processing;
 using GTDApp.Features.Projects;
+using GTDApp.Features.Reference;
 using GTDApp.Features.SomedayMaybe;
 using GTDApp.Features.WeeklyReview;
 using GTDApp.Shared;
@@ -69,6 +70,7 @@ public static class DependencyInjection
         services.AddScoped<IActionService, ActionService>();
         services.AddScoped<IProjectService, ProjectService>();
         services.AddScoped<ISomedayMaybeService, SomedayMaybeService>();
+        services.AddScoped<IReferenceService, ReferenceService>();
         services.AddScoped<IWeeklyReviewService, WeeklyReviewService>();
 
         // Register file storage (singleton - no per-request state)

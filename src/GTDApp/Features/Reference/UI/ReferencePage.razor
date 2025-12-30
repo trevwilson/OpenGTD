@@ -1,0 +1,409 @@
+@page "/reference"
+@implements IDisposable
+@using GTDApp.Features.Reference
+@inject IReferenceService ReferenceService
+
+<PageTitle>Reference - GTD App</PageTitle>
+
+<IrPageWrapper>
+    <IrHeader Title="Reference" Subtitle="@($"{_filteredItems.Count} items")">
+        <Actions>
+            <IrButton OnClick="ShowCreateModal">Add Reference</IrButton>
+        </Actions>
+    </IrHeader>
+
+    <!-- Filters -->
+    <IrFilters>
+        <IrFilterGroup Label="Search">
+            <IrInput @bind-Value="_searchText" @bind-Value:after="ApplyFilters" Placeholder="Search titles, descriptions, tags..." />
+        </IrFilterGroup>
+        <IrFilterGroup Label="Tag">
+            <IrSelect TValue="string" @bind-Value="_selectedTag" @bind-Value:after="ApplyFilters">
+                <option value="">All Tags</option>
+                @foreach (var tag in _tags)
+                {
+                    <option value="@tag.Name">@tag.Name (@tag.ReferenceCount)</option>
+                }
+            </IrSelect>
+        </IrFilterGroup>
+    </IrFilters>
+
+    @if (_isLoading)
+    {
+        <div class="ir-loading">
+            <IrSpinner />
+            <span class="ir-loading-text">Loading references...</span>
+        </div>
+    }
+    else if (_filteredItems.Count == 0)
+    {
+        <IrEmpty Title="No References Found"
+                 Description="@GetEmptyDescription()">
+            <Icon>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+            </Icon>
+        </IrEmpty>
+    }
+    else
+    {
+        <IrCardGrid>
+            @foreach (var item in _filteredItems)
+            {
+                <IrCard Title="@item.Title" Description="@item.Description" OnClick="@(() => EditItem(item.Id))">
+                    <HeaderBadges>
+                        @if (!string.IsNullOrEmpty(item.SourceDescription))
+                        {
+                            <IrBadge Variant="IrBadgeVariant.Neutral">@item.SourceDescription</IrBadge>
+                        }
+                    </HeaderBadges>
+                    <Tags>
+                        @if (!string.IsNullOrEmpty(item.Url))
+                        {
+                            <a href="@item.Url" target="_blank" rel="noopener noreferrer" class="ir-tag ir-tag-context"
+                               @onclick:stopPropagation="true" title="Open link">
+                                @GetUrlDisplayText(item.Url)
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left: 4px; vertical-align: middle;">
+                                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                    <polyline points="15 3 21 3 21 9"></polyline>
+                                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                                </svg>
+                            </a>
+                        }
+                        @foreach (var tag in item.Tags)
+                        {
+                            <IrTag>@tag</IrTag>
+                        }
+                    </Tags>
+                    <Actions>
+                        <button type="button" class="ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon ir-btn-danger-hover"
+                                @onclick="() => ConfirmDelete(item.Id, item.Title)"
+                                @onclick:stopPropagation="true"
+                                title="Delete">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                        </button>
+                    </Actions>
+                </IrCard>
+            }
+        </IrCardGrid>
+    }
+</IrPageWrapper>
+
+<!-- Create Modal -->
+<IrModal Title="Add Reference" Show="_showCreateModal" OnClose="HideCreateModal">
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(_createErrorMessage))
+        {
+            <IrAlert Variant="IrAlertVariant.Danger">@_createErrorMessage</IrAlert>
+        }
+        <IrFormGroup Label="Title" Required="true">
+            <IrInput @bind-Value="_createDto.Title" Placeholder="Reference title" />
+        </IrFormGroup>
+        <IrFormGroup Label="URL">
+            <IrInput @bind-Value="_createDto.Url" Placeholder="https://..." />
+        </IrFormGroup>
+        <IrFormGroup Label="Description">
+            <IrTextarea @bind-Value="_createDto.Description" Rows="3" Placeholder="Optional notes about this reference" />
+        </IrFormGroup>
+        <IrFormGroup Label="Tags" Hint="Comma-separated, e.g.: recipes, cooking, italian">
+            <IrInput @bind-Value="_createTagsInput" Placeholder="tag1, tag2, tag3" />
+        </IrFormGroup>
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideCreateModal">Cancel</IrButton>
+        <IrButton OnClick="CreateItem" Disabled="@(string.IsNullOrWhiteSpace(_createDto.Title) || _isCreating)">
+            Add Reference
+        </IrButton>
+    </FooterContent>
+</IrModal>
+
+<!-- Edit Modal -->
+<IrModal Title="Edit Reference" Show="_showEditModal" OnClose="HideEditModal">
+    <ChildContent>
+        @if (!string.IsNullOrEmpty(_errorMessage))
+        {
+            <IrAlert Variant="IrAlertVariant.Danger">@_errorMessage</IrAlert>
+        }
+        <IrFormGroup Label="Title" Required="true">
+            <IrInput @bind-Value="_editDto.Title" />
+        </IrFormGroup>
+        <IrFormGroup Label="URL">
+            <IrInput @bind-Value="_editDto.Url" Placeholder="https://..." />
+        </IrFormGroup>
+        <IrFormGroup Label="Description">
+            <IrTextarea @bind-Value="_editDto.Description" Rows="3" />
+        </IrFormGroup>
+        <IrFormGroup Label="Tags" Hint="Comma-separated, e.g.: recipes, cooking, italian">
+            <IrInput @bind-Value="_editTagsInput" Placeholder="tag1, tag2, tag3" />
+        </IrFormGroup>
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideEditModal">Cancel</IrButton>
+        <IrButton OnClick="SaveEdit" Disabled="@(string.IsNullOrWhiteSpace(_editDto.Title) || _isSaving)">
+            Save Changes
+        </IrButton>
+    </FooterContent>
+</IrModal>
+
+<!-- Delete Confirmation Modal -->
+<IrModal Title="Delete Reference" Show="_showDeleteModal" OnClose="HideDeleteModal">
+    <ChildContent>
+        <p>Are you sure you want to delete "<strong>@_itemToDeleteTitle</strong>"?</p>
+        <p class="ir-text-muted">This action cannot be undone.</p>
+    </ChildContent>
+    <FooterContent>
+        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideDeleteModal">Cancel</IrButton>
+        <IrButton Variant="IrButtonVariant.Danger" OnClick="DeleteItem" Disabled="@_isDeleting">
+            Delete
+        </IrButton>
+    </FooterContent>
+</IrModal>
+
+@code {
+    private List<ReferenceItemDto> _allItems = new();
+    private List<ReferenceItemDto> _filteredItems = new();
+    private List<TagDto> _tags = new();
+    private string? _selectedTag;
+    private string? _searchText;
+    private bool _isLoading = true;
+    private bool _showCreateModal = false;
+    private bool _showEditModal = false;
+    private bool _showDeleteModal = false;
+    private bool _isCreating = false;
+    private bool _isSaving = false;
+    private bool _isDeleting = false;
+    private int? _editingItemId = null;
+    private int? _deletingItemId = null;
+    private string _itemToDeleteTitle = string.Empty;
+    private string? _errorMessage = null;
+    private string? _createErrorMessage = null;
+    private UpdateReferenceItemDto _createDto = new();
+    private UpdateReferenceItemDto _editDto = new();
+    private string _createTagsInput = string.Empty;
+    private string _editTagsInput = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ReferenceService.OnChange += OnDataChangedAsync;
+        await LoadDataAsync();
+    }
+
+    private async Task OnDataChangedAsync()
+    {
+        await LoadDataAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task LoadDataAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            _allItems = await ReferenceService.GetAllAsync(_selectedTag, _searchText);
+            _tags = await ReferenceService.GetAllTagsAsync();
+            _filteredItems = _allItems;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private string GetEmptyDescription()
+    {
+        if (!string.IsNullOrWhiteSpace(_searchText) || !string.IsNullOrWhiteSpace(_selectedTag))
+        {
+            return "No references match your search criteria. Try adjusting your filters.";
+        }
+        return "Your reference library is empty. Store links to articles, documentation, or other non-actionable materials here.";
+    }
+
+    private static string GetUrlDisplayText(string url)
+    {
+        try
+        {
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                return uri.Host;
+            }
+        }
+        catch { }
+        return url.Length > 30 ? url[..27] + "..." : url;
+    }
+
+    private void ApplyFilters()
+    {
+        // Filters are applied server-side in LoadDataAsync
+        _ = LoadDataAsync();
+    }
+
+    private void ShowCreateModal()
+    {
+        _createDto = new UpdateReferenceItemDto();
+        _createTagsInput = string.Empty;
+        _createErrorMessage = null;
+        _showCreateModal = true;
+    }
+
+    private void HideCreateModal()
+    {
+        _showCreateModal = false;
+        _createDto = new UpdateReferenceItemDto();
+        _createTagsInput = string.Empty;
+        _createErrorMessage = null;
+    }
+
+    private async Task CreateItem()
+    {
+        if (string.IsNullOrWhiteSpace(_createDto.Title))
+        {
+            _createErrorMessage = "Title is required.";
+            return;
+        }
+
+        _isCreating = true;
+        _createErrorMessage = null;
+
+        try
+        {
+            _createDto.Tags = ParseTags(_createTagsInput);
+            await ReferenceService.CreateAsync(_createDto);
+            HideCreateModal();
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            _createErrorMessage = ex.Message;
+        }
+        finally
+        {
+            _isCreating = false;
+        }
+    }
+
+    private async Task EditItem(int id)
+    {
+        _editingItemId = id;
+        _errorMessage = null;
+
+        var item = await ReferenceService.GetByIdAsync(id);
+        if (item == null)
+        {
+            _errorMessage = "Reference not found.";
+            return;
+        }
+
+        _editDto = new UpdateReferenceItemDto
+        {
+            Title = item.Title,
+            Description = item.Description,
+            Url = item.Url,
+            Tags = item.Tags
+        };
+        _editTagsInput = string.Join(", ", item.Tags);
+
+        _showEditModal = true;
+    }
+
+    private void HideEditModal()
+    {
+        _showEditModal = false;
+        _editingItemId = null;
+        _editDto = new UpdateReferenceItemDto();
+        _editTagsInput = string.Empty;
+        _errorMessage = null;
+    }
+
+    private async Task SaveEdit()
+    {
+        if (!_editingItemId.HasValue || string.IsNullOrWhiteSpace(_editDto.Title))
+        {
+            _errorMessage = "Title is required.";
+            return;
+        }
+
+        _isSaving = true;
+        _errorMessage = null;
+
+        try
+        {
+            _editDto.Tags = ParseTags(_editTagsInput);
+            await ReferenceService.UpdateAsync(_editingItemId.Value, _editDto);
+            HideEditModal();
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private void ConfirmDelete(int id, string title)
+    {
+        _deletingItemId = id;
+        _itemToDeleteTitle = title;
+        _showDeleteModal = true;
+    }
+
+    private void HideDeleteModal()
+    {
+        _showDeleteModal = false;
+        _deletingItemId = null;
+        _itemToDeleteTitle = string.Empty;
+    }
+
+    private async Task DeleteItem()
+    {
+        if (!_deletingItemId.HasValue)
+        {
+            return;
+        }
+
+        _isDeleting = true;
+
+        try
+        {
+            await ReferenceService.DeleteAsync(_deletingItemId.Value);
+            HideDeleteModal();
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+            HideDeleteModal();
+        }
+        finally
+        {
+            _isDeleting = false;
+        }
+    }
+
+    private static List<string> ParseTags(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return new List<string>();
+        }
+
+        return input
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(t => t.Trim())
+            .Where(t => !string.IsNullOrEmpty(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    public void Dispose()
+    {
+        ReferenceService.OnChange -= OnDataChangedAsync;
+    }
+}
