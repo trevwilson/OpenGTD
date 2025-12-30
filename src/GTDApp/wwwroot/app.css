@@ -2184,6 +2184,185 @@ body.is-dragging .inbox-drop-zone--fullpage {
     font-family: var(--ir-font-mono);
 }
 
+/* ========================================
+   RICH SELECT (Type-to-filter dropdown)
+   ======================================== */
+
+.theme-ink-refined .ir-rich-select {
+    position: relative;
+    display: inline-block;
+}
+
+.theme-ink-refined .ir-rich-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 120px;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition-fast);
+    text-align: left;
+}
+
+.theme-ink-refined .ir-rich-select-trigger:hover:not(.disabled) {
+    border-color: var(--ir-border-hover);
+    background: var(--ir-surface-raised);
+}
+
+.theme-ink-refined .ir-rich-select-trigger:focus {
+    outline: none;
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-rich-select-trigger.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.theme-ink-refined .ir-rich-select-open .ir-rich-select-trigger {
+    border-color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-rich-select-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.theme-ink-refined .ir-rich-select-placeholder {
+    flex: 1;
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-rich-select-arrow {
+    flex-shrink: 0;
+    color: var(--ir-text-muted);
+    font-size: 0.75rem;
+    transition: transform var(--ir-transition-fast);
+}
+
+.theme-ink-refined .ir-rich-select-open .ir-rich-select-arrow {
+    transform: rotate(180deg);
+}
+
+.theme-ink-refined .ir-rich-select-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+    max-width: 320px;
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+    overflow: hidden;
+    animation: ir-dropdown-in 0.15s ease;
+}
+
+.theme-ink-refined .ir-rich-select-search {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-rich-select-search-input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    box-sizing: border-box;
+}
+
+.theme-ink-refined .ir-rich-select-search-input:focus {
+    outline: none;
+    border-color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-rich-select-search-input::placeholder {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-rich-select-options {
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 0.25rem;
+}
+
+.theme-ink-refined .ir-rich-select-option {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--ir-transition-fast);
+}
+
+.theme-ink-refined .ir-rich-select-option:hover,
+.theme-ink-refined .ir-rich-select-option.highlighted {
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+}
+
+/* Selected but NOT highlighted - no special styling, current value is implicit */
+.theme-ink-refined .ir-rich-select-option.selected:not(.highlighted) {
+    /* Intentionally unstyled - the trigger button shows current value */
+}
+
+/* Both highlighted and selected - keyboard focus takes priority */
+.theme-ink-refined .ir-rich-select-option.highlighted.selected {
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+    font-weight: 600;
+}
+
+.theme-ink-refined .ir-rich-select-empty {
+    padding: 1rem;
+    text-align: center;
+    color: var(--ir-text-muted);
+    font-size: 0.875rem;
+}
+
+.theme-ink-refined .ir-rich-select-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+}
+
+/* Badge in rich select items */
+.theme-ink-refined .ir-rich-select-badge {
+    flex-shrink: 0;
+    padding: 0.125rem 0.375rem;
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 3px;
+}
+
 /* Capture preview tags */
 .theme-ink-refined .ir-capture-preview {
     display: flex;
@@ -2512,6 +2691,20 @@ body.is-dragging .inbox-drop-zone--fullpage {
     background: var(--ir-success-muted);
 }
 
+/* Help modal */
+.theme-ink-refined .ir-help-intro {
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--ir-surface);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text-secondary);
+}
+
+.theme-ink-refined .ir-help-intro p {
+    margin: 0;
+}
+
 /* Help modal grid */
 .theme-ink-refined .ir-help-grid {
     display: grid;
@@ -2710,6 +2903,78 @@ body.is-dragging .inbox-drop-zone--fullpage {
     height: 1rem;
     accent-color: var(--ir-accent);
     cursor: pointer;
+}
+
+/* Toast notification */
+.theme-ink-refined .ir-toast {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    animation: slideIn 0.2s ease-out;
+}
+
+.theme-ink-refined .ir-toast-bottom {
+    bottom: 2rem;
+}
+
+.theme-ink-refined .ir-toast-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--ir-surface-raised);
+    border: 1px solid var(--ir-border);
+    border-radius: var(--ir-radius-md);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    font-size: 0.875rem;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-toast-action {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+    border: none;
+    border-radius: var(--ir-radius-sm);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--ir-transition-fast);
+}
+
+.theme-ink-refined .ir-toast-action:hover {
+    background: var(--ir-accent);
+    color: var(--ir-surface);
+}
+
+.theme-ink-refined .ir-toast-dismiss {
+    padding: 0.25rem 0.5rem;
+    background: transparent;
+    border: none;
+    color: var(--ir-text-muted);
+    font-size: 1rem;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity var(--ir-transition-fast);
+}
+
+.theme-ink-refined .ir-toast-dismiss:hover {
+    opacity: 1;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(1rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
 }
 
 /* Inline dropdown overlay */

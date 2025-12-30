@@ -1,6 +1,14 @@
 /**
  * Processing page keyboard handler.
- * Provides global keyboard shortcuts for rapid inbox processing.
+ * Uses Alt+key modifier system for zero ambiguity between commands and typing.
+ *
+ * Keyboard model:
+ * - Alt+1-6: Select destination (Action, Project, Delegate, Reference, Someday, Trash)
+ * - Alt+letter: Open field dropdown or focus text input
+ * - Alt+Enter: Confirm processing
+ * - Escape: Close dropdown / blur input / close help
+ * - Plain typing: Goes to focused input, or does nothing if no input focused
+ * - ?: Toggle help (no modifier needed, only when not in input)
  */
 
 class ProcessingKeyboard {
@@ -16,7 +24,7 @@ class ProcessingKeyboard {
      * @param {DotNetObjectReference} dotNetRef - Reference to the Blazor component
      */
     register(dotNetRef) {
-        console.log('[ProcessingKeyboard] Registering keyboard handler');
+        console.log('[ProcessingKeyboard] Registering Alt+key keyboard handler');
 
         // Clean up any existing handler
         if (this.isRegistered) {
@@ -40,6 +48,30 @@ class ProcessingKeyboard {
     }
 
     /**
+     * Checks if the active element is a text input.
+     * @returns {boolean}
+     */
+    isInTextInput() {
+        const activeElement = document.activeElement;
+        if (!activeElement) return false;
+
+        return (
+            activeElement.tagName === 'INPUT' ||
+            activeElement.tagName === 'TEXTAREA' ||
+            activeElement.isContentEditable
+        );
+    }
+
+    /**
+     * Checks if focus is in a rich select dropdown search input.
+     * @returns {boolean}
+     */
+    isInRichSelectSearch() {
+        const activeElement = document.activeElement;
+        return activeElement?.classList?.contains('ir-rich-select-search-input');
+    }
+
+    /**
      * Handles keydown events and forwards relevant ones to Blazor.
      * @param {KeyboardEvent} e - The keyboard event
      */
@@ -48,71 +80,74 @@ class ProcessingKeyboard {
             return;
         }
 
-        // Always allow Escape to propagate (closes pickers/modals)
-        if (e.key === 'Escape') {
+        const key = e.key;
+        const keyLower = key.toLowerCase();
+
+        // === ESCAPE: Always handle (close dropdown/modal, blur input) ===
+        if (key === 'Escape') {
             e.preventDefault();
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
+            this.invokeBlazor('HandleKeyPress', 'Escape', e.ctrlKey, e.shiftKey, e.altKey);
             return;
         }
 
-        // Check if focus is in an input element - if so, don't intercept
-        const activeElement = document.activeElement;
-        const isInputFocused = activeElement && (
-            activeElement.tagName === 'INPUT' ||
-            activeElement.tagName === 'TEXTAREA' ||
-            activeElement.tagName === 'SELECT' ||
-            activeElement.isContentEditable
-        );
+        // === HELP: ? key when not in text input ===
+        if (key === '?' && !this.isInTextInput()) {
+            e.preventDefault();
+            this.invokeBlazor('HandleKeyPress', '?', e.ctrlKey, e.shiftKey, e.altKey);
+            return;
+        }
 
-        if (isInputFocused) {
-            // Only intercept Enter in inputs for form submission handling
-            if (e.key === 'Enter' && !e.ctrlKey && !e.shiftKey) {
-                // Let the component decide if it wants to handle this
-                this.invokeBlazor('HandleInputEnter', activeElement.id || '', activeElement.value || '');
+        // === ALT+KEY COMMANDS ===
+        if (e.altKey && !e.ctrlKey && !e.metaKey) {
+            // Alt+Enter: Confirm processing
+            if (key === 'Enter') {
+                e.preventDefault();
+                this.invokeBlazor('HandleKeyPress', 'Alt+Enter', false, e.shiftKey, true);
+                return;
             }
+
+            // Alt+1-6: Destinations
+            if (['1', '2', '3', '4', '5', '6'].includes(key)) {
+                e.preventDefault();
+                this.invokeBlazor('HandleKeyPress', `Alt+${key}`, false, e.shiftKey, true);
+                return;
+            }
+
+            // Alt+letter: Field navigation
+            // H=Headline, D=Description, C=Context, P=Project, T=Time, E=Energy,
+            // N=NextAction, I=prIority, U=dUe, S=Start, L=deadLine, W=What(outcome), F=First action
+            const fieldKeys = ['h', 'd', 'c', 'p', 't', 'e', 'n', 'i', 'u', 's', 'l', 'w', 'f'];
+            if (fieldKeys.includes(keyLower)) {
+                e.preventDefault();
+                this.invokeBlazor('HandleKeyPress', `Alt+${keyLower.toUpperCase()}`, false, e.shiftKey, true);
+                return;
+            }
+
+            // Alt+Z: Undo (future feature)
+            if (keyLower === 'z') {
+                e.preventDefault();
+                this.invokeBlazor('HandleKeyPress', 'Alt+Z', false, e.shiftKey, true);
+                return;
+            }
+        }
+
+        // === ARROW KEYS: For dropdown navigation (only when in rich select) ===
+        if (key === 'ArrowUp' || key === 'ArrowDown') {
+            if (this.isInRichSelectSearch()) {
+                // Let the dropdown handle this - forward to Blazor
+                // Don't prevent default here, the component will handle it
+                return;
+            }
+        }
+
+        // === ENTER in text inputs ===
+        if (key === 'Enter' && this.isInTextInput() && !e.altKey) {
+            // In single-line inputs, Enter might blur. In textarea, it adds newline.
+            // Let default behavior handle this
             return;
         }
 
-        // Global shortcuts - prevent default browser behavior
-        const key = e.key.toLowerCase();
-
-        // Single-key shortcuts (destinations + action details)
-        const singleKeyShortcuts = ['a', 'p', 'd', 'r', 's', 'x', 'c', 'o', 't', 'n', 'i', 'u', 'w', 'f', 'e', 'b', 'l', '?'];
-
-        if (singleKeyShortcuts.includes(key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
-            e.preventDefault();
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
-            return;
-        }
-
-        // Enter key for confirmation
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
-            return;
-        }
-
-        // Tab navigation
-        if (e.key === 'Tab') {
-            // Let Blazor handle tab navigation for pickers
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
-            // Don't prevent default - allow natural tab flow when not in picker
-            return;
-        }
-
-        // Arrow keys for picker navigation
-        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-            // Let Blazor decide if it needs these
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
-            return;
-        }
-
-        // Ctrl+Z for undo (future feature)
-        if (e.key === 'z' && e.ctrlKey && !e.shiftKey && !e.altKey) {
-            e.preventDefault();
-            this.invokeBlazor('HandleKeyPress', 'Ctrl+Z', true, false, false);
-            return;
-        }
+        // All other keys: do nothing special, let them go to focused elements naturally
     }
 
     /**
@@ -168,4 +203,4 @@ class ProcessingKeyboard {
 window.GTD = window.GTD || {};
 window.GTD.processingKeyboard = new ProcessingKeyboard();
 
-console.log('[ProcessingKeyboard] Script loaded');
+console.log('[ProcessingKeyboard] Alt+key script loaded');

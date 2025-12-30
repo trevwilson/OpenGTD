@@ -299,4 +299,103 @@ public class ProcessingService : IProcessingService
             };
         }
     }
+
+    public async Task<InboxItemDto?> UndoProcessingAsync(ProcessedItemRecord record)
+    {
+        _logger.LogInformation("Undoing processing: {Outcome} for item '{Title}'",
+            record.Outcome, record.OriginalItem.Title);
+
+        using var context = _contextFactory.CreateDbContext();
+
+        try
+        {
+            // Delete the created entity based on outcome
+            if (record.CreatedEntityId.HasValue)
+            {
+                switch (record.Outcome)
+                {
+                    case ProcessingOutcome.ConvertedToAction:
+                    case ProcessingOutcome.Delegated:
+                        var action = await context.ActionItems.FindAsync(record.CreatedEntityId.Value);
+                        if (action != null) context.ActionItems.Remove(action);
+                        break;
+
+                    case ProcessingOutcome.ConvertedToProject:
+                        // Also delete any initial action created with the project
+                        var projectActions = await context.ActionItems
+                            .Where(a => a.ProjectId == record.CreatedEntityId.Value)
+                            .ToListAsync();
+                        context.ActionItems.RemoveRange(projectActions);
+
+                        var project = await context.Projects.FindAsync(record.CreatedEntityId.Value);
+                        if (project != null) context.Projects.Remove(project);
+                        break;
+
+                    case ProcessingOutcome.SomedayMaybe:
+                        var someday = await context.SomedayMaybeItems.FindAsync(record.CreatedEntityId.Value);
+                        if (someday != null) context.SomedayMaybeItems.Remove(someday);
+                        break;
+
+                    case ProcessingOutcome.Reference:
+                        // Also delete reference tags
+                        var refTags = await context.ReferenceTags
+                            .Where(rt => rt.ReferenceItemId == record.CreatedEntityId.Value)
+                            .ToListAsync();
+                        context.ReferenceTags.RemoveRange(refTags);
+
+                        var reference = await context.ReferenceItems.FindAsync(record.CreatedEntityId.Value);
+                        if (reference != null) context.ReferenceItems.Remove(reference);
+                        break;
+                }
+            }
+
+            // Recreate the inbox item
+            var original = record.OriginalItem;
+            var inboxItem = new InboxItem
+            {
+                Title = original.Title,
+                Description = original.Description,
+                Type = Enum.TryParse<InboxItemType>(original.Type, out var type) ? type : InboxItemType.Note,
+                CapturedAt = original.CapturedAt,
+                SourcePath = original.SourcePath,
+                RawTitle = original.RawTitle,
+                SuggestedContextId = original.SuggestedContextId,
+                SuggestedProjectId = original.SuggestedProjectId,
+                PendingProjectName = original.PendingProjectName,
+                SuggestedPriority = original.SuggestedPriority,
+                SuggestedTimeMinutes = original.SuggestedTimeMinutes,
+                SuggestedDueDate = original.SuggestedDueDate,
+                SuggestedDestination = original.SuggestedDestination
+            };
+
+            context.InboxItems.Add(inboxItem);
+            await context.SaveChangesAsync();
+
+            _logger.LogInformation("Successfully undid processing, recreated inbox item {Id}", inboxItem.Id);
+
+            // Return the recreated item as DTO
+            return new InboxItemDto
+            {
+                Id = inboxItem.Id,
+                Title = inboxItem.Title,
+                Description = inboxItem.Description,
+                Type = inboxItem.Type.ToString(),
+                CapturedAt = inboxItem.CapturedAt,
+                SourcePath = inboxItem.SourcePath,
+                RawTitle = inboxItem.RawTitle,
+                SuggestedContextId = inboxItem.SuggestedContextId,
+                SuggestedProjectId = inboxItem.SuggestedProjectId,
+                PendingProjectName = inboxItem.PendingProjectName,
+                SuggestedPriority = inboxItem.SuggestedPriority,
+                SuggestedTimeMinutes = inboxItem.SuggestedTimeMinutes,
+                SuggestedDueDate = inboxItem.SuggestedDueDate,
+                SuggestedDestination = inboxItem.SuggestedDestination
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to undo processing for item '{Title}'", record.OriginalItem.Title);
+            return null;
+        }
+    }
 }
