@@ -8,16 +8,15 @@ When evaluating architectural changes, technology adoption, or significant refac
 
 ## Best Practices
 
-Make use of TODO comments, especially when your work leads you to a realization about the project or code that isn't specifically related to what you're working on. Try to make these notes helpful for both humans and future AI agents, and bring them up to your current user when writing them so that they can decide how to address them and structure commits
+Don't close a bead (used for task tracking) until just before you commit the changes that complete it. This will ensure you get user approval that the required work is actually done.
+
+Write TODO comments, especially when your work leads you to a realization about the project or code that isn't specifically related to what you're working on. Try to make these notes helpful for both humans and future AI agents, and bring them up to your current user when writing them so that they can decide how to address them and structure commits.
 
 ### "Owner vs Consumer" Principle for Code Placement
 
-When deciding where code lives, identify the owner (the authority that produces, 
-manages, or is the source of truth for something) versus consumers (code that uses 
-or reacts to it). 
+When deciding where code lives, identify the owner (the authority that produces, manages, or is the source of truth for something) versus consumers (code that uses or reacts to it). 
 
-Code always lives with its owner. Consumers import/reference/subscribe to it — they
-don't pull it to their location just because they need it.
+Code always lives with its owner. Consumers import/reference/subscribe to it — they don't pull it to their location just because they need it.
 
 ### Hot Reload
 

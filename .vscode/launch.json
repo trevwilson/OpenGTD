@@ -24,17 +24,17 @@
                 "watch",
                 "run",
                 "--project",
-                "${workspaceFolder}/src/GTDApp"
+                "${workspaceFolder}/src/GTDApp",
+                "--",
+                "--urls",
+                "https://localhost:7027"
             ],
             "cwd": "${workspaceFolder}/src/GTDApp",
-            "serverReadyAction": {
-                "action": "debugWithChrome",
-                "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
-            },
+            "console": "integratedTerminal",
             "env": {
                 "ASPNETCORE_ENVIRONMENT": "Development",
                 "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "true",
-                "ASPNETCORE_URLS": "http://localhost:5272"
+                "DOTNET_WATCH_SUPPRESS_BROWSER_REFRESH": "true"
             }
         },
         {
