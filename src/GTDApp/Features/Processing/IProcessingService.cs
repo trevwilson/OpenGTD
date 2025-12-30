@@ -1,3 +1,5 @@
+using GTDApp.Features.Inbox;
+
 namespace GTDApp.Features.Processing;
 
 public interface IProcessingService
@@ -7,4 +9,11 @@ public interface IProcessingService
     Task<ProcessingResultDto> ConvertToSomedayMaybeAsync(ConvertToSomedayMaybeDto dto);
     Task<ProcessingResultDto> ConvertToReferenceAsync(ConvertToReferenceDto dto);
     Task<ProcessingResultDto> DeleteInboxItemAsync(int inboxItemId);
+
+    /// <summary>
+    /// Undoes a processing operation by deleting the created entity and recreating the inbox item.
+    /// </summary>
+    /// <param name="record">The record of the processed item to undo.</param>
+    /// <returns>The recreated inbox item, or null if undo failed.</returns>
+    Task<InboxItemDto?> UndoProcessingAsync(ProcessedItemRecord record);
 }

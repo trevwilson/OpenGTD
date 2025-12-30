@@ -646,6 +646,23 @@
         }
     }
 
+    <!-- Undo Toast -->
+    @if (!string.IsNullOrEmpty(_undoToastMessage))
+    {
+        <div class="ir-toast ir-toast-bottom">
+            <div class="ir-toast-content">
+                <span>@_undoToastMessage</span>
+                @if (_undoStack.Count > 0)
+                {
+                    <button class="ir-toast-action" @onclick="HandleUndo">
+                        <span class="ir-kbd-sm">Alt+Z</span> Undo
+                    </button>
+                }
+                <button class="ir-toast-dismiss" @onclick="DismissUndoToast">×</button>
+            </div>
+        </div>
+    }
+
     <!-- Help Modal -->
     <IrModal Title="Keyboard Shortcuts" Show="@_showHelp" OnClose="CloseHelp" Size="IrModalSize.Large">
         <ChildContent>
@@ -686,6 +703,7 @@
                 <div class="ir-help-section">
                     <h4>Actions</h4>
                     <div class="ir-help-row"><span class="ir-kbd">Alt+Enter</span> Confirm</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+Z</span> Undo last</div>
                     <div class="ir-help-row"><span class="ir-kbd">Esc</span> Close / Cancel</div>
                     <div class="ir-help-row"><span class="ir-kbd">?</span> Toggle help</div>
                 </div>
@@ -730,6 +748,12 @@
     private bool _showHelp;
 
     private DotNetObjectReference<ProcessPage>? _keyboardRef;
+
+    // Undo stack for processing mistakes
+    private const int MaxUndoStackSize = 10;
+    private readonly Stack<ProcessedItemRecord> _undoStack = new();
+    private string? _undoToastMessage;
+    private DateTime? _undoToastExpiry;
 
     // Rich select component references for programmatic open
     private IrRichSelect<ContextDto, int?>? _contextSelect;
@@ -880,53 +904,60 @@
 
         if (_currentItem != null)
         {
-            _selectedDestination = _currentItem.SuggestedDestination;
-
-            _actionDto = new ConvertToActionDto
-            {
-                InboxItemId = _currentItem.Id,
-                Title = _currentItem.Title,
-                Description = _currentItem.Description,
-                ContextId = _currentItem.SuggestedContextId,
-                ProjectId = _currentItem.SuggestedProjectId,
-                Priority = _currentItem.SuggestedPriority ?? Priority.Normal,
-                EstimatedMinutes = _currentItem.SuggestedTimeMinutes,
-                DueDate = _currentItem.SuggestedDueDate?.ToDateTime(TimeOnly.MinValue),
-                IsNextAction = true
-            };
-
-            _pendingProjectName = _currentItem.PendingProjectName;
-
-            _projectDto = new ConvertToProjectDto
-            {
-                InboxItemId = _currentItem.Id,
-                ProjectTitle = _currentItem.Title,
-                ProjectDescription = _currentItem.Description,
-                ProjectPriority = _currentItem.SuggestedPriority ?? Priority.Normal,
-                ProjectDeadline = _currentItem.SuggestedDueDate?.ToDateTime(TimeOnly.MinValue)
-            };
-
-            _somedayDto = new ConvertToSomedayMaybeDto
-            {
-                InboxItemId = _currentItem.Id,
-                Title = _currentItem.Title,
-                Description = _currentItem.Description
-            };
-
-            _referenceDto = new ConvertToReferenceDto
-            {
-                InboxItemId = _currentItem.Id,
-                Title = _currentItem.Title,
-                Description = _currentItem.Description,
-                FilePath = _currentItem.SourcePath
-            };
-
-            _editedTitle = _currentItem.Title;
+            InitializeFormsFromCurrentItem();
         }
         else
         {
             _selectedDestination = null;
         }
+    }
+
+    private void InitializeFormsFromCurrentItem()
+    {
+        if (_currentItem == null) return;
+
+        _selectedDestination = _currentItem.SuggestedDestination;
+
+        _actionDto = new ConvertToActionDto
+        {
+            InboxItemId = _currentItem.Id,
+            Title = _currentItem.Title,
+            Description = _currentItem.Description,
+            ContextId = _currentItem.SuggestedContextId,
+            ProjectId = _currentItem.SuggestedProjectId,
+            Priority = _currentItem.SuggestedPriority ?? Priority.Normal,
+            EstimatedMinutes = _currentItem.SuggestedTimeMinutes,
+            DueDate = _currentItem.SuggestedDueDate?.ToDateTime(TimeOnly.MinValue),
+            IsNextAction = true
+        };
+
+        _pendingProjectName = _currentItem.PendingProjectName;
+
+        _projectDto = new ConvertToProjectDto
+        {
+            InboxItemId = _currentItem.Id,
+            ProjectTitle = _currentItem.Title,
+            ProjectDescription = _currentItem.Description,
+            ProjectPriority = _currentItem.SuggestedPriority ?? Priority.Normal,
+            ProjectDeadline = _currentItem.SuggestedDueDate?.ToDateTime(TimeOnly.MinValue)
+        };
+
+        _somedayDto = new ConvertToSomedayMaybeDto
+        {
+            InboxItemId = _currentItem.Id,
+            Title = _currentItem.Title,
+            Description = _currentItem.Description
+        };
+
+        _referenceDto = new ConvertToReferenceDto
+        {
+            InboxItemId = _currentItem.Id,
+            Title = _currentItem.Title,
+            Description = _currentItem.Description,
+            FilePath = _currentItem.SourcePath
+        };
+
+        _editedTitle = _currentItem.Title;
     }
 
     // === Title Editing ===
@@ -1192,7 +1223,7 @@
 
             // Z = Undo (future)
             case "Alt+Z":
-                // TODO: Implement undo
+                await HandleUndo();
                 StateHasChanged();
                 return;
         }
@@ -1224,6 +1255,9 @@
 
         _processing = true;
         _errorMessage = null;
+
+        // Capture original item for undo before processing
+        var originalItem = _currentItem;
 
         try
         {
@@ -1270,6 +1304,25 @@
 
             if (result.Success)
             {
+                // Push to undo stack (limit size)
+                if (_undoStack.Count >= MaxUndoStackSize)
+                {
+                    // Remove oldest item by rebuilding stack
+                    var items = _undoStack.ToArray().Reverse().Skip(1).ToList();
+                    _undoStack.Clear();
+                    foreach (var item in items) _undoStack.Push(item);
+                }
+                _undoStack.Push(new ProcessedItemRecord(
+                    originalItem,
+                    result.Outcome,
+                    result.ResultingEntityId,
+                    DateTime.UtcNow
+                ));
+
+                // Show undo toast
+                _undoToastMessage = $"Processed: {originalItem.Title}";
+                _undoToastExpiry = DateTime.UtcNow.AddSeconds(10);
+
                 Dispatcher.Dispatch(new InboxItemProcessedAction(inboxItemId));
                 _processedCount++;
                 await LoadNextItem();
@@ -1287,6 +1340,39 @@
         {
             _processing = false;
         }
+    }
+
+    private async Task HandleUndo()
+    {
+        if (_undoStack.Count == 0)
+        {
+            _errorMessage = "Nothing to undo";
+            return;
+        }
+
+        var record = _undoStack.Pop();
+        _undoToastMessage = null; // Clear toast
+
+        var restoredItem = await ProcessingService.UndoProcessingAsync(record);
+        if (restoredItem != null)
+        {
+            // Reload to show the restored item
+            _currentItem = restoredItem;
+            _processedCount = Math.Max(0, _processedCount - 1);
+            InitializeFormsFromCurrentItem();
+            _undoToastMessage = $"Undid: {restoredItem.Title}";
+            _undoToastExpiry = DateTime.UtcNow.AddSeconds(5);
+        }
+        else
+        {
+            _errorMessage = "Failed to undo processing";
+        }
+    }
+
+    private void DismissUndoToast()
+    {
+        _undoToastMessage = null;
+        _undoToastExpiry = null;
     }
 
     // === Display Helpers ===
