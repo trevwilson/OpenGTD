@@ -1,0 +1,162 @@
+@*
+    IrInlineDate - Inline editable date field with clear button.
+
+    Displays as a tag-styled element. Click to edit, ✕ to clear.
+
+    Usage:
+    <IrInlineDate @bind-Value="_dueDate" Label="Due" OnChange="SaveProject" />
+    <IrInlineDate @bind-Value="_deadline" Label="Deadline" AllowClear="true" OnChange="SaveProject" />
+*@
+
+<div class="ir-inline-date @(_isEditing ? "ir-inline-date-editing" : "") @(Value.HasValue ? "" : "ir-inline-date-empty")">
+    @if (_isEditing)
+    {
+        <input type="date"
+               class="ir-inline-date-input"
+               value="@Value?.ToString("yyyy-MM-dd")"
+               @onchange="HandleChange"
+               @onblur="HandleBlur"
+               @ref="_inputRef" />
+    }
+    else if (Value.HasValue)
+    {
+        <span class="ir-inline-date-display" @onclick="StartEditing" title="Click to change">
+            @if (!string.IsNullOrEmpty(Label))
+            {
+                <span class="ir-inline-date-label">@Label:</span>
+            }
+            <span class="ir-inline-date-value">@FormatDate(Value.Value)</span>
+        </span>
+        @if (AllowClear)
+        {
+            <button type="button" class="ir-inline-date-clear" @onclick="ClearDate" @onclick:stopPropagation="true" title="Clear date">
+                ✕
+            </button>
+        }
+    }
+    else
+    {
+        <button type="button" class="ir-inline-date-add" @onclick="StartEditing">
+            @if (!string.IsNullOrEmpty(Label))
+            {
+                <span>@Label</span>
+            }
+            else
+            {
+                <span>Add date</span>
+            }
+            <span class="ir-inline-date-add-icon">+</span>
+        </button>
+    }
+</div>
+
+@code {
+    private bool _isEditing;
+    private ElementReference _inputRef;
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    /// <summary>
+    /// The current date value.
+    /// </summary>
+    [Parameter]
+    public DateTime? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<DateTime?> ValueChanged { get; set; }
+
+    /// <summary>
+    /// Label prefix shown before the date (e.g., "Due", "Start").
+    /// </summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    /// <summary>
+    /// If true, shows a clear button when a date is set.
+    /// </summary>
+    [Parameter]
+    public bool AllowClear { get; set; } = true;
+
+    /// <summary>
+    /// Callback invoked after the value changes.
+    /// Use this for async save operations.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnChange { get; set; }
+
+    /// <summary>
+    /// If true, the field cannot be edited.
+    /// </summary>
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    private void StartEditing()
+    {
+        if (ReadOnly) return;
+        _isEditing = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isEditing)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("eval",
+                    "(() => { const el = document.querySelector('.ir-inline-date-input'); if(el) el.focus(); })()");
+            }
+            catch (JSDisconnectedException) { }
+        }
+    }
+
+    private async Task HandleChange(ChangeEventArgs e)
+    {
+        var stringValue = e.Value?.ToString();
+
+        DateTime? newValue = null;
+        if (!string.IsNullOrEmpty(stringValue) && DateTime.TryParse(stringValue, out var parsed))
+        {
+            newValue = parsed;
+        }
+
+        _isEditing = false;
+        await ValueChanged.InvokeAsync(newValue);
+
+        if (OnChange.HasDelegate)
+        {
+            await OnChange.InvokeAsync();
+        }
+    }
+
+    private void HandleBlur()
+    {
+        // Close editing without changing value
+        _isEditing = false;
+    }
+
+    private async Task ClearDate()
+    {
+        await ValueChanged.InvokeAsync(null);
+
+        if (OnChange.HasDelegate)
+        {
+            await OnChange.InvokeAsync();
+        }
+    }
+
+    private static string FormatDate(DateTime date)
+    {
+        var today = DateTime.Today;
+        if (date.Date == today) return "Today";
+        if (date.Date == today.AddDays(1)) return "Tomorrow";
+        if (date.Date == today.AddDays(-1)) return "Yesterday";
+
+        var daysAway = (date.Date - today).Days;
+        if (daysAway > 0 && daysAway < 7) return date.ToString("dddd");
+
+        // Same year - no need for year
+        if (date.Year == today.Year) return date.ToString("MMM d");
+
+        return date.ToString("MMM d, yyyy");
+    }
+}

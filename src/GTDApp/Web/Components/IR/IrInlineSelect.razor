@@ -1,0 +1,130 @@
+@typeparam TValue
+@*
+    IrInlineSelect - Always-editable badge-styled dropdown.
+
+    Unlike click-to-edit components, this select is always functional.
+    Styled to look like a badge but with a dropdown arrow indicating it's editable.
+
+    Usage:
+    <IrInlineSelect TValue="ProjectStatus" @bind-Value="_status" OnChange="SaveProject">
+        <option value="@ProjectStatus.Active">Active</option>
+        <option value="@ProjectStatus.OnHold">On Hold</option>
+        <option value="@ProjectStatus.Completed">Completed</option>
+    </IrInlineSelect>
+
+    With variant:
+    <IrInlineSelect TValue="Priority" @bind-Value="_priority" Variant="IrInlineSelectVariant.Priority" OnChange="Save">
+        ...
+    </IrInlineSelect>
+*@
+
+<select class="ir-inline-select @VariantClass @GetValueClass()"
+        value="@Value"
+        @onchange="HandleChange"
+        disabled="@Disabled">
+    @ChildContent
+</select>
+
+@code {
+    [Parameter]
+    public TValue? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<TValue?> ValueChanged { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>
+    /// Visual variant for the badge styling.
+    /// </summary>
+    [Parameter]
+    public IrInlineSelectVariant Variant { get; set; } = IrInlineSelectVariant.Default;
+
+    /// <summary>
+    /// Callback invoked after the value changes.
+    /// Use this for async save operations.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnChange { get; set; }
+
+    private string VariantClass => Variant switch
+    {
+        IrInlineSelectVariant.Status => "ir-inline-select-status",
+        IrInlineSelectVariant.Priority => "ir-inline-select-priority",
+        _ => ""
+    };
+
+    private string GetValueClass()
+    {
+        // For status/priority variants, add value-specific class for coloring
+        var stringValue = Value?.ToString()?.ToLowerInvariant() ?? "";
+
+        if (Variant == IrInlineSelectVariant.Status)
+        {
+            return stringValue switch
+            {
+                "active" => "ir-inline-select-active",
+                "onhold" => "ir-inline-select-onhold",
+                "completed" => "ir-inline-select-completed",
+                "cancelled" => "ir-inline-select-cancelled",
+                _ => ""
+            };
+        }
+
+        if (Variant == IrInlineSelectVariant.Priority)
+        {
+            return stringValue switch
+            {
+                "urgent" => "ir-inline-select-urgent",
+                "high" => "ir-inline-select-high",
+                "normal" => "ir-inline-select-normal",
+                "low" => "ir-inline-select-low",
+                _ => ""
+            };
+        }
+
+        return "";
+    }
+
+    private async Task HandleChange(ChangeEventArgs e)
+    {
+        var stringValue = e.Value?.ToString();
+
+        TValue? newValue = default;
+
+        if (!string.IsNullOrEmpty(stringValue))
+        {
+            var targetType = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
+
+            if (targetType.IsEnum)
+            {
+                if (Enum.TryParse(targetType, stringValue, out var enumValue))
+                {
+                    newValue = (TValue)enumValue;
+                }
+            }
+            else if (targetType == typeof(int))
+            {
+                if (int.TryParse(stringValue, out var intValue))
+                {
+                    newValue = (TValue)(object)intValue;
+                }
+            }
+            else if (targetType == typeof(string))
+            {
+                newValue = (TValue)(object)stringValue;
+            }
+        }
+
+        await ValueChanged.InvokeAsync(newValue);
+
+        if (OnChange.HasDelegate)
+        {
+            await OnChange.InvokeAsync();
+        }
+    }
+}

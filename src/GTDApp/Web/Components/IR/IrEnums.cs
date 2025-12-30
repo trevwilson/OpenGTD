@@ -76,3 +76,24 @@ public enum IrTagType
     Deadline,
     Energy
 }
+
+/// <summary>
+/// Size options for IrInlineText component.
+/// </summary>
+public enum IrInlineTextSize
+{
+    Default,
+    Small,
+    Large,
+    Title
+}
+
+/// <summary>
+/// Variant options for IrInlineSelect component.
+/// </summary>
+public enum IrInlineSelectVariant
+{
+    Default,
+    Status,
+    Priority
+}

@@ -1,0 +1,153 @@
+@*
+    IrInlineText - Click-to-edit text field with no-reflow design.
+
+    Display and edit modes share identical box dimensions to prevent layout shifts.
+
+    Usage:
+    <IrInlineText @bind-Value="title" OnSave="HandleSave" />
+    <IrInlineText @bind-Value="title" Size="IrInlineTextSize.Title" OnSave="HandleSave" />
+    <IrInlineText @bind-Value="name" Placeholder="Enter name..." OnSave="HandleSave" />
+*@
+
+@if (_isEditing)
+{
+    <input type="text"
+           class="ir-inline-text ir-inline-text-@SizeClass ir-inline-text-editing"
+           value="@_editValue"
+           placeholder="@Placeholder"
+           @oninput="HandleInput"
+           @onblur="HandleBlur"
+           @onkeydown="HandleKeyDown"
+           @ref="_inputRef" />
+}
+else
+{
+    <div class="ir-inline-text ir-inline-text-@SizeClass ir-inline-text-display @(string.IsNullOrEmpty(Value) ? "ir-inline-text-empty" : "")"
+         @onclick="StartEditing"
+         title="Click to edit">
+        @if (!string.IsNullOrEmpty(Value))
+        {
+            <span class="ir-inline-text-value">@Value</span>
+        }
+        else
+        {
+            <span class="ir-inline-text-placeholder">@(Placeholder ?? "Click to edit...")</span>
+        }
+        <span class="ir-inline-text-hint">✎</span>
+    </div>
+}
+
+@code {
+    private bool _isEditing;
+    private string _editValue = "";
+    private ElementReference _inputRef;
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    /// <summary>
+    /// The current text value.
+    /// </summary>
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>
+    /// Callback invoked when editing completes (blur or Enter).
+    /// Use this for async save operations.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    /// <summary>
+    /// Placeholder text shown when value is empty.
+    /// </summary>
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    /// <summary>
+    /// Size variant affecting typography.
+    /// </summary>
+    [Parameter]
+    public IrInlineTextSize Size { get; set; } = IrInlineTextSize.Default;
+
+    /// <summary>
+    /// If true, the field cannot be edited.
+    /// </summary>
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    private string SizeClass => Size switch
+    {
+        IrInlineTextSize.Title => "title",
+        IrInlineTextSize.Large => "large",
+        IrInlineTextSize.Small => "small",
+        _ => "default"
+    };
+
+    private void StartEditing()
+    {
+        if (ReadOnly) return;
+
+        _editValue = Value ?? "";
+        _isEditing = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_isEditing)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("eval",
+                    "(() => { const el = document.querySelector('.ir-inline-text-editing'); if(el) { el.focus(); el.select(); } })()");
+            }
+            catch (JSDisconnectedException) { }
+        }
+    }
+
+    private void HandleInput(ChangeEventArgs e)
+    {
+        _editValue = e.Value?.ToString() ?? "";
+    }
+
+    private async Task HandleBlur()
+    {
+        await CommitEdit();
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await CommitEdit();
+        }
+        else if (e.Key == "Escape")
+        {
+            CancelEdit();
+        }
+    }
+
+    private async Task CommitEdit()
+    {
+        _isEditing = false;
+
+        // Only update if value actually changed
+        if (_editValue != (Value ?? ""))
+        {
+            await ValueChanged.InvokeAsync(string.IsNullOrWhiteSpace(_editValue) ? null : _editValue);
+
+            if (OnSave.HasDelegate)
+            {
+                await OnSave.InvokeAsync();
+            }
+        }
+    }
+
+    private void CancelEdit()
+    {
+        _editValue = Value ?? "";
+        _isEditing = false;
+    }
+}

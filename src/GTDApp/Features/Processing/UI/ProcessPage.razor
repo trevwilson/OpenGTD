@@ -65,27 +65,10 @@
             </div>
 
             <!-- Inline Editable Title -->
-            @if (_isEditingTitle)
-            {
-                <div class="ir-process-title-edit">
-                    <input type="text"
-                           class="ir-process-title-input"
-                           value="@_editedTitle"
-                           @oninput="OnTitleInput"
-                           @onblur="CommitTitleEdit"
-                           @onkeydown="OnTitleKeyDown"
-                           @ref="_titleInputRef" />
-                </div>
-            }
-            else
-            {
-                <h2 class="ir-process-item-title ir-process-item-title-editable"
-                    @onclick="StartTitleEdit"
-                    title="Click to edit">
-                    @GetCurrentTitle()
-                    <span class="ir-process-title-edit-hint">✎</span>
-                </h2>
-            }
+            <IrInlineText @bind-Value="_editedTitle"
+                          Size="IrInlineTextSize.Title"
+                          OnSave="SyncTitleToAllDtos"
+                          Placeholder="Enter title..." />
 
             @if (!string.IsNullOrEmpty(_currentItem.Description))
             {
@@ -680,7 +663,6 @@
                 </div>
                 <div class="ir-help-section">
                     <h4>Fields</h4>
-                    <div class="ir-help-row"><span class="ir-kbd">Alt+H</span> Headline (title)</div>
                     <div class="ir-help-row"><span class="ir-kbd">Alt+D</span> Description</div>
                     <div class="ir-help-row"><span class="ir-kbd">Alt+C</span> Context</div>
                     <div class="ir-help-row"><span class="ir-kbd">Alt+P</span> Project</div>
@@ -738,9 +720,7 @@
     private ConvertToSomedayMaybeDto _somedayDto = new();
     private ConvertToReferenceDto _referenceDto = new();
 
-    private bool _isEditingTitle;
     private string _editedTitle = string.Empty;
-    private ElementReference _titleInputRef;
     private bool _isEditingDescription;
 
     private string? _activeDropdown;
@@ -857,11 +837,6 @@
             _keyboardRef = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("GTD.processingKeyboard.register", _keyboardRef);
         }
-
-        if (_isEditingTitle)
-        {
-            await JS.InvokeVoidAsync("eval", "document.querySelector('.ir-process-title-input')?.focus()");
-        }
     }
 
     public async ValueTask DisposeAsync()
@@ -898,7 +873,6 @@
         _errorMessage = null;
         _processing = false;
         _pendingProjectName = null;
-        _isEditingTitle = false;
         _activeDropdown = null;
 
         if (_currentItem != null)
@@ -961,13 +935,18 @@
 
     // === Title Editing ===
 
-    private string GetCurrentTitle() =>
-        _selectedDestination == ProcessingDestination.Project ? _projectDto.ProjectTitle : _actionDto.Title;
-
-    private void StartTitleEdit()
+    /// <summary>
+    /// Syncs the edited title to all destination DTOs when IrInlineText saves.
+    /// </summary>
+    private void SyncTitleToAllDtos()
     {
-        _editedTitle = GetCurrentTitle();
-        _isEditingTitle = true;
+        if (!string.IsNullOrWhiteSpace(_editedTitle))
+        {
+            _actionDto.Title = _editedTitle;
+            _projectDto.ProjectTitle = _editedTitle;
+            _somedayDto.Title = _editedTitle;
+            _referenceDto.Title = _editedTitle;
+        }
     }
 
     private async Task StartDescriptionEdit()
@@ -979,36 +958,10 @@
         await FocusElement("description-input");
     }
 
-    private void OnTitleInput(ChangeEventArgs e) => _editedTitle = e.Value?.ToString() ?? string.Empty;
-
-    private void OnTitleKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter") CommitTitleEdit();
-        else if (e.Key == "Escape") CancelTitleEdit();
-    }
-
     private void OnDescriptionKeyDown(KeyboardEventArgs e)
     {
         // Escape closes description editor (Enter is allowed for multiline)
         if (e.Key == "Escape") _isEditingDescription = false;
-    }
-
-    private void CommitTitleEdit()
-    {
-        if (!string.IsNullOrWhiteSpace(_editedTitle))
-        {
-            _actionDto.Title = _editedTitle;
-            _projectDto.ProjectTitle = _editedTitle;
-            _somedayDto.Title = _editedTitle;
-            _referenceDto.Title = _editedTitle;
-        }
-        _isEditingTitle = false;
-    }
-
-    private void CancelTitleEdit()
-    {
-        _editedTitle = GetCurrentTitle();
-        _isEditingTitle = false;
     }
 
     // === Dropdowns ===
@@ -1045,7 +998,6 @@
         // Escape: Close dropdowns, cancel edits, close help
         if (key == "Escape")
         {
-            if (_isEditingTitle) { CancelTitleEdit(); StateHasChanged(); return; }
             if (_isEditingDescription) { _isEditingDescription = false; StateHasChanged(); return; }
             if (_activeDropdown != null) { CloseAllDropdowns(); StateHasChanged(); return; }
             if (_showHelp) { CloseHelp(); return; }
@@ -1092,12 +1044,6 @@
 
         switch (key)
         {
-            // H = Headline (title)
-            case "Alt+H":
-                StartTitleEdit();
-                StateHasChanged();
-                return;
-
             // D = Description
             case "Alt+D":
                 if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
