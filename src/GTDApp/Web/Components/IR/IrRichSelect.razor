@@ -28,7 +28,9 @@
             class="ir-rich-select-trigger @(Disabled ? "disabled" : "")"
             @onclick="Toggle"
             @onkeydown="HandleTriggerKeyDown"
-            disabled="@Disabled">
+            disabled="@Disabled"
+            aria-haspopup="listbox"
+            aria-expanded="@_isOpen">
         @if (_selectedItem is not null)
         {
             @if (SelectedTemplate is not null)
@@ -64,15 +66,18 @@
                            value="@_filterText"
                            @oninput="HandleFilterInput"
                            @onkeydown="HandleDropdownKeyDown"
-                           @onkeydown:preventDefault="_preventKeyDefault" />
+                           @onkeydown:preventDefault="_preventKeyDefault"
+                           aria-label="Filter options" />
                 </div>
             }
 
-            <div class="ir-rich-select-options" @onkeydown="HandleDropdownKeyDown" @onkeydown:preventDefault="_preventKeyDefault">
+            <div class="ir-rich-select-options" role="listbox" @onkeydown="HandleDropdownKeyDown" @onkeydown:preventDefault="_preventKeyDefault">
                 @if (AllowNull)
                 {
                     <button type="button"
                             class="ir-rich-select-option @(_highlightedIndex == -1 ? "highlighted" : "") @(Value is null ? "selected" : "")"
+                            role="option"
+                            aria-selected="@(Value is null)"
                             @onclick="() => SelectValue(default)"
                             @onmouseenter="() => _highlightedIndex = -1">
                         <span class="ir-text-muted">@NullOptionText</span>
@@ -103,6 +108,8 @@
 
                         <button type="button"
                                 class="ir-rich-select-option @(isHighlighted ? "highlighted" : "") @(isSelected ? "selected" : "")"
+                                role="option"
+                                aria-selected="@isSelected"
                                 @onclick="() => SelectItem(item)"
                                 @onmouseenter="() => _highlightedIndex = index">
                             @if (ItemTemplate is not null)

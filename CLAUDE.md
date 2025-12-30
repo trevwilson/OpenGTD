@@ -36,6 +36,17 @@ The project uses a **root `_Imports.razor`** at `src/GTDApp/` containing all com
 
 If a component renders as a raw HTML tag instead of being processed, verify it's imported in the root `_Imports.razor`.
 
+### Keyboard-First UI: Alt+Key Modifier Pattern
+
+The processing page (`/process`) uses **Alt+key modifiers** for all keyboard shortcuts (e.g., Alt+C for Context, Alt+Enter to confirm). This is an intentional architectural decision:
+
+- **Why not plain keys?** Plain letter keys conflict with typing in filter inputs and text fields
+- **Why Alt specifically?** Alt is rarely used by browsers, avoids Ctrl conflicts with system shortcuts
+- **Implementation**: JS interop in `processing-keyboard.js` intercepts keydown, formats as "Alt+X", invokes `[JSInvokable] HandleKeyPress` on the Blazor component
+- **Help overlay**: Press `?` to show all shortcuts (self-documenting UI)
+
+When adding new keyboard shortcuts to processing, follow this pattern and update the help modal.
+
 ## Build and Test Commands
 
 ```bash
