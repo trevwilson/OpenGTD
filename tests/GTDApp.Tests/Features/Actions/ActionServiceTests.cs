@@ -495,6 +495,24 @@ public class ActionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CompleteAsync_ClearsIsNextAction()
+    {
+        // Arrange
+        var action = TestDataBuilder.CreateActionItem("Test Action");
+        action.IsNextAction = true;
+        _context.ActionItems.Add(action);
+        await _context.SaveChangesAsync();
+
+        // Act
+        await _service.CompleteAsync(action.Id);
+
+        // Assert - Use fresh context to verify database state
+        using var assertContext = _contextFactory.CreateDbContext();
+        var completedAction = await assertContext.ActionItems.FindAsync(action.Id);
+        completedAction!.IsNextAction.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task CreateAsync_CreatesActionSuccessfully()
     {
         // Arrange

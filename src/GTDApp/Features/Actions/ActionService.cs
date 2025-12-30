@@ -252,6 +252,7 @@ public class ActionService : IActionService
 
         action.Status = ActionItemStatus.Completed;
         action.CompletedAt = DateTime.UtcNow;
+        action.IsNextAction = false;
 
         await context.SaveChangesAsync();
 
