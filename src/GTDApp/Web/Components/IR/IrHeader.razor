@@ -8,11 +8,23 @@
             <IrButton Variant="Primary">New Project</IrButton>
         </Actions>
     </IrHeader>
+    <IrHeader Subtitle="12 items">
+        <TitleContent>Custom title content</TitleContent>
+    </IrHeader>
 *@
 
 <div class="ir-page-header">
     <div>
-        <h1 class="ir-page-title">@Title</h1>
+        <h1 class="ir-page-title">
+            @if (TitleContent != null)
+            {
+                @TitleContent
+            }
+            else
+            {
+                @Title
+            }
+        </h1>
         @if (!string.IsNullOrEmpty(Subtitle))
         {
             <p class="ir-page-subtitle">@Subtitle</p>
@@ -32,6 +44,9 @@
 
     [Parameter]
     public string? Subtitle { get; set; }
+
+    [Parameter]
+    public RenderFragment? TitleContent { get; set; }
 
     [Parameter]
     public RenderFragment? Actions { get; set; }

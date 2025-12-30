@@ -46,81 +46,145 @@
                     </svg>
                     Back
                 </IrButton>
+                @if (!_isEditMode)
+                {
+                    <IrButton Variant="IrButtonVariant.Secondary" OnClick="EnterEditMode">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.25rem;">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                        Edit
+                    </IrButton>
+                }
                 <IrButton OnClick="ShowCreateActionModal">Add Action</IrButton>
             </Actions>
         </IrHeader>
 
-        <!-- Project Info -->
-        <div class="ir-project-info">
-            <div class="ir-project-meta">
-                <IrBadge Variant="@GetStatusVariant(_project.Status)">@_project.Status</IrBadge>
-                @if (_project.Priority == Priority.High)
-                {
-                    <IrBadge Variant="IrBadgeVariant.Danger">High Priority</IrBadge>
-                }
-            </div>
+        @if (_isEditMode)
+        {
+            <!-- Edit Mode Form -->
+            <div class="ir-edit-form">
+                <IrFormGroup Label="Title" Required="true">
+                    <IrInput @bind-Value="_editTitle" />
+                </IrFormGroup>
 
-            @if (!string.IsNullOrEmpty(_project.Description))
-            {
-                <p class="ir-project-description">@_project.Description</p>
-            }
+                <div class="ir-filters" style="margin-bottom: 1rem;">
+                    <IrFilterGroup Label="Status">
+                        <IrSelect TValue="ProjectStatus" @bind-Value="_editStatus">
+                            <option value="@ProjectStatus.Active">Active</option>
+                            <option value="@ProjectStatus.OnHold">On Hold</option>
+                            <option value="@ProjectStatus.Completed">Completed</option>
+                        </IrSelect>
+                    </IrFilterGroup>
+                    <IrFilterGroup Label="Priority">
+                        <IrSelect TValue="Priority" @bind-Value="_editPriority">
+                            <option value="@Priority.Low">Low</option>
+                            <option value="@Priority.Normal">Normal</option>
+                            <option value="@Priority.High">High</option>
+                        </IrSelect>
+                    </IrFilterGroup>
+                </div>
 
-            @if (!string.IsNullOrEmpty(_project.DesiredOutcome))
-            {
-                <IrAlert Variant="IrAlertVariant.Info" Title="Desired Outcome">
-                    @_project.DesiredOutcome
-                </IrAlert>
-            }
-        </div>
+                <IrFormGroup Label="Description">
+                    <IrTextarea @bind-Value="_editDescription" Rows="3" />
+                </IrFormGroup>
 
-        <!-- Stats Row -->
-        <div class="ir-stats-row">
-            <div class="ir-stat">
-                <span class="ir-stat-value">@_project.ActionItems.Count</span>
-                <span class="ir-stat-label">Total</span>
-            </div>
-            <div class="ir-stat ir-stat-success">
-                <span class="ir-stat-value">@_project.NextActions.Count</span>
-                <span class="ir-stat-label">Next</span>
-            </div>
-            <div class="ir-stat">
-                <span class="ir-stat-value">@_project.ActionItems.Count(a => a.Status == ActionItemStatus.Completed)</span>
-                <span class="ir-stat-label">Done</span>
-            </div>
-            <div class="ir-stat">
-                @{
-                    var total = _project.ActionItems.Count;
-                    var completed = _project.ActionItems.Count(a => a.Status == ActionItemStatus.Completed);
-                    var progress = total > 0 ? (completed * 100 / total) : 0;
-                }
-                <span class="ir-stat-value">@progress%</span>
-                <span class="ir-stat-label">Progress</span>
-                <div class="ir-progress" style="width: 60px; margin-top: 0.25rem;">
-                    <div class="ir-progress-bar @(progress == 100 ? "success" : "")" style="width: @progress%"></div>
+                <IrFormGroup Label="Desired Outcome" Hint="What does 'done' look like?">
+                    <IrTextarea @bind-Value="_editDesiredOutcome" Rows="2" />
+                </IrFormGroup>
+
+                <div class="ir-filters" style="margin-bottom: 1rem;">
+                    <IrFilterGroup Label="Start Date">
+                        <input type="date" class="ir-input" @bind="_editStartDate" />
+                    </IrFilterGroup>
+                    <IrFilterGroup Label="Due Date">
+                        <input type="date" class="ir-input" @bind="_editDueDate" />
+                    </IrFilterGroup>
+                    <IrFilterGroup Label="Deadline">
+                        <input type="date" class="ir-input" @bind="_editDeadline" />
+                    </IrFilterGroup>
+                </div>
+
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                    <IrButton OnClick="SaveAndExitEditMode" Disabled="_isSaving">Save Changes</IrButton>
+                    <IrButton Variant="IrButtonVariant.Secondary" OnClick="CancelEditMode">Cancel</IrButton>
                 </div>
             </div>
-        </div>
-
-        <!-- Timeline -->
-        @if (_project.StartDate.HasValue || _project.DueDate.HasValue || _project.Deadline.HasValue)
+        }
+        else
         {
-            <div class="ir-timeline-section">
-                @if (_project.StartDate.HasValue)
+            <!-- Display Mode -->
+            <div class="ir-project-info">
+                <div class="ir-project-meta">
+                    <IrBadge Variant="@GetStatusVariant(_project.Status)">@_project.Status</IrBadge>
+                    @if (_project.Priority == Priority.High)
+                    {
+                        <IrBadge Variant="IrBadgeVariant.Danger">High Priority</IrBadge>
+                    }
+                </div>
+
+                @if (!string.IsNullOrEmpty(_project.Description))
                 {
-                    <IrTag>Start: @_project.StartDate.Value.ToString("MMM d")</IrTag>
+                    <p class="ir-project-description">@_project.Description</p>
                 }
-                @if (_project.DueDate.HasValue)
+
+                @if (!string.IsNullOrEmpty(_project.DesiredOutcome))
                 {
-                    <IrTag>Due: @_project.DueDate.Value.ToString("MMM d")</IrTag>
-                }
-                @if (_project.Deadline.HasValue)
-                {
-                    var isOverdue = _project.Deadline.Value < DateTime.UtcNow;
-                    <IrTag Type="@(isOverdue ? IrTagType.Deadline : IrTagType.Default)">
-                        Deadline: @_project.Deadline.Value.ToString("MMM d")
-                    </IrTag>
+                    <IrAlert Variant="IrAlertVariant.Info" Title="Desired Outcome">
+                        @_project.DesiredOutcome
+                    </IrAlert>
                 }
             </div>
+
+            <!-- Stats Row -->
+            <div class="ir-stats-row">
+                <div class="ir-stat">
+                    <span class="ir-stat-value">@_project.ActionItems.Count</span>
+                    <span class="ir-stat-label">Total</span>
+                </div>
+                <div class="ir-stat ir-stat-success">
+                    <span class="ir-stat-value">@_project.NextActions.Count</span>
+                    <span class="ir-stat-label">Next</span>
+                </div>
+                <div class="ir-stat">
+                    <span class="ir-stat-value">@_project.ActionItems.Count(a => a.Status == ActionItemStatus.Completed)</span>
+                    <span class="ir-stat-label">Done</span>
+                </div>
+                <div class="ir-stat">
+                    @{
+                        var total = _project.ActionItems.Count;
+                        var completed = _project.ActionItems.Count(a => a.Status == ActionItemStatus.Completed);
+                        var progress = total > 0 ? (completed * 100 / total) : 0;
+                    }
+                    <span class="ir-stat-value">@progress%</span>
+                    <span class="ir-stat-label">Progress</span>
+                    <div class="ir-progress" style="width: 60px; margin-top: 0.25rem;">
+                        <div class="ir-progress-bar @(progress == 100 ? "success" : "")" style="width: @progress%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeline -->
+            @if (_project.StartDate.HasValue || _project.DueDate.HasValue || _project.Deadline.HasValue)
+            {
+                <div class="ir-timeline-section">
+                    @if (_project.StartDate.HasValue)
+                    {
+                        <IrTag>Start: @_project.StartDate.Value.ToString("MMM d")</IrTag>
+                    }
+                    @if (_project.DueDate.HasValue)
+                    {
+                        <IrTag>Due: @_project.DueDate.Value.ToString("MMM d")</IrTag>
+                    }
+                    @if (_project.Deadline.HasValue)
+                    {
+                        var isOverdue = _project.Deadline.Value < DateTime.UtcNow;
+                        <IrTag Type="@(isOverdue ? IrTagType.Deadline : IrTagType.Default)">
+                            Deadline: @_project.Deadline.Value.ToString("MMM d")
+                        </IrTag>
+                    }
+                </div>
+            }
         }
 
         <!-- Action Items Filter -->
@@ -308,16 +372,31 @@
 @code {
     [Parameter] public int ProjectId { get; set; }
 
+    // Core state
     private bool _isLoading = true;
+    private bool _isSaving = false;
     private ProjectDetailDto? _project;
     private List<ActionItemDto> _filteredActions = new();
     private List<ContextDto> _contexts = new();
     private ActionItemStatus? _statusFilter;
+    private string? _errorMessage;
+
+    // Edit mode state
+    private bool _isEditMode = false;
+    private string _editTitle = "";
+    private string _editDescription = "";
+    private string _editDesiredOutcome = "";
+    private ProjectStatus _editStatus;
+    private Priority _editPriority;
+    private DateTime? _editStartDate;
+    private DateTime? _editDueDate;
+    private DateTime? _editDeadline;
+
+    // Action modals
     private bool _showCreateModal = false;
     private bool _showEditModal = false;
     private int? _editingActionId;
     private ActionItemDto _newAction = new();
-    private string? _errorMessage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -341,12 +420,12 @@
         _project = await ProjectService.GetDetailByIdAsync(ProjectId);
         if (_project != null)
         {
+            // Filter actions
             _filteredActions = _project.ActionItems;
             if (_statusFilter.HasValue)
             {
                 _filteredActions = _filteredActions.Where(a => a.Status == _statusFilter.Value).ToList();
             }
-            // Order by: next actions first, then deadline, then priority
             _filteredActions = _filteredActions
                 .OrderByDescending(a => a.IsNextAction)
                 .ThenBy(a => a.Deadline.HasValue ? 0 : 1)
@@ -356,6 +435,60 @@
                 .ToList();
         }
     }
+
+    // ========== Edit Mode ==========
+
+    private void EnterEditMode()
+    {
+        if (_project == null) return;
+
+        // Populate edit fields from current project data
+        _editTitle = _project.Title;
+        _editDescription = _project.Description ?? "";
+        _editDesiredOutcome = _project.DesiredOutcome ?? "";
+        _editStatus = _project.Status;
+        _editPriority = _project.Priority;
+        _editStartDate = _project.StartDate;
+        _editDueDate = _project.DueDate;
+        _editDeadline = _project.Deadline;
+
+        _isEditMode = true;
+    }
+
+    private void CancelEditMode()
+    {
+        _isEditMode = false;
+    }
+
+    private async Task SaveAndExitEditMode()
+    {
+        if (_project == null) return;
+        if (string.IsNullOrWhiteSpace(_editTitle)) return;
+
+        _isSaving = true;
+        try
+        {
+            var dto = new UpdateProjectDto
+            {
+                Title = _editTitle,
+                Description = string.IsNullOrWhiteSpace(_editDescription) ? null : _editDescription,
+                DesiredOutcome = string.IsNullOrWhiteSpace(_editDesiredOutcome) ? null : _editDesiredOutcome,
+                Status = _editStatus,
+                Priority = _editPriority,
+                StartDate = _editStartDate,
+                DueDate = _editDueDate,
+                Deadline = _editDeadline
+            };
+            await ProjectService.UpdateAsync(ProjectId, dto);
+            _isEditMode = false;
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    // ========== Helpers ==========
 
     private string GetSubtitle()
     {
@@ -372,6 +505,8 @@
         ProjectStatus.Completed => IrBadgeVariant.Neutral,
         _ => IrBadgeVariant.Neutral
     };
+
+    // ========== Action Modal Handlers ==========
 
     private void ShowCreateActionModal()
     {

@@ -1383,6 +1383,13 @@ body.is-dragging .inbox-drop-zone--fullpage {
     color: var(--ir-success);
 }
 
+/* Edit form styling */
+.theme-ink-refined .ir-edit-form {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
 /* ========================================
    WEEKLY REVIEW DASHBOARD
    ======================================== */
