@@ -102,7 +102,7 @@
                 <div class="ir-process-destinations">
                     <button class="ir-process-dest @(_selectedDestination == ProcessingDestination.Action ? "selected" : "")"
                             @onclick="() => SelectDestination(ProcessingDestination.Action)">
-                        <span class="ir-kbd">A</span>
+                        <span class="ir-kbd-sm">Alt+1</span>
                         <span class="ir-process-dest-label">Action</span>
                         @if (_selectedDestination == ProcessingDestination.Action)
                         {
@@ -111,7 +111,7 @@
                     </button>
                     <button class="ir-process-dest @(_selectedDestination == ProcessingDestination.Project ? "selected" : "")"
                             @onclick="() => SelectDestination(ProcessingDestination.Project)">
-                        <span class="ir-kbd">P</span>
+                        <span class="ir-kbd-sm">Alt+2</span>
                         <span class="ir-process-dest-label">Project</span>
                         @if (_selectedDestination == ProcessingDestination.Project)
                         {
@@ -120,7 +120,7 @@
                     </button>
                     <button class="ir-process-dest @(_selectedDestination == ProcessingDestination.Delegate ? "selected" : "")"
                             @onclick="() => SelectDestination(ProcessingDestination.Delegate)">
-                        <span class="ir-kbd">D</span>
+                        <span class="ir-kbd-sm">Alt+3</span>
                         <span class="ir-process-dest-label">Delegate</span>
                         @if (_selectedDestination == ProcessingDestination.Delegate)
                         {
@@ -135,7 +135,7 @@
                 <div class="ir-process-destinations">
                     <button class="ir-process-dest @(_selectedDestination == ProcessingDestination.Reference ? "selected" : "")"
                             @onclick="() => SelectDestination(ProcessingDestination.Reference)">
-                        <span class="ir-kbd">R</span>
+                        <span class="ir-kbd-sm">Alt+4</span>
                         <span class="ir-process-dest-label">Reference</span>
                         @if (_selectedDestination == ProcessingDestination.Reference)
                         {
@@ -144,7 +144,7 @@
                     </button>
                     <button class="ir-process-dest @(_selectedDestination == ProcessingDestination.SomedayMaybe ? "selected" : "")"
                             @onclick="() => SelectDestination(ProcessingDestination.SomedayMaybe)">
-                        <span class="ir-kbd">S</span>
+                        <span class="ir-kbd-sm">Alt+5</span>
                         <span class="ir-process-dest-label">Someday</span>
                         @if (_selectedDestination == ProcessingDestination.SomedayMaybe)
                         {
@@ -153,7 +153,7 @@
                     </button>
                     <button class="ir-process-dest ir-process-dest-danger @(_selectedDestination == ProcessingDestination.Trash ? "selected" : "")"
                             @onclick="() => SelectDestination(ProcessingDestination.Trash)">
-                        <span class="ir-kbd">X</span>
+                        <span class="ir-kbd-sm">Alt+6</span>
                         <span class="ir-process-dest-label">Trash</span>
                         @if (_selectedDestination == ProcessingDestination.Trash)
                         {
@@ -172,15 +172,15 @@
                     <!-- Description (full width, editable) -->
                     <div class="ir-process-field ir-process-field-full" style="margin-bottom: 1rem;">
                         <label class="ir-process-field-label">
-                            <span class="ir-kbd-sm">E</span> Description
+                            Description <span class="ir-kbd-sm">Alt+D</span>
                         </label>
                         @if (_isEditingDescription)
                         {
                             <textarea class="ir-input ir-input-sm"
                                       rows="3"
-                                      placeholder="Add notes or details..."
+                                      placeholder="Add notes or details... (Esc to close)"
                                       @bind="_actionDto.Description"
-                                      @onblur="() => _isEditingDescription = false"
+                                      @onkeydown="OnDescriptionKeyDown"
                                       id="description-input"></textarea>
                         }
                         else
@@ -203,162 +203,215 @@
                         <!-- Context -->
                         <div class="ir-process-field">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">C</span> Context
+                                Context <span class="ir-kbd-sm">Alt+C</span>
                             </label>
-                            <button class="ir-process-field-value @(_activeDropdown == "context" ? "active" : "")"
-                                    @onclick="@(() => ToggleDropdown("context"))" @onclick:stopPropagation="true">
-                                @if (_actionDto.ContextId.HasValue)
-                                {
-                                    <span>@GetContextDisplay(_actionDto.ContextId.Value)</span>
-                                    @if (_currentItem.SuggestedContextId == _actionDto.ContextId)
+                            <IrRichSelect TItem="ContextDto" TValue="int?"
+                                          @ref="_contextSelect"
+                                          Items="_contexts"
+                                          @bind-Value="_actionDto.ContextId"
+                                          TextField="@(c => c.DisplayName)"
+                                          ValueField="@(c => c.Id)"
+                                          FilterField="@(c => c.Name)"
+                                          Placeholder="Select..."
+                                          NullOptionText="(No context)"
+                                          OnClose="() => _activeDropdown = null">
+                                <ItemTemplate Context="ctx">
+                                    <span>@ctx.Icon @ctx.DisplayName</span>
+                                    @if (_currentItem?.SuggestedContextId == ctx.Id)
                                     {
-                                        <span class="ir-process-suggested-badge">auto</span>
+                                        <span class="ir-rich-select-badge">suggested</span>
                                     }
-                                }
-                                else
-                                {
-                                    <span class="ir-text-muted">Select...</span>
-                                }
-                            </button>
+                                </ItemTemplate>
+                                <SelectedTemplate Context="ctx">
+                                    <span>@ctx.Icon @ctx.DisplayName</span>
+                                    @if (_currentItem?.SuggestedContextId == ctx.Id)
+                                    {
+                                        <span class="ir-rich-select-badge">auto</span>
+                                    }
+                                </SelectedTemplate>
+                            </IrRichSelect>
                         </div>
 
                         <!-- Project -->
                         <div class="ir-process-field">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">O</span> Project
+                                Project <span class="ir-kbd-sm">Alt+P</span>
                             </label>
-                            <button class="ir-process-field-value @(_activeDropdown == "project" ? "active" : "")"
-                                    @onclick="@(() => ToggleDropdown("project"))" @onclick:stopPropagation="true">
-                                @if (!string.IsNullOrEmpty(_pendingProjectName))
-                                {
-                                    <span class="ir-text-success">+ @_pendingProjectName</span>
-                                }
-                                else if (_actionDto.ProjectId.HasValue)
-                                {
-                                    <span>@GetProjectDisplay(_actionDto.ProjectId.Value)</span>
-                                    @if (_currentItem.SuggestedProjectId == _actionDto.ProjectId)
+                            <IrRichSelect TItem="ProjectDto" TValue="int?"
+                                          @ref="_projectSelect"
+                                          Items="_projects"
+                                          @bind-Value="_actionDto.ProjectId"
+                                          TextField="@(p => p.Title)"
+                                          ValueField="@(p => p.Id)"
+                                          FilterField="@(p => p.Title)"
+                                          Placeholder="Select..."
+                                          NullOptionText="(No project)"
+                                          OnClose="() => _activeDropdown = null">
+                                <ItemTemplate Context="proj">
+                                    <span>@proj.Title</span>
+                                    @if (_currentItem?.SuggestedProjectId == proj.Id)
                                     {
-                                        <span class="ir-process-suggested-badge">auto</span>
+                                        <span class="ir-rich-select-badge">suggested</span>
                                     }
-                                }
-                                else
-                                {
-                                    <span class="ir-text-muted">Select...</span>
-                                }
-                            </button>
+                                </ItemTemplate>
+                                <SelectedTemplate Context="proj">
+                                    <span>@proj.Title</span>
+                                    @if (_currentItem?.SuggestedProjectId == proj.Id)
+                                    {
+                                        <span class="ir-rich-select-badge">auto</span>
+                                    }
+                                </SelectedTemplate>
+                            </IrRichSelect>
                         </div>
 
                         <!-- Time -->
                         <div class="ir-process-field">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">T</span> Time
+                                Time <span class="ir-kbd-sm">Alt+T</span>
                             </label>
-                            <button class="ir-process-field-value @(_activeDropdown == "time" ? "active" : "")"
-                                    @onclick="@(() => ToggleDropdown("time"))" @onclick:stopPropagation="true">
-                                @if (_actionDto.EstimatedMinutes.HasValue)
-                                {
-                                    <span>@FormatTime(_actionDto.EstimatedMinutes.Value)</span>
-                                    @if (_currentItem.SuggestedTimeMinutes == _actionDto.EstimatedMinutes)
+                            <IrRichSelect TItem="TimeOption" TValue="int?"
+                                          @ref="_timeSelect"
+                                          Items="_timeOptions"
+                                          @bind-Value="_actionDto.EstimatedMinutes"
+                                          TextField="@(t => t.Label)"
+                                          ValueField="@(t => t.Minutes)"
+                                          FilterField="@(t => t.Label)"
+                                          Placeholder="Select..."
+                                          NullOptionText="(No estimate)"
+                                                                                    OnClose="() => _activeDropdown = null">
+                                <ItemTemplate Context="opt">
+                                    <span>@opt.Label</span>
+                                    @if (_currentItem?.SuggestedTimeMinutes == opt.Minutes)
                                     {
-                                        <span class="ir-process-suggested-badge">auto</span>
+                                        <span class="ir-rich-select-badge">suggested</span>
                                     }
-                                }
-                                else
-                                {
-                                    <span class="ir-text-muted">Select...</span>
-                                }
-                            </button>
+                                </ItemTemplate>
+                                <SelectedTemplate Context="opt">
+                                    <span>@opt.Label</span>
+                                    @if (_currentItem?.SuggestedTimeMinutes == opt.Minutes)
+                                    {
+                                        <span class="ir-rich-select-badge">auto</span>
+                                    }
+                                </SelectedTemplate>
+                            </IrRichSelect>
                         </div>
 
                         <!-- Energy -->
                         <div class="ir-process-field">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">N</span> Energy
+                                Energy <span class="ir-kbd-sm">Alt+E</span>
                             </label>
-                            <button class="ir-process-field-value @(_activeDropdown == "energy" ? "active" : "")"
-                                    @onclick="@(() => ToggleDropdown("energy"))" @onclick:stopPropagation="true">
-                                @if (_actionDto.EnergyLevel.HasValue)
-                                {
-                                    <span>@GetEnergyDisplay(_actionDto.EnergyLevel.Value)</span>
-                                }
-                                else
-                                {
-                                    <span class="ir-text-muted">Select...</span>
-                                }
-                            </button>
+                            <IrRichSelect TItem="EnergyOption" TValue="EnergyLevel?"
+                                          @ref="_energySelect"
+                                          Items="_energyOptions"
+                                          @bind-Value="_actionDto.EnergyLevel"
+                                          TextField="@(e => e.Label)"
+                                          ValueField="@(e => e.Level)"
+                                          Placeholder="Select..."
+                                          NullOptionText="(No preference)"
+                                                                                    OnClose="() => _activeDropdown = null">
+                                <ItemTemplate Context="opt">
+                                    <span>@opt.Icon @opt.Label</span>
+                                </ItemTemplate>
+                                <SelectedTemplate Context="opt">
+                                    <span>@opt.Icon @opt.Label</span>
+                                </SelectedTemplate>
+                            </IrRichSelect>
                         </div>
 
                         <!-- Priority -->
                         <div class="ir-process-field">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">I</span> Priority
+                                Priority <span class="ir-kbd-sm">Alt+I</span>
                             </label>
-                            <button class="ir-process-field-value @(_activeDropdown == "priority" ? "active" : "")"
-                                    @onclick="@(() => ToggleDropdown("priority"))" @onclick:stopPropagation="true">
-                                <span class="@GetPriorityClass(_actionDto.Priority)">@_actionDto.Priority</span>
-                                @if (_currentItem.SuggestedPriority == _actionDto.Priority && _actionDto.Priority != Priority.Normal)
-                                {
-                                    <span class="ir-process-suggested-badge">auto</span>
-                                }
-                            </button>
+                            <IrRichSelect TItem="PriorityOption" TValue="Priority"
+                                          @ref="_prioritySelect"
+                                          Items="_priorityOptions"
+                                          @bind-Value="_actionDto.Priority"
+                                          TextField="@(p => p.Label)"
+                                          ValueField="@(p => p.Value)"
+                                          Placeholder="Select..."
+                                          AllowNull="false"
+                                                                                    OnClose="() => _activeDropdown = null">
+                                <ItemTemplate Context="opt">
+                                    <span class="@opt.CssClass">@opt.Label</span>
+                                    @if (_currentItem?.SuggestedPriority == opt.Value && opt.Value != Priority.Normal)
+                                    {
+                                        <span class="ir-rich-select-badge">suggested</span>
+                                    }
+                                </ItemTemplate>
+                                <SelectedTemplate Context="opt">
+                                    <span class="@opt.CssClass">@opt.Label</span>
+                                    @if (_currentItem?.SuggestedPriority == opt.Value && opt.Value != Priority.Normal)
+                                    {
+                                        <span class="ir-rich-select-badge">auto</span>
+                                    }
+                                </SelectedTemplate>
+                            </IrRichSelect>
                         </div>
 
                         <!-- Due Date -->
                         <div class="ir-process-field">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">U</span> Due Date
+                                Due Date <span class="ir-kbd-sm">Alt+U</span>
                             </label>
-                            <button class="ir-process-field-value @(_activeDropdown == "duedate" ? "active" : "")"
-                                    @onclick="@(() => ToggleDropdown("duedate"))" @onclick:stopPropagation="true">
-                                @if (_actionDto.DueDate.HasValue)
-                                {
-                                    <span>@FormatDate(_actionDto.DueDate.Value)</span>
-                                    @if (_currentItem.SuggestedDueDate.HasValue && DateOnly.FromDateTime(_actionDto.DueDate.Value) == _currentItem.SuggestedDueDate.Value)
+                            <IrRichSelect TItem="DateOption" TValue="DateTime?"
+                                          @ref="_dueDateSelect"
+                                          Items="GetDueDateOptions()"
+                                          @bind-Value="_actionDto.DueDate"
+                                          TextField="@(d => d.Label)"
+                                          ValueField="@(d => d.Date)"
+                                          Placeholder="Select..."
+                                          NullOptionText="(No due date)"
+                                                                                    OnClose="() => _activeDropdown = null">
+                                <SelectedTemplate Context="opt">
+                                    <span>@FormatDate(opt.Date!.Value)</span>
+                                    @if (_currentItem?.SuggestedDueDate.HasValue == true && DateOnly.FromDateTime(opt.Date!.Value) == _currentItem.SuggestedDueDate.Value)
                                     {
-                                        <span class="ir-process-suggested-badge">auto</span>
+                                        <span class="ir-rich-select-badge">auto</span>
                                     }
-                                }
-                                else
-                                {
-                                    <span class="ir-text-muted">Select...</span>
-                                }
-                            </button>
+                                </SelectedTemplate>
+                            </IrRichSelect>
                         </div>
 
                         <!-- Start Date -->
                         <div class="ir-process-field">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">B</span> Start Date
+                                Start Date <span class="ir-kbd-sm">Alt+S</span>
                             </label>
-                            <button class="ir-process-field-value @(_activeDropdown == "startdate" ? "active" : "")"
-                                    @onclick="@(() => ToggleDropdown("startdate"))" @onclick:stopPropagation="true">
-                                @if (_actionDto.StartDate.HasValue)
-                                {
-                                    <span>@FormatDate(_actionDto.StartDate.Value)</span>
-                                }
-                                else
-                                {
-                                    <span class="ir-text-muted">Select...</span>
-                                }
-                            </button>
+                            <IrRichSelect TItem="DateOption" TValue="DateTime?"
+                                          @ref="_startDateSelect"
+                                          Items="GetStartDateOptions()"
+                                          @bind-Value="_actionDto.StartDate"
+                                          TextField="@(d => d.Label)"
+                                          ValueField="@(d => d.Date)"
+                                          Placeholder="Select..."
+                                          NullOptionText="(No start date)"
+                                                                                    OnClose="() => _activeDropdown = null">
+                                <SelectedTemplate Context="opt">
+                                    <span>@FormatDate(opt.Date!.Value)</span>
+                                </SelectedTemplate>
+                            </IrRichSelect>
                         </div>
 
                         <!-- Deadline -->
                         <div class="ir-process-field">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">L</span> Deadline
+                                Deadline <span class="ir-kbd-sm">Alt+L</span>
                             </label>
-                            <button class="ir-process-field-value @(_activeDropdown == "deadline" ? "active" : "")"
-                                    @onclick="@(() => ToggleDropdown("deadline"))" @onclick:stopPropagation="true">
-                                @if (_actionDto.Deadline.HasValue)
-                                {
-                                    <span>@FormatDate(_actionDto.Deadline.Value)</span>
-                                }
-                                else
-                                {
-                                    <span class="ir-text-muted">Select...</span>
-                                }
-                            </button>
+                            <IrRichSelect TItem="DateOption" TValue="DateTime?"
+                                          @ref="_deadlineSelect"
+                                          Items="GetDeadlineOptions()"
+                                          @bind-Value="_actionDto.Deadline"
+                                          TextField="@(d => d.Label)"
+                                          ValueField="@(d => d.Date)"
+                                          Placeholder="Select..."
+                                          NullOptionText="(No deadline)"
+                                                                                    OnClose="() => _activeDropdown = null">
+                                <SelectedTemplate Context="opt">
+                                    <span>@FormatDate(opt.Date!.Value)</span>
+                                </SelectedTemplate>
+                            </IrRichSelect>
                         </div>
                     </div>
                 </div>
@@ -373,7 +426,7 @@
                         <!-- Desired Outcome -->
                         <div class="ir-process-field ir-process-field-full">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">W</span> Desired Outcome
+                                Desired Outcome <span class="ir-kbd-sm">Alt+W</span>
                             </label>
                             <input type="text"
                                    id="desired-outcome-input"
@@ -386,30 +439,44 @@
                         <!-- Deadline -->
                         <div class="ir-process-field">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">U</span> Deadline
+                                Deadline <span class="ir-kbd-sm">Alt+U</span>
                             </label>
-                            <button class="ir-process-field-value @(_activeDropdown == "project-deadline" ? "active" : "")"
-                                    @onclick="@(() => ToggleDropdown("project-deadline"))" @onclick:stopPropagation="true">
-                                @if (_projectDto.ProjectDeadline.HasValue)
-                                {
-                                    <span>@FormatDate(_projectDto.ProjectDeadline.Value)</span>
-                                }
-                                else
-                                {
-                                    <span class="ir-text-muted">Select...</span>
-                                }
-                            </button>
+                            <IrRichSelect TItem="DateOption" TValue="DateTime?"
+                                          @ref="_projectDeadlineSelect"
+                                          Items="GetDeadlineOptions()"
+                                          @bind-Value="_projectDto.ProjectDeadline"
+                                          TextField="@(d => d.Label)"
+                                          ValueField="@(d => d.Date)"
+                                          Placeholder="Select..."
+                                          NullOptionText="(No deadline)"
+                                                                                    OnClose="() => _activeDropdown = null">
+                                <SelectedTemplate Context="opt">
+                                    <span>@FormatDate(opt.Date!.Value)</span>
+                                </SelectedTemplate>
+                            </IrRichSelect>
                         </div>
 
                         <!-- Priority -->
                         <div class="ir-process-field">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">I</span> Priority
+                                Priority <span class="ir-kbd-sm">Alt+I</span>
                             </label>
-                            <button class="ir-process-field-value @(_activeDropdown == "project-priority" ? "active" : "")"
-                                    @onclick="@(() => ToggleDropdown("project-priority"))" @onclick:stopPropagation="true">
-                                <span class="@GetPriorityClass(_projectDto.ProjectPriority)">@_projectDto.ProjectPriority</span>
-                            </button>
+                            <IrRichSelect TItem="PriorityOption" TValue="Priority"
+                                          @ref="_projectPrioritySelect"
+                                          Items="_priorityOptions"
+                                          @bind-Value="_projectDto.ProjectPriority"
+                                          TextField="@(p => p.Label)"
+                                          ValueField="@(p => p.Value)"
+                                          Placeholder="Select..."
+                                          AllowNull="false"
+                                                                                    OnClose="() => _activeDropdown = null">
+                                <ItemTemplate Context="opt">
+                                    <span class="@opt.CssClass">@opt.Label</span>
+                                </ItemTemplate>
+                                <SelectedTemplate Context="opt">
+                                    <span class="@opt.CssClass">@opt.Label</span>
+                                </SelectedTemplate>
+                            </IrRichSelect>
                         </div>
                     </div>
                 </div>
@@ -422,7 +489,7 @@
                     <div class="ir-process-fields ir-process-fields-wide">
                         <div class="ir-process-field ir-process-field-full">
                             <label class="ir-process-field-label">
-                                <span class="ir-kbd-sm">F</span> First Action
+                                First Action <span class="ir-kbd-sm">Alt+F</span>
                             </label>
                             <input type="text"
                                    id="initial-action-input"
@@ -437,458 +504,112 @@
                             <!-- Context -->
                             <div class="ir-process-field">
                                 <label class="ir-process-field-label">
-                                    <span class="ir-kbd-sm">C</span> Context
+                                    Context <span class="ir-kbd-sm">Alt+C</span>
                                 </label>
-                                <button class="ir-process-field-value @(_activeDropdown == "init-context" ? "active" : "")"
-                                        @onclick="@(() => ToggleDropdown("init-context"))" @onclick:stopPropagation="true">
-                                    @if (_projectDto.InitialActionContextId.HasValue)
-                                    {
-                                        <span>@GetContextDisplay(_projectDto.InitialActionContextId.Value)</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="ir-text-muted">Select...</span>
-                                    }
-                                </button>
+                                <IrRichSelect TItem="ContextDto" TValue="int?"
+                                              @ref="_initContextSelect"
+                                              Items="_contexts"
+                                              @bind-Value="_projectDto.InitialActionContextId"
+                                              TextField="@(c => c.DisplayName)"
+                                              ValueField="@(c => c.Id)"
+                                              FilterField="@(c => c.Name)"
+                                              Placeholder="Select..."
+                                              NullOptionText="(No context)"
+                                              OnClose="() => _activeDropdown = null">
+                                    <ItemTemplate Context="ctx">
+                                        <span>@ctx.Icon @ctx.DisplayName</span>
+                                    </ItemTemplate>
+                                    <SelectedTemplate Context="ctx">
+                                        <span>@ctx.Icon @ctx.DisplayName</span>
+                                    </SelectedTemplate>
+                                </IrRichSelect>
                             </div>
 
                             <!-- Time -->
                             <div class="ir-process-field">
                                 <label class="ir-process-field-label">
-                                    <span class="ir-kbd-sm">T</span> Time
+                                    Time <span class="ir-kbd-sm">Alt+T</span>
                                 </label>
-                                <button class="ir-process-field-value @(_activeDropdown == "init-time" ? "active" : "")"
-                                        @onclick="@(() => ToggleDropdown("init-time"))" @onclick:stopPropagation="true">
-                                    @if (_projectDto.InitialActionEstimatedMinutes.HasValue)
-                                    {
-                                        <span>@FormatTime(_projectDto.InitialActionEstimatedMinutes.Value)</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="ir-text-muted">Select...</span>
-                                    }
-                                </button>
+                                <IrRichSelect TItem="TimeOption" TValue="int?"
+                                              @ref="_initTimeSelect"
+                                              Items="_timeOptions"
+                                              @bind-Value="_projectDto.InitialActionEstimatedMinutes"
+                                              TextField="@(t => t.Label)"
+                                              ValueField="@(t => t.Minutes)"
+                                              Placeholder="Select..."
+                                              NullOptionText="(No estimate)"
+                                                                                            OnClose="() => _activeDropdown = null" />
                             </div>
 
                             <!-- Energy -->
                             <div class="ir-process-field">
                                 <label class="ir-process-field-label">
-                                    <span class="ir-kbd-sm">N</span> Energy
+                                    Energy <span class="ir-kbd-sm">Alt+E</span>
                                 </label>
-                                <button class="ir-process-field-value @(_activeDropdown == "init-energy" ? "active" : "")"
-                                        @onclick="@(() => ToggleDropdown("init-energy"))" @onclick:stopPropagation="true">
-                                    @if (_projectDto.InitialActionEnergyLevel.HasValue)
-                                    {
-                                        <span>@GetEnergyDisplay(_projectDto.InitialActionEnergyLevel.Value)</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="ir-text-muted">Select...</span>
-                                    }
-                                </button>
+                                <IrRichSelect TItem="EnergyOption" TValue="EnergyLevel?"
+                                              @ref="_initEnergySelect"
+                                              Items="_energyOptions"
+                                              @bind-Value="_projectDto.InitialActionEnergyLevel"
+                                              TextField="@(e => e.Label)"
+                                              ValueField="@(e => e.Level)"
+                                              Placeholder="Select..."
+                                              NullOptionText="(No preference)"
+                                                                                            OnClose="() => _activeDropdown = null">
+                                    <ItemTemplate Context="opt">
+                                        <span>@opt.Icon @opt.Label</span>
+                                    </ItemTemplate>
+                                    <SelectedTemplate Context="opt">
+                                        <span>@opt.Icon @opt.Label</span>
+                                    </SelectedTemplate>
+                                </IrRichSelect>
                             </div>
 
                             <!-- Priority -->
                             <div class="ir-process-field">
                                 <label class="ir-process-field-label">
-                                    <span class="ir-kbd-sm">I</span> Priority
+                                    Priority <span class="ir-kbd-sm">Alt+I</span>
                                 </label>
-                                <button class="ir-process-field-value @(_activeDropdown == "init-priority" ? "active" : "")"
-                                        @onclick="@(() => ToggleDropdown("init-priority"))" @onclick:stopPropagation="true">
-                                    <span class="@GetPriorityClass(_projectDto.InitialActionPriority ?? Priority.Normal)">@(_projectDto.InitialActionPriority ?? Priority.Normal)</span>
-                                </button>
+                                <IrRichSelect TItem="PriorityOption" TValue="Priority?"
+                                              @ref="_initPrioritySelect"
+                                              Items="_priorityOptions"
+                                              @bind-Value="_projectDto.InitialActionPriority"
+                                              TextField="@(p => p.Label)"
+                                              ValueField="@(p => p.Value)"
+                                              Placeholder="Select..."
+                                              NullOptionText="(Default)"
+                                                                                            OnClose="() => _activeDropdown = null">
+                                    <ItemTemplate Context="opt">
+                                        <span class="@opt.CssClass">@opt.Label</span>
+                                    </ItemTemplate>
+                                    <SelectedTemplate Context="opt">
+                                        <span class="@opt.CssClass">@opt.Label</span>
+                                    </SelectedTemplate>
+                                </IrRichSelect>
                             </div>
 
                             <!-- Due Date -->
                             <div class="ir-process-field">
                                 <label class="ir-process-field-label">
-                                    <span class="ir-kbd-sm">U</span> Due Date
+                                    Due Date <span class="ir-kbd-sm">Alt+U</span>
                                 </label>
-                                <button class="ir-process-field-value @(_activeDropdown == "init-duedate" ? "active" : "")"
-                                        @onclick="@(() => ToggleDropdown("init-duedate"))" @onclick:stopPropagation="true">
-                                    @if (_projectDto.InitialActionDueDate.HasValue)
-                                    {
-                                        <span>@FormatDate(_projectDto.InitialActionDueDate.Value)</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="ir-text-muted">Select...</span>
-                                    }
-                                </button>
+                                <IrRichSelect TItem="DateOption" TValue="DateTime?"
+                                              @ref="_initDueDateSelect"
+                                              Items="GetDueDateOptions()"
+                                              @bind-Value="_projectDto.InitialActionDueDate"
+                                              TextField="@(d => d.Label)"
+                                              ValueField="@(d => d.Date)"
+                                              Placeholder="Select..."
+                                              NullOptionText="(No due date)"
+                                                                                            OnClose="() => _activeDropdown = null">
+                                    <SelectedTemplate Context="opt">
+                                        <span>@FormatDate(opt.Date!.Value)</span>
+                                    </SelectedTemplate>
+                                </IrRichSelect>
                             </div>
                         }
                     </div>
                 </div>
             }
-
-            <!-- Inline Dropdowns -->
-            @if (_activeDropdown == "context")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Select Context</div>
-                        <button class="ir-dropdown-item @(_actionDto.ContextId == null ? "selected" : "")"
-                                @onclick="() => { _actionDto.ContextId = null; CloseAllDropdowns(); }">
-                            (No context)
-                        </button>
-                        @foreach (var ctx in _contexts)
-                        {
-                            <button class="ir-dropdown-item @(_actionDto.ContextId == ctx.Id ? "selected" : "")"
-                                    @onclick="() => { _actionDto.ContextId = ctx.Id; CloseAllDropdowns(); }">
-                                @ctx.Icon @ctx.DisplayName
-                                @if (_currentItem?.SuggestedContextId == ctx.Id)
-                                {
-                                    <span class="ir-dropdown-hint">suggested</span>
-                                }
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "project")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Select Project</div>
-                        <button class="ir-dropdown-item @(_actionDto.ProjectId == null && string.IsNullOrEmpty(_pendingProjectName) ? "selected" : "")"
-                                @onclick="() => { _actionDto.ProjectId = null; _pendingProjectName = null; CloseAllDropdowns(); }">
-                            (No project)
-                        </button>
-                        @if (!string.IsNullOrEmpty(_currentItem?.PendingProjectName))
-                        {
-                            <button class="ir-dropdown-item ir-dropdown-item-new @(_pendingProjectName == _currentItem.PendingProjectName ? "selected" : "")"
-                                    @onclick="() => { _pendingProjectName = _currentItem.PendingProjectName; _actionDto.ProjectId = null; CloseAllDropdowns(); }">
-                                + Create "@_currentItem.PendingProjectName"
-                                <span class="ir-dropdown-hint">from input</span>
-                            </button>
-                        }
-                        @foreach (var proj in _projects)
-                        {
-                            <button class="ir-dropdown-item @(_actionDto.ProjectId == proj.Id ? "selected" : "")"
-                                    @onclick="() => { _actionDto.ProjectId = proj.Id; _pendingProjectName = null; CloseAllDropdowns(); }">
-                                @proj.Title
-                                @if (_currentItem?.SuggestedProjectId == proj.Id)
-                                {
-                                    <span class="ir-dropdown-hint">suggested</span>
-                                }
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "time")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Time Estimate</div>
-                        <button class="ir-dropdown-item @(_actionDto.EstimatedMinutes == null ? "selected" : "")"
-                                @onclick="() => { _actionDto.EstimatedMinutes = null; CloseAllDropdowns(); }">
-                            (No estimate)
-                        </button>
-                        @foreach (var min in new[] { 5, 10, 15, 30, 45, 60, 90, 120 })
-                        {
-                            <button class="ir-dropdown-item @(_actionDto.EstimatedMinutes == min ? "selected" : "")"
-                                    @onclick="() => { _actionDto.EstimatedMinutes = min; CloseAllDropdowns(); }">
-                                @FormatTime(min)
-                                @if (_currentItem?.SuggestedTimeMinutes == min)
-                                {
-                                    <span class="ir-dropdown-hint">suggested</span>
-                                }
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "energy")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Energy Level</div>
-                        <button class="ir-dropdown-item @(_actionDto.EnergyLevel == null ? "selected" : "")"
-                                @onclick="() => { _actionDto.EnergyLevel = null; CloseAllDropdowns(); }">
-                            (No preference)
-                        </button>
-                        <button class="ir-dropdown-item @(_actionDto.EnergyLevel == EnergyLevel.Low ? "selected" : "")"
-                                @onclick="() => { _actionDto.EnergyLevel = EnergyLevel.Low; CloseAllDropdowns(); }">
-                            🔋 Low — Can do when tired
-                        </button>
-                        <button class="ir-dropdown-item @(_actionDto.EnergyLevel == EnergyLevel.Medium ? "selected" : "")"
-                                @onclick="() => { _actionDto.EnergyLevel = EnergyLevel.Medium; CloseAllDropdowns(); }">
-                            ⚡ Medium — Normal focus
-                        </button>
-                        <button class="ir-dropdown-item @(_actionDto.EnergyLevel == EnergyLevel.High ? "selected" : "")"
-                                @onclick="() => { _actionDto.EnergyLevel = EnergyLevel.High; CloseAllDropdowns(); }">
-                            🔥 High — Need full focus
-                        </button>
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "priority")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Priority</div>
-                        @foreach (var prio in new[] { Priority.Low, Priority.Normal, Priority.High, Priority.Urgent })
-                        {
-                            <button class="ir-dropdown-item @(_actionDto.Priority == prio ? "selected" : "")"
-                                    @onclick="() => { _actionDto.Priority = prio; CloseAllDropdowns(); }">
-                                <span class="@GetPriorityClass(prio)">@prio</span>
-                                @if (_currentItem?.SuggestedPriority == prio)
-                                {
-                                    <span class="ir-dropdown-hint">suggested</span>
-                                }
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "duedate")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Due Date</div>
-                        <button class="ir-dropdown-item @(_actionDto.DueDate == null ? "selected" : "")"
-                                @onclick="() => { _actionDto.DueDate = null; CloseAllDropdowns(); }">
-                            (No due date)
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.DueDate = DateTime.Today; CloseAllDropdowns(); }">
-                            Today
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.DueDate = DateTime.Today.AddDays(1); CloseAllDropdowns(); }">
-                            Tomorrow
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.DueDate = GetNextWeekday(DateTime.Today, DayOfWeek.Monday); CloseAllDropdowns(); }">
-                            Next Monday
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.DueDate = DateTime.Today.AddDays(7); CloseAllDropdowns(); }">
-                            In 1 week
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.DueDate = DateTime.Today.AddMonths(1); CloseAllDropdowns(); }">
-                            In 1 month
-                        </button>
-                        <div style="padding: 0.5rem 1rem;">
-                            <input type="date" class="ir-input ir-input-sm"
-                                   value="@_actionDto.DueDate?.ToString("yyyy-MM-dd")"
-                                   @onchange="e => { if (DateTime.TryParse(e.Value?.ToString(), out var d)) { _actionDto.DueDate = d; CloseAllDropdowns(); } }" />
-                        </div>
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "startdate")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Start Date</div>
-                        <button class="ir-dropdown-item @(_actionDto.StartDate == null ? "selected" : "")"
-                                @onclick="() => { _actionDto.StartDate = null; CloseAllDropdowns(); }">
-                            (No start date)
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.StartDate = DateTime.Today; CloseAllDropdowns(); }">
-                            Today
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.StartDate = DateTime.Today.AddDays(1); CloseAllDropdowns(); }">
-                            Tomorrow
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.StartDate = GetNextWeekday(DateTime.Today, DayOfWeek.Monday); CloseAllDropdowns(); }">
-                            Next Monday
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.StartDate = DateTime.Today.AddDays(7); CloseAllDropdowns(); }">
-                            In 1 week
-                        </button>
-                        <div style="padding: 0.5rem 1rem;">
-                            <input type="date" class="ir-input ir-input-sm"
-                                   value="@_actionDto.StartDate?.ToString("yyyy-MM-dd")"
-                                   @onchange="e => { if (DateTime.TryParse(e.Value?.ToString(), out var d)) { _actionDto.StartDate = d; CloseAllDropdowns(); } }" />
-                        </div>
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "deadline")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Deadline</div>
-                        <button class="ir-dropdown-item @(_actionDto.Deadline == null ? "selected" : "")"
-                                @onclick="() => { _actionDto.Deadline = null; CloseAllDropdowns(); }">
-                            (No deadline)
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.Deadline = DateTime.Today.AddDays(7); CloseAllDropdowns(); }">
-                            In 1 week
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.Deadline = DateTime.Today.AddMonths(1); CloseAllDropdowns(); }">
-                            In 1 month
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _actionDto.Deadline = DateTime.Today.AddMonths(3); CloseAllDropdowns(); }">
-                            In 3 months
-                        </button>
-                        <div style="padding: 0.5rem 1rem;">
-                            <input type="date" class="ir-input ir-input-sm"
-                                   value="@_actionDto.Deadline?.ToString("yyyy-MM-dd")"
-                                   @onchange="e => { if (DateTime.TryParse(e.Value?.ToString(), out var d)) { _actionDto.Deadline = d; CloseAllDropdowns(); } }" />
-                        </div>
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "project-deadline")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Deadline</div>
-                        <button class="ir-dropdown-item @(_projectDto.ProjectDeadline == null ? "selected" : "")"
-                                @onclick="() => { _projectDto.ProjectDeadline = null; CloseAllDropdowns(); }">
-                            (No deadline)
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _projectDto.ProjectDeadline = DateTime.Today.AddDays(7); CloseAllDropdowns(); }">
-                            In 1 week
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _projectDto.ProjectDeadline = DateTime.Today.AddMonths(1); CloseAllDropdowns(); }">
-                            In 1 month
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _projectDto.ProjectDeadline = DateTime.Today.AddMonths(3); CloseAllDropdowns(); }">
-                            In 3 months
-                        </button>
-                        <div style="padding: 0.5rem 1rem;">
-                            <input type="date" class="ir-input ir-input-sm"
-                                   value="@_projectDto.ProjectDeadline?.ToString("yyyy-MM-dd")"
-                                   @onchange="e => { if (DateTime.TryParse(e.Value?.ToString(), out var d)) { _projectDto.ProjectDeadline = d; CloseAllDropdowns(); } }" />
-                        </div>
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "project-priority")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Priority</div>
-                        @foreach (var prio in new[] { Priority.Low, Priority.Normal, Priority.High, Priority.Urgent })
-                        {
-                            <button class="ir-dropdown-item @(_projectDto.ProjectPriority == prio ? "selected" : "")"
-                                    @onclick="() => { _projectDto.ProjectPriority = prio; CloseAllDropdowns(); }">
-                                <span class="@GetPriorityClass(prio)">@prio</span>
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-
-            <!-- Initial Action Dropdowns -->
-            @if (_activeDropdown == "init-context")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Context</div>
-                        <button class="ir-dropdown-item @(_projectDto.InitialActionContextId == null ? "selected" : "")"
-                                @onclick="() => { _projectDto.InitialActionContextId = null; CloseAllDropdowns(); }">
-                            (No context)
-                        </button>
-                        @foreach (var ctx in _contexts)
-                        {
-                            <button class="ir-dropdown-item @(_projectDto.InitialActionContextId == ctx.Id ? "selected" : "")"
-                                    @onclick="() => { _projectDto.InitialActionContextId = ctx.Id; CloseAllDropdowns(); }">
-                                @ctx.Icon @ctx.DisplayName
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "init-time")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Time Estimate</div>
-                        <button class="ir-dropdown-item @(_projectDto.InitialActionEstimatedMinutes == null ? "selected" : "")"
-                                @onclick="() => { _projectDto.InitialActionEstimatedMinutes = null; CloseAllDropdowns(); }">
-                            (No estimate)
-                        </button>
-                        @foreach (var min in new[] { 5, 10, 15, 30, 45, 60, 90, 120 })
-                        {
-                            <button class="ir-dropdown-item @(_projectDto.InitialActionEstimatedMinutes == min ? "selected" : "")"
-                                    @onclick="() => { _projectDto.InitialActionEstimatedMinutes = min; CloseAllDropdowns(); }">
-                                @FormatTime(min)
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "init-energy")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Energy Level</div>
-                        <button class="ir-dropdown-item @(_projectDto.InitialActionEnergyLevel == null ? "selected" : "")"
-                                @onclick="() => { _projectDto.InitialActionEnergyLevel = null; CloseAllDropdowns(); }">
-                            (No preference)
-                        </button>
-                        <button class="ir-dropdown-item @(_projectDto.InitialActionEnergyLevel == EnergyLevel.Low ? "selected" : "")"
-                                @onclick="() => { _projectDto.InitialActionEnergyLevel = EnergyLevel.Low; CloseAllDropdowns(); }">
-                            🔋 Low
-                        </button>
-                        <button class="ir-dropdown-item @(_projectDto.InitialActionEnergyLevel == EnergyLevel.Medium ? "selected" : "")"
-                                @onclick="() => { _projectDto.InitialActionEnergyLevel = EnergyLevel.Medium; CloseAllDropdowns(); }">
-                            ⚡ Medium
-                        </button>
-                        <button class="ir-dropdown-item @(_projectDto.InitialActionEnergyLevel == EnergyLevel.High ? "selected" : "")"
-                                @onclick="() => { _projectDto.InitialActionEnergyLevel = EnergyLevel.High; CloseAllDropdowns(); }">
-                            🔥 High
-                        </button>
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "init-priority")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Priority</div>
-                        @foreach (var prio in new[] { Priority.Low, Priority.Normal, Priority.High, Priority.Urgent })
-                        {
-                            <button class="ir-dropdown-item @(_projectDto.InitialActionPriority == prio ? "selected" : "")"
-                                    @onclick="() => { _projectDto.InitialActionPriority = prio; CloseAllDropdowns(); }">
-                                <span class="@GetPriorityClass(prio)">@prio</span>
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-
-            @if (_activeDropdown == "init-duedate")
-            {
-                <div class="ir-dropdown-overlay" @onclick="CloseAllDropdowns" @onclick:stopPropagation="true">
-                    <div class="ir-inline-dropdown" @onclick:stopPropagation="true">
-                        <div class="ir-dropdown-header">Due Date</div>
-                        <button class="ir-dropdown-item @(_projectDto.InitialActionDueDate == null ? "selected" : "")"
-                                @onclick="() => { _projectDto.InitialActionDueDate = null; CloseAllDropdowns(); }">
-                            (No due date)
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _projectDto.InitialActionDueDate = DateTime.Today; CloseAllDropdowns(); }">
-                            Today
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _projectDto.InitialActionDueDate = DateTime.Today.AddDays(1); CloseAllDropdowns(); }">
-                            Tomorrow
-                        </button>
-                        <button class="ir-dropdown-item" @onclick="() => { _projectDto.InitialActionDueDate = DateTime.Today.AddDays(7); CloseAllDropdowns(); }">
-                            In 1 week
-                        </button>
-                        <div style="padding: 0.5rem 1rem;">
-                            <input type="date" class="ir-input ir-input-sm"
-                                   value="@_projectDto.InitialActionDueDate?.ToString("yyyy-MM-dd")"
-                                   @onchange="e => { if (DateTime.TryParse(e.Value?.ToString(), out var d)) { _projectDto.InitialActionDueDate = d; CloseAllDropdowns(); } }" />
-                        </div>
-                    </div>
-                </div>
-            }
-
             <!-- Footer -->
             <div class="ir-process-footer">
                 <div class="ir-process-footer-left">
@@ -897,7 +618,7 @@
                         <label class="ir-process-checkbox">
                             <input type="checkbox" checked="@_actionDto.IsNextAction"
                                    @onchange="e => _actionDto.IsNextAction = (bool)(e.Value ?? false)" />
-                            <span>Next Action</span>
+                            <span>Next Action <span class="ir-kbd-sm">Alt+N</span></span>
                         </label>
                     }
                 </div>
@@ -911,7 +632,7 @@
                         }
                         else
                         {
-                            <span class="ir-kbd">↵</span>
+                            <span class="ir-kbd-sm">Alt+↵</span>
                             <span>Confirm</span>
                         }
                     </IrButton>
@@ -928,37 +649,51 @@
     <!-- Help Modal -->
     <IrModal Title="Keyboard Shortcuts" Show="@_showHelp" OnClose="CloseHelp" Size="IrModalSize.Large">
         <ChildContent>
+            <div class="ir-help-intro">
+                <p>All commands use <span class="ir-kbd">Alt</span> + key. Plain typing goes to focused inputs.</p>
+            </div>
             <div class="ir-help-grid">
                 <div class="ir-help-section">
                     <h4>Destinations</h4>
-                    <div class="ir-help-row"><span class="ir-kbd">A</span> Action</div>
-                    <div class="ir-help-row"><span class="ir-kbd">P</span> Project</div>
-                    <div class="ir-help-row"><span class="ir-kbd">D</span> Delegate</div>
-                    <div class="ir-help-row"><span class="ir-kbd">R</span> Reference</div>
-                    <div class="ir-help-row"><span class="ir-kbd">S</span> Someday/Maybe</div>
-                    <div class="ir-help-row"><span class="ir-kbd">X</span> Trash</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+1</span> Action</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+2</span> Project</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+3</span> Delegate</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+4</span> Reference</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+5</span> Someday/Maybe</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+6</span> Trash</div>
                 </div>
                 <div class="ir-help-section">
-                    <h4>Action Fields</h4>
-                    <div class="ir-help-row"><span class="ir-kbd">C</span> Context</div>
-                    <div class="ir-help-row"><span class="ir-kbd">O</span> Project</div>
-                    <div class="ir-help-row"><span class="ir-kbd">T</span> Time</div>
-                    <div class="ir-help-row"><span class="ir-kbd">N</span> Energy</div>
-                    <div class="ir-help-row"><span class="ir-kbd">I</span> Priority</div>
-                    <div class="ir-help-row"><span class="ir-kbd">U</span> Due date</div>
+                    <h4>Fields</h4>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+H</span> Headline (title)</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+D</span> Description</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+C</span> Context</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+P</span> Project</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+T</span> Time</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+E</span> Energy</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+N</span> Next Action</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+I</span> Priority</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+U</span> Due date</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+S</span> Start date</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+L</span> Deadline</div>
                 </div>
                 <div class="ir-help-section">
                     <h4>Project Fields</h4>
-                    <div class="ir-help-row"><span class="ir-kbd">W</span> Desired Outcome</div>
-                    <div class="ir-help-row"><span class="ir-kbd">F</span> First Action</div>
-                    <div class="ir-help-row"><span class="ir-kbd">I</span> Priority</div>
-                    <div class="ir-help-row"><span class="ir-kbd">U</span> Deadline</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+W</span> Desired Outcome</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+F</span> First Action</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+I</span> Priority</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+U</span> Deadline</div>
                 </div>
                 <div class="ir-help-section">
                     <h4>Actions</h4>
-                    <div class="ir-help-row"><span class="ir-kbd">Enter</span> Confirm</div>
-                    <div class="ir-help-row"><span class="ir-kbd">Esc</span> Close dropdown</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+Enter</span> Confirm</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Esc</span> Close / Cancel</div>
                     <div class="ir-help-row"><span class="ir-kbd">?</span> Toggle help</div>
+                </div>
+                <div class="ir-help-section">
+                    <h4>In Dropdowns</h4>
+                    <div class="ir-help-row"><span class="ir-kbd">↑↓</span> Navigate</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Enter</span> Select</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Type</span> Filter options</div>
                 </div>
             </div>
         </ChildContent>
@@ -995,6 +730,85 @@
     private bool _showHelp;
 
     private DotNetObjectReference<ProcessPage>? _keyboardRef;
+
+    // Rich select component references for programmatic open
+    private IrRichSelect<ContextDto, int?>? _contextSelect;
+    private IrRichSelect<ProjectDto, int?>? _projectSelect;
+    private IrRichSelect<TimeOption, int?>? _timeSelect;
+    private IrRichSelect<EnergyOption, EnergyLevel?>? _energySelect;
+    private IrRichSelect<PriorityOption, Priority>? _prioritySelect;
+    private IrRichSelect<DateOption, DateTime?>? _dueDateSelect;
+    private IrRichSelect<DateOption, DateTime?>? _startDateSelect;
+    private IrRichSelect<DateOption, DateTime?>? _deadlineSelect;
+    private IrRichSelect<PriorityOption, Priority>? _projectPrioritySelect;
+    private IrRichSelect<DateOption, DateTime?>? _projectDeadlineSelect;
+
+    // Initial Action (within Project) component refs
+    private IrRichSelect<ContextDto, int?>? _initContextSelect;
+    private IrRichSelect<TimeOption, int?>? _initTimeSelect;
+    private IrRichSelect<EnergyOption, EnergyLevel?>? _initEnergySelect;
+    private IrRichSelect<PriorityOption, Priority?>? _initPrioritySelect;
+    private IrRichSelect<DateOption, DateTime?>? _initDueDateSelect;
+
+    // Helper option types for simple dropdowns
+    private record TimeOption(int Minutes, string Label);
+    private record EnergyOption(EnergyLevel Level, string Label, string Icon);
+    private record PriorityOption(Priority Value, string Label, string CssClass);
+    private record DateOption(DateTime? Date, string Label, bool IsCustom = false);
+
+    // Static option lists
+    private static readonly IReadOnlyList<TimeOption> _timeOptions = new[]
+    {
+        new TimeOption(5, "5 min"),
+        new TimeOption(10, "10 min"),
+        new TimeOption(15, "15 min"),
+        new TimeOption(30, "30 min"),
+        new TimeOption(45, "45 min"),
+        new TimeOption(60, "1 hour"),
+        new TimeOption(90, "1.5 hours"),
+        new TimeOption(120, "2 hours"),
+    };
+
+    private static readonly IReadOnlyList<EnergyOption> _energyOptions = new[]
+    {
+        new EnergyOption(EnergyLevel.Low, "Low — Can do when tired", "🔋"),
+        new EnergyOption(EnergyLevel.Medium, "Medium — Normal focus", "⚡"),
+        new EnergyOption(EnergyLevel.High, "High — Need to be sharp", "🔥"),
+    };
+
+    private static readonly IReadOnlyList<PriorityOption> _priorityOptions = new[]
+    {
+        new PriorityOption(Priority.Urgent, "Urgent", "ir-priority-urgent"),
+        new PriorityOption(Priority.High, "High", "ir-priority-high"),
+        new PriorityOption(Priority.Normal, "Normal", "ir-priority-normal"),
+        new PriorityOption(Priority.Low, "Low", "ir-priority-low"),
+    };
+
+    // Date options are computed dynamically since they're relative to today
+    private IReadOnlyList<DateOption> GetDueDateOptions() => new[]
+    {
+        new DateOption(DateTime.Today, "Today"),
+        new DateOption(DateTime.Today.AddDays(1), "Tomorrow"),
+        new DateOption(GetNextWeekday(DateTime.Today, DayOfWeek.Monday), $"Next Monday ({GetNextWeekday(DateTime.Today, DayOfWeek.Monday):MMM d})"),
+        new DateOption(DateTime.Today.AddDays(7), $"In 1 week ({DateTime.Today.AddDays(7):MMM d})"),
+        new DateOption(DateTime.Today.AddMonths(1), $"In 1 month ({DateTime.Today.AddMonths(1):MMM d})"),
+    };
+
+    private IReadOnlyList<DateOption> GetStartDateOptions() => new[]
+    {
+        new DateOption(DateTime.Today, "Today"),
+        new DateOption(DateTime.Today.AddDays(1), "Tomorrow"),
+        new DateOption(GetNextWeekday(DateTime.Today, DayOfWeek.Monday), $"Next Monday ({GetNextWeekday(DateTime.Today, DayOfWeek.Monday):MMM d})"),
+        new DateOption(DateTime.Today.AddDays(7), $"In 1 week ({DateTime.Today.AddDays(7):MMM d})"),
+    };
+
+    private IReadOnlyList<DateOption> GetDeadlineOptions() => new[]
+    {
+        new DateOption(DateTime.Today.AddDays(7), $"In 1 week ({DateTime.Today.AddDays(7):MMM d})"),
+        new DateOption(DateTime.Today.AddMonths(1), $"In 1 month ({DateTime.Today.AddMonths(1):MMM d})"),
+        new DateOption(DateTime.Today.AddMonths(3), $"In 3 months ({DateTime.Today.AddMonths(3):MMM d})"),
+        new DateOption(DateTime.Today.AddMonths(6), $"In 6 months ({DateTime.Today.AddMonths(6):MMM d})"),
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -1129,7 +943,9 @@
     private async Task StartDescriptionEdit()
     {
         _isEditingDescription = true;
-        await Task.Delay(50); // Allow render
+        StateHasChanged();           // Force immediate re-render request
+        await Task.Yield();          // Let Blazor complete its render cycle
+        await Task.Delay(50);        // Extra margin for DOM update
         await FocusElement("description-input");
     }
 
@@ -1139,6 +955,12 @@
     {
         if (e.Key == "Enter") CommitTitleEdit();
         else if (e.Key == "Escape") CancelTitleEdit();
+    }
+
+    private void OnDescriptionKeyDown(KeyboardEventArgs e)
+    {
+        // Escape closes description editor (Enter is allowed for multiline)
+        if (e.Key == "Escape") _isEditingDescription = false;
     }
 
     private void CommitTitleEdit()
@@ -1161,112 +983,220 @@
 
     // === Dropdowns ===
 
-    private void ToggleDropdown(string id)
-    {
-        _activeDropdown = _activeDropdown == id ? null : id;
-    }
-
     private void CloseAllDropdowns() => _activeDropdown = null;
 
-    // === Keyboard Handler ===
+    private async Task CloseAllRichSelects()
+    {
+        // Close any open IrRichSelect dropdowns before opening a new one
+        var closeTasks = new List<Task>();
+        if (_contextSelect != null) closeTasks.Add(_contextSelect.Close());
+        if (_projectSelect != null) closeTasks.Add(_projectSelect.Close());
+        if (_timeSelect != null) closeTasks.Add(_timeSelect.Close());
+        if (_energySelect != null) closeTasks.Add(_energySelect.Close());
+        if (_prioritySelect != null) closeTasks.Add(_prioritySelect.Close());
+        if (_dueDateSelect != null) closeTasks.Add(_dueDateSelect.Close());
+        if (_startDateSelect != null) closeTasks.Add(_startDateSelect.Close());
+        if (_deadlineSelect != null) closeTasks.Add(_deadlineSelect.Close());
+        if (_projectPrioritySelect != null) closeTasks.Add(_projectPrioritySelect.Close());
+        if (_projectDeadlineSelect != null) closeTasks.Add(_projectDeadlineSelect.Close());
+        if (_initContextSelect != null) closeTasks.Add(_initContextSelect.Close());
+        if (_initTimeSelect != null) closeTasks.Add(_initTimeSelect.Close());
+        if (_initEnergySelect != null) closeTasks.Add(_initEnergySelect.Close());
+        if (_initPrioritySelect != null) closeTasks.Add(_initPrioritySelect.Close());
+        if (_initDueDateSelect != null) closeTasks.Add(_initDueDateSelect.Close());
+        await Task.WhenAll(closeTasks);
+    }
+
+    // === Keyboard Handler (Alt+key modifier system) ===
 
     [JSInvokable]
     public async Task HandleKeyPress(string key, bool ctrl, bool shift, bool alt)
     {
+        // Escape: Close dropdowns, cancel edits, close help
         if (key == "Escape")
         {
             if (_isEditingTitle) { CancelTitleEdit(); StateHasChanged(); return; }
+            if (_isEditingDescription) { _isEditingDescription = false; StateHasChanged(); return; }
             if (_activeDropdown != null) { CloseAllDropdowns(); StateHasChanged(); return; }
             if (_showHelp) { CloseHelp(); return; }
+            // Blur any focused element
+            await JS.InvokeVoidAsync("GTD.processingKeyboard.blurActiveElement");
             return;
         }
 
-        if (_activeDropdown != null || _isEditingTitle || _showHelp) return;
-        if (_currentItem == null) return;
-
-        var lowerKey = key.ToLowerInvariant();
-
-        switch (lowerKey)
+        // Help toggle (no modifier needed when not in input)
+        if (key == "?")
         {
-            // Destinations
-            case "a": SelectDestination(ProcessingDestination.Action); break;
-            case "p": SelectDestination(ProcessingDestination.Project); break;
-            case "d": SelectDestination(ProcessingDestination.Delegate); break;
-            case "r": SelectDestination(ProcessingDestination.Reference); break;
-            case "s": SelectDestination(ProcessingDestination.SomedayMaybe); break;
-            case "x": SelectDestination(ProcessingDestination.Trash); break;
-
-            // Action fields
-            case "c":
-                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
-                    ToggleDropdown("context");
-                else if (_selectedDestination == ProcessingDestination.Project && !string.IsNullOrEmpty(_projectDto.InitialActionTitle))
-                    ToggleDropdown("init-context");
-                break;
-            case "o":
-                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
-                    ToggleDropdown("project");
-                break;
-            case "t":
-                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
-                    ToggleDropdown("time");
-                else if (_selectedDestination == ProcessingDestination.Project && !string.IsNullOrEmpty(_projectDto.InitialActionTitle))
-                    ToggleDropdown("init-time");
-                break;
-            case "n":
-                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
-                    ToggleDropdown("energy");
-                else if (_selectedDestination == ProcessingDestination.Project && !string.IsNullOrEmpty(_projectDto.InitialActionTitle))
-                    ToggleDropdown("init-energy");
-                break;
-            case "i":
-                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
-                    ToggleDropdown("priority");
-                else if (_selectedDestination == ProcessingDestination.Project)
-                    ToggleDropdown("project-priority");
-                break;
-            case "u":
-                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
-                    ToggleDropdown("duedate");
-                else if (_selectedDestination == ProcessingDestination.Project)
-                    ToggleDropdown("project-deadline");
-                break;
-            case "b":
-                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
-                    ToggleDropdown("startdate");
-                break;
-            case "l":
-                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
-                    ToggleDropdown("deadline");
-                break;
-            case "e":
-                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
-                    await StartDescriptionEdit();
-                break;
-
-            // Project-specific
-            case "w":
-                if (_selectedDestination == ProcessingDestination.Project)
-                    await FocusElement("desired-outcome-input");
-                break;
-            case "f":
-                if (_selectedDestination == ProcessingDestination.Project)
-                    await FocusElement("initial-action-input");
-                break;
-
-            case "enter":
-                if (_selectedDestination.HasValue && !_processing)
-                    await ConfirmProcessing();
-                break;
-
-            case "?": ToggleHelp(); break;
+            ToggleHelp();
+            StateHasChanged();
+            return;
         }
 
-        StateHasChanged();
-    }
+        if (_currentItem == null) return;
 
-    [JSInvokable]
-    public Task HandleInputEnter(string elementId, string value) => Task.CompletedTask;
+        // Alt+Enter: Confirm processing
+        if (key == "Alt+Enter")
+        {
+            if (_selectedDestination.HasValue && !_processing)
+                await ConfirmProcessing();
+            StateHasChanged();
+            return;
+        }
+
+        // Alt+1-6: Destinations
+        switch (key)
+        {
+            case "Alt+1": SelectDestination(ProcessingDestination.Action); StateHasChanged(); return;
+            case "Alt+2": SelectDestination(ProcessingDestination.Project); StateHasChanged(); return;
+            case "Alt+3": SelectDestination(ProcessingDestination.Delegate); StateHasChanged(); return;
+            case "Alt+4": SelectDestination(ProcessingDestination.Reference); StateHasChanged(); return;
+            case "Alt+5": SelectDestination(ProcessingDestination.SomedayMaybe); StateHasChanged(); return;
+            case "Alt+6": SelectDestination(ProcessingDestination.Trash); StateHasChanged(); return;
+        }
+
+        // Alt+letter: Field navigation
+        // Close any open dropdown before switching to a new field
+        await CloseAllRichSelects();
+        StateHasChanged();
+        await Task.Yield(); // Allow UI to update before opening new dropdown
+
+        switch (key)
+        {
+            // H = Headline (title)
+            case "Alt+H":
+                StartTitleEdit();
+                StateHasChanged();
+                return;
+
+            // D = Description
+            case "Alt+D":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                    await StartDescriptionEdit();
+                StateHasChanged();
+                return;
+
+            // C = Context
+            case "Alt+C":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                {
+                    if (_contextSelect != null) await _contextSelect.Toggle();
+                }
+                else if (_selectedDestination == ProcessingDestination.Project && !string.IsNullOrEmpty(_projectDto.InitialActionTitle))
+                {
+                    if (_initContextSelect != null) await _initContextSelect.Toggle();
+                }
+                StateHasChanged();
+                return;
+
+            // P = Project (assign action to project)
+            case "Alt+P":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                {
+                    if (_projectSelect != null) await _projectSelect.Toggle();
+                }
+                StateHasChanged();
+                return;
+
+            // T = Time estimate
+            case "Alt+T":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                {
+                    if (_timeSelect != null) await _timeSelect.Toggle();
+                }
+                else if (_selectedDestination == ProcessingDestination.Project && !string.IsNullOrEmpty(_projectDto.InitialActionTitle))
+                {
+                    if (_initTimeSelect != null) await _initTimeSelect.Toggle();
+                }
+                StateHasChanged();
+                return;
+
+            // E = Energy
+            case "Alt+E":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                {
+                    if (_energySelect != null) await _energySelect.Toggle();
+                }
+                else if (_selectedDestination == ProcessingDestination.Project && !string.IsNullOrEmpty(_projectDto.InitialActionTitle))
+                {
+                    if (_initEnergySelect != null) await _initEnergySelect.Toggle();
+                }
+                StateHasChanged();
+                return;
+
+            // N = Next Action toggle
+            case "Alt+N":
+                if (_selectedDestination == ProcessingDestination.Action)
+                {
+                    _actionDto.IsNextAction = !_actionDto.IsNextAction;
+                }
+                StateHasChanged();
+                return;
+
+            // I = prIority
+            case "Alt+I":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                {
+                    if (_prioritySelect != null) await _prioritySelect.Toggle();
+                }
+                else if (_selectedDestination == ProcessingDestination.Project)
+                {
+                    if (_projectPrioritySelect != null) await _projectPrioritySelect.Toggle();
+                }
+                StateHasChanged();
+                return;
+
+            // U = dUe date
+            case "Alt+U":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                {
+                    if (_dueDateSelect != null) await _dueDateSelect.Toggle();
+                }
+                else if (_selectedDestination == ProcessingDestination.Project)
+                {
+                    if (_projectDeadlineSelect != null) await _projectDeadlineSelect.Toggle();
+                }
+                StateHasChanged();
+                return;
+
+            // S = Start date
+            case "Alt+S":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                {
+                    if (_startDateSelect != null) await _startDateSelect.Toggle();
+                }
+                StateHasChanged();
+                return;
+
+            // L = deadLine
+            case "Alt+L":
+                if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
+                {
+                    if (_deadlineSelect != null) await _deadlineSelect.Toggle();
+                }
+                StateHasChanged();
+                return;
+
+            // W = What (Desired Outcome for projects)
+            case "Alt+W":
+                if (_selectedDestination == ProcessingDestination.Project)
+                    await FocusElement("desired-outcome-input");
+                StateHasChanged();
+                return;
+
+            // F = First action
+            case "Alt+F":
+                if (_selectedDestination == ProcessingDestination.Project)
+                    await FocusElement("initial-action-input");
+                StateHasChanged();
+                return;
+
+            // Z = Undo (future)
+            case "Alt+Z":
+                // TODO: Implement undo
+                StateHasChanged();
+                return;
+        }
+    }
 
     private async Task FocusElement(string id)
     {
