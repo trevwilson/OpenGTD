@@ -288,6 +288,36 @@ This matches production behavior where each request gets a new context.
 InboxItem → Process → ActionItem | Project | SomedayMaybeItem | ReferenceItem | Delete
 ```
 
+### bUnit Component Testing
+
+Component tests live in `tests/GTDApp.Tests/Components/` and extend `ComponentTestBase`.
+
+**Known Limitation: Generic Components + EventCallback**
+
+When testing generic Blazor components (e.g., `IrInlineSelect<T>`), combining `EventCallback<T>` parameters with `AddChildContent` in the same builder chain causes C# method resolution conflicts:
+
+```csharp
+// ❌ FAILS - compiler confuses bUnit's Add() with other extension methods
+var cut = Render<IrInlineSelect<Priority>>(p => p
+    .Add(x => x.Value, Priority.Normal)
+    .Add(x => x.ValueChanged, callback)  // CS1929 error
+    .AddChildContent("<option>...</option>"));
+
+// ✅ WORKS - non-generic components with EventCallback
+var cut = Render<IrInlineText>(p => p
+    .Add(x => x.Value, "test")
+    .Add(x => x.ValueChanged, callback));
+
+// ✅ WORKS - generic components without EventCallback
+var cut = Render<IrInlineSelect<Priority>>(p => p
+    .Add(x => x.Value, Priority.Normal)
+    .AddChildContent("<option>...</option>"));
+```
+
+This is not a documented bUnit issue - it's a C# type inference edge case. Workarounds:
+- Test callback behavior at the page/integration level instead
+- Focus component tests on rendering and styling for generic components with ChildContent
+
 ## Technology Stack
 
 .NET 10, Blazor Server, EF Core 10, SQLite, Serilog, xUnit, Moq, FluentAssertions
