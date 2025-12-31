@@ -3,13 +3,11 @@ using FluentAssertions;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Inbox.UI;
 using Microsoft.Extensions.DependencyInjection;
-using Xunit;
 
 namespace GTDApp.Tests.Components;
 
-public class InboxPageTests : ComponentTestBase
-{
-    [Fact]
+public class InboxPageTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+    [Test]
     public void InboxPage_ShowsLoadingIndicator_WhenInitiallyLoading()
     {
         // Arrange - Create a task completion source to control async loading
@@ -26,7 +24,7 @@ public class InboxPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Fetching inbox items...");
     }
 
-    [Fact]
+    [Test]
     public void InboxPage_ShowsEmptyState_WhenNoItems()
     {
         // Arrange - Setup service to return empty list
@@ -45,7 +43,7 @@ public class InboxPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Nothing to process");
     }
 
-    [Fact]
+    [Test]
     public void InboxPage_DisplaysItems_WhenItemsExist()
     {
         // Arrange
@@ -69,7 +67,7 @@ public class InboxPageTests : ComponentTestBase
         cut.Markup.Should().Contain("2 items");
     }
 
-    [Fact]
+    [Test]
     public void InboxPage_ShowsProcessAllButton_WhenItemsExist()
     {
         // Arrange
@@ -90,7 +88,7 @@ public class InboxPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Process All");
     }
 
-    [Fact]
+    [Test]
     public void InboxPage_HidesProcessAllButton_WhenNoItems()
     {
         // Arrange
@@ -106,7 +104,7 @@ public class InboxPageTests : ComponentTestBase
         cut.Markup.Should().NotContain("Process All");
     }
 
-    [Fact]
+    [Test]
     public void InboxPage_DisplaysItemType_WithBadge()
     {
         // Arrange
@@ -129,7 +127,7 @@ public class InboxPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Link"); // "Url" maps to "Link"
     }
 
-    [Fact]
+    [Test]
     public void InboxPage_DisplaysSourcePath_WhenPresent()
     {
         // Arrange
@@ -150,7 +148,7 @@ public class InboxPageTests : ComponentTestBase
         cut.Markup.Should().Contain("/path/to/file.txt");
     }
 
-    [Fact]
+    [Test]
     public async Task InboxPage_DeleteButton_CallsDeleteAsync()
     {
         // Arrange
@@ -178,7 +176,7 @@ public class InboxPageTests : ComponentTestBase
         MockInboxService.Verify(x => x.DeleteAsync(42), Times.Once);
     }
 
-    [Fact]
+    [Test]
     public async Task InboxPage_ProcessButton_NavigatesToProcessPage()
     {
         // Arrange
@@ -203,7 +201,7 @@ public class InboxPageTests : ComponentTestBase
         navManager.Uri.Should().EndWith("/process/123");
     }
 
-    [Fact]
+    [Test]
     public async Task InboxPage_CardClick_NavigatesToProcessPage()
     {
         // Arrange
@@ -228,7 +226,7 @@ public class InboxPageTests : ComponentTestBase
         navManager.Uri.Should().EndWith("/process/456");
     }
 
-    [Fact]
+    [Test]
     public void InboxPage_QuickCapture_DisabledWhenEmpty()
     {
         // Arrange

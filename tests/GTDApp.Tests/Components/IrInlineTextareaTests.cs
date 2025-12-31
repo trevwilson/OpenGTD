@@ -2,7 +2,6 @@ using Bunit;
 using FluentAssertions;
 using GTDApp.Web.Components.IR;
 using Microsoft.AspNetCore.Components.Web;
-using Xunit;
 
 namespace GTDApp.Tests.Components;
 
@@ -10,9 +9,8 @@ namespace GTDApp.Tests.Components;
 /// Tests for IrInlineTextarea - click-to-edit multi-line text field.
 /// Key difference from IrInlineText: Enter creates newlines instead of committing.
 /// </summary>
-public class IrInlineTextareaTests : ComponentTestBase
-{
-    [Fact]
+public class IrInlineTextareaTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+    [Test]
     public void DisplayMode_ShowsValue_WhenValueProvided()
     {
         // Arrange & Act
@@ -23,7 +21,7 @@ public class IrInlineTextareaTests : ComponentTestBase
         cut.Find(".ir-inline-textarea-value").TextContent.Should().Contain("Multi-line");
     }
 
-    [Fact]
+    [Test]
     public void DisplayMode_ShowsPlaceholder_WhenValueIsEmpty()
     {
         // Arrange & Act
@@ -36,7 +34,7 @@ public class IrInlineTextareaTests : ComponentTestBase
         cut.Find(".ir-inline-textarea-placeholder").TextContent.Should().Be("Add notes...");
     }
 
-    [Fact]
+    [Test]
     public void DisplayMode_ShowsDefaultPlaceholder_WhenPlaceholderNotProvided()
     {
         // Arrange & Act
@@ -46,7 +44,7 @@ public class IrInlineTextareaTests : ComponentTestBase
         cut.Markup.Should().Contain("Click to add...");
     }
 
-    [Fact]
+    [Test]
     public void DisplayMode_ShowsPencilIcon()
     {
         // Arrange & Act
@@ -57,7 +55,7 @@ public class IrInlineTextareaTests : ComponentTestBase
         cut.Find(".ir-inline-textarea-hint").Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task Click_EntersEditMode()
     {
         // Arrange
@@ -72,7 +70,7 @@ public class IrInlineTextareaTests : ComponentTestBase
         textarea.TextContent.Should().Be("Test value");
     }
 
-    [Fact]
+    [Test]
     public async Task Click_DoesNotEnterEditMode_WhenReadOnly()
     {
         // Arrange
@@ -88,7 +86,7 @@ public class IrInlineTextareaTests : ComponentTestBase
         cut.Markup.Should().Contain("Test value");
     }
 
-    [Fact]
+    [Test]
     public async Task Escape_CancelsEdit_WithoutSaving()
     {
         // Arrange
@@ -113,7 +111,7 @@ public class IrInlineTextareaTests : ComponentTestBase
         cut.Markup.Should().Contain("Original");
     }
 
-    [Fact]
+    [Test]
     public async Task Enter_DoesNotCommit_AllowsNewlines()
     {
         // Arrange - This is the key difference from IrInlineText
@@ -134,7 +132,7 @@ public class IrInlineTextareaTests : ComponentTestBase
         cut.FindAll("textarea").Should().NotBeEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task Blur_CommitsEdit()
     {
         // Arrange
@@ -158,7 +156,7 @@ public class IrInlineTextareaTests : ComponentTestBase
         cut.FindAll("textarea").Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task OnSave_FiresWhenValueChanges()
     {
         // Arrange
@@ -182,11 +180,11 @@ public class IrInlineTextareaTests : ComponentTestBase
         saveCalled.Should().BeTrue();
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(3)]
-    [InlineData(5)]
-    [InlineData(10)]
+    [Test]
+    [Arguments(1)]
+    [Arguments(3)]
+    [Arguments(5)]
+    [Arguments(10)]
     public async Task RowsParameter_SetsTextareaRows(int rows)
     {
         // Arrange
@@ -202,7 +200,7 @@ public class IrInlineTextareaTests : ComponentTestBase
         textarea.GetAttribute("rows").Should().Be(rows.ToString());
     }
 
-    [Fact]
+    [Test]
     public async Task EmptyInput_SetsValueToNull()
     {
         // Arrange

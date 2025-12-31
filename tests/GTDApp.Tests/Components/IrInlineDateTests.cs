@@ -1,16 +1,14 @@
 using Bunit;
 using FluentAssertions;
 using GTDApp.Web.Components.IR;
-using Xunit;
 
 namespace GTDApp.Tests.Components;
 
 /// <summary>
 /// Tests for IrInlineDate - inline editable date field with relative formatting.
 /// </summary>
-public class IrInlineDateTests : ComponentTestBase
-{
-    [Fact]
+public class IrInlineDateTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+    [Test]
     public void DisplaysAddDateButton_WhenNoValue()
     {
         // Arrange & Act
@@ -23,7 +21,7 @@ public class IrInlineDateTests : ComponentTestBase
         button.TextContent.Should().Contain("+");
     }
 
-    [Fact]
+    [Test]
     public void DisplaysLabelInAddButton_WhenLabelProvidedAndNoValue()
     {
         // Arrange & Act
@@ -36,7 +34,7 @@ public class IrInlineDateTests : ComponentTestBase
         button.TextContent.Should().Contain("Due");
     }
 
-    [Fact]
+    [Test]
     public void DisplaysLabel_WhenValuePresent()
     {
         // Arrange & Act
@@ -49,7 +47,7 @@ public class IrInlineDateTests : ComponentTestBase
         cut.Find(".ir-inline-date-label").TextContent.Should().Be("Due:");
     }
 
-    [Fact]
+    [Test]
     public void FormatsAsToday_WhenDateIsToday()
     {
         // Arrange & Act
@@ -59,7 +57,7 @@ public class IrInlineDateTests : ComponentTestBase
         cut.Find(".ir-inline-date-value").TextContent.Should().Be("Today");
     }
 
-    [Fact]
+    [Test]
     public void FormatsAsTomorrow_WhenDateIsTomorrow()
     {
         // Arrange & Act
@@ -69,7 +67,7 @@ public class IrInlineDateTests : ComponentTestBase
         cut.Find(".ir-inline-date-value").TextContent.Should().Be("Tomorrow");
     }
 
-    [Fact]
+    [Test]
     public void FormatsAsYesterday_WhenDateIsYesterday()
     {
         // Arrange & Act
@@ -79,12 +77,12 @@ public class IrInlineDateTests : ComponentTestBase
         cut.Find(".ir-inline-date-value").TextContent.Should().Be("Yesterday");
     }
 
-    [Theory]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(5)]
-    [InlineData(6)]
+    [Test]
+    [Arguments(2)]
+    [Arguments(3)]
+    [Arguments(4)]
+    [Arguments(5)]
+    [Arguments(6)]
     public void FormatsAsWeekday_WhenWithinNext7Days(int daysAhead)
     {
         // Arrange
@@ -98,7 +96,7 @@ public class IrInlineDateTests : ComponentTestBase
         cut.Find(".ir-inline-date-value").TextContent.Should().Be(expectedWeekday);
     }
 
-    [Fact]
+    [Test]
     public void FormatsAsMonthDay_WhenSameYearButNotSoon()
     {
         // Arrange - 30 days from now (same year, but not within 7 days)
@@ -117,7 +115,7 @@ public class IrInlineDateTests : ComponentTestBase
         cut.Find(".ir-inline-date-value").TextContent.Should().Be(expectedFormat);
     }
 
-    [Fact]
+    [Test]
     public void FormatsWithYear_WhenDifferentYear()
     {
         // Arrange - A date from a different year
@@ -131,7 +129,7 @@ public class IrInlineDateTests : ComponentTestBase
         cut.Find(".ir-inline-date-value").TextContent.Should().Be(expectedFormat);
     }
 
-    [Fact]
+    [Test]
     public async Task ClickDisplay_EntersEditMode()
     {
         // Arrange
@@ -145,7 +143,7 @@ public class IrInlineDateTests : ComponentTestBase
         cut.Find(".ir-inline-date-editing").Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task ClickAddButton_EntersEditMode()
     {
         // Arrange
@@ -158,7 +156,7 @@ public class IrInlineDateTests : ComponentTestBase
         cut.Find("input[type='date']").Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task Click_DoesNotEnterEditMode_WhenReadOnly()
     {
         // Arrange
@@ -173,7 +171,7 @@ public class IrInlineDateTests : ComponentTestBase
         cut.FindAll("input[type='date']").Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task SelectingDate_UpdatesValue()
     {
         // Arrange
@@ -194,7 +192,7 @@ public class IrInlineDateTests : ComponentTestBase
         newValue.Should().Be(selectedDate);
     }
 
-    [Fact]
+    [Test]
     public async Task ClearingDate_SetsValueToNull()
     {
         // Arrange
@@ -214,7 +212,7 @@ public class IrInlineDateTests : ComponentTestBase
         newValue.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task OnChange_FiresWhenValueChanges()
     {
         // Arrange
@@ -236,7 +234,7 @@ public class IrInlineDateTests : ComponentTestBase
         changeCalled.Should().BeTrue();
     }
 
-    [Fact]
+    [Test]
     public async Task Blur_ClosesEditModeWithoutChanging()
     {
         // Arrange
@@ -257,7 +255,7 @@ public class IrInlineDateTests : ComponentTestBase
         cut.FindAll("input[type='date']").Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public void AppliesEmptyClass_WhenNoValue()
     {
         // Arrange & Act

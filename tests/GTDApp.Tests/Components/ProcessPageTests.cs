@@ -3,14 +3,12 @@ using FluentAssertions;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Processing;
 using GTDApp.Features.Processing.UI;
-using Xunit;
 
 namespace GTDApp.Tests.Components;
 
-[Trait("Category", "Slow")]
-public class ProcessPageTests : ComponentTestBase
-{
-    [Fact]
+[Property("Category", "Slow")]
+public class ProcessPageTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+    [Test]
     public void ProcessPage_ShowsLoadingIndicator_WhenInitiallyLoading()
     {
         // Arrange - Create a task that never completes to simulate loading
@@ -26,7 +24,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Loading inbox items...");
     }
 
-    [Fact]
+    [Test]
     public void ProcessPage_ShowsEmptyState_WhenNoItemsToProcess()
     {
         // Arrange - No items to process
@@ -48,7 +46,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Back to Inbox");
     }
 
-    [Fact]
+    [Test]
     public void ProcessPage_DisplaysCurrentItem_WhenItemExists()
     {
         // Arrange
@@ -77,7 +75,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Thought");
     }
 
-    [Fact]
+    [Test]
     public void ProcessPage_ShowsProgressBar_WhenProcessing()
     {
         // Arrange
@@ -99,7 +97,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("1 / 5");
     }
 
-    [Fact]
+    [Test]
     public void ProcessPage_ShowsAllDestinationButtons()
     {
         // Arrange
@@ -126,7 +124,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Trash");
     }
 
-    [Fact]
+    [Test]
     public async Task ProcessPage_SelectingAction_ShowsActionDetailsSection()
     {
         // Arrange
@@ -157,7 +155,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Due Date");
     }
 
-    [Fact]
+    [Test]
     public async Task ProcessPage_SelectingProject_ShowsProjectDetailsSection()
     {
         // Arrange
@@ -183,7 +181,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Desired Outcome");
     }
 
-    [Fact]
+    [Test]
     public void ProcessPage_ShowsConfirmButton()
     {
         // Arrange
@@ -205,7 +203,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Confirm");
     }
 
-    [Fact]
+    [Test]
     public void ProcessPage_ConfirmIsDisabled_WhenNoDestinationSelected()
     {
         // Arrange
@@ -229,7 +227,7 @@ public class ProcessPageTests : ComponentTestBase
         confirmButton.GetAttribute("disabled").Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public void ProcessPage_ShowsHelpButton()
     {
         // Arrange
@@ -251,7 +249,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Help");
     }
 
-    [Fact]
+    [Test]
     public void ProcessPage_ShowsExitButton()
     {
         // Arrange
@@ -273,7 +271,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("Exit");
     }
 
-    [Fact]
+    [Test]
     public void ProcessPage_AppliesSuggestedDestination_WhenPresent()
     {
         // Arrange - Item with suggested destination
@@ -300,7 +298,7 @@ public class ProcessPageTests : ComponentTestBase
         cut.Markup.Should().Contain("ACTION DETAILS");
     }
 
-    [Fact]
+    [Test]
     public void ProcessPage_SingleItemMode_LoadsSpecificItem()
     {
         // Arrange - Specific item via route parameter

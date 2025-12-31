@@ -25,7 +25,7 @@ public class ProcessingWorkflowTests : IntegrationTestBase
     /// This catches registration bugs in DependencyInjection.cs that unit tests
     /// cannot detect (since they manually wire dependencies).
     /// </summary>
-    [Fact]
+    [Test]
     public void AllServices_CanBeResolvedFromContainer()
     {
         // Act & Assert - Each GetRequiredService throws if registration is missing
@@ -48,7 +48,7 @@ public class ProcessingWorkflowTests : IntegrationTestBase
     /// when two operations race to process the same item, exactly one should
     /// succeed and the other should return a graceful failure.
     /// </summary>
-    [Fact]
+    [Test]
     public async Task ConcurrentProcessing_OnlyOneSucceeds()
     {
         // Arrange

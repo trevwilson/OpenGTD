@@ -25,7 +25,7 @@ public class LocalFileStorageServiceTests : IDisposable
 
     #region SaveFileAsync Tests
 
-    [Fact]
+    [Test]
     public async Task SaveFileAsync_SavesFileAndReturnsRelativePath()
     {
         // Arrange
@@ -48,7 +48,7 @@ public class LocalFileStorageServiceTests : IDisposable
         savedContent.Should().Be("Hello, World!");
     }
 
-    [Fact]
+    [Test]
     public async Task SaveFileAsync_CreatesYearMonthDirectoryStructure()
     {
         // Arrange
@@ -63,7 +63,7 @@ public class LocalFileStorageServiceTests : IDisposable
         storagePath.Should().StartWith(expectedPathStart);
     }
 
-    [Fact]
+    [Test]
     public async Task SaveFileAsync_HandlesLargeFiles()
     {
         // Arrange - create a 1MB file
@@ -82,7 +82,7 @@ public class LocalFileStorageServiceTests : IDisposable
         fileInfo.Length.Should().Be(1024 * 1024);
     }
 
-    [Fact]
+    [Test]
     public async Task SaveFileAsync_SanitizesFileName()
     {
         // Arrange
@@ -103,7 +103,7 @@ public class LocalFileStorageServiceTests : IDisposable
         File.Exists(fullPath).Should().BeTrue();
     }
 
-    [Fact]
+    [Test]
     public async Task SaveFileAsync_TruncatesLongFileNames()
     {
         // Arrange
@@ -122,7 +122,7 @@ public class LocalFileStorageServiceTests : IDisposable
         File.Exists(fullPath).Should().BeTrue();
     }
 
-    [Fact]
+    [Test]
     public async Task SaveFileAsync_GeneratesUniquePathsForSameFileName()
     {
         // Arrange
@@ -146,7 +146,7 @@ public class LocalFileStorageServiceTests : IDisposable
         (await File.ReadAllTextAsync(fullPath2)).Should().Be("content 2");
     }
 
-    [Fact]
+    [Test]
     public async Task SaveFileAsync_LogsInformation()
     {
         // Arrange
@@ -170,7 +170,7 @@ public class LocalFileStorageServiceTests : IDisposable
 
     #region GetFileAsync Tests
 
-    [Fact]
+    [Test]
     public async Task GetFileAsync_ReturnsStreamWhenFileExists()
     {
         // Arrange
@@ -188,7 +188,7 @@ public class LocalFileStorageServiceTests : IDisposable
         retrievedContent.Should().Be("Stored content");
     }
 
-    [Fact]
+    [Test]
     public async Task GetFileAsync_ReturnsNullWhenFileNotFound()
     {
         // Act
@@ -198,7 +198,7 @@ public class LocalFileStorageServiceTests : IDisposable
         result.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task GetFileAsync_LogsWarningWhenFileNotFound()
     {
         // Act
@@ -219,7 +219,7 @@ public class LocalFileStorageServiceTests : IDisposable
 
     #region DeleteFileAsync Tests
 
-    [Fact]
+    [Test]
     public async Task DeleteFileAsync_DeletesFileAndReturnsTrue()
     {
         // Arrange
@@ -236,7 +236,7 @@ public class LocalFileStorageServiceTests : IDisposable
         File.Exists(fullPath).Should().BeFalse();
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteFileAsync_ReturnsFalseWhenFileNotFound()
     {
         // Act
@@ -246,7 +246,7 @@ public class LocalFileStorageServiceTests : IDisposable
         result.Should().BeFalse();
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteFileAsync_CleansUpEmptyDirectories()
     {
         // Arrange
@@ -263,7 +263,7 @@ public class LocalFileStorageServiceTests : IDisposable
         Directory.Exists(directory).Should().BeFalse();
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteFileAsync_DoesNotDeleteNonEmptyDirectories()
     {
         // Arrange - save two files
@@ -282,7 +282,7 @@ public class LocalFileStorageServiceTests : IDisposable
         Directory.Exists(directory).Should().BeTrue();
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteFileAsync_LogsInformationOnSuccess()
     {
         // Arrange
@@ -307,7 +307,7 @@ public class LocalFileStorageServiceTests : IDisposable
 
     #region ExistsAsync Tests
 
-    [Fact]
+    [Test]
     public async Task ExistsAsync_ReturnsTrueWhenFileExists()
     {
         // Arrange
@@ -321,7 +321,7 @@ public class LocalFileStorageServiceTests : IDisposable
         result.Should().BeTrue();
     }
 
-    [Fact]
+    [Test]
     public async Task ExistsAsync_ReturnsFalseWhenFileNotFound()
     {
         // Act
@@ -335,7 +335,7 @@ public class LocalFileStorageServiceTests : IDisposable
 
     #region GetFullPath Tests
 
-    [Fact]
+    [Test]
     public void GetFullPath_ReturnsCorrectPath()
     {
         // Arrange
@@ -348,7 +348,7 @@ public class LocalFileStorageServiceTests : IDisposable
         fullPath.Should().Be(Path.Combine(_testBasePath, storagePath));
     }
 
-    [Fact]
+    [Test]
     public async Task GetFullPath_MatchesSavedFilePath()
     {
         // Arrange

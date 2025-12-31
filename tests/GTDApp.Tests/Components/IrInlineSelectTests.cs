@@ -3,7 +3,6 @@ using FluentAssertions;
 using GTDApp.Features.Projects;
 using GTDApp.Shared;
 using GTDApp.Web.Components.IR;
-using Xunit;
 
 namespace GTDApp.Tests.Components;
 
@@ -11,9 +10,8 @@ namespace GTDApp.Tests.Components;
 /// Tests for IrInlineSelect - badge-styled dropdown for enums and other values.
 /// Unlike other inline components, this is always editable (no click-to-edit).
 /// </summary>
-public class IrInlineSelectTests : ComponentTestBase
-{
-    [Fact]
+public class IrInlineSelectTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+    [Test]
     public void RendersSelectElement()
     {
         // Arrange & Act
@@ -30,7 +28,7 @@ public class IrInlineSelectTests : ComponentTestBase
         cut.Find("select.ir-inline-select").Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public void RendersChildOptions()
     {
         // Arrange & Act
@@ -48,7 +46,7 @@ public class IrInlineSelectTests : ComponentTestBase
         options.Should().HaveCount(4);
     }
 
-    [Fact]
+    [Test]
     public void DisabledParameter_DisablesSelect()
     {
         // Arrange & Act
@@ -62,7 +60,7 @@ public class IrInlineSelectTests : ComponentTestBase
         select.GetAttribute("disabled").Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task SelectingValue_FiresValueChanged()
     {
         // Arrange - Use non-nullable type for EventCallback (see CLAUDE.md bUnit gotcha)
@@ -84,7 +82,7 @@ public class IrInlineSelectTests : ComponentTestBase
         newValue.Should().Be(Priority.High);
     }
 
-    [Fact]
+    [Test]
     public async Task OnChange_FiresAfterValueChange()
     {
         // Arrange - Use non-nullable type for EventCallback (see CLAUDE.md bUnit gotcha)
@@ -108,7 +106,7 @@ public class IrInlineSelectTests : ComponentTestBase
         changeCalled.Should().BeTrue();
     }
 
-    [Fact]
+    [Test]
     public async Task HandlesIntValues()
     {
         // Arrange
@@ -131,7 +129,7 @@ public class IrInlineSelectTests : ComponentTestBase
         newValue.Should().Be(3);
     }
 
-    [Fact]
+    [Test]
     public async Task HandlesStringValues()
     {
         // Arrange
@@ -154,7 +152,7 @@ public class IrInlineSelectTests : ComponentTestBase
         newValue.Should().Be("Option2");
     }
 
-    [Fact]
+    [Test]
     public void StatusVariant_AppliesCorrectClass()
     {
         // Arrange & Act
@@ -167,7 +165,7 @@ public class IrInlineSelectTests : ComponentTestBase
         cut.Find("select.ir-inline-select-status").Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public void PriorityVariant_AppliesCorrectClass()
     {
         // Arrange & Act
@@ -180,11 +178,11 @@ public class IrInlineSelectTests : ComponentTestBase
         cut.Find("select.ir-inline-select-priority").Should().NotBeNull();
     }
 
-    [Theory]
-    [InlineData(ProjectStatus.Active, "ir-inline-select-active")]
-    [InlineData(ProjectStatus.OnHold, "ir-inline-select-onhold")]
-    [InlineData(ProjectStatus.Completed, "ir-inline-select-completed")]
-    [InlineData(ProjectStatus.Cancelled, "ir-inline-select-cancelled")]
+    [Test]
+    [Arguments(ProjectStatus.Active, "ir-inline-select-active")]
+    [Arguments(ProjectStatus.OnHold, "ir-inline-select-onhold")]
+    [Arguments(ProjectStatus.Completed, "ir-inline-select-completed")]
+    [Arguments(ProjectStatus.Cancelled, "ir-inline-select-cancelled")]
     public void StatusVariant_AppliesValueClass(ProjectStatus status, string expectedClass)
     {
         // Arrange & Act
@@ -197,11 +195,11 @@ public class IrInlineSelectTests : ComponentTestBase
         cut.Find($"select.{expectedClass}").Should().NotBeNull();
     }
 
-    [Theory]
-    [InlineData(Priority.Urgent, "ir-inline-select-urgent")]
-    [InlineData(Priority.High, "ir-inline-select-high")]
-    [InlineData(Priority.Normal, "ir-inline-select-normal")]
-    [InlineData(Priority.Low, "ir-inline-select-low")]
+    [Test]
+    [Arguments(Priority.Urgent, "ir-inline-select-urgent")]
+    [Arguments(Priority.High, "ir-inline-select-high")]
+    [Arguments(Priority.Normal, "ir-inline-select-normal")]
+    [Arguments(Priority.Low, "ir-inline-select-low")]
     public void PriorityVariant_AppliesValueClass(Priority priority, string expectedClass)
     {
         // Arrange & Act

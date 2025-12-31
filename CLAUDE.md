@@ -48,7 +48,7 @@ When adding new keyboard shortcuts to processing, follow this pattern and update
 
 ## Build and Test Commands
 
-This project uses **Microsoft.Testing.Platform (MTP)** via `global.json` for faster test execution (~40% faster than VSTest). The filter syntax differs from traditional `dotnet test`.
+This project uses **TUnit** (not xUnit) for ~3x faster test execution. TUnit uses `[Test]` instead of `[Fact]`, `[Arguments]` instead of `[InlineData]`, and `[Property]` instead of `[Trait]`.
 
 ```bash
 # Build
@@ -57,20 +57,17 @@ dotnet build
 # Run the app (auto-applies migrations)
 dotnet run --project src/GTDApp
 
-# Run fast tests (skip slow component tests)
-dotnet test --solution GTDApp.sln --filter-not-trait "Category=Slow"
-
-# Run all tests (use before commits/PRs)
-dotnet test --solution GTDApp.sln
+# Run all tests
+dotnet test --project tests/GTDApp.Tests
 
 # Run a single test class
-dotnet test --solution GTDApp.sln --filter-class "GTDApp.Tests.Features.Inbox.InboxServiceTests"
+dotnet test --project tests/GTDApp.Tests --filter "*/InboxServiceTests/*"
 
 # Run a single test method
-dotnet test --solution GTDApp.sln --filter-method "GTDApp.Tests.Features.Inbox.InboxServiceTests.CreateAsync_ValidItem_ReturnsCreatedItem"
+dotnet test --project tests/GTDApp.Tests --filter "*/InboxServiceTests/CreateAsync_ValidItem_ReturnsCreatedItem"
 ```
 
-**Note:** Tests marked `[Trait("Category", "Slow")]` are component integration tests that render complex pages. Skip them during rapid iteration with `--filter-not-trait`.
+**Note:** The previous `[Trait("Category", "Slow")]` tests no longer have significant overhead with TUnit - the xUnit v3 IAsyncDisposable issue doesn't affect TUnit.
 
 ## Architecture Overview
 

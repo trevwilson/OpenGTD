@@ -2,16 +2,14 @@ using Bunit;
 using FluentAssertions;
 using GTDApp.Web.Components.IR;
 using Microsoft.AspNetCore.Components.Web;
-using Xunit;
 
 namespace GTDApp.Tests.Components;
 
 /// <summary>
 /// Tests for IrInlineText - click-to-edit single-line text field.
 /// </summary>
-public class IrInlineTextTests : ComponentTestBase
-{
-    [Fact]
+public class IrInlineTextTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+    [Test]
     public void DisplayMode_ShowsValue_WhenValueProvided()
     {
         // Arrange & Act
@@ -22,7 +20,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.Find(".ir-inline-text-value").TextContent.Should().Be("Test value");
     }
 
-    [Fact]
+    [Test]
     public void DisplayMode_ShowsPlaceholder_WhenValueIsEmpty()
     {
         // Arrange & Act
@@ -35,7 +33,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.Find(".ir-inline-text-placeholder").TextContent.Should().Be("Enter text...");
     }
 
-    [Fact]
+    [Test]
     public void DisplayMode_ShowsDefaultPlaceholder_WhenPlaceholderNotProvided()
     {
         // Arrange & Act
@@ -45,7 +43,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.Markup.Should().Contain("Click to edit...");
     }
 
-    [Fact]
+    [Test]
     public void DisplayMode_ShowsPencilIcon()
     {
         // Arrange & Act
@@ -56,7 +54,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.Find(".ir-inline-text-pencil").Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public void DisplayMode_ShowsKeyboardHint_WhenProvided()
     {
         // Arrange & Act
@@ -69,7 +67,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.Find(".ir-kbd-sm").TextContent.Should().Be("Alt+H");
     }
 
-    [Fact]
+    [Test]
     public async Task Click_EntersEditMode()
     {
         // Arrange
@@ -83,7 +81,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.Find("input").GetAttribute("value").Should().Be("Test value");
     }
 
-    [Fact]
+    [Test]
     public async Task Click_DoesNotEnterEditMode_WhenReadOnly()
     {
         // Arrange
@@ -99,7 +97,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.Markup.Should().Contain("Test value");
     }
 
-    [Fact]
+    [Test]
     public async Task Escape_CancelsEdit_WithoutSaving()
     {
         // Arrange
@@ -124,7 +122,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.Markup.Should().Contain("Original");
     }
 
-    [Fact]
+    [Test]
     public async Task Enter_CommitsEdit()
     {
         // Arrange
@@ -148,7 +146,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.FindAll("input").Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task Blur_CommitsEdit()
     {
         // Arrange
@@ -172,7 +170,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.FindAll("input").Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task OnSave_FiresWhenValueChanges()
     {
         // Arrange
@@ -196,7 +194,7 @@ public class IrInlineTextTests : ComponentTestBase
         saveCalled.Should().BeTrue();
     }
 
-    [Fact]
+    [Test]
     public async Task OnSave_DoesNotFireWhenValueUnchanged()
     {
         // Arrange
@@ -220,11 +218,11 @@ public class IrInlineTextTests : ComponentTestBase
         saveCalled.Should().BeFalse();
     }
 
-    [Theory]
-    [InlineData(IrInlineTextSize.Default, "ir-inline-text-default")]
-    [InlineData(IrInlineTextSize.Small, "ir-inline-text-small")]
-    [InlineData(IrInlineTextSize.Large, "ir-inline-text-large")]
-    [InlineData(IrInlineTextSize.Title, "ir-inline-text-title")]
+    [Test]
+    [Arguments(IrInlineTextSize.Default, "ir-inline-text-default")]
+    [Arguments(IrInlineTextSize.Small, "ir-inline-text-small")]
+    [Arguments(IrInlineTextSize.Large, "ir-inline-text-large")]
+    [Arguments(IrInlineTextSize.Title, "ir-inline-text-title")]
     public void SizeParameter_AppliesCorrectClass(IrInlineTextSize size, string expectedClass)
     {
         // Arrange & Act
@@ -236,7 +234,7 @@ public class IrInlineTextTests : ComponentTestBase
         cut.Find($".{expectedClass}").Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task EmptyInput_SetsValueToNull()
     {
         // Arrange

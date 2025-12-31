@@ -49,7 +49,7 @@ public class ProcessingServiceTests : IDisposable
         _service = new ProcessingService(_contextFactory, _inboxService, _actionValidator, _loggerMock.Object);
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToActionAsync_SuccessfullyConvertsAndDeletesInboxItem()
     {
         // Arrange
@@ -87,7 +87,7 @@ public class ProcessingServiceTests : IDisposable
         deletedInboxItem.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToActionAsync_ReturnsErrorWhenInboxItemNotFound()
     {
         // Arrange
@@ -101,7 +101,7 @@ public class ProcessingServiceTests : IDisposable
         result.ErrorMessage.Should().Be("Inbox item not found");
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToActionAsync_ReturnsValidationErrorWhenTitleEmpty()
     {
         // Arrange
@@ -120,7 +120,7 @@ public class ProcessingServiceTests : IDisposable
         result.ValidationErrors.Should().Contain("Title is required");
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToActionAsync_ReturnsValidationErrorWhenDatesInvalid()
     {
         // Arrange
@@ -141,7 +141,7 @@ public class ProcessingServiceTests : IDisposable
         result.ValidationErrors.Should().Contain("Start date must be on or before due date");
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToProjectAsync_SuccessfullyConvertsAndDeletesInboxItem()
     {
         // Arrange
@@ -174,7 +174,7 @@ public class ProcessingServiceTests : IDisposable
         deletedInboxItem.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToProjectAsync_CreatesInitialActionWhenProvided()
     {
         // Arrange
@@ -201,7 +201,7 @@ public class ProcessingServiceTests : IDisposable
         initialAction.IsNextAction.Should().BeTrue();
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToProjectAsync_ReturnsErrorWhenInboxItemNotFound()
     {
         // Arrange
@@ -215,7 +215,7 @@ public class ProcessingServiceTests : IDisposable
         result.ErrorMessage.Should().Be("Inbox item not found");
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToSomedayMaybeAsync_SuccessfullyConvertsAndDeletesInboxItem()
     {
         // Arrange
@@ -254,7 +254,7 @@ public class ProcessingServiceTests : IDisposable
         deletedInboxItem.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToReferenceAsync_SuccessfullyConvertsAndDeletesInboxItem()
     {
         // Arrange
@@ -294,7 +294,7 @@ public class ProcessingServiceTests : IDisposable
         deletedInboxItem.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToReferenceAsync_CreatesTagsWhenProvided()
     {
         // Arrange
@@ -328,7 +328,7 @@ public class ProcessingServiceTests : IDisposable
         referenceTags.Should().HaveCount(2);
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToReferenceAsync_UsesInboxItemSourcePathWhenFilePathNotProvided()
     {
         // Arrange
@@ -355,7 +355,7 @@ public class ProcessingServiceTests : IDisposable
         referenceItem!.FilePath.Should().Be("/original/path");
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteInboxItemAsync_SuccessfullyDeletesItem()
     {
         // Arrange
@@ -375,7 +375,7 @@ public class ProcessingServiceTests : IDisposable
         deletedInboxItem.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteInboxItemAsync_ReturnsErrorWhenInboxItemNotFound()
     {
         // Act

@@ -4,7 +4,6 @@ using GTDApp.Features.Actions;
 using GTDApp.Features.Actions.UI;
 using GTDApp.Features.Contexts;
 using GTDApp.Shared;
-using Xunit;
 
 namespace GTDApp.Tests.Components;
 
@@ -16,10 +15,9 @@ namespace GTDApp.Tests.Components;
 /// - BunitContext's async disposal adds ~1s overhead per test
 /// See: https://github.com/xunit/xunit/issues/3140
 /// </summary>
-[Trait("Category", "Slow")]
-public class EditActionModalTests : ComponentTestBase
-{
-    [Fact]
+[Property("Category", "Slow")]
+public class EditActionModalTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+    [Test]
     public void EditActionModal_NotVisible_WhenShowIsFalse()
     {
         // Arrange & Act
@@ -32,7 +30,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().NotContain("Edit Action");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_LoadsAction_WhenShown()
     {
         // Arrange
@@ -74,7 +72,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("Complete report");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_ShowsLoadingState_WhenLoadingAction()
     {
         // Arrange - Create a task that never completes
@@ -97,7 +95,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("Loading action...");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_ShowsError_WhenActionNotFound()
     {
         // Arrange
@@ -120,7 +118,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("Action not found");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_DisplaysContextDropdown()
     {
         // Arrange
@@ -158,7 +156,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("Phone");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_DisplaysPriorityDropdown()
     {
         // Arrange
@@ -191,7 +189,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("Urgent");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_DisplaysEnergyDropdown()
     {
         // Arrange
@@ -223,7 +221,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("High");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_DisplaysNextActionCheckbox()
     {
         // Arrange
@@ -252,7 +250,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("Next Action");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_DisplaysDependenciesSection()
     {
         // Arrange
@@ -283,7 +281,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("Dependents");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_ShowsBlockedBadge_WhenActionIsBlocked()
     {
         // Arrange
@@ -313,7 +311,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("Blocked by incomplete prerequisites");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_DisplaysPrerequisites_WhenPresent()
     {
         // Arrange
@@ -355,7 +353,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("First do this");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_ShowsSaveButton()
     {
         // Arrange
@@ -385,7 +383,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("Cancel");
     }
 
-    [Fact]
+    [Test]
     public async Task EditActionModal_ShowsKeyboardShortcutHint()
     {
         // Arrange

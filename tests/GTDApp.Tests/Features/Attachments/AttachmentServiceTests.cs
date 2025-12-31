@@ -31,7 +31,7 @@ public class AttachmentServiceTests : IDisposable
 
     #region CreateAsync Tests
 
-    [Fact]
+    [Test]
     public async Task CreateAsync_ValidDto_CreatesAttachment()
     {
         // Arrange
@@ -63,7 +63,7 @@ public class AttachmentServiceTests : IDisposable
         savedAttachment!.InboxItemId.Should().Be(inboxItem.Id);
     }
 
-    [Fact]
+    [Test]
     public async Task CreateAsync_WithActionItemId_CreatesAttachmentForAction()
     {
         // Arrange
@@ -89,7 +89,7 @@ public class AttachmentServiceTests : IDisposable
         savedAttachment.ProjectId.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task CreateAsync_WithProjectId_CreatesAttachmentForProject()
     {
         // Arrange
@@ -115,7 +115,7 @@ public class AttachmentServiceTests : IDisposable
         savedAttachment.ActionItemId.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task CreateAsync_LogsInformation()
     {
         // Arrange
@@ -139,7 +139,7 @@ public class AttachmentServiceTests : IDisposable
 
     #region GetByInboxItemIdAsync Tests
 
-    [Fact]
+    [Test]
     public async Task GetByInboxItemIdAsync_ReturnsAttachmentsForInboxItem()
     {
         // Arrange
@@ -165,7 +165,7 @@ public class AttachmentServiceTests : IDisposable
         result.Should().NotContain(a => a.FileName == "other.txt");
     }
 
-    [Fact]
+    [Test]
     public async Task GetByInboxItemIdAsync_ReturnsEmptyListWhenNoAttachments()
     {
         // Act
@@ -175,7 +175,7 @@ public class AttachmentServiceTests : IDisposable
         result.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task GetByInboxItemIdAsync_ReturnsAttachmentsOrderedByCreatedAt()
     {
         // Arrange
@@ -209,7 +209,7 @@ public class AttachmentServiceTests : IDisposable
 
     #region GetByActionItemIdAsync Tests
 
-    [Fact]
+    [Test]
     public async Task GetByActionItemIdAsync_ReturnsAttachmentsForActionItem()
     {
         // Arrange
@@ -231,7 +231,7 @@ public class AttachmentServiceTests : IDisposable
         result.Should().OnlyContain(a => a.FileName.StartsWith("action-file"));
     }
 
-    [Fact]
+    [Test]
     public async Task GetByActionItemIdAsync_ReturnsEmptyListWhenNoAttachments()
     {
         // Act
@@ -245,7 +245,7 @@ public class AttachmentServiceTests : IDisposable
 
     #region GetByProjectIdAsync Tests
 
-    [Fact]
+    [Test]
     public async Task GetByProjectIdAsync_ReturnsAttachmentsForProject()
     {
         // Arrange
@@ -267,7 +267,7 @@ public class AttachmentServiceTests : IDisposable
         result.Should().OnlyContain(a => a.FileName.StartsWith("project-file"));
     }
 
-    [Fact]
+    [Test]
     public async Task GetByProjectIdAsync_ReturnsEmptyListWhenNoAttachments()
     {
         // Act
@@ -281,7 +281,7 @@ public class AttachmentServiceTests : IDisposable
 
     #region DeleteAsync Tests
 
-    [Fact]
+    [Test]
     public async Task DeleteAsync_DeletesAttachmentAndFile()
     {
         // Arrange
@@ -306,7 +306,7 @@ public class AttachmentServiceTests : IDisposable
             Times.Once);
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteAsync_DoesNotThrowWhenAttachmentNotFound()
     {
         // Act
@@ -316,7 +316,7 @@ public class AttachmentServiceTests : IDisposable
         await act.Should().NotThrowAsync();
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteAsync_LogsWarningWhenAttachmentNotFound()
     {
         // Act
@@ -333,7 +333,7 @@ public class AttachmentServiceTests : IDisposable
             Times.Once);
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteAsync_LogsWarningWhenFileDeleteFails()
     {
         // Arrange
@@ -363,7 +363,7 @@ public class AttachmentServiceTests : IDisposable
             Times.Once);
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteAsync_SkipsFileDeleteWhenFilePathEmpty()
     {
         // Arrange
