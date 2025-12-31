@@ -37,7 +37,7 @@ public class InboxParserServiceTests
 
     #region Basic Parsing
 
-    [Fact]
+    [Test]
     public void Parse_EmptyInput_ReturnsEmptyResult()
     {
         var result = _parser.Parse("", _contexts, _projects);
@@ -47,7 +47,7 @@ public class InboxParserServiceTests
         result.ProjectId.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public void Parse_WhitespaceInput_ReturnsEmptyResult()
     {
         var result = _parser.Parse("   ", _contexts, _projects);
@@ -55,7 +55,7 @@ public class InboxParserServiceTests
         result.CleanedTitle.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public void Parse_NoTokens_ReturnsOriginalText()
     {
         var result = _parser.Parse("Call dentist about appointment", _contexts, _projects);
@@ -69,7 +69,7 @@ public class InboxParserServiceTests
 
     #region Context Parsing (@token)
 
-    [Fact]
+    [Test]
     public void Parse_ContextToken_ExtractsAndStrips()
     {
         var result = _parser.Parse("Call dentist @phone", _contexts, _projects);
@@ -78,7 +78,7 @@ public class InboxParserServiceTests
         result.ContextId.Should().Be(1);
     }
 
-    [Fact]
+    [Test]
     public void Parse_ContextAtStart_ExtractsAndStrips()
     {
         var result = _parser.Parse("@phone call dentist", _contexts, _projects);
@@ -87,7 +87,7 @@ public class InboxParserServiceTests
         result.ContextId.Should().Be(1);
     }
 
-    [Fact]
+    [Test]
     public void Parse_ContextInMiddle_ExtractsAndStrips()
     {
         var result = _parser.Parse("Call @phone dentist today", _contexts, _projects);
@@ -96,7 +96,7 @@ public class InboxParserServiceTests
         result.ContextId.Should().Be(1);
     }
 
-    [Fact]
+    [Test]
     public void Parse_UnknownContext_LeavesInText()
     {
         var result = _parser.Parse("Call dentist @unknown", _contexts, _projects);
@@ -105,7 +105,7 @@ public class InboxParserServiceTests
         result.ContextId.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public void Parse_CaseInsensitiveContext_Matches()
     {
         var result = _parser.Parse("Call dentist @PHONE", _contexts, _projects);
@@ -114,7 +114,7 @@ public class InboxParserServiceTests
         result.ContextId.Should().Be(1);
     }
 
-    [Fact]
+    [Test]
     public void Parse_MultipleContexts_LastOneWins()
     {
         var result = _parser.Parse("@phone call dentist @home", _contexts, _projects);
@@ -127,7 +127,7 @@ public class InboxParserServiceTests
 
     #region Project Parsing (+token and #token)
 
-    [Fact]
+    [Test]
     public void Parse_ProjectWithPlus_ExtractsAndStrips()
     {
         var result = _parser.Parse("Review Q3 numbers +finance", _contexts, _projects);
@@ -136,7 +136,7 @@ public class InboxParserServiceTests
         result.ProjectId.Should().Be(10);
     }
 
-    [Fact]
+    [Test]
     public void Parse_ProjectWithHash_ExtractsAndStrips()
     {
         var result = _parser.Parse("Review Q3 numbers #finance", _contexts, _projects);
@@ -145,7 +145,7 @@ public class InboxParserServiceTests
         result.ProjectId.Should().Be(10);
     }
 
-    [Fact]
+    [Test]
     public void Parse_ProjectWithHyphens_MatchesSpaces()
     {
         // "Website Redesign" normalized to "website-redesign"
@@ -155,7 +155,7 @@ public class InboxParserServiceTests
         result.ProjectId.Should().Be(11);
     }
 
-    [Fact]
+    [Test]
     public void Parse_UnknownProject_LeavesInText()
     {
         var result = _parser.Parse("Do something +unknown-project", _contexts, _projects);
@@ -168,7 +168,7 @@ public class InboxParserServiceTests
 
     #region New Project Parsing (+new:name)
 
-    [Fact]
+    [Test]
     public void Parse_NewProject_ExtractsPendingName()
     {
         var result = _parser.Parse("Plan vacation +new:summer-trip", _contexts, _projects);
@@ -178,7 +178,7 @@ public class InboxParserServiceTests
         result.ProjectId.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public void Parse_NewProjectCaseInsensitive_Works()
     {
         var result = _parser.Parse("Plan vacation +NEW:summer-trip", _contexts, _projects);
@@ -191,15 +191,15 @@ public class InboxParserServiceTests
 
     #region Priority Parsing (!token)
 
-    [Theory]
-    [InlineData("!high", Priority.High)]
-    [InlineData("!urgent", Priority.Urgent)]
-    [InlineData("!low", Priority.Low)]
-    [InlineData("!normal", Priority.Normal)]
-    [InlineData("!3", Priority.High)]
-    [InlineData("!4", Priority.Urgent)]
-    [InlineData("!1", Priority.Low)]
-    [InlineData("!2", Priority.Normal)]
+    [Test]
+    [Arguments("!high", Priority.High)]
+    [Arguments("!urgent", Priority.Urgent)]
+    [Arguments("!low", Priority.Low)]
+    [Arguments("!normal", Priority.Normal)]
+    [Arguments("!3", Priority.High)]
+    [Arguments("!4", Priority.Urgent)]
+    [Arguments("!1", Priority.Low)]
+    [Arguments("!2", Priority.Normal)]
     public void Parse_Priority_ExtractsCorrectly(string token, Priority expected)
     {
         var result = _parser.Parse($"Important task {token}", _contexts, _projects);
@@ -208,7 +208,7 @@ public class InboxParserServiceTests
         result.Priority.Should().Be(expected);
     }
 
-    [Fact]
+    [Test]
     public void Parse_PriorityCaseInsensitive_Works()
     {
         var result = _parser.Parse("Important task !HIGH", _contexts, _projects);
@@ -220,14 +220,14 @@ public class InboxParserServiceTests
 
     #region Destination Parsing (~token)
 
-    [Theory]
-    [InlineData("~someday", ProcessingDestination.SomedayMaybe)]
-    [InlineData("~later", ProcessingDestination.SomedayMaybe)]
-    [InlineData("~maybe", ProcessingDestination.SomedayMaybe)]
-    [InlineData("~ref", ProcessingDestination.Reference)]
-    [InlineData("~reference", ProcessingDestination.Reference)]
-    [InlineData("~trash", ProcessingDestination.Trash)]
-    [InlineData("~delete", ProcessingDestination.Trash)]
+    [Test]
+    [Arguments("~someday", ProcessingDestination.SomedayMaybe)]
+    [Arguments("~later", ProcessingDestination.SomedayMaybe)]
+    [Arguments("~maybe", ProcessingDestination.SomedayMaybe)]
+    [Arguments("~ref", ProcessingDestination.Reference)]
+    [Arguments("~reference", ProcessingDestination.Reference)]
+    [Arguments("~trash", ProcessingDestination.Trash)]
+    [Arguments("~delete", ProcessingDestination.Trash)]
     public void Parse_Destination_ExtractsCorrectly(string token, ProcessingDestination expected)
     {
         var result = _parser.Parse($"Learn Spanish {token}", _contexts, _projects);
@@ -240,13 +240,13 @@ public class InboxParserServiceTests
 
     #region Time Estimate Parsing
 
-    [Theory]
-    [InlineData("5min", 5)]
-    [InlineData("5m", 5)]
-    [InlineData("5 min", 5)]
-    [InlineData("5 minutes", 5)]
-    [InlineData("30min", 30)]
-    [InlineData("15m", 15)]
+    [Test]
+    [Arguments("5min", 5)]
+    [Arguments("5m", 5)]
+    [Arguments("5 min", 5)]
+    [Arguments("5 minutes", 5)]
+    [Arguments("30min", 30)]
+    [Arguments("15m", 15)]
     public void Parse_Minutes_ExtractsCorrectly(string token, int expectedMinutes)
     {
         var result = _parser.Parse($"Quick task {token}", _contexts, _projects);
@@ -255,11 +255,11 @@ public class InboxParserServiceTests
         result.TimeMinutes.Should().Be(expectedMinutes);
     }
 
-    [Theory]
-    [InlineData("1h", 60)]
-    [InlineData("2h", 120)]
-    [InlineData("1hr", 60)]
-    [InlineData("2 hours", 120)]
+    [Test]
+    [Arguments("1h", 60)]
+    [Arguments("2h", 120)]
+    [Arguments("1hr", 60)]
+    [Arguments("2 hours", 120)]
     public void Parse_Hours_ConvertsToMinutes(string token, int expectedMinutes)
     {
         var result = _parser.Parse($"Long task {token}", _contexts, _projects);
@@ -272,7 +272,7 @@ public class InboxParserServiceTests
 
     #region Due Date Parsing
 
-    [Fact]
+    [Test]
     public void Parse_DueToday_ReturnsToday()
     {
         var result = _parser.Parse("Urgent task due:today", _contexts, _projects);
@@ -281,7 +281,7 @@ public class InboxParserServiceTests
         result.DueDate.Should().Be(DateOnly.FromDateTime(DateTime.Today));
     }
 
-    [Fact]
+    [Test]
     public void Parse_DueTomorrow_ReturnsTomorrow()
     {
         var result = _parser.Parse("Task due:tomorrow", _contexts, _projects);
@@ -289,7 +289,7 @@ public class InboxParserServiceTests
         result.DueDate.Should().Be(DateOnly.FromDateTime(DateTime.Today.AddDays(1)));
     }
 
-    [Fact]
+    [Test]
     public void Parse_DueWeekday_ReturnsNextOccurrence()
     {
         var result = _parser.Parse("Meeting due:monday", _contexts, _projects);
@@ -299,7 +299,7 @@ public class InboxParserServiceTests
         result.DueDate!.Value.Should().BeOnOrAfter(DateOnly.FromDateTime(DateTime.Today));
     }
 
-    [Fact]
+    [Test]
     public void Parse_DueIsoDate_ParsesCorrectly()
     {
         var result = _parser.Parse("Task due:2025-06-15", _contexts, _projects);
@@ -307,7 +307,7 @@ public class InboxParserServiceTests
         result.DueDate.Should().Be(new DateOnly(2025, 6, 15));
     }
 
-    [Fact]
+    [Test]
     public void Parse_DueNextWeek_ReturnsSevenDaysAhead()
     {
         var result = _parser.Parse("Task due:next-week", _contexts, _projects);
@@ -319,7 +319,7 @@ public class InboxParserServiceTests
 
     #region Combined Token Tests
 
-    [Fact]
+    [Test]
     public void Parse_MultipleTokens_ExtractsAll()
     {
         var result = _parser.Parse("Call dentist @phone +finance 5min !high", _contexts, _projects);
@@ -331,7 +331,7 @@ public class InboxParserServiceTests
         result.Priority.Should().Be(Priority.High);
     }
 
-    [Fact]
+    [Test]
     public void Parse_AllTokenTypes_ExtractsAll()
     {
         var result = _parser.Parse("Task @phone +finance 30min !high due:tomorrow", _contexts, _projects);
@@ -344,7 +344,7 @@ public class InboxParserServiceTests
         result.DueDate.Should().Be(DateOnly.FromDateTime(DateTime.Today.AddDays(1)));
     }
 
-    [Fact]
+    [Test]
     public void Parse_TokensWithExtraWhitespace_CleansUp()
     {
         var result = _parser.Parse("  Call   @phone   dentist   5min  ", _contexts, _projects);
@@ -354,7 +354,7 @@ public class InboxParserServiceTests
         result.TimeMinutes.Should().Be(5);
     }
 
-    [Fact]
+    [Test]
     public void Parse_SomedayDestination_FullExample()
     {
         var result = _parser.Parse("Learn Spanish ~someday", _contexts, _projects);
@@ -367,7 +367,7 @@ public class InboxParserServiceTests
 
     #region Edge Cases
 
-    [Fact]
+    [Test]
     public void Parse_EmailAddressNotTreatedAsContext()
     {
         // This is a known limitation - email addresses with @ will be parsed
@@ -378,7 +378,7 @@ public class InboxParserServiceTests
         result.CleanedTitle.Should().Contain("john@example.com");
     }
 
-    [Fact]
+    [Test]
     public void Parse_HashtagWithNumber_NotTreatedAsProject()
     {
         var result = _parser.Parse("Review #123 ticket", _contexts, _projects);

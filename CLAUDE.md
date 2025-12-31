@@ -48,6 +48,8 @@ When adding new keyboard shortcuts to processing, follow this pattern and update
 
 ## Build and Test Commands
 
+This project uses **TUnit** (not xUnit) for ~3x faster test execution. TUnit uses `[Test]` instead of `[Fact]`, `[Arguments]` instead of `[InlineData]`, and `[Property]` instead of `[Trait]`. The `global.json` enables Microsoft.Testing.Platform which is required for .NET 10.
+
 ```bash
 # Build
 dotnet build
@@ -55,14 +57,17 @@ dotnet build
 # Run the app (auto-applies migrations)
 dotnet run --project src/GTDApp
 
-# Run all tests
-dotnet test
+# Run all tests (~6s for 368 tests)
+dotnet test --project tests/GTDApp.Tests
 
-# Run a single test file
-dotnet test --filter "FullyQualifiedName~InboxServiceTests"
+# Run a single test class
+dotnet test --project tests/GTDApp.Tests --filter "*/InboxServiceTests/*"
 
 # Run a single test method
-dotnet test --filter "FullyQualifiedName~InboxServiceTests.CreateAsync_ValidItem_ReturnsCreatedItem"
+dotnet test --project tests/GTDApp.Tests --filter "*/InboxServiceTests/CreateAsync_ValidItem_ReturnsCreatedItem"
+
+# Run E2E tests (uses MSTest/Playwright, requires browsers: ~/.dotnet/tools/playwright install chromium)
+dotnet test --project tests/GTDApp.E2E
 ```
 
 ## Architecture Overview
@@ -283,9 +288,31 @@ This matches production behavior where each request gets a new context.
 InboxItem → Process → ActionItem | Project | SomedayMaybeItem | ReferenceItem | Delete
 ```
 
+### bUnit Component Testing
+
+Component tests live in `tests/GTDApp.Tests/Components/` and extend `ComponentTestBase`.
+
+**Gotcha: Mismatched Nullability in Generic Components**
+
+When testing generic components with EventCallback, the component type parameter and EventCallback type parameter must have matching nullability:
+
+```csharp
+// ❌ FAILS - mismatched nullability causes cryptic CS1929 errors
+Render<IrInlineSelect<Priority>>(p => p
+    .Add(x => x.ValueChanged, EventCallback.Factory.Create<Priority?>(this, v => ...)));
+
+// ✅ WORKS - both non-nullable
+Render<IrInlineSelect<Priority>>(p => p
+    .Add(x => x.ValueChanged, EventCallback.Factory.Create<Priority>(this, v => ...)));
+
+// ✅ WORKS - both nullable
+Render<IrInlineSelect<Priority?>>(p => p
+    .Add(x => x.ValueChanged, EventCallback.Factory.Create<Priority?>(this, v => ...)));
+```
+
 ## Technology Stack
 
-.NET 10, Blazor Server, EF Core 10, SQLite, Serilog, xUnit, Moq, FluentAssertions
+.NET 10, Blazor Server, EF Core 10, SQLite, Serilog, TUnit, bUnit, Moq, FluentAssertions, MSTest/Playwright (E2E)
 
 ## Error Handling
 

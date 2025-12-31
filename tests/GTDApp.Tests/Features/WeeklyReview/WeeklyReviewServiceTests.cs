@@ -45,7 +45,7 @@ public class WeeklyReviewServiceTests : IDisposable
             _loggerMock.Object);
     }
 
-    [Fact]
+    [Test]
     public async Task GetReviewSummaryAsync_ReturnsCorrectInboxCount()
     {
         // Arrange
@@ -76,7 +76,7 @@ public class WeeklyReviewServiceTests : IDisposable
         result.UnprocessedInboxCount.Should().Be(5);
     }
 
-    [Fact]
+    [Test]
     public async Task GetReviewSummaryAsync_IdentifiesProjectsWithoutNextActions()
     {
         // Arrange
@@ -128,7 +128,7 @@ public class WeeklyReviewServiceTests : IDisposable
         result.ActiveProjectsWithoutNextActions.Should().Be(1);
     }
 
-    [Fact]
+    [Test]
     public async Task GetReviewSummaryAsync_IdentifiesProjectsOnHold()
     {
         // Arrange
@@ -170,7 +170,7 @@ public class WeeklyReviewServiceTests : IDisposable
         result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("on hold");
     }
 
-    [Fact]
+    [Test]
     public async Task GetReviewSummaryAsync_IdentifiesProjectsApproachingDeadline()
     {
         // Arrange
@@ -212,7 +212,7 @@ public class WeeklyReviewServiceTests : IDisposable
         result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("approaching");
     }
 
-    [Fact]
+    [Test]
     public async Task GetReviewSummaryAsync_IdentifiesOverdueActions()
     {
         // Arrange
@@ -261,7 +261,7 @@ public class WeeklyReviewServiceTests : IDisposable
         result.OverdueActions[0].Title.Should().Be("Overdue Action");
     }
 
-    [Fact]
+    [Test]
     public async Task GetReviewSummaryAsync_IdentifiesBlockedActions()
     {
         // Arrange
@@ -310,7 +310,7 @@ public class WeeklyReviewServiceTests : IDisposable
         result.BlockedActions[0].Title.Should().Be("Blocked Action");
     }
 
-    [Fact]
+    [Test]
     public async Task GetReviewSummaryAsync_ReturnsSomedayMaybeItemsDueForReview()
     {
         // Arrange
@@ -350,7 +350,7 @@ public class WeeklyReviewServiceTests : IDisposable
         result.ItemsDueForReview[0].Title.Should().Be("Item Due for Review");
     }
 
-    [Fact]
+    [Test]
     public async Task GetReviewSummaryAsync_ReturnsLastReviewDate()
     {
         // Arrange
@@ -399,7 +399,7 @@ public class WeeklyReviewServiceTests : IDisposable
         result.LastReviewDate!.Value.Date.Should().Be(reviewLog2.ReviewDate.Date);
     }
 
-    [Fact]
+    [Test]
     public async Task GetReviewSummaryAsync_ReturnsNullLastReviewDate_WhenNoReviews()
     {
         // Arrange
@@ -430,7 +430,7 @@ public class WeeklyReviewServiceTests : IDisposable
         result.LastReviewDate.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task GetProjectsNeedingAttentionAsync_ReturnsOnlyProjectsNeedingAttention()
     {
         // Arrange
@@ -476,7 +476,7 @@ public class WeeklyReviewServiceTests : IDisposable
         result.Should().NotContain(p => p.Id == 2);
     }
 
-    [Fact]
+    [Test]
     public async Task MarkReviewCompleteAsync_CreatesReviewLog()
     {
         // Act

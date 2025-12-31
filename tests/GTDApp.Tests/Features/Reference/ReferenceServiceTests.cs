@@ -30,7 +30,7 @@ public class ReferenceServiceTests : IDisposable
 
     #region GetAllAsync Tests
 
-    [Fact]
+    [Test]
     public async Task GetAllAsync_ReturnsAllItems()
     {
         // Arrange
@@ -48,7 +48,7 @@ public class ReferenceServiceTests : IDisposable
         result.Should().Contain(i => i.Title == "Item 2");
     }
 
-    [Fact]
+    [Test]
     public async Task GetAllAsync_FiltersByTag()
     {
         // Arrange
@@ -80,7 +80,7 @@ public class ReferenceServiceTests : IDisposable
         result.Should().NotContain(i => i.Title == "Doc 1");
     }
 
-    [Fact]
+    [Test]
     public async Task GetAllAsync_FiltersBySearchText_InTitle()
     {
         // Arrange
@@ -98,7 +98,7 @@ public class ReferenceServiceTests : IDisposable
         result[0].Title.Should().Be("Italian Pasta Recipe");
     }
 
-    [Fact]
+    [Test]
     public async Task GetAllAsync_FiltersBySearchText_InDescription()
     {
         // Arrange
@@ -115,7 +115,7 @@ public class ReferenceServiceTests : IDisposable
         result[0].Title.Should().Be("Recipe 1");
     }
 
-    [Fact]
+    [Test]
     public async Task GetAllAsync_FiltersBySearchText_InTags()
     {
         // Arrange
@@ -139,7 +139,7 @@ public class ReferenceServiceTests : IDisposable
         result[0].Title.Should().Be("Recipe 1");
     }
 
-    [Fact]
+    [Test]
     public async Task GetAllAsync_OrdersByModifiedDateDescending()
     {
         // Arrange - use ModifiedAt for all items to avoid null coalesce issues in InMemory
@@ -160,7 +160,7 @@ public class ReferenceServiceTests : IDisposable
         result[2].Title.Should().Be("Oldest");
     }
 
-    [Fact]
+    [Test]
     public async Task GetAllAsync_ReturnsTagsWithItems()
     {
         // Arrange
@@ -193,7 +193,7 @@ public class ReferenceServiceTests : IDisposable
 
     #region GetByIdAsync Tests
 
-    [Fact]
+    [Test]
     public async Task GetByIdAsync_ReturnsItemWhenExists()
     {
         // Arrange
@@ -226,7 +226,7 @@ public class ReferenceServiceTests : IDisposable
         result.Tags.Should().Contain("test-tag");
     }
 
-    [Fact]
+    [Test]
     public async Task GetByIdAsync_ReturnsNullWhenNotExists()
     {
         // Act
@@ -240,7 +240,7 @@ public class ReferenceServiceTests : IDisposable
 
     #region CreateAsync Tests
 
-    [Fact]
+    [Test]
     public async Task CreateAsync_CreatesItemWithTags()
     {
         // Arrange
@@ -272,7 +272,7 @@ public class ReferenceServiceTests : IDisposable
         tags.Should().Contain(t => t.Name == "tag2");
     }
 
-    [Fact]
+    [Test]
     public async Task CreateAsync_CreatesItemWithoutTags()
     {
         // Arrange
@@ -290,7 +290,7 @@ public class ReferenceServiceTests : IDisposable
         result.Tags.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task CreateAsync_ReusesExistingTags()
     {
         // Arrange
@@ -319,7 +319,7 @@ public class ReferenceServiceTests : IDisposable
 
     #region UpdateAsync Tests
 
-    [Fact]
+    [Test]
     public async Task UpdateAsync_UpdatesItem()
     {
         // Arrange
@@ -354,7 +354,7 @@ public class ReferenceServiceTests : IDisposable
         updated!.Title.Should().Be("Updated");
     }
 
-    [Fact]
+    [Test]
     public async Task UpdateAsync_SyncsTags_AddsNewRemovesOld()
     {
         // Arrange
@@ -389,7 +389,7 @@ public class ReferenceServiceTests : IDisposable
         result.Tags.Should().NotContain("old-tag");
     }
 
-    [Fact]
+    [Test]
     public async Task UpdateAsync_ThrowsException_WhenNotFound()
     {
         // Arrange
@@ -406,7 +406,7 @@ public class ReferenceServiceTests : IDisposable
 
     #region DeleteAsync Tests
 
-    [Fact]
+    [Test]
     public async Task DeleteAsync_DeletesItemAndTags()
     {
         // Arrange
@@ -439,7 +439,7 @@ public class ReferenceServiceTests : IDisposable
         tagStillExists.Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteAsync_ThrowsException_WhenNotFound()
     {
         // Act
@@ -453,7 +453,7 @@ public class ReferenceServiceTests : IDisposable
 
     #region GetAllTagsAsync Tests
 
-    [Fact]
+    [Test]
     public async Task GetAllTagsAsync_ReturnsAllTagsWithCounts()
     {
         // Arrange
@@ -493,7 +493,7 @@ public class ReferenceServiceTests : IDisposable
         unused.ReferenceCount.Should().Be(0);
     }
 
-    [Fact]
+    [Test]
     public async Task GetAllTagsAsync_OrdersByNameAscending()
     {
         // Arrange

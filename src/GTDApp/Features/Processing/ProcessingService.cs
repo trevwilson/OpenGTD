@@ -97,7 +97,20 @@ public class ProcessingService : IProcessingService
         // Delete the inbox item - source metadata is preserved on the action item
         context.InboxItems.Remove(inboxItem);
 
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another thread already processed/deleted this inbox item
+            _logger.LogWarning("Inbox item {InboxItemId} was already processed by another operation", dto.InboxItemId);
+            return new ProcessingResultDto
+            {
+                Success = false,
+                ErrorMessage = "Inbox item was already processed"
+            };
+        }
 
         _logger.LogInformation("Successfully converted inbox item {InboxItemId} to action item {ActionItemId}",
             dto.InboxItemId, actionItem.Id);
@@ -123,50 +136,66 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        var project = new Project
+        // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        try
         {
-            Title = dto.ProjectTitle,
-            Description = dto.ProjectDescription,
-            DesiredOutcome = dto.DesiredOutcome,
-            Priority = dto.ProjectPriority,
-            DueDate = dto.ProjectDueDate,
-            Deadline = dto.ProjectDeadline,
-            Status = ProjectStatus.Active,
-            Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
-        };
-
-        context.Projects.Add(project);
-        await context.SaveChangesAsync();
-
-        // Create initial next action if provided (GTD best practice)
-        if (!string.IsNullOrWhiteSpace(dto.InitialActionTitle))
-        {
-            var initialAction = new ActionItem
+            var project = new Project
             {
-                Title = dto.InitialActionTitle,
-                ProjectId = project.Id,
-                ContextId = dto.InitialActionContextId,
-                EnergyLevel = dto.InitialActionEnergyLevel,
-                EstimatedMinutes = dto.InitialActionEstimatedMinutes,
-                IsNextAction = true,
-                Status = ActionItemStatus.Active,
-                Priority = dto.ProjectPriority
+                Title = dto.ProjectTitle,
+                Description = dto.ProjectDescription,
+                DesiredOutcome = dto.DesiredOutcome,
+                Priority = dto.ProjectPriority,
+                DueDate = dto.ProjectDueDate,
+                Deadline = dto.ProjectDeadline,
+                Status = ProjectStatus.Active,
+                Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
             };
 
-            context.ActionItems.Add(initialAction);
+            context.Projects.Add(project);
+            await context.SaveChangesAsync();  // Get project.Id for initial action
+
+            // Create initial next action if provided (GTD best practice)
+            if (!string.IsNullOrWhiteSpace(dto.InitialActionTitle))
+            {
+                var initialAction = new ActionItem
+                {
+                    Title = dto.InitialActionTitle,
+                    ProjectId = project.Id,
+                    ContextId = dto.InitialActionContextId,
+                    EnergyLevel = dto.InitialActionEnergyLevel,
+                    EstimatedMinutes = dto.InitialActionEstimatedMinutes,
+                    IsNextAction = true,
+                    Status = ActionItemStatus.Active,
+                    Priority = dto.ProjectPriority
+                };
+
+                context.ActionItems.Add(initialAction);
+            }
+
+            // Delete the inbox item - source metadata is preserved on the project
+            context.InboxItems.Remove(inboxItem);
+            await context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+
+            return new ProcessingResultDto
+            {
+                Success = true,
+                Outcome = ProcessingOutcome.ConvertedToProject,
+                ResultingEntityId = project.Id
+            };
         }
-
-        // Delete the inbox item - source metadata is preserved on the project
-        context.InboxItems.Remove(inboxItem);
-
-        await context.SaveChangesAsync();
-
-        return new ProcessingResultDto
+        catch (DbUpdateConcurrencyException)
         {
-            Success = true,
-            Outcome = ProcessingOutcome.ConvertedToProject,
-            ResultingEntityId = project.Id
-        };
+            await transaction.RollbackAsync();
+            _logger.LogWarning("Inbox item {InboxItemId} was already processed by another operation", dto.InboxItemId);
+            return new ProcessingResultDto
+            {
+                Success = false,
+                ErrorMessage = "Inbox item was already processed"
+            };
+        }
     }
 
     public async Task<ProcessingResultDto> ConvertToSomedayMaybeAsync(ConvertToSomedayMaybeDto dto)
@@ -196,7 +225,18 @@ public class ProcessingService : IProcessingService
         // Delete the inbox item - source metadata is preserved on the someday/maybe item
         context.InboxItems.Remove(inboxItem);
 
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new ProcessingResultDto
+            {
+                Success = false,
+                ErrorMessage = "Inbox item was already processed"
+            };
+        }
 
         return new ProcessingResultDto
         {
@@ -219,63 +259,79 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        var referenceItem = new ReferenceItem
+        // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        try
         {
-            Title = dto.Title,
-            Description = dto.Description,
-            FilePath = dto.FilePath ?? inboxItem.SourcePath,
-            Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
-        };
-
-        context.ReferenceItems.Add(referenceItem);
-        await context.SaveChangesAsync();
-
-        // Add tags if provided - batch creation for better performance
-        if (dto.Tags.Any())
-        {
-            // Get existing tags in one query
-            var existingTags = await context.Tags
-                .Where(t => dto.Tags.Contains(t.Name))
-                .ToListAsync();
-
-            var existingTagNames = existingTags.Select(t => t.Name).ToHashSet();
-            var newTagNames = dto.Tags.Except(existingTagNames).ToList();
-
-            // Create all new tags at once
-            if (newTagNames.Any())
+            var referenceItem = new ReferenceItem
             {
-                var newTags = newTagNames.Select(name => new Tag { Name = name }).ToList();
-                context.Tags.AddRange(newTags);
-                await context.SaveChangesAsync();
+                Title = dto.Title,
+                Description = dto.Description,
+                FilePath = dto.FilePath ?? inboxItem.SourcePath,
+                Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
+            };
 
-                // Add new tags to existing tags list
-                existingTags.AddRange(newTags);
+            context.ReferenceItems.Add(referenceItem);
+            await context.SaveChangesAsync();  // Get referenceItem.Id for tags
+
+            // Add tags if provided - batch creation for better performance
+            if (dto.Tags.Any())
+            {
+                // Get existing tags in one query
+                var existingTags = await context.Tags
+                    .Where(t => dto.Tags.Contains(t.Name))
+                    .ToListAsync();
+
+                var existingTagNames = existingTags.Select(t => t.Name).ToHashSet();
+                var newTagNames = dto.Tags.Except(existingTagNames).ToList();
+
+                // Create all new tags at once
+                if (newTagNames.Any())
+                {
+                    var newTags = newTagNames.Select(name => new Tag { Name = name }).ToList();
+                    context.Tags.AddRange(newTags);
+                    await context.SaveChangesAsync();  // Get tag.Id values
+
+                    // Add new tags to existing tags list
+                    existingTags.AddRange(newTags);
+                }
+
+                // Create all reference tag relationships at once
+                var referenceTags = existingTags
+                    .Where(t => dto.Tags.Contains(t.Name))
+                    .Select(tag => new ReferenceTag
+                    {
+                        ReferenceItemId = referenceItem.Id,
+                        TagId = tag.Id
+                    })
+                    .ToList();
+
+                context.ReferenceTags.AddRange(referenceTags);
             }
 
-            // Create all reference tag relationships at once
-            var referenceTags = existingTags
-                .Where(t => dto.Tags.Contains(t.Name))
-                .Select(tag => new ReferenceTag
-                {
-                    ReferenceItemId = referenceItem.Id,
-                    TagId = tag.Id
-                })
-                .ToList();
+            // Delete the inbox item - source metadata is preserved on the reference item
+            context.InboxItems.Remove(inboxItem);
+            await context.SaveChangesAsync();
 
-            context.ReferenceTags.AddRange(referenceTags);
+            await transaction.CommitAsync();
+
+            return new ProcessingResultDto
+            {
+                Success = true,
+                Outcome = ProcessingOutcome.Reference,
+                ResultingEntityId = referenceItem.Id
+            };
         }
-
-        // Delete the inbox item - source metadata is preserved on the reference item
-        context.InboxItems.Remove(inboxItem);
-
-        await context.SaveChangesAsync();
-
-        return new ProcessingResultDto
+        catch (DbUpdateConcurrencyException)
         {
-            Success = true,
-            Outcome = ProcessingOutcome.Reference,
-            ResultingEntityId = referenceItem.Id
-        };
+            await transaction.RollbackAsync();
+            _logger.LogWarning("Inbox item {InboxItemId} was already processed by another operation", dto.InboxItemId);
+            return new ProcessingResultDto
+            {
+                Success = false,
+                ErrorMessage = "Inbox item was already processed"
+            };
+        }
     }
 
     public async Task<ProcessingResultDto> DeleteInboxItemAsync(int inboxItemId)

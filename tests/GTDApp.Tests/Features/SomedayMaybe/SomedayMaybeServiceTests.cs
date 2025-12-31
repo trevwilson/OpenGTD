@@ -33,7 +33,7 @@ public class SomedayMaybeServiceTests : IDisposable
         _service = new SomedayMaybeService(_contextFactory, _loggerMock.Object, _actionServiceMock.Object);
     }
 
-    [Fact]
+    [Test]
     public async Task GetAllAsync_ReturnsAllItems()
     {
         // Arrange
@@ -54,7 +54,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result.Should().Contain(i => i.Title == "Item 3");
     }
 
-    [Fact]
+    [Test]
     public async Task GetAllAsync_FiltersByCategory()
     {
         // Arrange
@@ -75,7 +75,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result.Should().Contain(i => i.Title == "Item 3");
     }
 
-    [Fact]
+    [Test]
     public async Task GetAllAsync_OrdersByCategoryThenReviewDate()
     {
         // Arrange
@@ -104,7 +104,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result[1].ReviewDate!.Value.Should().BeBefore(result[2].ReviewDate!.Value);
     }
 
-    [Fact]
+    [Test]
     public async Task GetCategoriesAsync_ReturnsAllUniqueCategories()
     {
         // Arrange
@@ -126,7 +126,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result.Should().BeInAscendingOrder();
     }
 
-    [Fact]
+    [Test]
     public async Task GetCategoriesAsync_ReturnsEmptyListWhenNoCategories()
     {
         // Arrange
@@ -143,7 +143,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result.Should().BeEmpty();
     }
 
-    [Fact]
+    [Test]
     public async Task GetItemsDueForReviewAsync_ReturnsOnlyItemsDueForReview()
     {
         // Arrange
@@ -169,7 +169,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result.Should().NotContain(i => i.Title == "No Review Date"); // No review date
     }
 
-    [Fact]
+    [Test]
     public async Task GetItemsDueForReviewAsync_OrdersByReviewDate()
     {
         // Arrange
@@ -195,7 +195,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result[2].ReviewDate!.Value.Date.Should().Be(today);
     }
 
-    [Fact]
+    [Test]
     public async Task GetByIdAsync_ReturnsItemWhenExists()
     {
         // Arrange
@@ -222,7 +222,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result.ReviewDate.Should().NotBeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task GetByIdAsync_ReturnsNullWhenNotExists()
     {
         // Act
@@ -232,7 +232,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task UpdateAsync_UpdatesItem_WhenValid()
     {
         // Arrange
@@ -273,7 +273,7 @@ public class SomedayMaybeServiceTests : IDisposable
         updated.Category.Should().Be("Updated Category");
     }
 
-    [Fact]
+    [Test]
     public async Task UpdateAsync_ThrowsException_WhenNotFound()
     {
         // Arrange
@@ -290,7 +290,7 @@ public class SomedayMaybeServiceTests : IDisposable
         await act.Should().ThrowAsync<EntityNotFoundException>();
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteAsync_DeletesItem_WhenValid()
     {
         // Arrange
@@ -311,7 +311,7 @@ public class SomedayMaybeServiceTests : IDisposable
         deleted.Should().BeNull();
     }
 
-    [Fact]
+    [Test]
     public async Task DeleteAsync_ThrowsException_WhenNotFound()
     {
         // Act
@@ -321,7 +321,7 @@ public class SomedayMaybeServiceTests : IDisposable
         await act.Should().ThrowAsync<EntityNotFoundException>();
     }
 
-    [Fact]
+    [Test]
     public async Task CreateAsync_ValidDto_ReturnsCreatedItem()
     {
         // Arrange
@@ -353,7 +353,7 @@ public class SomedayMaybeServiceTests : IDisposable
         created.Category.Should().Be("Learning");
     }
 
-    [Fact]
+    [Test]
     public async Task CreateAsync_MinimalDto_ReturnsItemWithDefaults()
     {
         // Arrange - only required field
@@ -375,7 +375,7 @@ public class SomedayMaybeServiceTests : IDisposable
         result.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToActionAsync_CreatesAction_AndDeletesItem()
     {
         // Arrange
@@ -440,7 +440,7 @@ public class SomedayMaybeServiceTests : IDisposable
         _actionServiceMock.Verify(x => x.CreateAsync(It.IsAny<ActionItemDto>()), Times.Once);
     }
 
-    [Fact]
+    [Test]
     public async Task ConvertToActionAsync_ThrowsException_WhenItemNotFound()
     {
         // Arrange
