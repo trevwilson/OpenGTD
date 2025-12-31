@@ -40,6 +40,10 @@ builder.Services.AddSignalR(options =>
 // Add infrastructure services (DbContext, services, etc.)
 builder.Services.AddInfrastructure(builder.Configuration);
 
+// Add health checks for deployment readiness
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<GTDDbContext>();
+
 var app = builder.Build();
 
 // Ensure database is created and migrations are applied
@@ -71,6 +75,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 app.UseAntiforgery();
+
+// Health check endpoint for load balancers/orchestrators
+app.MapHealthChecks("/health");
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
