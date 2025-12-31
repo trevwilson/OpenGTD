@@ -55,7 +55,10 @@ dotnet build
 # Run the app (auto-applies migrations)
 dotnet run --project src/GTDApp
 
-# Run all tests
+# Run fast tests (skip slow component tests ~13s faster)
+dotnet test --filter "Category!=Slow"
+
+# Run all tests (use before commits/PRs)
 dotnet test
 
 # Run a single test file
@@ -64,6 +67,8 @@ dotnet test --filter "FullyQualifiedName~InboxServiceTests"
 # Run a single test method
 dotnet test --filter "FullyQualifiedName~InboxServiceTests.CreateAsync_ValidItem_ReturnsCreatedItem"
 ```
+
+**Note:** Tests marked `[Trait("Category", "Slow")]` are component integration tests that render complex pages. Skip them during rapid iteration with `--filter "Category!=Slow"`.
 
 ## Architecture Overview
 

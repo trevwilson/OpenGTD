@@ -7,6 +7,7 @@ using Xunit;
 
 namespace GTDApp.Tests.Components;
 
+[Trait("Category", "Slow")]
 public class ProcessPageTests : ComponentTestBase
 {
     [Fact]
