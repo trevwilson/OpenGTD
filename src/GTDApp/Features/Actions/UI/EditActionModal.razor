@@ -1,5 +1,7 @@
+@using FluentValidation
 @using GTDApp.Features.Actions
 @using GTDApp.Features.Contexts
+@using GTDApp.Shared.Validation
 @implements IAsyncDisposable
 @inject IActionService ActionService
 @inject IContextService ContextService
@@ -20,11 +22,11 @@
         }
         else
         {
-            <IrFormGroup Label="Title" Required="true">
+            <IrFormGroup Label="Title" Required="true" Errors="@_fieldErrors.GetValueOrDefault("Title")">
                 <IrInput @bind-Value="_actionDto.Title" Placeholder="What needs to be done?" />
             </IrFormGroup>
 
-            <IrFormGroup Label="Description">
+            <IrFormGroup Label="Description" Errors="@_fieldErrors.GetValueOrDefault("Description")">
                 <IrTextarea @bind-Value="_actionDto.Description" Rows="3" />
             </IrFormGroup>
 
@@ -63,6 +65,7 @@
                 <div class="ir-filter-group">
                     <label class="ir-filter-label"><span class="ir-kbd-sm">T</span> Time</label>
                     <input type="number" id="edit-action-time" class="ir-input" @bind="_actionDto.EstimatedMinutes" placeholder="Minutes" />
+                    <IrFieldError Errors="@_fieldErrors.GetValueOrDefault("EstimatedMinutes")" />
                 </div>
             </div>
 
@@ -70,14 +73,17 @@
                 <div class="ir-filter-group">
                     <label class="ir-filter-label"><span class="ir-kbd-sm">B</span> Start</label>
                     <input type="date" id="edit-action-start" class="ir-input" @bind="_actionDto.StartDate" />
+                    <IrFieldError Errors="@_fieldErrors.GetValueOrDefault("StartDate")" />
                 </div>
                 <div class="ir-filter-group">
                     <label class="ir-filter-label"><span class="ir-kbd-sm">U</span> Due</label>
                     <input type="date" id="edit-action-due" class="ir-input" @bind="_actionDto.DueDate" />
+                    <IrFieldError Errors="@_fieldErrors.GetValueOrDefault("DueDate")" />
                 </div>
                 <div class="ir-filter-group">
                     <label class="ir-filter-label"><span class="ir-kbd-sm">L</span> Deadline</label>
                     <input type="date" id="edit-action-deadline" class="ir-input" @bind="_actionDto.Deadline" />
+                    <IrFieldError Errors="@_fieldErrors.GetValueOrDefault("Deadline")" />
                 </div>
             </div>
 
@@ -220,6 +226,7 @@
     private bool _isLoading = false;
     private bool _isSaving = false;
     private string? _errorMessage = null;
+    private Dictionary<string, List<string>> _fieldErrors = new();
     private bool _showAddPrerequisiteModal = false;
     private int? _selectedPrerequisiteId;
     private string? _dependencyErrorMessage;
@@ -355,12 +362,22 @@
 
         _isSaving = true;
         _errorMessage = null;
+        _fieldErrors = new();
 
         try
         {
             await ActionService.UpdateAsync(ActionId.Value, _actionDto);
             await OnSaved.InvokeAsync();
             await Close();
+        }
+        catch (ValidationException ex)
+        {
+            _fieldErrors = ValidationErrorHelper.ToFieldErrors(ex.Errors);
+            // Only show banner if no field-specific errors (shouldn't happen, but defensive)
+            if (_fieldErrors.Count == 0)
+            {
+                _errorMessage = $"Validation failed: {ex.Message}";
+            }
         }
         catch (Exception ex)
         {
@@ -379,6 +396,7 @@
         await ShowChanged.InvokeAsync(false);
         _actionDto = new();
         _errorMessage = null;
+        _fieldErrors = new();
         _showAddPrerequisiteModal = false;
         _selectedPrerequisiteId = null;
         _dependencyErrorMessage = null;

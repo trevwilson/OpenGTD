@@ -1,7 +1,9 @@
 @page "/tasks"
 @implements IDisposable
+@using FluentValidation
 @using GTDApp.Features.Actions
 @using GTDApp.Features.Contexts
+@using GTDApp.Shared.Validation
 @inject IActionService ActionService
 @inject IContextService ContextService
 
@@ -175,11 +177,11 @@
             <IrAlert Variant="IrAlertVariant.Danger">@_createErrorMessage</IrAlert>
         }
 
-        <IrFormGroup Label="Title" Required="true">
+        <IrFormGroup Label="Title" Required="true" Errors="@_createFieldErrors.GetValueOrDefault("Title")">
             <IrInput @bind-Value="_newAction.Title" Placeholder="What needs to be done?" />
         </IrFormGroup>
 
-        <IrFormGroup Label="Description">
+        <IrFormGroup Label="Description" Errors="@_createFieldErrors.GetValueOrDefault("Description")">
             <IrTextarea @bind-Value="_newAction.Description" Rows="3" />
         </IrFormGroup>
 
@@ -263,6 +265,7 @@
     private bool _showCreateModal = false;
     private ActionItemDto _newAction = new();
     private string? _createErrorMessage = null;
+    private Dictionary<string, List<string>> _createFieldErrors = new();
 
     private bool _hasActiveFilters =>
         _filter.ContextId.HasValue ||
@@ -401,6 +404,7 @@
             IsNextAction = false
         };
         _createErrorMessage = null;
+        _createFieldErrors = new();
         _showCreateModal = true;
     }
 
@@ -409,6 +413,7 @@
         _showCreateModal = false;
         _newAction = new ActionItemDto();
         _createErrorMessage = null;
+        _createFieldErrors = new();
     }
 
     private async Task CreateAction()
@@ -416,9 +421,18 @@
         try
         {
             _createErrorMessage = null;
+            _createFieldErrors = new();
             await ActionService.CreateAsync(_newAction);
             _showCreateModal = false;
             await LoadData();
+        }
+        catch (ValidationException ex)
+        {
+            _createFieldErrors = ValidationErrorHelper.ToFieldErrors(ex.Errors);
+            if (_createFieldErrors.Count == 0)
+            {
+                _createErrorMessage = $"Validation failed: {ex.Message}";
+            }
         }
         catch (Exception ex)
         {
