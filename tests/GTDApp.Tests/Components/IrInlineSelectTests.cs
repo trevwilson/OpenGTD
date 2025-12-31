@@ -136,7 +136,8 @@ public class IrInlineSelectTests : ComponentTestBase
     {
         // Arrange
         string? newValue = null;
-        var callback = EventCallback.Factory.Create<string>(this, (string v) => newValue = v);
+        // Note: IrInlineSelect.ValueChanged is EventCallback<TValue?>, so callback must use string?
+        var callback = EventCallback.Factory.Create<string?>(this, (string? v) => newValue = v);
 
         var cut = Render<IrInlineSelect<string>>(p => p
             .Add(x => x.Value, "Option1")

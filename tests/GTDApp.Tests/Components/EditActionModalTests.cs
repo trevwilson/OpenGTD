@@ -8,6 +8,15 @@ using Xunit;
 
 namespace GTDApp.Tests.Components;
 
+/// <summary>
+/// Tests for EditActionModal component.
+/// Marked as slow due to xUnit v3 + IAsyncDisposable interaction:
+/// - EditActionModal implements IAsyncDisposable for JS interop cleanup
+/// - xUnit v3 waits for DisposeAsync to complete (v2 did not)
+/// - BunitContext's async disposal adds ~1s overhead per test
+/// See: https://github.com/xunit/xunit/issues/3140
+/// </summary>
+[Trait("Category", "Slow")]
 public class EditActionModalTests : ComponentTestBase
 {
     [Fact]
