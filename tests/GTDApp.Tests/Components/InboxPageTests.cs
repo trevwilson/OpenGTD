@@ -27,7 +27,7 @@ public class InboxPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task InboxPage_ShowsEmptyState_WhenNoItems()
+    public void InboxPage_ShowsEmptyState_WhenNoItems()
     {
         // Arrange - Setup service to return empty list
         MockInboxService
@@ -37,9 +37,8 @@ public class InboxPageTests : ComponentTestBase
         // Act
         var cut = Render<InboxPage>();
 
-        // Allow async initialization to complete
-        await Task.Delay(50);
-        cut.Render();
+        // Wait for async load to complete (polls quickly, no fixed delay)
+        cut.WaitForState(() => cut.Markup.Contains("Inbox Zero"));
 
         // Assert - Should show empty state
         cut.Markup.Should().Contain("Inbox Zero");
@@ -47,7 +46,7 @@ public class InboxPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task InboxPage_DisplaysItems_WhenItemsExist()
+    public void InboxPage_DisplaysItems_WhenItemsExist()
     {
         // Arrange
         var items = new List<InboxItemDto>
@@ -62,8 +61,7 @@ public class InboxPageTests : ComponentTestBase
 
         // Act
         var cut = Render<InboxPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Buy groceries"));
 
         // Assert - Both items should be displayed
         cut.Markup.Should().Contain("Buy groceries");
@@ -72,7 +70,7 @@ public class InboxPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task InboxPage_ShowsProcessAllButton_WhenItemsExist()
+    public void InboxPage_ShowsProcessAllButton_WhenItemsExist()
     {
         // Arrange
         var items = new List<InboxItemDto>
@@ -86,15 +84,14 @@ public class InboxPageTests : ComponentTestBase
 
         // Act
         var cut = Render<InboxPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Test item"));
 
         // Assert - Process All button should be visible
         cut.Markup.Should().Contain("Process All");
     }
 
     [Fact]
-    public async Task InboxPage_HidesProcessAllButton_WhenNoItems()
+    public void InboxPage_HidesProcessAllButton_WhenNoItems()
     {
         // Arrange
         MockInboxService
@@ -103,15 +100,14 @@ public class InboxPageTests : ComponentTestBase
 
         // Act
         var cut = Render<InboxPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Inbox Zero"));
 
         // Assert - Process All button should not be visible
         cut.Markup.Should().NotContain("Process All");
     }
 
     [Fact]
-    public async Task InboxPage_DisplaysItemType_WithBadge()
+    public void InboxPage_DisplaysItemType_WithBadge()
     {
         // Arrange
         var items = new List<InboxItemDto>
@@ -126,8 +122,7 @@ public class InboxPageTests : ComponentTestBase
 
         // Act
         var cut = Render<InboxPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Email item"));
 
         // Assert - Type badges should show friendly labels
         cut.Markup.Should().Contain("Email");
@@ -135,7 +130,7 @@ public class InboxPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task InboxPage_DisplaysSourcePath_WhenPresent()
+    public void InboxPage_DisplaysSourcePath_WhenPresent()
     {
         // Arrange
         var items = new List<InboxItemDto>
@@ -149,8 +144,7 @@ public class InboxPageTests : ComponentTestBase
 
         // Act
         var cut = Render<InboxPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("File item"));
 
         // Assert - Source path should be displayed
         cut.Markup.Should().Contain("/path/to/file.txt");
@@ -174,8 +168,7 @@ public class InboxPageTests : ComponentTestBase
             .Returns(Task.CompletedTask);
 
         var cut = Render<InboxPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Delete me"));
 
         // Act - Find and click the delete button (the trash icon button)
         var deleteButton = cut.Find("button[title='Delete']");
@@ -199,8 +192,7 @@ public class InboxPageTests : ComponentTestBase
             .ReturnsAsync(items);
 
         var cut = Render<InboxPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Process me"));
 
         // Act - Find and click the process button (the arrow icon)
         var processButton = cut.Find("button[title='Process']");
@@ -225,8 +217,7 @@ public class InboxPageTests : ComponentTestBase
             .ReturnsAsync(items);
 
         var cut = Render<InboxPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Click me"));
 
         // Act - Click the card itself
         var card = cut.Find(".ir-inbox-card");
@@ -238,7 +229,7 @@ public class InboxPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task InboxPage_QuickCapture_DisabledWhenEmpty()
+    public void InboxPage_QuickCapture_DisabledWhenEmpty()
     {
         // Arrange
         MockInboxService
@@ -247,8 +238,7 @@ public class InboxPageTests : ComponentTestBase
 
         // Act
         var cut = Render<InboxPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Inbox Zero"));
 
         // Assert - Add button should be disabled when input is empty
         var addButton = cut.Find("button:contains('Add')");

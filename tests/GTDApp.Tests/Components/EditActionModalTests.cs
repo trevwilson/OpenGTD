@@ -58,8 +58,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 42));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Title should be visible
         cut.Markup.Should().Contain("Edit Action");
@@ -106,8 +105,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 999));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Should show error
         cut.Markup.Should().Contain("Action not found");
@@ -142,8 +140,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 1));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Context dropdown should be visible with options
         cut.Markup.Should().Contain("Context");
@@ -175,8 +172,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 1));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Priority options should be visible
         cut.Markup.Should().Contain("Priority");
@@ -209,8 +205,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 1));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Energy options should be visible
         cut.Markup.Should().Contain("Energy");
@@ -242,8 +237,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 1));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Next Action checkbox should be visible
         cut.Markup.Should().Contain("Next Action");
@@ -272,8 +266,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 1));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Dependencies section should be visible
         cut.Markup.Should().Contain("Dependencies");
@@ -305,8 +298,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 1));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Blocked badge should be visible
         cut.Markup.Should().Contain("Blocked by incomplete prerequisites");
@@ -348,8 +340,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 1));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Prerequisite should be visible
         cut.Markup.Should().Contain("First do this");
@@ -378,8 +369,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 1));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Save and Cancel buttons should be visible
         cut.Markup.Should().Contain("Save Changes");
@@ -409,8 +399,7 @@ public class EditActionModalTests : ComponentTestBase
             .Add(x => x.Show, true)
             .Add(x => x.ActionId, 1));
 
-        await Task.Delay(100);
-        cut.Render();
+        cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
         // Assert - Keyboard shortcut hint should be visible
         cut.Markup.Should().Contain("Ctrl");

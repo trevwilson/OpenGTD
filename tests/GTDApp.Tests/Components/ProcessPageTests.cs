@@ -26,7 +26,7 @@ public class ProcessPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task ProcessPage_ShowsEmptyState_WhenNoItemsToProcess()
+    public void ProcessPage_ShowsEmptyState_WhenNoItemsToProcess()
     {
         // Arrange - No items to process
         MockInboxService
@@ -39,8 +39,7 @@ public class ProcessPageTests : ComponentTestBase
 
         // Act
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Inbox Zero!"));
 
         // Assert - Should show empty/completed state
         cut.Markup.Should().Contain("Inbox Zero!");
@@ -49,7 +48,7 @@ public class ProcessPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task ProcessPage_DisplaysCurrentItem_WhenItemExists()
+    public void ProcessPage_DisplaysCurrentItem_WhenItemExists()
     {
         // Arrange
         var inboxItem = CreateInboxItem(
@@ -69,8 +68,7 @@ public class ProcessPageTests : ComponentTestBase
 
         // Act
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Buy groceries"));
 
         // Assert - Item should be displayed
         cut.Markup.Should().Contain("Buy groceries");
@@ -79,7 +77,7 @@ public class ProcessPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task ProcessPage_ShowsProgressBar_WhenProcessing()
+    public void ProcessPage_ShowsProgressBar_WhenProcessing()
     {
         // Arrange
         var inboxItem = CreateInboxItem(id: 1, title: "Test item");
@@ -94,15 +92,14 @@ public class ProcessPageTests : ComponentTestBase
 
         // Act
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Test item"));
 
         // Assert - Progress should be visible
         cut.Markup.Should().Contain("1 / 5");
     }
 
     [Fact]
-    public async Task ProcessPage_ShowsAllDestinationButtons()
+    public void ProcessPage_ShowsAllDestinationButtons()
     {
         // Arrange
         var inboxItem = CreateInboxItem(id: 1, title: "Test item");
@@ -117,8 +114,7 @@ public class ProcessPageTests : ComponentTestBase
 
         // Act
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Test item"));
 
         // Assert - All destination buttons should be visible
         cut.Markup.Should().Contain("Action");
@@ -144,8 +140,7 @@ public class ProcessPageTests : ComponentTestBase
             .ReturnsAsync(1);
 
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Test item"));
 
         // Act - Click on Action destination
         var actionButton = cut.Find("button.ir-process-dest:has(.ir-process-dest-label:contains('Action'))");
@@ -176,8 +171,7 @@ public class ProcessPageTests : ComponentTestBase
             .ReturnsAsync(1);
 
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Test item"));
 
         // Act - Click on Project destination
         var projectButton = cut.Find("button.ir-process-dest:has(.ir-process-dest-label:contains('Project'))");
@@ -189,7 +183,7 @@ public class ProcessPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task ProcessPage_ShowsConfirmButton()
+    public void ProcessPage_ShowsConfirmButton()
     {
         // Arrange
         var inboxItem = CreateInboxItem(id: 1, title: "Test item");
@@ -204,15 +198,14 @@ public class ProcessPageTests : ComponentTestBase
 
         // Act
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Test item"));
 
         // Assert - Confirm button should be visible
         cut.Markup.Should().Contain("Confirm");
     }
 
     [Fact]
-    public async Task ProcessPage_ConfirmIsDisabled_WhenNoDestinationSelected()
+    public void ProcessPage_ConfirmIsDisabled_WhenNoDestinationSelected()
     {
         // Arrange
         var inboxItem = CreateInboxItem(id: 1, title: "Test item");
@@ -228,8 +221,7 @@ public class ProcessPageTests : ComponentTestBase
 
         // Act
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Test item"));
 
         // Assert - Confirm button should be disabled (has disabled attribute)
         var confirmButton = cut.Find("button:contains('Confirm')");
@@ -237,7 +229,7 @@ public class ProcessPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task ProcessPage_ShowsHelpButton()
+    public void ProcessPage_ShowsHelpButton()
     {
         // Arrange
         var inboxItem = CreateInboxItem(id: 1, title: "Test item");
@@ -252,15 +244,14 @@ public class ProcessPageTests : ComponentTestBase
 
         // Act
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Test item"));
 
         // Assert - Help button should be visible
         cut.Markup.Should().Contain("Help");
     }
 
     [Fact]
-    public async Task ProcessPage_ShowsExitButton()
+    public void ProcessPage_ShowsExitButton()
     {
         // Arrange
         var inboxItem = CreateInboxItem(id: 1, title: "Test item");
@@ -275,15 +266,14 @@ public class ProcessPageTests : ComponentTestBase
 
         // Act
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Test item"));
 
         // Assert - Exit button should be visible
         cut.Markup.Should().Contain("Exit");
     }
 
     [Fact]
-    public async Task ProcessPage_AppliesSuggestedDestination_WhenPresent()
+    public void ProcessPage_AppliesSuggestedDestination_WhenPresent()
     {
         // Arrange - Item with suggested destination
         var inboxItem = CreateInboxItem(id: 1, title: "Test item");
@@ -299,8 +289,7 @@ public class ProcessPageTests : ComponentTestBase
 
         // Act
         var cut = Render<ProcessPage>();
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("ACTION DETAILS"));
 
         // Assert - Action destination should be pre-selected (has "selected" class)
         var actionButton = cut.Find("button.ir-process-dest.selected");
@@ -311,7 +300,7 @@ public class ProcessPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task ProcessPage_SingleItemMode_LoadsSpecificItem()
+    public void ProcessPage_SingleItemMode_LoadsSpecificItem()
     {
         // Arrange - Specific item via route parameter
         var inboxItem = CreateInboxItem(id: 42, title: "Specific item");
@@ -322,8 +311,7 @@ public class ProcessPageTests : ComponentTestBase
 
         // Act - Render with ItemId parameter
         var cut = Render<ProcessPage>(p => p.Add(x => x.ItemId, 42));
-        await Task.Delay(50);
-        cut.Render();
+        cut.WaitForState(() => cut.Markup.Contains("Specific item"));
 
         // Assert - Should show the specific item
         cut.Markup.Should().Contain("Specific item");
