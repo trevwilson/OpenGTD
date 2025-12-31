@@ -44,6 +44,12 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<GTDDbContext>();
 
+// Add response compression to reduce payload sizes
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+});
+
 var app = builder.Build();
 
 // Ensure database is created and migrations are applied
@@ -58,6 +64,9 @@ using (var scope = app.Services.CreateScope())
 // Configure the HTTP request pipeline.
 // Add global exception handling middleware
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+
+// Compress responses to reduce bandwidth
+app.UseResponseCompression();
 
 if (!app.Environment.IsDevelopment())
 {
