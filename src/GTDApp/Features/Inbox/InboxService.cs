@@ -3,7 +3,6 @@ using GTDApp.Features.Projects;
 using GTDApp.Shared.Exceptions;
 using GTDApp.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace GTDApp.Features.Inbox;
 

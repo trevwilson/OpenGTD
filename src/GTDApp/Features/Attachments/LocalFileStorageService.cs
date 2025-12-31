@@ -1,5 +1,3 @@
-using Microsoft.Extensions.Logging;
-
 namespace GTDApp.Features.Attachments;
 
 /// <summary>

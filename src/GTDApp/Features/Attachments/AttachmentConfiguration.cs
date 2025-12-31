@@ -1,6 +1,3 @@
-using GTDApp.Features.Actions;
-using GTDApp.Features.Inbox;
-using GTDApp.Features.Projects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

@@ -12,8 +12,6 @@ using GTDApp.Features.WeeklyReview;
 using GTDApp.Shared;
 using GTDApp.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace GTDApp.Infrastructure;
 
