@@ -9,7 +9,8 @@ namespace GTDApp.Tests.Components;
 /// Tests for IrInlineTextarea - click-to-edit multi-line text field.
 /// Key difference from IrInlineText: Enter creates newlines instead of committing.
 /// </summary>
-public class IrInlineTextareaTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+public class IrInlineTextareaTests : ComponentTestBase
+{
     [Test]
     public void DisplayMode_ShowsValue_WhenValueProvided()
     {

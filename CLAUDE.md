@@ -48,7 +48,7 @@ When adding new keyboard shortcuts to processing, follow this pattern and update
 
 ## Build and Test Commands
 
-This project uses **TUnit** (not xUnit) for ~3x faster test execution. TUnit uses `[Test]` instead of `[Fact]`, `[Arguments]` instead of `[InlineData]`, and `[Property]` instead of `[Trait]`.
+This project uses **TUnit** (not xUnit) for ~3x faster test execution. TUnit uses `[Test]` instead of `[Fact]`, `[Arguments]` instead of `[InlineData]`, and `[Property]` instead of `[Trait]`. The `global.json` enables Microsoft.Testing.Platform which is required for .NET 10.
 
 ```bash
 # Build
@@ -57,7 +57,7 @@ dotnet build
 # Run the app (auto-applies migrations)
 dotnet run --project src/GTDApp
 
-# Run all tests
+# Run all tests (~6s for 368 tests)
 dotnet test --project tests/GTDApp.Tests
 
 # Run a single test class
@@ -66,8 +66,6 @@ dotnet test --project tests/GTDApp.Tests --filter "*/InboxServiceTests/*"
 # Run a single test method
 dotnet test --project tests/GTDApp.Tests --filter "*/InboxServiceTests/CreateAsync_ValidItem_ReturnsCreatedItem"
 ```
-
-**Note:** The previous `[Trait("Category", "Slow")]` tests no longer have significant overhead with TUnit - the xUnit v3 IAsyncDisposable issue doesn't affect TUnit.
 
 ## Architecture Overview
 

@@ -6,7 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace GTDApp.Tests.Components;
 
-public class InboxPageTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+public class InboxPageTests : ComponentTestBase
+{
     [Test]
     public void InboxPage_ShowsLoadingIndicator_WhenInitiallyLoading()
     {

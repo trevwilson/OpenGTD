@@ -8,7 +8,8 @@ namespace GTDApp.Tests.Components;
 /// <summary>
 /// Tests for IrInlineText - click-to-edit single-line text field.
 /// </summary>
-public class IrInlineTextTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+public class IrInlineTextTests : ComponentTestBase
+{
     [Test]
     public void DisplayMode_ShowsValue_WhenValueProvided()
     {

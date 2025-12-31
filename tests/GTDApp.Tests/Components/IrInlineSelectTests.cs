@@ -10,7 +10,8 @@ namespace GTDApp.Tests.Components;
 /// Tests for IrInlineSelect - badge-styled dropdown for enums and other values.
 /// Unlike other inline components, this is always editable (no click-to-edit).
 /// </summary>
-public class IrInlineSelectTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+public class IrInlineSelectTests : ComponentTestBase
+{
     [Test]
     public void RendersSelectElement()
     {

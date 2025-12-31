@@ -6,8 +6,8 @@ using GTDApp.Features.Processing.UI;
 
 namespace GTDApp.Tests.Components;
 
-[Property("Category", "Slow")]
-public class ProcessPageTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+public class ProcessPageTests : ComponentTestBase
+{
     [Test]
     public void ProcessPage_ShowsLoadingIndicator_WhenInitiallyLoading()
     {

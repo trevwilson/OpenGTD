@@ -7,7 +7,8 @@ namespace GTDApp.Tests.Components;
 /// <summary>
 /// Tests for IrInlineDate - inline editable date field with relative formatting.
 /// </summary>
-public class IrInlineDateTests : GTDApp.Tests.Components.ComponentTestBase, System.IDisposable, System.IAsyncDisposable{
+public class IrInlineDateTests : ComponentTestBase
+{
     [Test]
     public void DisplaysAddDateButton_WhenNoValue()
     {
