@@ -48,6 +48,8 @@ When adding new keyboard shortcuts to processing, follow this pattern and update
 
 ## Build and Test Commands
 
+This project uses **Microsoft.Testing.Platform (MTP)** via `global.json` for faster test execution (~40% faster than VSTest). The filter syntax differs from traditional `dotnet test`.
+
 ```bash
 # Build
 dotnet build
@@ -55,20 +57,20 @@ dotnet build
 # Run the app (auto-applies migrations)
 dotnet run --project src/GTDApp
 
-# Run fast tests (skip slow component tests ~13s faster)
-dotnet test --filter "Category!=Slow"
+# Run fast tests (skip slow component tests)
+dotnet test --solution GTDApp.sln --filter-not-trait "Category=Slow"
 
 # Run all tests (use before commits/PRs)
-dotnet test
+dotnet test --solution GTDApp.sln
 
-# Run a single test file
-dotnet test --filter "FullyQualifiedName~InboxServiceTests"
+# Run a single test class
+dotnet test --solution GTDApp.sln --filter-class "GTDApp.Tests.Features.Inbox.InboxServiceTests"
 
 # Run a single test method
-dotnet test --filter "FullyQualifiedName~InboxServiceTests.CreateAsync_ValidItem_ReturnsCreatedItem"
+dotnet test --solution GTDApp.sln --filter-method "GTDApp.Tests.Features.Inbox.InboxServiceTests.CreateAsync_ValidItem_ReturnsCreatedItem"
 ```
 
-**Note:** Tests marked `[Trait("Category", "Slow")]` are component integration tests that render complex pages. Skip them during rapid iteration with `--filter "Category!=Slow"`.
+**Note:** Tests marked `[Trait("Category", "Slow")]` are component integration tests that render complex pages. Skip them during rapid iteration with `--filter-not-trait`.
 
 ## Architecture Overview
 
