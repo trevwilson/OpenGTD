@@ -103,3 +103,6 @@ node_modules/
 npm-debug.log*
 *.tsbuildinfo
 .worktrees/
+
+# Custom helper scripts
+merge-worktree
