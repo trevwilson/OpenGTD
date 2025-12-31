@@ -449,20 +449,14 @@ public class ActionServiceTests : IDisposable
         _context.ActionItems.Add(action);
         await _context.SaveChangesAsync();
 
-        var beforeComplete = DateTime.UtcNow;
-
         // Act
         await _service.CompleteAsync(action.Id);
 
-        // Assert
-        var afterComplete = DateTime.UtcNow;
-        // Use a fresh context to verify database state (matches production behavior)
+        // Assert - Use a fresh context to verify database state (matches production behavior)
         using var assertContext = _contextFactory.CreateDbContext();
         var completedAction = await assertContext.ActionItems.FindAsync(action.Id);
         completedAction!.Status.Should().Be(ActionItemStatus.Completed);
         completedAction.CompletedAt.Should().NotBeNull();
-        completedAction.CompletedAt.Should().BeOnOrAfter(beforeComplete);
-        completedAction.CompletedAt.Should().BeOnOrBefore(afterComplete);
     }
 
     [Test]

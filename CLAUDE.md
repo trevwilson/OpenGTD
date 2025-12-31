@@ -65,6 +65,9 @@ dotnet test --project tests/GTDApp.Tests --filter "*/InboxServiceTests/*"
 
 # Run a single test method
 dotnet test --project tests/GTDApp.Tests --filter "*/InboxServiceTests/CreateAsync_ValidItem_ReturnsCreatedItem"
+
+# Run E2E tests (uses MSTest/Playwright, requires browsers: ~/.dotnet/tools/playwright install chromium)
+dotnet test --project tests/GTDApp.E2E
 ```
 
 ## Architecture Overview
@@ -309,7 +312,7 @@ Render<IrInlineSelect<Priority?>>(p => p
 
 ## Technology Stack
 
-.NET 10, Blazor Server, EF Core 10, SQLite, Serilog, xUnit, Moq, FluentAssertions
+.NET 10, Blazor Server, EF Core 10, SQLite, Serilog, TUnit, bUnit, Moq, FluentAssertions, MSTest/Playwright (E2E)
 
 ## Error Handling
 
