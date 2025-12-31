@@ -45,6 +45,7 @@ else
 
 @code {
     private bool _isEditing;
+    private bool _needsFocus;
     private string _editValue = "";
     private ElementReference _inputRef;
 
@@ -107,17 +108,19 @@ else
 
         _editValue = Value ?? "";
         _isEditing = true;
+        _needsFocus = true;
         StateHasChanged();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_isEditing)
+        if (_needsFocus)
         {
+            _needsFocus = false;
             try
             {
                 await JS.InvokeVoidAsync("eval",
-                    "(() => { const el = document.querySelector('.ir-inline-text-editing'); if(el) { el.focus(); el.select(); } })()");
+                    "(() => { const el = document.querySelector('.ir-inline-text-editing'); if(el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } })()");
             }
             catch (JSDisconnectedException) { }
         }

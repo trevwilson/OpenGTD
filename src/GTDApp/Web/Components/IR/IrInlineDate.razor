@@ -46,6 +46,7 @@
 
 @code {
     private bool _isEditing;
+    private bool _needsFocus;
     private ElementReference _inputRef;
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
@@ -82,12 +83,14 @@
     {
         if (ReadOnly) return;
         _isEditing = true;
+        _needsFocus = true;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_isEditing)
+        if (_needsFocus)
         {
+            _needsFocus = false;
             try
             {
                 await JS.InvokeVoidAsync("eval",

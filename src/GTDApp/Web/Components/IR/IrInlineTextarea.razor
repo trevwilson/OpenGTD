@@ -34,6 +34,7 @@ else
 
 @code {
     private bool _isEditing;
+    private bool _needsFocus;
     private string _editValue = "";
     private ElementReference _textareaRef;
 
@@ -79,12 +80,14 @@ else
 
         _editValue = Value ?? "";
         _isEditing = true;
+        _needsFocus = true;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_isEditing)
+        if (_needsFocus)
         {
+            _needsFocus = false;
             try
             {
                 await JS.InvokeVoidAsync("eval",
