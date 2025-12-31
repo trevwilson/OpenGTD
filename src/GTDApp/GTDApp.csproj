@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="GTDApp.Tests" />
+    <InternalsVisibleTo Include="GTDApp.E2E" />
   </ItemGroup>
 
   <ItemGroup>
