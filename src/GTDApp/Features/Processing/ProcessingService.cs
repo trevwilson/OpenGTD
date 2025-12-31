@@ -97,7 +97,20 @@ public class ProcessingService : IProcessingService
         // Delete the inbox item - source metadata is preserved on the action item
         context.InboxItems.Remove(inboxItem);
 
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another thread already processed/deleted this inbox item
+            _logger.LogWarning("Inbox item {InboxItemId} was already processed by another operation", dto.InboxItemId);
+            return new ProcessingResultDto
+            {
+                Success = false,
+                ErrorMessage = "Inbox item was already processed"
+            };
+        }
 
         _logger.LogInformation("Successfully converted inbox item {InboxItemId} to action item {ActionItemId}",
             dto.InboxItemId, actionItem.Id);
@@ -159,7 +172,18 @@ public class ProcessingService : IProcessingService
         // Delete the inbox item - source metadata is preserved on the project
         context.InboxItems.Remove(inboxItem);
 
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new ProcessingResultDto
+            {
+                Success = false,
+                ErrorMessage = "Inbox item was already processed"
+            };
+        }
 
         return new ProcessingResultDto
         {
@@ -196,7 +220,18 @@ public class ProcessingService : IProcessingService
         // Delete the inbox item - source metadata is preserved on the someday/maybe item
         context.InboxItems.Remove(inboxItem);
 
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new ProcessingResultDto
+            {
+                Success = false,
+                ErrorMessage = "Inbox item was already processed"
+            };
+        }
 
         return new ProcessingResultDto
         {
@@ -268,7 +303,18 @@ public class ProcessingService : IProcessingService
         // Delete the inbox item - source metadata is preserved on the reference item
         context.InboxItems.Remove(inboxItem);
 
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new ProcessingResultDto
+            {
+                Success = false,
+                ErrorMessage = "Inbox item was already processed"
+            };
+        }
 
         return new ProcessingResultDto
         {
