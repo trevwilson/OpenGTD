@@ -12,6 +12,7 @@ using GTDApp.Features.WeeklyReview;
 using GTDApp.Shared;
 using GTDApp.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace GTDApp.Infrastructure;
 
@@ -54,6 +55,12 @@ public static class DependencyInjection
             // Enable detailed errors and sensitive data logging in development
             options.EnableDetailedErrors();
             options.EnableSensitiveDataLogging();
+
+            // Log SQL queries to help identify N+1 patterns and missing includes
+            options.LogTo(
+                message => System.Diagnostics.Debug.WriteLine(message),
+                LogLevel.Information,
+                DbContextLoggerOptions.DefaultWithLocalTime);
 #endif
         });
 
