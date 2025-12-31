@@ -1,5 +1,5 @@
 @*
-    IrFormGroup - Form field container with label and optional hint text.
+    IrFormGroup - Form field container with label, optional hint, and validation errors.
 
     Usage:
     <IrFormGroup Label="Title" Required="true">
@@ -9,15 +9,24 @@
     <IrFormGroup Label="Description" Hint="Optional notes about this task">
         <IrTextarea @bind-Value="description" />
     </IrFormGroup>
+
+    With validation errors:
+    <IrFormGroup Label="Title" Required="true" Errors="@_fieldErrors.GetValueOrDefault("Title")">
+        <IrInput @bind-Value="title" />
+    </IrFormGroup>
 *@
 
-<div class="ir-form-group">
+<div class="ir-form-group @(HasError ? "has-error" : "")">
     @if (!string.IsNullOrEmpty(Label))
     {
         <label class="ir-label @(Required ? "ir-label-required" : "")">@Label</label>
     }
     @ChildContent
-    @if (!string.IsNullOrEmpty(Hint))
+    @if (HasError)
+    {
+        <IrFieldError Errors="Errors" />
+    }
+    else if (!string.IsNullOrEmpty(Hint))
     {
         <span class="ir-hint">@Hint</span>
     }
@@ -35,4 +44,12 @@
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// Validation error messages to display. Replaces hint when present.
+    /// </summary>
+    [Parameter]
+    public IEnumerable<string>? Errors { get; set; }
+
+    private bool HasError => Errors?.Any() == true;
 }

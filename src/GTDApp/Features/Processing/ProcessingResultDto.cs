@@ -8,7 +8,13 @@ public class ProcessingResultDto
     public string? ErrorMessage { get; set; }
 
     /// <summary>
-    /// Individual validation error messages when validation fails.
+    /// Validation errors keyed by property name.
+    /// Empty string key ("") contains general/cross-field errors.
     /// </summary>
-    public List<string> ValidationErrors { get; set; } = new();
+    public Dictionary<string, List<string>> ValidationErrors { get; set; } = new();
+
+    /// <summary>
+    /// Returns true if there are any validation errors.
+    /// </summary>
+    public bool HasValidationErrors => ValidationErrors.Count > 0;
 }

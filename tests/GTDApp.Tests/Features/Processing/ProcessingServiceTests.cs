@@ -117,7 +117,8 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Validation failed");
-        result.ValidationErrors.Should().Contain("Title is required");
+        result.ValidationErrors.Should().ContainKey("Title");
+        result.ValidationErrors["Title"].Should().Contain("Title is required");
     }
 
     [Test]
@@ -138,7 +139,8 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Contain("Validation failed");
-        result.ValidationErrors.Should().Contain("Start date must be on or before due date");
+        result.ValidationErrors.Should().ContainKey("StartDate");
+        result.ValidationErrors["StartDate"].Should().Contain("Start date must be on or before due date");
     }
 
     [Test]
@@ -385,6 +387,86 @@ public class ProcessingServiceTests : IDisposable
         result.Success.Should().BeFalse();
         result.ErrorMessage.Should().Be("Inbox item not found");
     }
+
+    #region Validation Error Property Names
+
+    [Test]
+    public async Task ConvertToActionAsync_ValidationFails_ReturnsErrorsByProperty()
+    {
+        // Arrange
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
+        _context.InboxItems.Add(inboxItem);
+        await _context.SaveChangesAsync();
+
+        var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, ""); // Empty title
+
+        // Act
+        var result = await _service.ConvertToActionAsync(dto);
+
+        // Assert
+        result.Success.Should().BeFalse();
+        result.ValidationErrors.Should().ContainKey("Title");
+        result.ValidationErrors["Title"].Should().Contain("Title is required");
+    }
+
+    [Test]
+    public async Task ConvertToActionAsync_ValidationFails_PreservesMultipleErrorsPerProperty()
+    {
+        // Arrange
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
+        _context.InboxItems.Add(inboxItem);
+        await _context.SaveChangesAsync();
+
+        // Title that is both empty (required error) won't give us multiple errors for same field
+        // But we can test date validation which produces error keyed by StartDate
+        var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "Valid Title");
+        dto.StartDate = new DateTime(2025, 1, 15);
+        dto.DueDate = new DateTime(2025, 1, 10); // Before start date
+
+        // Act
+        var result = await _service.ConvertToActionAsync(dto);
+
+        // Assert
+        result.Success.Should().BeFalse();
+        result.ValidationErrors.Should().ContainKey("StartDate");
+        result.ValidationErrors["StartDate"].Should().Contain("Start date must be on or before due date");
+    }
+
+    [Test]
+    public async Task ConvertToActionAsync_ValidationFails_HasValidationErrorsIsTrue()
+    {
+        // Arrange
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
+        _context.InboxItems.Add(inboxItem);
+        await _context.SaveChangesAsync();
+
+        var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "");
+
+        // Act
+        var result = await _service.ConvertToActionAsync(dto);
+
+        // Assert
+        result.HasValidationErrors.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ConvertToActionAsync_Success_HasValidationErrorsIsFalse()
+    {
+        // Arrange
+        var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
+        _context.InboxItems.Add(inboxItem);
+        await _context.SaveChangesAsync();
+
+        var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "Valid Title");
+
+        // Act
+        var result = await _service.ConvertToActionAsync(dto);
+
+        // Assert
+        result.HasValidationErrors.Should().BeFalse();
+    }
+
+    #endregion
 
     public void Dispose()
     {

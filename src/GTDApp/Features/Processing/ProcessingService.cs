@@ -6,6 +6,7 @@ using GTDApp.Features.Reference;
 using GTDApp.Features.SomedayMaybe;
 using GTDApp.Shared;
 using GTDApp.Shared.Persistence;
+using GTDApp.Shared.Validation;
 using Microsoft.EntityFrameworkCore;
 
 namespace GTDApp.Features.Processing;
@@ -52,13 +53,14 @@ public class ProcessingService : IProcessingService
         var validationResult = await _actionValidator.ValidateAsync(actionDto);
         if (!validationResult.IsValid)
         {
-            var errors = string.Join("; ", validationResult.Errors.Select(e => e.ErrorMessage));
-            _logger.LogWarning("Validation failed for inbox item {InboxItemId}: {Errors}", dto.InboxItemId, errors);
+            var fieldErrors = ValidationErrorHelper.ToFieldErrors(validationResult.Errors);
+            var allErrors = string.Join("; ", validationResult.Errors.Select(e => e.ErrorMessage));
+            _logger.LogWarning("Validation failed for inbox item {InboxItemId}: {Errors}", dto.InboxItemId, allErrors);
             return new ProcessingResultDto
             {
                 Success = false,
-                ErrorMessage = $"Validation failed: {errors}",
-                ValidationErrors = validationResult.Errors.Select(e => e.ErrorMessage).ToList()
+                ErrorMessage = $"Validation failed: {allErrors}",
+                ValidationErrors = fieldErrors
             };
         }
 
