@@ -292,31 +292,23 @@ InboxItem → Process → ActionItem | Project | SomedayMaybeItem | ReferenceIte
 
 Component tests live in `tests/GTDApp.Tests/Components/` and extend `ComponentTestBase`.
 
-**Known Limitation: Generic Components + EventCallback**
+**Gotcha: Mismatched Nullability in Generic Components**
 
-When testing generic Blazor components (e.g., `IrInlineSelect<T>`), combining `EventCallback<T>` parameters with `AddChildContent` in the same builder chain causes C# method resolution conflicts:
+When testing generic components with EventCallback, the component type parameter and EventCallback type parameter must have matching nullability:
 
 ```csharp
-// ❌ FAILS - compiler confuses bUnit's Add() with other extension methods
-var cut = Render<IrInlineSelect<Priority>>(p => p
-    .Add(x => x.Value, Priority.Normal)
-    .Add(x => x.ValueChanged, callback)  // CS1929 error
-    .AddChildContent("<option>...</option>"));
+// ❌ FAILS - mismatched nullability causes cryptic CS1929 errors
+Render<IrInlineSelect<Priority>>(p => p
+    .Add(x => x.ValueChanged, EventCallback.Factory.Create<Priority?>(this, v => ...)));
 
-// ✅ WORKS - non-generic components with EventCallback
-var cut = Render<IrInlineText>(p => p
-    .Add(x => x.Value, "test")
-    .Add(x => x.ValueChanged, callback));
+// ✅ WORKS - both non-nullable
+Render<IrInlineSelect<Priority>>(p => p
+    .Add(x => x.ValueChanged, EventCallback.Factory.Create<Priority>(this, v => ...)));
 
-// ✅ WORKS - generic components without EventCallback
-var cut = Render<IrInlineSelect<Priority>>(p => p
-    .Add(x => x.Value, Priority.Normal)
-    .AddChildContent("<option>...</option>"));
+// ✅ WORKS - both nullable
+Render<IrInlineSelect<Priority?>>(p => p
+    .Add(x => x.ValueChanged, EventCallback.Factory.Create<Priority?>(this, v => ...)));
 ```
-
-This is not a documented bUnit issue - it's a C# type inference edge case. Workarounds:
-- Test callback behavior at the page/integration level instead
-- Focus component tests on rendering and styling for generic components with ChildContent
 
 ## Technology Stack
 
