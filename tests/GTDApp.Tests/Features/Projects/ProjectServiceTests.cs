@@ -6,7 +6,6 @@ using GTDApp.Shared.Persistence;
 using GTDApp.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Moq;
 
 namespace GTDApp.Tests.Features.Projects;
 

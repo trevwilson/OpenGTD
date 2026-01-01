@@ -1,5 +1,4 @@
 using Bunit;
-using FluentAssertions;
 using GTDApp.Features.Projects;
 using GTDApp.Shared;
 using GTDApp.Web.Components.IR;

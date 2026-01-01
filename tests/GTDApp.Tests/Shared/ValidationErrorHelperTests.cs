@@ -1,4 +1,3 @@
-using FluentAssertions;
 using FluentValidation.Results;
 using GTDApp.Shared.Validation;
 

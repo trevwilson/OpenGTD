@@ -1,5 +1,3 @@
-using GTDApp.Features.Contexts;
-using GTDApp.Features.Projects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

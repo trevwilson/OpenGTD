@@ -1,15 +1,12 @@
 using FluentValidation;
 using GTDApp.Features.Actions;
 using GTDApp.Features.Actions.Dependencies;
-using GTDApp.Features.Contexts;
-using GTDApp.Features.Projects;
 using GTDApp.Shared;
 using GTDApp.Shared.Exceptions;
 using GTDApp.Shared.Persistence;
 using GTDApp.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Moq;
 
 namespace GTDApp.Tests.Features.Actions;
 

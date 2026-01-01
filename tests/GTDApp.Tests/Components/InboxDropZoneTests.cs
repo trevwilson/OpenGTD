@@ -1,5 +1,4 @@
 using Bunit;
-using FluentAssertions;
 using GTDApp.Features.Attachments;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Inbox.UI;

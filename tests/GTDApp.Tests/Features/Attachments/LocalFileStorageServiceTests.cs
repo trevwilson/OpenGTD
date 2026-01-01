@@ -1,7 +1,6 @@
 using System.Text;
 using GTDApp.Features.Attachments;
 using Microsoft.Extensions.Logging;
-using Moq;
 
 namespace GTDApp.Tests.Features.Attachments;
 

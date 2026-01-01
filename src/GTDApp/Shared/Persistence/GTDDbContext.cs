@@ -7,7 +7,6 @@ using GTDApp.Features.Projects;
 using GTDApp.Features.Reference;
 using GTDApp.Features.SomedayMaybe;
 using GTDApp.Features.WeeklyReview;
-using GTDApp.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace GTDApp.Shared.Persistence;
