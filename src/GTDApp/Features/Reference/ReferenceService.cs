@@ -27,6 +27,7 @@ public class ReferenceService : IReferenceService
         }
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862:Use the 'StringComparison' method overloads to perform case-insensitive string comparisons", Justification = "EFCore query")]
     public async Task<List<ReferenceItemDto>> GetAllAsync(string? tagFilter = null, string? searchText = null)
     {
         using var context = _contextFactory.CreateDbContext();
@@ -185,7 +186,7 @@ public class ReferenceService : IReferenceService
     /// Syncs tags for a reference item - creates new tags as needed, removes old associations.
     /// Uses same pattern as ProcessingService for consistency.
     /// </summary>
-    private async Task SyncTagsAsync(GTDDbContext context, int referenceItemId, List<string> tagNames)
+    private static async Task SyncTagsAsync(GTDDbContext context, int referenceItemId, List<string> tagNames)
     {
         // Remove existing tag associations
         var existingReferenceTags = await context.ReferenceTags
@@ -193,7 +194,7 @@ public class ReferenceService : IReferenceService
             .ToListAsync();
         context.ReferenceTags.RemoveRange(existingReferenceTags);
 
-        if (!tagNames.Any())
+        if (tagNames.Count == 0)
         {
             await context.SaveChangesAsync();
             return;
@@ -215,7 +216,7 @@ public class ReferenceService : IReferenceService
         var newTagNames = normalizedNames.Where(n => !existingTagNames.Contains(n)).ToList();
 
         // Create new tags
-        if (newTagNames.Any())
+        if (newTagNames.Count > 0)
         {
             var newTags = newTagNames.Select(name => new Tag { Name = name }).ToList();
             context.Tags.AddRange(newTags);

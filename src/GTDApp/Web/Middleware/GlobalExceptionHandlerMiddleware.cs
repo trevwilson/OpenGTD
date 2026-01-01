@@ -13,6 +13,11 @@ public class GlobalExceptionHandlerMiddleware
     private readonly ILogger<GlobalExceptionHandlerMiddleware> _logger;
     private readonly IWebHostEnvironment _environment;
 
+    private static readonly JsonSerializerOptions _jsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };  
+
     public GlobalExceptionHandlerMiddleware(
         RequestDelegate next,
         ILogger<GlobalExceptionHandlerMiddleware> logger,
@@ -79,12 +84,7 @@ public class GlobalExceptionHandlerMiddleware
 
         response.StatusCode = errorResponse.StatusCode;
 
-        var jsonOptions = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-        };
-
-        var jsonResponse = JsonSerializer.Serialize(errorResponse, jsonOptions);
+        var jsonResponse = JsonSerializer.Serialize(errorResponse, _jsonOptions);
         await response.WriteAsync(jsonResponse);
     }
 

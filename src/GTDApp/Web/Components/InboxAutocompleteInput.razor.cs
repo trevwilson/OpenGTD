@@ -147,7 +147,7 @@ public partial class InboxAutocompleteInput : ComponentBase
         }
     }
 
-    private (string Trigger, int Position, string Prefix)? FindTrigger(string text, int cursorPos)
+    private static (string Trigger, int Position, string Prefix)? FindTrigger(string text, int cursorPos)
     {
         // Scan backwards from cursor to find a trigger character
         for (int i = cursorPos - 1; i >= 0; i--)
@@ -183,7 +183,7 @@ public partial class InboxAutocompleteInput : ComponentBase
             case "@":
                 // Filter contexts
                 var matchingContexts = _contexts
-                    .Where(c => c.Name.ToLowerInvariant().StartsWith(prefix))
+                    .Where(c => c.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                     .Take(8)
                     .Select(c => new AutocompleteOption(
                         $"@{c.Name}",
@@ -200,7 +200,7 @@ public partial class InboxAutocompleteInput : ComponentBase
             case "#":
                 // Filter projects
                 var matchingProjects = _projects
-                    .Where(p => NormalizeForMatch(p.Title).StartsWith(prefix))
+                    .Where(p => p.Title.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                     .Take(7)
                     .Select(p => new AutocompleteOption(
                         $"{_currentTrigger}{NormalizeForMatch(p.Title)}",
@@ -240,7 +240,7 @@ public partial class InboxAutocompleteInput : ComponentBase
                 };
 
                 var matchingDests = destinations
-                    .Where(d => d.value.StartsWith(prefix))
+                    .Where(d => d.value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                     .DistinctBy(d => d.label)
                     .Take(5)
                     .Select(d => new AutocompleteOption(
@@ -265,7 +265,8 @@ public partial class InboxAutocompleteInput : ComponentBase
                 };
 
                 var matchingPrios = priorities
-                    .Where(p => p.value.StartsWith(prefix) || p.hint.EndsWith(prefix))
+                    .Where(p => p.value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) 
+                                || p.hint.EndsWith(prefix, StringComparison.OrdinalIgnoreCase))
                     .Take(4)
                     .Select(p => new AutocompleteOption(
                         $"!{p.value}",
@@ -281,7 +282,7 @@ public partial class InboxAutocompleteInput : ComponentBase
         }
     }
 
-    private string GetDestinationIcon(string dest) => dest switch
+    private static string GetDestinationIcon(string dest) => dest switch
     {
         "someday" or "later" or "maybe" => "...",
         "ref" or "reference" => "#",
@@ -351,7 +352,7 @@ public partial class InboxAutocompleteInput : ComponentBase
         var afterCursor = cursorPos < Value.Length ? Value.Substring(cursorPos) : "";
 
         // Build new value: text before trigger + selected token + text after cursor
-        var newValue = beforeTrigger + option.InsertText + (afterCursor.StartsWith(" ") ? "" : " ") + afterCursor.TrimStart();
+        var newValue = beforeTrigger + option.InsertText + (afterCursor.StartsWith(' ') ? "" : " ") + afterCursor.TrimStart();
 
         Value = newValue.Trim();
         await ValueChanged.InvokeAsync(Value);
@@ -374,7 +375,7 @@ public partial class InboxAutocompleteInput : ComponentBase
         _filteredOptions.Clear();
     }
 
-    private void HandleFocus()
+    private static void HandleFocus()
     {
         // Could refresh data here if stale
     }

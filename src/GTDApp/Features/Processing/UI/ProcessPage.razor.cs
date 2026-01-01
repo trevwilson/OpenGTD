@@ -120,7 +120,7 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
     };
 
     // Date options are computed dynamically since they're relative to today
-    private IReadOnlyList<DateOption> GetDueDateOptions() => new[]
+    private static DateOption[] GetDueDateOptions() => new[]
     {
         new DateOption(DateTime.Today, "Today"),
         new DateOption(DateTime.Today.AddDays(1), "Tomorrow"),
@@ -129,7 +129,7 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
         new DateOption(DateTime.Today.AddMonths(1), $"In 1 month ({DateTime.Today.AddMonths(1):MMM d})"),
     };
 
-    private IReadOnlyList<DateOption> GetStartDateOptions() => new[]
+    private static DateOption[] GetStartDateOptions() => new[]
     {
         new DateOption(DateTime.Today, "Today"),
         new DateOption(DateTime.Today.AddDays(1), "Tomorrow"),
@@ -137,7 +137,7 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
         new DateOption(DateTime.Today.AddDays(7), $"In 1 week ({DateTime.Today.AddDays(7):MMM d})"),
     };
 
-    private IReadOnlyList<DateOption> GetDeadlineOptions() => new[]
+    private static DateOption[] GetDeadlineOptions() => new[]
     {
         new DateOption(DateTime.Today.AddDays(7), $"In 1 week ({DateTime.Today.AddDays(7):MMM d})"),
         new DateOption(DateTime.Today.AddMonths(1), $"In 1 month ({DateTime.Today.AddMonths(1):MMM d})"),
@@ -179,6 +179,7 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
             catch (JSDisconnectedException) { }
             _keyboardRef.Dispose();
         }
+        GC.SuppressFinalize(this);
     }
 
     // === Data Loading ===

@@ -83,6 +83,7 @@ public class ContextService : IContextService
         };
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862:Use the 'StringComparison' method overloads to perform case-insensitive string comparisons", Justification = "EFCore query")]
     public async Task<ContextDto> CreateAsync(CreateContextDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
@@ -99,7 +100,7 @@ public class ContextService : IContextService
         var displayName = dto.DisplayName;
         if (string.IsNullOrWhiteSpace(displayName))
         {
-            displayName = dto.Name.StartsWith("@") ? dto.Name : $"@{dto.Name}";
+            displayName = dto.Name.StartsWith('@') ? dto.Name : $"@{dto.Name}";
         }
 
         // Auto-calculate SortOrder if not provided
@@ -145,6 +146,7 @@ public class ContextService : IContextService
         };
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862:Use the 'StringComparison' method overloads to perform case-insensitive string comparisons", Justification = "EFCore query")]
     public async Task<ContextDto> UpdateAsync(int id, UpdateContextDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
@@ -166,7 +168,7 @@ public class ContextService : IContextService
         var displayName = dto.DisplayName;
         if (string.IsNullOrWhiteSpace(displayName))
         {
-            displayName = dto.Name.StartsWith("@") ? dto.Name : $"@{dto.Name}";
+            displayName = dto.Name.StartsWith('@') ? dto.Name : $"@{dto.Name}";
         }
 
         contextEntity.Name = dto.Name;

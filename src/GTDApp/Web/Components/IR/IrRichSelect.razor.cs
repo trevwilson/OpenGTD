@@ -113,25 +113,24 @@ public partial class IrRichSelect<TItem, TValue> : ComponentBase
 
     private void UpdateFilteredItems()
     {
-        if (string.IsNullOrWhiteSpace(_filterText))
+        if (string.IsNullOrWhiteSpace(this._filterText))
         {
             _filteredItems = Items.ToList();
             return;
         }
 
-        var filterLower = _filterText.ToLowerInvariant();
         var filterFunc = FilterField ?? TextField;
 
         if (filterFunc is null)
         {
             _filteredItems = Items
-                .Where(item => item?.ToString()?.ToLowerInvariant().Contains(filterLower) == true)
+                .Where(item => item?.ToString()?.Contains(_filterText, StringComparison.OrdinalIgnoreCase) == true)
                 .ToList();
         }
         else
         {
             _filteredItems = Items
-                .Where(item => filterFunc(item).ToLowerInvariant().Contains(filterLower))
+                .Where(item => filterFunc(item).Contains(_filterText, StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
     }

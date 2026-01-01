@@ -276,7 +276,7 @@ public class ProcessingService : IProcessingService
             await context.SaveChangesAsync();  // Get referenceItem.Id for tags
 
             // Add tags if provided - batch creation for better performance
-            if (dto.Tags.Any())
+            if (dto.Tags.Count > 0)
             {
                 // Get existing tags in one query
                 var existingTags = await context.Tags
@@ -287,7 +287,7 @@ public class ProcessingService : IProcessingService
                 var newTagNames = dto.Tags.Except(existingTagNames).ToList();
 
                 // Create all new tags at once
-                if (newTagNames.Any())
+                if (newTagNames.Count > 0)
                 {
                     var newTags = newTagNames.Select(name => new Tag { Name = name }).ToList();
                     context.Tags.AddRange(newTags);
@@ -378,7 +378,7 @@ public class ProcessingService : IProcessingService
                         break;
 
                     case ProcessingOutcome.ConvertedToProject:
-                        // Also delete any initial action created with the project
+                        // Also delete Count > 0nitial action created with the project
                         var projectActions = await context.ActionItems
                             .Where(a => a.ProjectId == record.CreatedEntityId.Value)
                             .ToListAsync();

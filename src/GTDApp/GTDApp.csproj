@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>GTDApp</RootNamespace>
     <TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
+    <AnalysisLevel>latest-Recommended</AnalysisLevel>
   </PropertyGroup>
 
   <!-- TypeScript compilation -->

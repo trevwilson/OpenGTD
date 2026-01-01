@@ -99,7 +99,7 @@ public partial class InboxPage : ComponentBase, IDisposable
         return _projects.FirstOrDefault(p => p.Id == projectId)?.Title ?? "Unknown";
     }
 
-    private string FormatTime(int minutes)
+    private static string FormatTime(int minutes)
     {
         if (minutes < 60)
             return $"{minutes}min";
@@ -108,7 +108,7 @@ public partial class InboxPage : ComponentBase, IDisposable
         return remainingMinutes > 0 ? $"{hours}h {remainingMinutes}min" : $"{hours}h";
     }
 
-    private IrBadgeVariant GetBadgeVariant(string type) => type.ToLower() switch
+    private static IrBadgeVariant GetBadgeVariant(string type) => type.ToLower() switch
     {
         "email" => IrBadgeVariant.Info,
         "filereference" => IrBadgeVariant.Neutral,
@@ -116,7 +116,7 @@ public partial class InboxPage : ComponentBase, IDisposable
         _ => IrBadgeVariant.Neutral
     };
 
-    private string GetTypeLabel(string type) => type.ToLower() switch
+    private static string GetTypeLabel(string type) => type.ToLower() switch
     {
         "email" => "Email",
         "filereference" => "File",
@@ -125,7 +125,7 @@ public partial class InboxPage : ComponentBase, IDisposable
         _ => type
     };
 
-    private string FormatDate(DateTime date)
+    private static string FormatDate(DateTime date)
     {
         var local = date.ToLocalTime();
         var today = DateTime.Today;
@@ -143,5 +143,6 @@ public partial class InboxPage : ComponentBase, IDisposable
     public void Dispose()
     {
         InboxService.OnChange -= OnDataChangedAsync;
+        GC.SuppressFinalize(this);
     }
 }

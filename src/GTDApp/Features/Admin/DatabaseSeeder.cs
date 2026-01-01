@@ -154,6 +154,7 @@ public class DatabaseSeeder
     /// <summary>
     /// Exports the entire database state to JSON (excluding contexts which are seed data).
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1869:Cache and reuse 'JsonSerializerOptions' instances", Justification = "Not a hot path - never called repeatedly")]
     public async Task<string> ExportDatabaseAsync()
     {
         _logger.LogInformation("Exporting database state to JSON...");
@@ -191,6 +192,7 @@ public class DatabaseSeeder
     /// <summary>
     /// Imports database state from JSON, clearing existing data first.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1869:Cache and reuse 'JsonSerializerOptions' instances", Justification = "Not a hot path - never called repeatedly")]
     public async Task ImportDatabaseAsync(string jsonData)
     {
         _logger.LogInformation("Importing database state from JSON...");
@@ -210,28 +212,28 @@ public class DatabaseSeeder
 
         // Import in order to respect foreign key constraints
         // 1. Tags (no dependencies)
-        if (exportData.Tags?.Any() == true)
+        if (exportData.Tags?.Count > 0)
         {
             context.Tags.AddRange(exportData.Tags);
             await context.SaveChangesAsync();
         }
 
         // 2. InboxItems (no dependencies)
-        if (exportData.InboxItems?.Any() == true)
+        if (exportData.InboxItems?.Count > 0)
         {
             context.InboxItems.AddRange(exportData.InboxItems);
             await context.SaveChangesAsync();
         }
 
         // 3. Projects (no dependencies)
-        if (exportData.Projects?.Any() == true)
+        if (exportData.Projects?.Count > 0)
         {
             context.Projects.AddRange(exportData.Projects);
             await context.SaveChangesAsync();
         }
 
         // 4. ActionItems (may reference Projects)
-        if (exportData.ActionItems?.Any() == true)
+        if (exportData.ActionItems?.Count > 0)
         {
             // Clear navigation properties to avoid issues with EF tracking
             foreach (var action in exportData.ActionItems)
@@ -244,35 +246,35 @@ public class DatabaseSeeder
         }
 
         // 5. SomedayMaybeItems (may reference InboxItems)
-        if (exportData.SomedayMaybeItems?.Any() == true)
+        if (exportData.SomedayMaybeItems?.Count > 0)
         {
             context.SomedayMaybeItems.AddRange(exportData.SomedayMaybeItems);
             await context.SaveChangesAsync();
         }
 
         // 6. ReferenceItems (no dependencies)
-        if (exportData.ReferenceItems?.Any() == true)
+        if (exportData.ReferenceItems?.Count > 0)
         {
             context.ReferenceItems.AddRange(exportData.ReferenceItems);
             await context.SaveChangesAsync();
         }
 
         // 7. ReferenceTags (references Tags and ReferenceItems)
-        if (exportData.ReferenceTags?.Any() == true)
+        if (exportData.ReferenceTags?.Count > 0)
         {
             context.ReferenceTags.AddRange(exportData.ReferenceTags);
             await context.SaveChangesAsync();
         }
 
         // 8. TaskDependencies (references ActionItems)
-        if (exportData.TaskDependencies?.Any() == true)
+        if (exportData.TaskDependencies?.Count > 0)
         {
             context.TaskDependencies.AddRange(exportData.TaskDependencies);
             await context.SaveChangesAsync();
         }
 
         // 9. Attachments (references various entities)
-        if (exportData.Attachments?.Any() == true)
+        if (exportData.Attachments?.Count > 0)
         {
             context.Attachments.AddRange(exportData.Attachments);
             await context.SaveChangesAsync();
@@ -321,7 +323,7 @@ public enum SeedDataOption
 
     /// <summary>
     /// UI testing seed data - maximum visual variety for design iteration.
-    /// Many tasks with different priorities, contexts, deadlines, energy levels.
+    /// MCount > 0h different priorities, contexts, deadlines, energy levels.
     /// Large inbox for testing inbox UI.
     /// </summary>
     UITesting = 3

@@ -26,11 +26,11 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
     private List<ContextDto> _contexts = new();
     private List<ActionItemDto> _availableTasks = new();
     private Dictionary<int, ActionItemStatus> _prerequisiteStatuses = new();
-    private bool _isLoading = false;
-    private bool _isSaving = false;
-    private string? _errorMessage = null;
+    private bool _isLoading;
+    private bool _isSaving;
+    private string? _errorMessage;
     private Dictionary<string, List<string>> _fieldErrors = new();
-    private bool _showAddPrerequisiteModal = false;
+    private bool _showAddPrerequisiteModal;
     private int? _selectedPrerequisiteId;
     private string? _dependencyErrorMessage;
 
@@ -127,6 +127,7 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
             catch { /* Ignore disposal errors */ }
         }
         _dotNetRef?.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     private async Task LoadAction()

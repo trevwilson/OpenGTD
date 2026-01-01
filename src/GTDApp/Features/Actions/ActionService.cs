@@ -299,7 +299,7 @@ public class ActionService : IActionService
         };
 
         // Calculate IsBlocked: true if any prerequisite is not completed
-        dto.IsBlocked = dto.Prerequisites.Any() &&
+        dto.IsBlocked = dto.Prerequisites.Count != 0 &&
             action.Prerequisites.Any(p => p.PrerequisiteTask.Status != ActionItemStatus.Completed);
 
         return dto;
