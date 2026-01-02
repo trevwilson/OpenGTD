@@ -41,6 +41,10 @@ public class ProcessPage
     public ILocator PriorityDropdown => _page.Locator(".ir-process-field:has-text('Priority') .ir-select");
     public ILocator PriorityValue => _page.Locator(".ir-process-field:has-text('Priority') select");
 
+    // Project-specific fields
+    public ILocator DesiredOutcomeInput => _page.Locator("#desired-outcome-input");
+    public ILocator InitialActionInput => _page.Locator("#initial-action-input");
+
     // Navigation
     public async Task NavigateAsync()
     {
@@ -56,6 +60,26 @@ public class ProcessPage
 
     // Simple actions
     public async Task SelectActionAsync() => await ActionButton.ClickAsync();
+    public async Task SelectProjectAsync() => await ProjectButton.ClickAsync();
+    public async Task SelectDelegateAsync() => await DelegateButton.ClickAsync();
+    public async Task SelectReferenceAsync() => await ReferenceButton.ClickAsync();
+    public async Task SelectSomedayAsync() => await SomedayButton.ClickAsync();
     public async Task SelectTrashAsync() => await TrashButton.ClickAsync();
     public async Task ClickConfirmAsync() => await ConfirmButton.ClickAsync();
+
+    /// <summary>
+    /// Sets the desired outcome field for a project.
+    /// </summary>
+    public async Task SetDesiredOutcomeAsync(string outcome)
+    {
+        await DesiredOutcomeInput.FillAsync(outcome);
+    }
+
+    /// <summary>
+    /// Sets the initial action field for a project.
+    /// </summary>
+    public async Task SetInitialActionAsync(string action)
+    {
+        await InitialActionInput.FillAsync(action);
+    }
 }

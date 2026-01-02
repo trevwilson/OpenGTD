@@ -26,7 +26,7 @@ public class NextActionsPage
     public ILocator EmptyState => _page.Locator("text=No actions");
 
     // Item count in header
-    public ILocator ItemCount => _page.Locator(".ir-header-subtitle");
+    public ILocator ItemCount => _page.Locator(".ir-page-subtitle");
 
     // Badges/tags on cards (for verifying context, priority)
     public ILocator CardContext(string titleFragment) =>
