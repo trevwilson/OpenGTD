@@ -1,0 +1,61 @@
+using Microsoft.Playwright;
+
+namespace GTDApp.E2E.Pages;
+
+/// <summary>
+/// Page helper for /process - keeps selectors in one place.
+/// </summary>
+public class ProcessPage
+{
+    private readonly IPage _page;
+    private readonly string _baseUrl;
+
+    public ProcessPage(IPage page, string baseUrl)
+    {
+        _page = page;
+        _baseUrl = baseUrl;
+    }
+
+    // Destination buttons
+    public ILocator ActionButton => _page.Locator("button.ir-process-dest:has-text('Action')");
+    public ILocator ProjectButton => _page.Locator("button.ir-process-dest:has-text('Project')");
+    public ILocator DelegateButton => _page.Locator("button.ir-process-dest:has-text('Delegate')");
+    public ILocator ReferenceButton => _page.Locator("button.ir-process-dest:has-text('Reference')");
+    public ILocator SomedayButton => _page.Locator("button.ir-process-dest:has-text('Someday')");
+    public ILocator TrashButton => _page.Locator("button.ir-process-dest:has-text('Trash')");
+
+    // Confirm button
+    public ILocator ConfirmButton => _page.Locator("button:has-text('Confirm')");
+
+    // Item display
+    public ILocator ItemTitle => _page.Locator(".ir-inline-text-display, .ir-inline-text-input");
+
+    // Empty state (inbox zero)
+    public ILocator InboxZeroState => _page.Locator("text=Inbox Zero");
+
+    // Context dropdown (for verifying metadata was applied)
+    public ILocator ContextDropdown => _page.Locator(".ir-process-field:has-text('Context') .ir-rich-select");
+    public ILocator ContextValue => _page.Locator(".ir-process-field:has-text('Context') .ir-rich-select-display");
+
+    // Priority dropdown
+    public ILocator PriorityDropdown => _page.Locator(".ir-process-field:has-text('Priority') .ir-select");
+    public ILocator PriorityValue => _page.Locator(".ir-process-field:has-text('Priority') select");
+
+    // Navigation
+    public async Task NavigateAsync()
+    {
+        await _page.GotoAsync($"{_baseUrl}/process");
+        await _page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
+
+    public async Task NavigateToItemAsync(int itemId)
+    {
+        await _page.GotoAsync($"{_baseUrl}/process/{itemId}");
+        await _page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
+
+    // Simple actions
+    public async Task SelectActionAsync() => await ActionButton.ClickAsync();
+    public async Task SelectTrashAsync() => await TrashButton.ClickAsync();
+    public async Task ClickConfirmAsync() => await ConfirmButton.ClickAsync();
+}

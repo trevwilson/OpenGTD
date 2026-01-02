@@ -15,7 +15,7 @@ namespace GTDApp.E2E;
 
 /// <summary>
 /// Test fixture that starts a real Kestrel server for E2E testing with Playwright.
-/// Uses an isolated SQLite database file for test isolation.
+/// Directly bootstraps the app similar to Program.cs but with test-specific configuration.
 /// </summary>
 public class GtdAppFixture : IAsyncDisposable
 {
@@ -39,9 +39,24 @@ public class GtdAppFixture : IAsyncDisposable
     public async Task StartAsync()
     {
         var port = GetRandomAvailablePort();
-        var builder = WebApplication.CreateBuilder();
 
-        // Configure to use a specific port
+        // Find paths - we need the source directory for wwwroot static files
+        var gtdAppProjectDir = FindGtdAppProjectDirectory();
+        var gtdAppAssembly = typeof(App).Assembly;
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            // ApplicationName must match the assembly name for Blazor to find its resources
+            ApplicationName = gtdAppAssembly.GetName().Name,
+            // ContentRootPath for static files and configuration
+            ContentRootPath = gtdAppProjectDir,
+            // WebRootPath for wwwroot static files (CSS, JS, images)
+            WebRootPath = Path.Combine(gtdAppProjectDir, "wwwroot"),
+            // Disable hosted services to avoid background tasks interfering with tests
+            EnvironmentName = "Development"
+        });
+
+        // Configure to use a specific port with Kestrel
         builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
 
         // Override connection string to use test database
@@ -62,8 +77,9 @@ public class GtdAppFixture : IAsyncDisposable
         // Use the real infrastructure registration (includes all services)
         builder.Services.AddInfrastructure(builder.Configuration);
 
-        // Reduce logging noise
+        // Reduce logging noise in tests
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
+        builder.Logging.AddConsole();
 
         _app = builder.Build();
 
@@ -115,6 +131,7 @@ public class GtdAppFixture : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
+        GC.SuppressFinalize(this);
     }
 
     private static int GetRandomAvailablePort()
@@ -124,5 +141,30 @@ public class GtdAppFixture : IAsyncDisposable
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
         return port;
+    }
+
+    /// <summary>
+    /// Finds the GTDApp project directory by walking up from the current directory.
+    /// </summary>
+    private static string FindGtdAppProjectDirectory()
+    {
+        // Start from the test assembly location
+        var dir = AppContext.BaseDirectory;
+
+        // Walk up looking for the src/GTDApp directory
+        while (dir != null)
+        {
+            var gtdAppPath = Path.Combine(dir, "src", "GTDApp");
+            if (Directory.Exists(gtdAppPath) && File.Exists(Path.Combine(gtdAppPath, "GTDApp.csproj")))
+            {
+                return gtdAppPath;
+            }
+
+            dir = Directory.GetParent(dir)?.FullName;
+        }
+
+        throw new InvalidOperationException(
+            "Could not find src/GTDApp directory. " +
+            $"Started from: {AppContext.BaseDirectory}");
     }
 }

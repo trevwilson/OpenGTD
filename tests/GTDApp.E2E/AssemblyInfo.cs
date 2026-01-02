@@ -1,4 +1,2 @@
-using Microsoft.VisualStudio.TestTools.UnitTesting;
-
-// Enable parallel test execution - PageTest provides browser context isolation per test
+// Enable parallel test execution - each test gets its own WebApplication and database
 [assembly: Parallelize(Scope = ExecutionScope.MethodLevel)]

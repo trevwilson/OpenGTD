@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Microsoft.Playwright;
 using Microsoft.Playwright.MSTest;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace GTDApp.E2E;
 
@@ -11,11 +10,26 @@ namespace GTDApp.E2E;
 [TestClass]
 public class InboxPageTests : PageTest
 {
+    private GtdAppFixture _fixture = null!;
+
+    [TestInitialize]
+    public async Task Setup()
+    {
+        _fixture = new GtdAppFixture();
+        await _fixture.StartAsync();
+    }
+
+    [TestCleanup]
+    public async Task Cleanup()
+    {
+        await _fixture.DisposeAsync();
+    }
+
     [TestMethod]
     public async Task InboxPage_NavigatesSuccessfully()
     {
         // Act
-        await Page.GotoAsync($"{TestSetup.BaseUrl}/inbox");
+        await Page.GotoAsync($"{_fixture.BaseUrl}/inbox");
         await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         // Assert - page should have loaded and contain expected content
