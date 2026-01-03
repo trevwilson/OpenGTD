@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Playwright;
 
 namespace GTDApp.E2E.Pages;
@@ -14,6 +15,8 @@ public static class BlazorPageHelper
     /// </summary>
     public static async Task NavigateAndWaitForBlazorAsync(IPage page, string url, ILocator? readyIndicator = null)
     {
+        var sw = Stopwatch.StartNew();
+
         await page.GotoAsync(url);
 
         // Wait for DOM to be ready - don't use NetworkIdle with Blazor Server
@@ -27,6 +30,8 @@ public static class BlazorPageHelper
         {
             await readyIndicator.WaitForAsync(new() { Timeout = 5000 });
         }
+
+        Console.WriteLine($"[Nav] NavigateAndWaitForBlazorAsync to {url}: {sw.ElapsedMilliseconds}ms");
     }
 
     /// <summary>

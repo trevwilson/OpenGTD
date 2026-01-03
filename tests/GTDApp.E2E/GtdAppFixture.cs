@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using GTDApp.Infrastructure;
 using GTDApp.Shared.Persistence;
 using GTDApp.Web.Components;
@@ -38,6 +39,9 @@ public class GtdAppFixture : IAsyncDisposable
     /// </summary>
     public async Task StartAsync()
     {
+        var totalSw = Stopwatch.StartNew();
+        var phaseSw = Stopwatch.StartNew();
+
         // Find paths - we need the source directory for wwwroot static files
         var gtdAppProjectDir = FindGtdAppProjectDirectory();
         var gtdAppAssembly = typeof(App).Assembly;
@@ -79,7 +83,13 @@ public class GtdAppFixture : IAsyncDisposable
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.Logging.AddConsole();
 
+        Console.WriteLine($"[Fixture] Builder configured: {phaseSw.ElapsedMilliseconds}ms");
+        phaseSw.Restart();
+
         _app = builder.Build();
+
+        Console.WriteLine($"[Fixture] App built: {phaseSw.ElapsedMilliseconds}ms");
+        phaseSw.Restart();
 
         // Apply migrations
         using (var scope = _app.Services.CreateScope())
@@ -87,6 +97,9 @@ public class GtdAppFixture : IAsyncDisposable
             var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
             await dbContext.Database.MigrateAsync();
         }
+
+        Console.WriteLine($"[Fixture] Migrations applied: {phaseSw.ElapsedMilliseconds}ms");
+        phaseSw.Restart();
 
         // Configure middleware (matching Program.cs)
         _app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
@@ -97,10 +110,15 @@ public class GtdAppFixture : IAsyncDisposable
 
         await _app.StartAsync();
 
+        Console.WriteLine($"[Fixture] App started: {phaseSw.ElapsedMilliseconds}ms");
+        phaseSw.Restart();
+
         // Discover the actual port assigned by the OS
         var server = _app.Services.GetRequiredService<IServer>();
         var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
         BaseUrl = addresses?.FirstOrDefault() ?? throw new InvalidOperationException("Could not determine server address");
+
+        Console.WriteLine($"[Fixture] Total StartAsync: {totalSw.ElapsedMilliseconds}ms, BaseUrl: {BaseUrl}");
     }
 
     /// <summary>
@@ -108,14 +126,30 @@ public class GtdAppFixture : IAsyncDisposable
     /// </summary>
     public async Task StopAsync()
     {
+        var sw = Stopwatch.StartNew();
+
         if (_app != null)
         {
-            await _app.StopAsync();
+            // Use a short timeout - don't wait 30s for graceful shutdown in tests
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            try
+            {
+                await _app.StopAsync(cts.Token);
+                Console.WriteLine($"[Fixture] App stopped: {sw.ElapsedMilliseconds}ms");
+            }
+            catch (OperationCanceledException)
+            {
+                Console.WriteLine($"[Fixture] App stop timed out after {sw.ElapsedMilliseconds}ms, forcing dispose");
+            }
+
+            sw.Restart();
             await _app.DisposeAsync();
+            Console.WriteLine($"[Fixture] App disposed: {sw.ElapsedMilliseconds}ms");
             _app = null;
         }
 
         // Clean up test database
+        sw.Restart();
         if (File.Exists(_testDatabasePath))
         {
             try
@@ -127,6 +161,7 @@ public class GtdAppFixture : IAsyncDisposable
                 // Best effort cleanup
             }
         }
+        Console.WriteLine($"[Fixture] DB cleanup: {sw.ElapsedMilliseconds}ms");
     }
 
     public async ValueTask DisposeAsync()
