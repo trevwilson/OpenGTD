@@ -30,6 +30,7 @@ public class TasksPageTests : PageTest
     [TestCleanup]
     public async Task Cleanup()
     {
+        await Page.CloseAsync();  // Close browser page first, dropping SignalR connection
         await _fixture.DisposeAsync();
     }
 

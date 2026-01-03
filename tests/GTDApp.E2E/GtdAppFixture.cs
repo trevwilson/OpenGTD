@@ -130,7 +130,9 @@ public class GtdAppFixture : IAsyncDisposable
 
         if (_app != null)
         {
-            // Use a short timeout - don't wait 30s for graceful shutdown in tests
+            // Use a short timeout as safety net - normally Page.CloseAsync() drops
+            // the SignalR connection cleanly, but if something goes wrong we don't
+            // want to wait the default 30s for graceful shutdown
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
             try
             {
