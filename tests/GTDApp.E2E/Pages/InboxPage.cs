@@ -30,51 +30,8 @@ public class InboxPage
     // Navigation
     public async Task NavigateAsync()
     {
-        await _page.GotoAsync($"{_baseUrl}/inbox");
-        await _page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-        // Wait for Blazor Server hydration - the page prerenders as static HTML,
-        // then SignalR connects and event handlers are bound.
         var inboxTitle = _page.Locator("h1:has-text('Inbox'), .ir-header-title:has-text('Inbox')");
-        try
-        {
-            await inboxTitle.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 10000 });
-        }
-        catch (TimeoutException)
-        {
-            await _page.ScreenshotAsync(new() { Path = $"/tmp/e2e-nav-debug-{DateTime.Now:HHmmss}.png" });
-            throw;
-        }
-
-        // Wait for Blazor SignalR circuit to be established
-        await WaitForBlazorCircuitAsync();
-    }
-
-    /// <summary>
-    /// Waits for Blazor's SignalR circuit to be connected.
-    /// Essential because prerendered HTML has no event handlers until the circuit connects.
-    /// </summary>
-    private async Task WaitForBlazorCircuitAsync()
-    {
-        const int maxAttempts = 50; // 5 seconds total
-        for (int i = 0; i < maxAttempts; i++)
-        {
-            var status = await _page.EvaluateAsync<string>(@"
-                () => {
-                    if (typeof Blazor === 'undefined') return 'no-blazor';
-                    if (!Blazor._internal) return 'no-internal';
-                    if (!Blazor._internal.navigationManager) return 'no-navmanager';
-                    return 'connected';
-                }
-            ");
-
-            if (status == "connected")
-                return;
-
-            await _page.WaitForTimeoutAsync(100);
-        }
-
-        Console.WriteLine("[E2E WARNING] Blazor circuit connection check timed out");
+        await BlazorPageHelper.NavigateAndWaitForBlazorAsync(_page, $"{_baseUrl}/inbox", inboxTitle);
     }
 
     // Simple actions - thin wrappers, not behavioral abstractions

@@ -67,27 +67,7 @@ public class TasksPage
     // Navigation
     public async Task NavigateAsync()
     {
-        await _page.GotoAsync($"{_baseUrl}/tasks");
-        await _page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await WaitForBlazorCircuitAsync();
-    }
-
-    private async Task WaitForBlazorCircuitAsync()
-    {
-        const int maxAttempts = 50;
-        for (int i = 0; i < maxAttempts; i++)
-        {
-            var status = await _page.EvaluateAsync<string>(@"
-                () => {
-                    if (typeof Blazor === 'undefined') return 'no-blazor';
-                    if (!Blazor._internal?.navigationManager) return 'connecting';
-                    return 'connected';
-                }
-            ");
-
-            if (status == "connected") return;
-            await _page.WaitForTimeoutAsync(100);
-        }
+        await BlazorPageHelper.NavigateAndWaitForBlazorAsync(_page, $"{_baseUrl}/tasks", Header);
     }
 
     // Actions

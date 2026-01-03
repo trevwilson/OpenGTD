@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="Code Coverage" uri="vstest://Microsoft.CodeCoverage/VsCodeCoverageCollector" assemblyQualifiedName="Microsoft.VisualStudio.TestTools.CodeCoverage.VsCodeCoverageCollector, Microsoft.VisualStudio.TestTools.CodeCoverage.UMI, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
+        <Configuration>
+          <Format>Cobertura</Format>
+          <CodeCoverage>
+            <ModulePaths>
+              <Exclude>
+                <!-- Exclude test assemblies from code coverage report -->
+                <!-- <ModulePath>.*GTDApp.Tests.*</ModulePath>
+                <ModulePath>.*GTDApp.E2E.*</ModulePath> -->
+              </Exclude>
+            </ModulePaths>
+            <Sources>
+              <Exclude>
+                <!-- Exclude source-generated regex files -->
+                <Source>.*System\.Text\.RegularExpressions\.Generated.*</Source>
+                <Source>.*\.g\.cs</Source>
+              </Exclude>
+            </Sources>
+            <Functions>
+              <Exclude>
+                <Function>.*\.Admin.*</Function>
+              </Exclude>
+            </Functions>
+          </CodeCoverage>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

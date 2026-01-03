@@ -21,6 +21,7 @@ public class TasksPageTests : PageTest
     {
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
+        Page.SetDefaultTimeout(10000);
         _tasks = new TasksPage(Page, _fixture.BaseUrl);
         _inbox = new InboxPage(Page, _fixture.BaseUrl);
         _process = new ProcessPage(Page, _fixture.BaseUrl);
@@ -158,7 +159,7 @@ public class TasksPageTests : PageTest
         await Page.WaitForURLAsync(url => url.Contains("/process/"));
         await _process.SelectActionAsync();
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 3. Navigate to tasks and verify it's there
         await _tasks.NavigateAsync();

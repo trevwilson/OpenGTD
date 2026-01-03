@@ -48,14 +48,12 @@ public class ProcessPage
     // Navigation
     public async Task NavigateAsync()
     {
-        await _page.GotoAsync($"{_baseUrl}/process");
-        await _page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await BlazorPageHelper.NavigateAndWaitForBlazorAsync(_page, $"{_baseUrl}/process");
     }
 
     public async Task NavigateToItemAsync(int itemId)
     {
-        await _page.GotoAsync($"{_baseUrl}/process/{itemId}");
-        await _page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await BlazorPageHelper.NavigateAndWaitForBlazorAsync(_page, $"{_baseUrl}/process/{itemId}");
     }
 
     // Simple actions

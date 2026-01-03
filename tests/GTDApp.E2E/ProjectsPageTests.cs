@@ -19,6 +19,7 @@ public class ProjectsPageTests : PageTest
     {
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
+        Page.SetDefaultTimeout(10000);
         _projects = new ProjectsPage(Page, _fixture.BaseUrl);
     }
 

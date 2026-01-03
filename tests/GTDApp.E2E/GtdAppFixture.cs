@@ -1,11 +1,11 @@
-using System.Net;
-using System.Net.Sockets;
 using GTDApp.Infrastructure;
 using GTDApp.Shared.Persistence;
 using GTDApp.Web.Components;
 using GTDApp.Web.Middleware;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,8 +38,6 @@ public class GtdAppFixture : IAsyncDisposable
     /// </summary>
     public async Task StartAsync()
     {
-        var port = GetRandomAvailablePort();
-
         // Find paths - we need the source directory for wwwroot static files
         var gtdAppProjectDir = FindGtdAppProjectDirectory();
         var gtdAppAssembly = typeof(App).Assembly;
@@ -56,8 +54,8 @@ public class GtdAppFixture : IAsyncDisposable
             EnvironmentName = "Development"
         });
 
-        // Configure to use a specific port with Kestrel
-        builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
+        // Use port 0 to let the OS assign an available port - avoids race conditions in parallel tests
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
 
         // Override connection string to use test database
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -99,7 +97,10 @@ public class GtdAppFixture : IAsyncDisposable
 
         await _app.StartAsync();
 
-        BaseUrl = $"http://127.0.0.1:{port}";
+        // Discover the actual port assigned by the OS
+        var server = _app.Services.GetRequiredService<IServer>();
+        var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
+        BaseUrl = addresses?.FirstOrDefault() ?? throw new InvalidOperationException("Could not determine server address");
     }
 
     /// <summary>
@@ -132,15 +133,6 @@ public class GtdAppFixture : IAsyncDisposable
     {
         await StopAsync();
         GC.SuppressFinalize(this);
-    }
-
-    private static int GetRandomAvailablePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-        return port;
     }
 
     /// <summary>

@@ -17,6 +17,7 @@ public class InboxPageTests : PageTest
     {
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
+        Page.SetDefaultTimeout(10000);
     }
 
     [TestCleanup]
@@ -30,7 +31,7 @@ public class InboxPageTests : PageTest
     {
         // Act
         await Page.GotoAsync($"{_fixture.BaseUrl}/inbox");
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // Assert - page should have loaded and contain expected content
         var title = await Page.TitleAsync();

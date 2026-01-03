@@ -38,7 +38,6 @@ public class NextActionsPage
     // Navigation
     public async Task NavigateAsync()
     {
-        await _page.GotoAsync($"{_baseUrl}/next-actions");
-        await _page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await BlazorPageHelper.NavigateAndWaitForBlazorAsync(_page, $"{_baseUrl}/next-actions");
     }
 }

@@ -20,6 +20,7 @@ public class SomedayMaybePageTests : PageTest
     {
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
+        Page.SetDefaultTimeout(10000);
         _somedayMaybe = new SomedayMaybePage(Page, _fixture.BaseUrl);
         _nextActions = new NextActionsPage(Page, _fixture.BaseUrl);
     }
@@ -107,7 +108,7 @@ public class SomedayMaybePageTests : PageTest
         await _somedayMaybe.ConvertToActionAsync(uniqueId);
 
         // 3. Wait for navigation (converts should redirect to /tasks)
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 4. Navigate to Someday/Maybe - item should be gone
         await _somedayMaybe.NavigateAsync();
@@ -184,7 +185,7 @@ public class SomedayMaybePageTests : PageTest
         await _somedayMaybe.SelectTabAsync("due for review");
         // Item without review date shouldn't be in "due for review"
         // But the tab should work without errors
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
     }
 
     /// <summary>

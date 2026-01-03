@@ -18,6 +18,7 @@ public class ContextsPageTests : PageTest
     {
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
+        Page.SetDefaultTimeout(10000);
         _contexts = new ContextsPage(Page, _fixture.BaseUrl);
     }
 

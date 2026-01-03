@@ -24,6 +24,9 @@ public class ProcessingFlowTests : PageTest
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
 
+        // Reduce default timeout - NetworkIdle is unreliable with Blazor's SignalR
+        Page.SetDefaultTimeout(10000);
+
         _inbox = new InboxPage(Page, _fixture.BaseUrl);
         _process = new ProcessPage(Page, _fixture.BaseUrl);
         _nextActions = new NextActionsPage(Page, _fixture.BaseUrl);
@@ -62,7 +65,7 @@ public class ProcessingFlowTests : PageTest
         await _process.ClickConfirmAsync();
 
         // 5. Wait for processing to complete (returns to inbox or shows next item)
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 6. Navigate to Next Actions and verify the action exists
         await _nextActions.NavigateAsync();
@@ -88,7 +91,7 @@ public class ProcessingFlowTests : PageTest
         await Page.WaitForURLAsync(url => url.Contains("/process/"));
         await _process.SelectTrashAsync();
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 3. Verify item is NOT in inbox anymore
         await _inbox.NavigateAsync();
@@ -125,7 +128,7 @@ public class ProcessingFlowTests : PageTest
 
         // 4. Confirm processing
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 5. Verify in Next Actions - the action should exist with the clean title
         await _nextActions.NavigateAsync();
@@ -159,7 +162,7 @@ public class ProcessingFlowTests : PageTest
 
         // 5. Confirm processing
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 6. Navigate to Projects and verify the project exists
         await _projects.NavigateAsync();
@@ -190,7 +193,7 @@ public class ProcessingFlowTests : PageTest
 
         // 4. Confirm processing
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 5. Navigate to Someday/Maybe and verify the item exists
         await _somedayMaybe.NavigateAsync();
@@ -223,17 +226,17 @@ public class ProcessingFlowTests : PageTest
         // 3. Process first as Action
         await _process.SelectActionAsync();
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 4. Should now show second item (or next item in queue)
         // The page should auto-advance or we navigate to /process
         await _process.NavigateAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 5. Process second as Trash
         await _process.SelectTrashAsync();
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 6. Verify first item is in Next Actions
         await _nextActions.NavigateAsync();
@@ -269,7 +272,7 @@ public class ProcessingFlowTests : PageTest
 
         // 4. Confirm processing
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 5. Verify item is NOT in inbox anymore
         await _inbox.NavigateAsync();
@@ -300,7 +303,7 @@ public class ProcessingFlowTests : PageTest
         await Page.WaitForURLAsync(url => url.Contains("/process/"));
         await _process.SelectTrashAsync();
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 3. Should show Inbox Zero state
         await Expect(_process.InboxZeroState).ToBeVisibleAsync();
