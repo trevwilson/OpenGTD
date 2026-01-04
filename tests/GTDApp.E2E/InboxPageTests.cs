@@ -10,21 +10,31 @@ namespace GTDApp.E2E;
 [TestClass]
 public class InboxPageTests : PageTest
 {
-    private GtdAppFixture _fixture = null!;
+    private static GtdAppFixture _fixture = null!;
 
-    [TestInitialize]
-    public async Task Setup()
+    [ClassInitialize]
+    public static async Task ClassSetup(TestContext _)
     {
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
+    }
+
+    [ClassCleanup]
+    public static async Task ClassCleanup()
+    {
+        await _fixture.DisposeAsync();
+    }
+
+    [TestInitialize]
+    public void Setup()
+    {
         Page.SetDefaultTimeout(10000);
     }
 
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page first, dropping SignalR connection
-        await _fixture.DisposeAsync();
+        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
     }
 
     [TestMethod]

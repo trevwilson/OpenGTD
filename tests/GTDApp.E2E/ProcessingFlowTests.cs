@@ -11,19 +11,29 @@ namespace GTDApp.E2E;
 [TestClass]
 public class ProcessingFlowTests : PageTest
 {
-    private GtdAppFixture _fixture = null!;
+    private static GtdAppFixture _fixture = null!;
     private InboxPage _inbox = null!;
     private ProcessPage _process = null!;
     private NextActionsPage _nextActions = null!;
     private ProjectsPage _projects = null!;
     private SomedayMaybePage _somedayMaybe = null!;
 
-    [TestInitialize]
-    public async Task Setup()
+    [ClassInitialize]
+    public static async Task ClassSetup(TestContext _)
     {
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
+    }
 
+    [ClassCleanup]
+    public static async Task ClassCleanup()
+    {
+        await _fixture.DisposeAsync();
+    }
+
+    [TestInitialize]
+    public void Setup()
+    {
         // Reduce default timeout - NetworkIdle is unreliable with Blazor's SignalR
         Page.SetDefaultTimeout(10000);
 
@@ -37,8 +47,7 @@ public class ProcessingFlowTests : PageTest
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page first, dropping SignalR connection
-        await _fixture.DisposeAsync();
+        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
     }
 
     /// <summary>
@@ -59,16 +68,12 @@ public class ProcessingFlowTests : PageTest
 
         // 3. Click item to process it
         await _inbox.ClickItemAsync(itemTitle);
-        await Page.WaitForURLAsync(url => url.Contains("/process/"));
 
         // 4. Select "Action" destination and confirm
         await _process.SelectActionAsync();
         await _process.ClickConfirmAsync();
 
-        // 5. Wait for processing to complete (returns to inbox or shows next item)
-        await Page.WaitForLoadStateAsync(LoadState.Load);
-
-        // 6. Navigate to Next Actions and verify the action exists
+        // 5. Navigate to Next Actions and verify the action exists
         await _nextActions.NavigateAsync();
         await Expect(_nextActions.ActionCard(itemTitle)).ToBeVisibleAsync();
     }
@@ -89,10 +94,8 @@ public class ProcessingFlowTests : PageTest
 
         // 2. Process as trash
         await _inbox.ClickItemAsync(itemTitle);
-        await Page.WaitForURLAsync(url => url.Contains("/process/"));
         await _process.SelectTrashAsync();
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 3. Verify item is NOT in inbox anymore
         await _inbox.NavigateAsync();
@@ -121,7 +124,6 @@ public class ProcessingFlowTests : PageTest
         // 2. Click item to process
         // The parsed title should be in the card (without the tokens)
         await _inbox.ClickItemAsync(uniqueId); // Use unique part to find it
-        await Page.WaitForURLAsync(url => url.Contains("/process/"));
 
         // 3. Verify the action destination is selected (should auto-select due to metadata)
         // and the context/priority are pre-populated
@@ -129,7 +131,6 @@ public class ProcessingFlowTests : PageTest
 
         // 4. Confirm processing
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 5. Verify in Next Actions - the action should exist with the clean title
         await _nextActions.NavigateAsync();
@@ -153,7 +154,6 @@ public class ProcessingFlowTests : PageTest
 
         // 2. Click item to process
         await _inbox.ClickItemAsync(uniqueId);
-        await Page.WaitForURLAsync(url => url.Contains("/process/"));
 
         // 3. Select Project destination
         await _process.SelectProjectAsync();
@@ -163,7 +163,6 @@ public class ProcessingFlowTests : PageTest
 
         // 5. Confirm processing
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 6. Navigate to Projects and verify the project exists
         await _projects.NavigateAsync();
@@ -187,14 +186,12 @@ public class ProcessingFlowTests : PageTest
 
         // 2. Click item to process
         await _inbox.ClickItemAsync(uniqueId);
-        await Page.WaitForURLAsync(url => url.Contains("/process/"));
 
         // 3. Select Someday/Maybe destination
         await _process.SelectSomedayAsync();
 
         // 4. Confirm processing
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 5. Navigate to Someday/Maybe and verify the item exists
         await _somedayMaybe.NavigateAsync();
@@ -222,22 +219,18 @@ public class ProcessingFlowTests : PageTest
 
         // 2. Process first item - click to start
         await _inbox.ClickItemAsync(uniqueId1);
-        await Page.WaitForURLAsync(url => url.Contains("/process/"));
 
         // 3. Process first as Action
         await _process.SelectActionAsync();
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 4. Should now show second item (or next item in queue)
         // The page should auto-advance or we navigate to /process
         await _process.NavigateAsync();
-        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 5. Process second as Trash
         await _process.SelectTrashAsync();
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 6. Verify first item is in Next Actions
         await _nextActions.NavigateAsync();
@@ -266,14 +259,12 @@ public class ProcessingFlowTests : PageTest
 
         // 2. Click item to process
         await _inbox.ClickItemAsync(uniqueId);
-        await Page.WaitForURLAsync(url => url.Contains("/process/"));
 
         // 3. Select Reference destination
         await _process.SelectReferenceAsync();
 
         // 4. Confirm processing
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 5. Verify item is NOT in inbox anymore
         await _inbox.NavigateAsync();
@@ -301,10 +292,8 @@ public class ProcessingFlowTests : PageTest
 
         // 2. Process it
         await _inbox.ClickItemAsync(uniqueId);
-        await Page.WaitForURLAsync(url => url.Contains("/process/"));
         await _process.SelectTrashAsync();
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 3. Should show Inbox Zero state
         await Expect(_process.InboxZeroState).ToBeVisibleAsync();

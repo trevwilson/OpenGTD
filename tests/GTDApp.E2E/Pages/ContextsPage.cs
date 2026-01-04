@@ -68,7 +68,8 @@ public class ContextsPage
     public async Task ClickNewContextAsync()
     {
         await NewContextButton.ClickAsync();
-        await _page.WaitForTimeoutAsync(300);
+        // Wait for modal to appear
+        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task CreateContextAsync(string name, string? displayName = null, string? description = null, string? icon = null)
@@ -91,12 +92,14 @@ public class ContextsPage
             await IconInput.FillAsync(icon);
         }
 
-        await CreateContextButton.ClickAsync();
-        await _page.WaitForTimeoutAsync(500);
+        await CreateContextButton.ClickWhenEnabledAsync();
+        // Wait for modal to close
+        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
     }
 
     private async Task TypeInModalInputAsync(string text)
     {
+        await NameInput.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
         await NameInput.ClickAsync();
         await _page.EvaluateAsync(@"
             (text) => {
@@ -107,20 +110,25 @@ public class ContextsPage
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         ", text);
-        await _page.WaitForTimeoutAsync(300);
+        // Wait for Create button to become enabled (form is valid)
+        await CreateContextButton.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task ClickContextAsync(string titleFragment)
     {
         await ContextCard(titleFragment).ClickAsync();
+        // Wait for edit modal to appear
+        await EditModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task DeleteContextAsync(string titleFragment)
     {
         await DeleteButton(titleFragment).ClickAsync();
-        await _page.WaitForTimeoutAsync(300);
-        await ConfirmDeleteButton.ClickAsync();
-        await _page.WaitForTimeoutAsync(500);
+        // Wait for delete confirmation modal
+        await DeleteModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
+        await ConfirmDeleteButton.ClickWhenEnabledAsync();
+        // Wait for modal to close and card to disappear
+        await DeleteModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
     }
 
     public async Task SelectTabAsync(string tabName)
@@ -133,6 +141,7 @@ public class ContextsPage
             _ => throw new ArgumentException($"Unknown tab: {tabName}")
         };
         await tab.ClickAsync();
-        await _page.WaitForTimeoutAsync(300);
+        // Let test assertions (which auto-wait) handle verifying content changed
+        await _page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
     }
 }

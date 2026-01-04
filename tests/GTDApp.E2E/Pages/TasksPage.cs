@@ -74,7 +74,7 @@ public class TasksPage
     public async Task ClickNewTaskAsync()
     {
         await NewTaskButton.ClickAsync();
-        await _page.WaitForTimeoutAsync(300);
+        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task CreateTaskAsync(string title, string? description = null)
@@ -87,12 +87,13 @@ public class TasksPage
             await DescriptionTextarea.FillAsync(description);
         }
 
-        await CreateTaskButton.ClickAsync();
-        await _page.WaitForTimeoutAsync(500);
+        await CreateTaskButton.ClickWhenEnabledAsync();
+        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
     }
 
     private async Task TypeInModalInputAsync(string text)
     {
+        await TitleInput.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
         await TitleInput.ClickAsync();
         await _page.EvaluateAsync(@"
             (text) => {
@@ -103,18 +104,20 @@ public class TasksPage
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         ", text);
-        await _page.WaitForTimeoutAsync(300);
+        await CreateTaskButton.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task ClickTaskAsync(string titleFragment)
     {
         await TaskCard(titleFragment).ClickAsync();
+        await EditModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task CompleteTaskAsync(string titleFragment)
     {
+        var card = TaskCard(titleFragment);
         await CompleteButton(titleFragment).ClickAsync();
-        await _page.WaitForTimeoutAsync(500);
+        await card.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
     }
 
     public async Task SelectStatusTabAsync(string tabName)
@@ -128,18 +131,19 @@ public class TasksPage
             _ => throw new ArgumentException($"Unknown tab: {tabName}")
         };
         await tab.ClickAsync();
-        await _page.WaitForTimeoutAsync(300);
+        await _page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
     }
 
     public async Task FilterByPriorityAsync(string priority)
     {
         await PriorityFilter.SelectOptionAsync(priority);
-        await _page.WaitForTimeoutAsync(300);
+        // Wait for cards to update - at least one network request or DOM change
+        await _page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
     }
 
     public async Task ClearFiltersAsync()
     {
         await ClearFiltersButton.ClickAsync();
-        await _page.WaitForTimeoutAsync(300);
+        await _page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
     }
 }

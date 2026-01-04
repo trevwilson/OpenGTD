@@ -10,14 +10,25 @@ namespace GTDApp.E2E;
 [TestClass]
 public class ContextsPageTests : PageTest
 {
-    private GtdAppFixture _fixture = null!;
+    private static GtdAppFixture _fixture = null!;
     private ContextsPage _contexts = null!;
 
-    [TestInitialize]
-    public async Task Setup()
+    [ClassInitialize]
+    public static async Task ClassSetup(TestContext _)
     {
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
+    }
+
+    [ClassCleanup]
+    public static async Task ClassCleanup()
+    {
+        await _fixture.DisposeAsync();
+    }
+
+    [TestInitialize]
+    public void Setup()
+    {
         Page.SetDefaultTimeout(10000);
         _contexts = new ContextsPage(Page, _fixture.BaseUrl);
     }
@@ -25,8 +36,7 @@ public class ContextsPageTests : PageTest
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page first, dropping SignalR connection
-        await _fixture.DisposeAsync();
+        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
     }
 
     /// <summary>

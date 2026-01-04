@@ -56,14 +56,49 @@ public class ProcessPage
         await BlazorPageHelper.NavigateAndWaitForBlazorAsync(_page, $"{_baseUrl}/process/{itemId}");
     }
 
-    // Simple actions
-    public async Task SelectActionAsync() => await ActionButton.ClickAsync();
-    public async Task SelectProjectAsync() => await ProjectButton.ClickAsync();
-    public async Task SelectDelegateAsync() => await DelegateButton.ClickAsync();
-    public async Task SelectReferenceAsync() => await ReferenceButton.ClickAsync();
-    public async Task SelectSomedayAsync() => await SomedayButton.ClickAsync();
-    public async Task SelectTrashAsync() => await TrashButton.ClickAsync();
-    public async Task ClickConfirmAsync() => await ConfirmButton.ClickAsync();
+    // Destination selection - clicks button and waits for Confirm to become enabled
+    public async Task SelectActionAsync() => await SelectDestinationAsync(ActionButton);
+    public async Task SelectProjectAsync() => await SelectDestinationAsync(ProjectButton);
+    public async Task SelectDelegateAsync() => await SelectDestinationAsync(DelegateButton);
+    public async Task SelectReferenceAsync() => await SelectDestinationAsync(ReferenceButton);
+    public async Task SelectSomedayAsync() => await SelectDestinationAsync(SomedayButton);
+    public async Task SelectTrashAsync() => await SelectDestinationAsync(TrashButton);
+
+    private async Task SelectDestinationAsync(ILocator button)
+    {
+        await button.ClickAsync();
+        // Wait for Confirm button to become enabled (SignalR state update complete)
+        await _page.WaitForFunctionAsync(
+            @"() => {
+                const buttons = [...document.querySelectorAll('button')];
+                const confirm = buttons.find(b => b.textContent.includes('Confirm'));
+                return confirm && !confirm.disabled;
+            }",
+            new PageWaitForFunctionOptions { Timeout = 5000 }
+        );
+    }
+    /// <summary>
+    /// Clicks Confirm and waits for processing to complete.
+    /// After processing, the page either shows the next item, "Inbox Zero", or redirects.
+    /// </summary>
+    public async Task ClickConfirmAsync()
+    {
+        var currentUrl = _page.Url;
+        await ConfirmButton.ClickWhenEnabledAsync();
+
+        // Wait for processing to complete - either URL changes or InboxZero appears
+        await _page.WaitForFunctionAsync(
+            @"(currentUrl) => {
+                // Check if URL changed (redirected to next item or different page)
+                if (window.location.href !== currentUrl) return true;
+                // Check if Inbox Zero message appeared
+                if (document.body.textContent.includes('Inbox Zero')) return true;
+                return false;
+            }",
+            currentUrl,
+            new() { Timeout = 10000 }
+        );
+    }
 
     /// <summary>
     /// Sets the desired outcome field for a project.

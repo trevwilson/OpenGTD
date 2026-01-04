@@ -18,6 +18,7 @@ public class InboxPage
 
     // Selectors - the main value of this class
     public ILocator QuickCaptureInput => _page.Locator("input[placeholder*='Quick capture']");
+    public ILocator AutocompleteDropdown => _page.Locator(".ir-autocomplete-dropdown");
     public ILocator AddButton => _page.Locator("button:has-text('Add')");
     public ILocator ProcessAllButton => _page.Locator("button:has-text('Process All')");
     public ILocator EmptyState => _page.Locator("text=Inbox Zero");
@@ -64,22 +65,29 @@ public class InboxPage
             }
         ", text);
 
-        // Give Blazor time to process the SignalR message
-        await _page.WaitForTimeoutAsync(500);
+        // Wait for Add button to be enabled (indicates Blazor received the input)
+        await AddButton.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task SubmitCaptureAsync()
     {
         // Press Escape first to close any autocomplete dropdown
-        // Without this, Enter would select from dropdown instead of submitting
         await QuickCaptureInput.PressAsync("Escape");
-        await _page.WaitForTimeoutAsync(100);
 
-        // Press Enter to submit - the InboxAutocompleteInput has OnEnter callback
+        // Wait for dropdown to close (if it was open)
+        try
+        {
+            await AutocompleteDropdown.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 1000 });
+        }
+        catch (TimeoutException)
+        {
+            // Dropdown wasn't open, that's fine
+        }
+
+        // Press Enter to submit
         await QuickCaptureInput.PressAsync("Enter");
 
-        // Wait for the item to appear in the list
-        await _page.WaitForTimeoutAsync(500);
+        // The calling code (CaptureItemAsync) waits for the item to appear
     }
 
     /// <summary>
@@ -129,8 +137,16 @@ public class InboxPage
         return parts[0];
     }
 
+    /// <summary>
+    /// Clicks an inbox item and waits for navigation to /process.
+    /// </summary>
     public async Task ClickItemAsync(string titleFragment)
     {
-        await ItemCard(titleFragment).ClickAsync();
+        var card = ItemCard(titleFragment);
+        await card.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
+
+        // Click and wait for navigation to /process
+        await card.ClickAsync();
+        await _page.WaitForURLAsync("**/process/**", new() { Timeout = 10000 });
     }
 }

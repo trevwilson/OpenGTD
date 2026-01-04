@@ -11,15 +11,26 @@ namespace GTDApp.E2E;
 [TestClass]
 public class SomedayMaybePageTests : PageTest
 {
-    private GtdAppFixture _fixture = null!;
+    private static GtdAppFixture _fixture = null!;
     private SomedayMaybePage _somedayMaybe = null!;
     private NextActionsPage _nextActions = null!;
 
-    [TestInitialize]
-    public async Task Setup()
+    [ClassInitialize]
+    public static async Task ClassSetup(TestContext _)
     {
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
+    }
+
+    [ClassCleanup]
+    public static async Task ClassCleanup()
+    {
+        await _fixture.DisposeAsync();
+    }
+
+    [TestInitialize]
+    public void Setup()
+    {
         Page.SetDefaultTimeout(10000);
         _somedayMaybe = new SomedayMaybePage(Page, _fixture.BaseUrl);
         _nextActions = new NextActionsPage(Page, _fixture.BaseUrl);
@@ -28,8 +39,7 @@ public class SomedayMaybePageTests : PageTest
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page first, dropping SignalR connection
-        await _fixture.DisposeAsync();
+        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
     }
 
     /// <summary>
@@ -108,10 +118,7 @@ public class SomedayMaybePageTests : PageTest
         // 2. Convert to action
         await _somedayMaybe.ConvertToActionAsync(uniqueId);
 
-        // 3. Wait for navigation (converts should redirect to /tasks)
-        await Page.WaitForLoadStateAsync(LoadState.Load);
-
-        // 4. Navigate to Someday/Maybe - item should be gone
+        // 3. Navigate to Someday/Maybe - item should be gone
         await _somedayMaybe.NavigateAsync();
         await Expect(_somedayMaybe.ItemCard(uniqueId)).Not.ToBeVisibleAsync();
 
@@ -186,7 +193,6 @@ public class SomedayMaybePageTests : PageTest
         await _somedayMaybe.SelectTabAsync("due for review");
         // Item without review date shouldn't be in "due for review"
         // But the tab should work without errors
-        await Page.WaitForLoadStateAsync(LoadState.Load);
     }
 
     /// <summary>

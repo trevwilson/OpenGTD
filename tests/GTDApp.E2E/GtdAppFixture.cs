@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -91,14 +90,14 @@ public class GtdAppFixture : IAsyncDisposable
         Console.WriteLine($"[Fixture] App built: {phaseSw.ElapsedMilliseconds}ms");
         phaseSw.Restart();
 
-        // Apply migrations
+        // Create database schema directly (faster than running migrations for tests)
         using (var scope = _app.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
-            await dbContext.Database.MigrateAsync();
+            await dbContext.Database.EnsureCreatedAsync();
         }
 
-        Console.WriteLine($"[Fixture] Migrations applied: {phaseSw.ElapsedMilliseconds}ms");
+        Console.WriteLine($"[Fixture] Database created: {phaseSw.ElapsedMilliseconds}ms");
         phaseSw.Restart();
 
         // Configure middleware (matching Program.cs)

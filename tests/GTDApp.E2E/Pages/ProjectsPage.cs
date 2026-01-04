@@ -62,7 +62,7 @@ public class ProjectsPage
     public async Task ClickNewProjectAsync()
     {
         await NewProjectButton.ClickAsync();
-        await _page.WaitForTimeoutAsync(300); // Wait for modal animation
+        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task CreateProjectAsync(string title, string? description = null, string? desiredOutcome = null, string? firstAction = null)
@@ -85,12 +85,13 @@ public class ProjectsPage
             await FirstNextActionInput.FillAsync(firstAction);
         }
 
-        await CreateProjectButton.ClickAsync();
-        await _page.WaitForTimeoutAsync(500); // Wait for modal to close and data to refresh
+        await CreateProjectButton.ClickWhenEnabledAsync();
+        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
     }
 
     private async Task TypeInModalInputAsync(ILocator input, string text)
     {
+        await input.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
         await input.ClickAsync();
         await _page.EvaluateAsync(@"
             (text) => {
@@ -101,7 +102,8 @@ public class ProjectsPage
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         ", text);
-        await _page.WaitForTimeoutAsync(300);
+        // Wait for Create button to be visible (form processed)
+        await CreateProjectButton.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task ClickProjectAsync(string titleFragment)
@@ -111,8 +113,10 @@ public class ProjectsPage
 
     public async Task CompleteProjectAsync(string titleFragment)
     {
+        var card = ProjectCard(titleFragment);
         await CompleteButton(titleFragment).ClickAsync();
-        await _page.WaitForTimeoutAsync(500);
+        // Wait for card to disappear (moved to completed tab)
+        await card.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
     }
 
     public async Task SelectTabAsync(string tabName)
@@ -126,6 +130,6 @@ public class ProjectsPage
             _ => throw new ArgumentException($"Unknown tab: {tabName}")
         };
         await tab.ClickAsync();
-        await _page.WaitForTimeoutAsync(300);
+        await _page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
     }
 }

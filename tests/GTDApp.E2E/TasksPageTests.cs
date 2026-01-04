@@ -11,16 +11,27 @@ namespace GTDApp.E2E;
 [TestClass]
 public class TasksPageTests : PageTest
 {
-    private GtdAppFixture _fixture = null!;
+    private static GtdAppFixture _fixture = null!;
     private TasksPage _tasks = null!;
     private InboxPage _inbox = null!;
     private ProcessPage _process = null!;
 
-    [TestInitialize]
-    public async Task Setup()
+    [ClassInitialize]
+    public static async Task ClassSetup(TestContext _)
     {
         _fixture = new GtdAppFixture();
         await _fixture.StartAsync();
+    }
+
+    [ClassCleanup]
+    public static async Task ClassCleanup()
+    {
+        await _fixture.DisposeAsync();
+    }
+
+    [TestInitialize]
+    public void Setup()
+    {
         Page.SetDefaultTimeout(10000);
         _tasks = new TasksPage(Page, _fixture.BaseUrl);
         _inbox = new InboxPage(Page, _fixture.BaseUrl);
@@ -30,8 +41,7 @@ public class TasksPageTests : PageTest
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page first, dropping SignalR connection
-        await _fixture.DisposeAsync();
+        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
     }
 
     /// <summary>
@@ -157,10 +167,8 @@ public class TasksPageTests : PageTest
 
         // 2. Process to action
         await _inbox.ClickItemAsync(uniqueId);
-        await Page.WaitForURLAsync(url => url.Contains("/process/"));
         await _process.SelectActionAsync();
         await _process.ClickConfirmAsync();
-        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // 3. Navigate to tasks and verify it's there
         await _tasks.NavigateAsync();
