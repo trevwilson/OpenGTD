@@ -378,7 +378,7 @@ public class ProcessingService : IProcessingService
                         break;
 
                     case ProcessingOutcome.ConvertedToProject:
-                        // Also delete Count > 0nitial action created with the project
+                        // Also delete any initial action created with the project
                         var projectActions = await context.ActionItems
                             .Where(a => a.ProjectId == record.CreatedEntityId.Value)
                             .ToListAsync();

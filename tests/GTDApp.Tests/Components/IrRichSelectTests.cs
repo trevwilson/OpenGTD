@@ -200,7 +200,7 @@ public class IrRichSelectTests : ComponentTestBase
 
         // Assert
         var options = cut.FindAll(".ir-rich-select-option");
-        options.First().TextContent.Should().Contain("(Clear selection)");
+        options[0].TextContent.Should().Contain("(Clear selection)");
     }
 
     [Test]
@@ -217,7 +217,7 @@ public class IrRichSelectTests : ComponentTestBase
 
         // Assert - first option should be "alpha", not "(None)"
         var options = cut.FindAll(".ir-rich-select-option");
-        options.First().TextContent.Should().Contain("alpha");
+        options[0].TextContent.Should().Contain("alpha");
         options.Should().HaveCount(4); // No null option
     }
 
@@ -237,7 +237,7 @@ public class IrRichSelectTests : ComponentTestBase
         await cut.Find(".ir-rich-select-trigger").ClickAsync(new MouseEventArgs());
 
         // Act - click the null option (first one)
-        var noneOption = cut.FindAll(".ir-rich-select-option").First();
+        var noneOption = cut.FindAll(".ir-rich-select-option")[0];
         await noneOption.ClickAsync(new MouseEventArgs());
 
         // Assert
@@ -299,7 +299,7 @@ public class IrRichSelectTests : ComponentTestBase
         // Assert - only "gamma" should match
         var options = cut.FindAll(".ir-rich-select-option");
         options.Should().HaveCount(1);
-        options.First().TextContent.Should().Contain("gamma");
+        options[0].TextContent.Should().Contain("gamma");
     }
 
     [Test]

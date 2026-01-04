@@ -8,9 +8,11 @@ When evaluating architectural changes, technology adoption, or significant refac
 
 ## Best Practices
 
-Don't close a bead (used for task tracking) until just before you commit the changes that complete it. This will ensure you get user approval that the required work is actually done.
+### External Library Documentation
 
-Write TODO comments, especially when your work leads you to a realization about the project or code that isn't specifically related to what you're working on. Try to make these notes helpful for both humans and future AI agents, and bring them up to your current user when writing them so that they can decide how to address them and structure commits.
+When implementing features using external libraries (Blazor components, NuGet packages, etc.), use Context7 MCP to check current documentation before writing code. Training data may be outdated.
+
+Don't close a bead (used for task tracking) until just before you commit the changes that complete it. This will ensure you get user approval that the required work is actually done.
 
 ### "Owner vs Consumer" Principle for Code Placement
 

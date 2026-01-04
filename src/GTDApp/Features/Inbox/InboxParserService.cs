@@ -270,6 +270,9 @@ public partial class InboxParserService : IInboxParserService
     private static string CleanWhitespace(string text)
     {
         // Replace multiple spaces with single space, trim
-        return Regex.Replace(text.Trim(), @"\s+", " ");
+        return WhitespaceRegex().Replace(text.Trim(), " ");
     }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespaceRegex();
 }

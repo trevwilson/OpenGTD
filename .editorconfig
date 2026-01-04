@@ -1,2 +1,24 @@
+[*.cs]
+# Promote important categories to warnings (visible in builds)
+dotnet_analyzer_diagnostic.category-Security.severity = warning
+dotnet_analyzer_diagnostic.category-Reliability.severity = warning
+
+# Suppress noisy categories
+dotnet_analyzer_diagnostic.category-Style.severity = none
+dotnet_analyzer_diagnostic.category-Performance.severity = suggestion
+
+# Suppress specific noisy diagnostics
+dotnet_diagnostic.CA1848.severity = none  # Use the LoggerMessage delegates
+dotnet_diagnostic.CA1304.severity = none  # Specify CultureInfo
+dotnet_diagnostic.CA1305.severity = none  # Specify IFormatProvider
+dotnet_diagnostic.CA1311.severity = none  # Specify a culture or use an invariant version
+dotnet_diagnostic.CA1716.severity = none  # Avoid keywords in namespaces
+dotnet_diagnostic.CA1873.severity = none  # Guard logging evaluations behind isEnabled checks (or use LoggerMessage)
+
 [src/GTDApp/Infrastructure/Migrations/**]
 generated_code = true
+
+[tests/**/*.cs]
+dotnet_diagnostic.CA1816.severity = none  # GC.SuppressFinalize in test Dispose
+dotnet_diagnostic.CA1852.severity = none  # Seal test helper classes
+dotnet_diagnostic.CA1861.severity = none  # Static readonly arrays in tests

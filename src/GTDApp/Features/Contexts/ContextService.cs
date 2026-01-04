@@ -89,6 +89,8 @@ public class ContextService : IContextService
         using var context = _contextFactory.CreateDbContext();
 
         // Validate Name is unique (case-insensitive)
+        // Note: ToLower() prevents index usage, but Contexts table is tiny (~10 rows).
+        // Proper fix would be COLLATE NOCASE on column, but not worth complexity here.
         var nameExists = await context.Contexts
             .AnyAsync(c => c.Name.ToLower() == dto.Name.ToLower());
         if (nameExists)
@@ -157,6 +159,7 @@ public class ContextService : IContextService
         }
 
         // Validate Name is unique (case-insensitive, excluding current context)
+        // Note: ToLower() prevents index usage, but Contexts table is tiny (~10 rows).
         var nameExists = await context.Contexts
             .AnyAsync(c => c.Id != id && c.Name.ToLower() == dto.Name.ToLower());
         if (nameExists)

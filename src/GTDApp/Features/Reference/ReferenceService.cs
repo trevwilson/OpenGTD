@@ -44,6 +44,11 @@ public class ReferenceService : IReferenceService
 
         if (!string.IsNullOrWhiteSpace(searchText))
         {
+            // Note: ToLower() prevents index usage (full table scan). At scale, consider:
+            // - Column-level COLLATE NOCASE (but SQLite COLLATE doesn't work with LIKE/Contains)
+            // - Full-text search index
+            // - Application-side filtering after indexed date-range query
+            // For now, acceptable for low-thousands of reference items.
             var search = searchText.ToLower();
             query = query.Where(r =>
                 r.Title.ToLower().Contains(search) ||

@@ -323,7 +323,7 @@ public enum SeedDataOption
 
     /// <summary>
     /// UI testing seed data - maximum visual variety for design iteration.
-    /// MCount > 0h different priorities, contexts, deadlines, energy levels.
+    /// Many tasks with different priorities, contexts, deadlines, energy levels.
     /// Large inbox for testing inbox UI.
     /// </summary>
     UITesting = 3
