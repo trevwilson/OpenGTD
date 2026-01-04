@@ -5,7 +5,7 @@ namespace GTDApp.E2E.Pages;
 /// <summary>
 /// Page helper for /contexts - keeps selectors in one place.
 /// </summary>
-public class ContextsPage
+public partial class ContextsPage
 {
     private readonly IPage _page;
     private readonly string _baseUrl;
@@ -26,8 +26,14 @@ public class ContextsPage
 
     // Tabs - use exact text match to avoid 'Active' matching 'Inactive'
     public ILocator AllTab => _page.Locator(".ir-tab", new() { HasTextString = "All" }).First;
-    public ILocator ActiveTab => _page.GetByRole(AriaRole.Tab, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Active") });
-    public ILocator InactiveTab => _page.GetByRole(AriaRole.Tab, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Inactive") });
+    public ILocator ActiveTab => _page.GetByRole(AriaRole.Tab, new() { NameRegex = ActiveTabRegex() });
+    public ILocator InactiveTab => _page.GetByRole(AriaRole.Tab, new() { NameRegex = InactiveTabRegex() });
+
+    [System.Text.RegularExpressions.GeneratedRegex("^Active")]
+    private static partial System.Text.RegularExpressions.Regex ActiveTabRegex();
+
+    [System.Text.RegularExpressions.GeneratedRegex("^Inactive")]
+    private static partial System.Text.RegularExpressions.Regex InactiveTabRegex();
 
     // Context cards
     public ILocator ContextCard(string titleFragment) =>

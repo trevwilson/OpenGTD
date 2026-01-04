@@ -735,7 +735,7 @@ public class EditActionModalTests : ComponentTestBase
         cut.Markup.Should().Contain("Another task");
 
         // Add Prerequisite button should exist but be disabled without selection
-        var addPrereqButton = cut.FindAll("button:contains('Add Prerequisite')").Last();
+        var addPrereqButton = cut.FindAll("button:contains('Add Prerequisite')")[^1];
         addPrereqButton.HasAttribute("disabled").Should().BeTrue();
     }
 
