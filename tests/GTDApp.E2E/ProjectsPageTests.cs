@@ -1,6 +1,5 @@
 using GTDApp.E2E.Pages;
 using Microsoft.Playwright;
-using Microsoft.Playwright.MSTest;
 
 namespace GTDApp.E2E;
 
@@ -9,7 +8,7 @@ namespace GTDApp.E2E;
 /// Tests project management features: create, view, complete, filter.
 /// </summary>
 [TestClass]
-public class ProjectsPageTests : PageTest
+public class ProjectsPageTests : TracingPageTest
 {
     private static GtdAppFixture _fixture = null!;
     private ProjectsPage _projects = null!;
@@ -28,8 +27,9 @@ public class ProjectsPageTests : PageTest
     }
 
     [TestInitialize]
-    public void Setup()
+    public async Task Setup()
     {
+        await StartTracingAsync();
         Page.SetDefaultTimeout(10000);
         _projects = new ProjectsPage(Page, _fixture.BaseUrl);
     }
@@ -37,7 +37,8 @@ public class ProjectsPageTests : PageTest
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
+        await StopTracingAsync();
+        await Page.CloseAsync();
     }
 
     /// <summary>
@@ -171,10 +172,8 @@ public class ProjectsPageTests : PageTest
         // 2. Click on the project
         await _projects.ClickProjectAsync(uniqueId);
 
-        // 3. Verify we navigated to the detail page
-        await Page.WaitForURLAsync(url => url.Contains("/projects/"));
-
-        // 4. Verify the project title is visible on the detail page (uses inline text component)
+        // 3. Verify the project title is visible on the detail page (uses inline text component)
+        // This implicitly waits for navigation since the element only exists on the detail page
         var detailTitle = Page.Locator($".ir-inline-text-display:has-text('{uniqueId}'), .ir-inline-text-input:has-text('{uniqueId}')");
         await Expect(detailTitle).ToBeVisibleAsync();
     }

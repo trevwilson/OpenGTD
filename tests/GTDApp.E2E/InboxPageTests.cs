@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Microsoft.Playwright;
-using Microsoft.Playwright.MSTest;
 
 namespace GTDApp.E2E;
 
@@ -8,7 +7,7 @@ namespace GTDApp.E2E;
 /// E2E tests for the Inbox page.
 /// </summary>
 [TestClass]
-public class InboxPageTests : PageTest
+public class InboxPageTests : TracingPageTest
 {
     private static GtdAppFixture _fixture = null!;
 
@@ -26,15 +25,17 @@ public class InboxPageTests : PageTest
     }
 
     [TestInitialize]
-    public void Setup()
+    public async Task Setup()
     {
+        await StartTracingAsync();
         Page.SetDefaultTimeout(10000);
     }
 
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
+        await StopTracingAsync();
+        await Page.CloseAsync();
     }
 
     [TestMethod]

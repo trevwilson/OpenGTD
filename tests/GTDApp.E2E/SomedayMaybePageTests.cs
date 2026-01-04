@@ -1,6 +1,5 @@
 using GTDApp.E2E.Pages;
 using Microsoft.Playwright;
-using Microsoft.Playwright.MSTest;
 
 namespace GTDApp.E2E;
 
@@ -9,7 +8,7 @@ namespace GTDApp.E2E;
 /// Tests item management: create, edit, convert to action, delete.
 /// </summary>
 [TestClass]
-public class SomedayMaybePageTests : PageTest
+public class SomedayMaybePageTests : TracingPageTest
 {
     private static GtdAppFixture _fixture = null!;
     private SomedayMaybePage _somedayMaybe = null!;
@@ -29,8 +28,9 @@ public class SomedayMaybePageTests : PageTest
     }
 
     [TestInitialize]
-    public void Setup()
+    public async Task Setup()
     {
+        await StartTracingAsync();
         Page.SetDefaultTimeout(10000);
         _somedayMaybe = new SomedayMaybePage(Page, _fixture.BaseUrl);
         _nextActions = new NextActionsPage(Page, _fixture.BaseUrl);
@@ -39,7 +39,8 @@ public class SomedayMaybePageTests : PageTest
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
+        await StopTracingAsync();
+        await Page.CloseAsync();
     }
 
     /// <summary>

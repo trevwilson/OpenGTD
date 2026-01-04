@@ -64,18 +64,9 @@ public class ProcessPage
     public async Task SelectSomedayAsync() => await SelectDestinationAsync(SomedayButton);
     public async Task SelectTrashAsync() => await SelectDestinationAsync(TrashButton);
 
-    private async Task SelectDestinationAsync(ILocator button)
+    private static async Task SelectDestinationAsync(ILocator button)
     {
         await button.ClickAsync();
-        // Wait for Confirm button to become enabled (SignalR state update complete)
-        await _page.WaitForFunctionAsync(
-            @"() => {
-                const buttons = [...document.querySelectorAll('button')];
-                const confirm = buttons.find(b => b.textContent.includes('Confirm'));
-                return confirm && !confirm.disabled;
-            }",
-            new PageWaitForFunctionOptions { Timeout = 5000 }
-        );
     }
     /// <summary>
     /// Clicks Confirm and waits for processing to complete.
@@ -83,21 +74,9 @@ public class ProcessPage
     /// </summary>
     public async Task ClickConfirmAsync()
     {
-        var currentUrl = _page.Url;
-        await ConfirmButton.ClickWhenEnabledAsync();
-
-        // Wait for processing to complete - either URL changes or InboxZero appears
-        await _page.WaitForFunctionAsync(
-            @"(currentUrl) => {
-                // Check if URL changed (redirected to next item or different page)
-                if (window.location.href !== currentUrl) return true;
-                // Check if Inbox Zero message appeared
-                if (document.body.textContent.includes('Inbox Zero')) return true;
-                return false;
-            }",
-            currentUrl,
-            new() { Timeout = 10000 }
-        );
+        await ConfirmButton.ClickAsync();
+        // Callers handle their own timing - either by navigating elsewhere
+        // (which blocks until complete) or asserting expected outcomes
     }
 
     /// <summary>

@@ -1,5 +1,4 @@
 using GTDApp.E2E.Pages;
-using Microsoft.Playwright.MSTest;
 
 namespace GTDApp.E2E;
 
@@ -8,7 +7,7 @@ namespace GTDApp.E2E;
 /// Tests context management: create, edit, delete, filter by status.
 /// </summary>
 [TestClass]
-public class ContextsPageTests : PageTest
+public class ContextsPageTests : TracingPageTest
 {
     private static GtdAppFixture _fixture = null!;
     private ContextsPage _contexts = null!;
@@ -27,8 +26,9 @@ public class ContextsPageTests : PageTest
     }
 
     [TestInitialize]
-    public void Setup()
+    public async Task Setup()
     {
+        await StartTracingAsync();
         Page.SetDefaultTimeout(10000);
         _contexts = new ContextsPage(Page, _fixture.BaseUrl);
     }
@@ -36,7 +36,8 @@ public class ContextsPageTests : PageTest
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
+        await StopTracingAsync();
+        await Page.CloseAsync();
     }
 
     /// <summary>

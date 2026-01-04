@@ -62,7 +62,6 @@ public class ProjectsPage
     public async Task ClickNewProjectAsync()
     {
         await NewProjectButton.ClickAsync();
-        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task CreateProjectAsync(string title, string? description = null, string? desiredOutcome = null, string? firstAction = null)
@@ -85,13 +84,11 @@ public class ProjectsPage
             await FirstNextActionInput.FillAsync(firstAction);
         }
 
-        await CreateProjectButton.ClickWhenEnabledAsync();
-        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
+        await CreateProjectButton.ClickAsync();
     }
 
     private async Task TypeInModalInputAsync(ILocator input, string text)
     {
-        await input.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
         await input.ClickAsync();
         await _page.EvaluateAsync(@"
             (text) => {
@@ -102,8 +99,6 @@ public class ProjectsPage
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         ", text);
-        // Wait for Create button to be visible (form processed)
-        await CreateProjectButton.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task ClickProjectAsync(string titleFragment)
@@ -113,10 +108,7 @@ public class ProjectsPage
 
     public async Task CompleteProjectAsync(string titleFragment)
     {
-        var card = ProjectCard(titleFragment);
         await CompleteButton(titleFragment).ClickAsync();
-        // Wait for card to disappear (moved to completed tab)
-        await card.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
     }
 
     public async Task SelectTabAsync(string tabName)

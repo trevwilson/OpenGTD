@@ -10,32 +10,6 @@ namespace GTDApp.E2E.Pages;
 public static class BlazorPageHelper
 {
     /// <summary>
-    /// Clicks a button after waiting for it to be enabled.
-    /// Use for buttons that depend on form state (Save, Confirm, Create, Delete, etc.)
-    /// since Blazor's SignalR state updates may not be immediate.
-    /// </summary>
-    public static async Task ClickWhenEnabledAsync(this ILocator button, int timeoutMs = 5000)
-    {
-        // Wait for button to exist and be visible
-        await button.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = timeoutMs });
-
-        // Poll until button is enabled (Blazor state propagation via SignalR)
-        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
-        while (DateTime.UtcNow < deadline)
-        {
-            if (!await button.IsDisabledAsync())
-            {
-                await button.ClickAsync();
-                return;
-            }
-            await Task.Delay(50);
-        }
-
-        // Final attempt - will throw if still disabled
-        await button.ClickAsync();
-    }
-
-    /// <summary>
     /// Navigates to a URL and waits for Blazor to be ready.
     /// Uses Load state (not NetworkIdle) since SignalR keeps connection active.
     /// </summary>

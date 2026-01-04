@@ -1,6 +1,5 @@
 using GTDApp.E2E.Pages;
 using Microsoft.Playwright;
-using Microsoft.Playwright.MSTest;
 
 namespace GTDApp.E2E;
 
@@ -9,7 +8,7 @@ namespace GTDApp.E2E;
 /// Tests task management: create, complete, filter, edit.
 /// </summary>
 [TestClass]
-public class TasksPageTests : PageTest
+public class TasksPageTests : TracingPageTest
 {
     private static GtdAppFixture _fixture = null!;
     private TasksPage _tasks = null!;
@@ -30,8 +29,9 @@ public class TasksPageTests : PageTest
     }
 
     [TestInitialize]
-    public void Setup()
+    public async Task Setup()
     {
+        await StartTracingAsync();
         Page.SetDefaultTimeout(10000);
         _tasks = new TasksPage(Page, _fixture.BaseUrl);
         _inbox = new InboxPage(Page, _fixture.BaseUrl);
@@ -41,7 +41,8 @@ public class TasksPageTests : PageTest
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
+        await StopTracingAsync();
+        await Page.CloseAsync();
     }
 
     /// <summary>

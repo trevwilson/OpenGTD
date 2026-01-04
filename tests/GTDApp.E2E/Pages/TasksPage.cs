@@ -74,7 +74,6 @@ public class TasksPage
     public async Task ClickNewTaskAsync()
     {
         await NewTaskButton.ClickAsync();
-        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task CreateTaskAsync(string title, string? description = null)
@@ -87,13 +86,11 @@ public class TasksPage
             await DescriptionTextarea.FillAsync(description);
         }
 
-        await CreateTaskButton.ClickWhenEnabledAsync();
-        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
+        await CreateTaskButton.ClickAsync();
     }
 
     private async Task TypeInModalInputAsync(string text)
     {
-        await TitleInput.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
         await TitleInput.ClickAsync();
         await _page.EvaluateAsync(@"
             (text) => {
@@ -104,20 +101,16 @@ public class TasksPage
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         ", text);
-        await CreateTaskButton.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task ClickTaskAsync(string titleFragment)
     {
         await TaskCard(titleFragment).ClickAsync();
-        await EditModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task CompleteTaskAsync(string titleFragment)
     {
-        var card = TaskCard(titleFragment);
         await CompleteButton(titleFragment).ClickAsync();
-        await card.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
     }
 
     public async Task SelectStatusTabAsync(string tabName)

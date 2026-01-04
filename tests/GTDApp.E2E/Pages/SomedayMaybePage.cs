@@ -70,7 +70,6 @@ public class SomedayMaybePage
     public async Task ClickNewItemAsync()
     {
         await NewItemButton.ClickAsync();
-        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task CreateItemAsync(string title, string? description = null, string? category = null)
@@ -88,13 +87,11 @@ public class SomedayMaybePage
             await CategoryInput.FillAsync(category);
         }
 
-        await CreateItemButton.ClickWhenEnabledAsync();
-        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
+        await CreateItemButton.ClickAsync();
     }
 
     private async Task TypeInModalInputAsync(string text)
     {
-        await TitleInput.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
         await TitleInput.ClickAsync();
         await _page.EvaluateAsync(@"
             (text) => {
@@ -105,7 +102,6 @@ public class SomedayMaybePage
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         ", text);
-        await CreateItemButton.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task ClickItemAsync(string titleFragment)
@@ -116,17 +112,13 @@ public class SomedayMaybePage
     public async Task ConvertToActionAsync(string titleFragment)
     {
         await ConvertToActionButton(titleFragment).ClickAsync();
-        await ConvertModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
-        await ConvertButton.ClickWhenEnabledAsync();
-        await ConvertModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
+        await ConvertButton.ClickAsync();
     }
 
     public async Task DeleteItemAsync(string titleFragment)
     {
         await DeleteButton(titleFragment).ClickAsync();
-        await DeleteModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
-        await ConfirmDeleteButton.ClickWhenEnabledAsync();
-        await DeleteModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
+        await ConfirmDeleteButton.ClickAsync();
     }
 
     public async Task SelectTabAsync(string tabName)

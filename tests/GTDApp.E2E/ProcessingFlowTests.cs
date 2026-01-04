@@ -1,6 +1,5 @@
 using GTDApp.E2E.Pages;
 using Microsoft.Playwright;
-using Microsoft.Playwright.MSTest;
 
 namespace GTDApp.E2E;
 
@@ -9,7 +8,7 @@ namespace GTDApp.E2E;
 /// Tests real user behavior through the full stack.
 /// </summary>
 [TestClass]
-public class ProcessingFlowTests : PageTest
+public class ProcessingFlowTests : TracingPageTest
 {
     private static GtdAppFixture _fixture = null!;
     private InboxPage _inbox = null!;
@@ -32,8 +31,10 @@ public class ProcessingFlowTests : PageTest
     }
 
     [TestInitialize]
-    public void Setup()
+    public async Task Setup()
     {
+        await StartTracingAsync();
+
         // Reduce default timeout - NetworkIdle is unreliable with Blazor's SignalR
         Page.SetDefaultTimeout(10000);
 
@@ -47,7 +48,8 @@ public class ProcessingFlowTests : PageTest
     [TestCleanup]
     public async Task Cleanup()
     {
-        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
+        await StopTracingAsync();
+        await Page.CloseAsync();
     }
 
     /// <summary>

@@ -74,8 +74,7 @@ public partial class ContextsPage
     public async Task ClickNewContextAsync()
     {
         await NewContextButton.ClickAsync();
-        // Wait for modal to appear
-        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
+        // NameInput.ClickAsync() in the next step waits for it to be visible
     }
 
     public async Task CreateContextAsync(string name, string? displayName = null, string? description = null, string? icon = null)
@@ -98,14 +97,12 @@ public partial class ContextsPage
             await IconInput.FillAsync(icon);
         }
 
-        await CreateContextButton.ClickWhenEnabledAsync();
-        // Wait for modal to close
-        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
+        await CreateContextButton.ClickAsync();
+        // Callers assert the created item is visible, which implies modal closed
     }
 
     private async Task TypeInModalInputAsync(string text)
     {
-        await NameInput.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
         await NameInput.ClickAsync();
         await _page.EvaluateAsync(@"
             (text) => {
@@ -116,25 +113,20 @@ public partial class ContextsPage
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
         ", text);
-        // Wait for Create button to become enabled (form is valid)
-        await CreateContextButton.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
     }
 
     public async Task ClickContextAsync(string titleFragment)
     {
         await ContextCard(titleFragment).ClickAsync();
-        // Wait for edit modal to appear
-        await EditModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
+        // Test asserts EditModal is visible, which handles timing
     }
 
     public async Task DeleteContextAsync(string titleFragment)
     {
         await DeleteButton(titleFragment).ClickAsync();
-        // Wait for delete confirmation modal
-        await DeleteModal.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
-        await ConfirmDeleteButton.ClickWhenEnabledAsync();
-        // Wait for modal to close and card to disappear
-        await DeleteModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 5000 });
+        // ConfirmDeleteButton.ClickAsync() waits for button to be actionable
+        await ConfirmDeleteButton.ClickAsync();
+        // Callers assert the item is gone, which implies modal closed and delete completed
     }
 
     public async Task SelectTabAsync(string tabName)

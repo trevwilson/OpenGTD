@@ -64,30 +64,18 @@ public class InboxPage
                 input.dispatchEvent(changeEvent);
             }
         ", text);
-
-        // Wait for Add button to be enabled (indicates Blazor received the input)
-        await AddButton.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
+        // No explicit wait needed - SubmitCaptureAsync clicks the Add button,
+        // and Playwright's actionability checks wait for it to be enabled
     }
 
     public async Task SubmitCaptureAsync()
     {
-        // Press Escape first to close any autocomplete dropdown
+        // Press Escape first to close any autocomplete dropdown that might intercept the click
         await QuickCaptureInput.PressAsync("Escape");
 
-        // Wait for dropdown to close (if it was open)
-        try
-        {
-            await AutocompleteDropdown.WaitForAsync(new() { State = WaitForSelectorState.Hidden, Timeout = 1000 });
-        }
-        catch (TimeoutException)
-        {
-            // Dropdown wasn't open, that's fine
-        }
-
-        // Press Enter to submit
-        await QuickCaptureInput.PressAsync("Enter");
-
-        // The calling code (CaptureItemAsync) waits for the item to appear
+        // Click the Add button - Playwright's actionability checks will wait for it
+        // to be visible, stable, and enabled before clicking
+        await AddButton.ClickAsync();
     }
 
     /// <summary>
@@ -142,11 +130,8 @@ public class InboxPage
     /// </summary>
     public async Task ClickItemAsync(string titleFragment)
     {
-        var card = ItemCard(titleFragment);
-        await card.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 5000 });
-
-        // Click and wait for navigation to /process
-        await card.ClickAsync();
-        await _page.WaitForURLAsync("**/process/**", new() { Timeout = 10000 });
+        await ItemCard(titleFragment).ClickAsync();
+        // Wait for the process page header to appear (more reliable than URL for Blazor SPA navigation)
+        await _page.Locator("h1:has-text('Process Inbox'), .ir-header-title:has-text('Process')").WaitForAsync(new() { Timeout = 10000 });
     }
 }
