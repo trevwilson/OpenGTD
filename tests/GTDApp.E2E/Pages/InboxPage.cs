@@ -22,6 +22,7 @@ public class InboxPage
     public ILocator AddButton => _page.Locator("button:has-text('Add')");
     public ILocator ProcessAllButton => _page.Locator("button:has-text('Process All')");
     public ILocator EmptyState => _page.Locator("text=Inbox Zero");
+    public ILocator AllItemCards => _page.Locator(".ir-inbox-card");
 
     public ILocator ItemCard(string titleFragment) =>
         _page.Locator($".ir-inbox-card:has-text('{titleFragment}')");

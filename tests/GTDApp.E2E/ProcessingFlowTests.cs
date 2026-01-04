@@ -284,6 +284,17 @@ public class ProcessingFlowTests : TracingPageTest
     [TestMethod]
     public async Task ProcessAllItems_ShowsInboxZeroState()
     {
+        // Clear any leftover items from previous tests in this class
+        await _inbox.NavigateAsync();
+        while (await _inbox.AllItemCards.CountAsync() > 0)
+        {
+            var firstCard = _inbox.AllItemCards.First;
+            await firstCard.ClickAsync();
+            await Page.WaitForURLAsync("**/process/**", new() { Timeout = 10000 });
+            await _process.SelectTrashAsync();
+            await _process.ClickConfirmAsync();
+        }
+
         var uniqueId = Guid.NewGuid().ToString("N")[..8];
         var itemTitle = $"Single item {uniqueId}";
 
