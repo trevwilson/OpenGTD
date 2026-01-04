@@ -63,10 +63,10 @@ dotnet run --project src/GTDApp
 dotnet test --project tests/GTDApp.Tests
 
 # Run a single test class
-dotnet test --project tests/GTDApp.Tests --filter "*/InboxServiceTests/*"
+dotnet test --project tests/GTDApp.Tests --treenode-filter "/*/*/InboxServiceTests/*"
 
 # Run a single test method
-dotnet test --project tests/GTDApp.Tests --filter "*/InboxServiceTests/CreateAsync_ValidItem_ReturnsCreatedItem"
+dotnet test --project tests/GTDApp.Tests --treenode-filter "*/*/InboxServiceTests/CreateAsync_ValidItem_ReturnsCreatedItem"
 
 # Run E2E tests (uses MSTest/Playwright, requires browsers: ~/.dotnet/tools/playwright install chromium)
 dotnet test --project tests/GTDApp.E2E

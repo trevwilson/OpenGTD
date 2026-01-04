@@ -10,12 +10,39 @@ namespace GTDApp.E2E;
 [TestClass]
 public class InboxPageTests : PageTest
 {
+    private static GtdAppFixture _fixture = null!;
+
+    [ClassInitialize]
+    public static async Task ClassSetup(TestContext _)
+    {
+        _fixture = new GtdAppFixture();
+        await _fixture.StartAsync();
+    }
+
+    [ClassCleanup]
+    public static async Task ClassCleanup()
+    {
+        await _fixture.DisposeAsync();
+    }
+
+    [TestInitialize]
+    public void Setup()
+    {
+        Page.SetDefaultTimeout(10000);
+    }
+
+    [TestCleanup]
+    public async Task Cleanup()
+    {
+        await Page.CloseAsync();  // Close browser page, dropping SignalR connection
+    }
+
     [TestMethod]
     public async Task InboxPage_NavigatesSuccessfully()
     {
         // Act
-        await Page.GotoAsync($"{TestSetup.BaseUrl}/inbox");
-        await Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Page.GotoAsync($"{_fixture.BaseUrl}/inbox");
+        await Page.WaitForLoadStateAsync(LoadState.Load);
 
         // Assert - page should have loaded and contain expected content
         var title = await Page.TitleAsync();

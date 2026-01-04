@@ -1,12 +1,12 @@
-using System.Net;
-using System.Net.Sockets;
+using System.Diagnostics;
 using GTDApp.Infrastructure;
 using GTDApp.Shared.Persistence;
 using GTDApp.Web.Components;
 using GTDApp.Web.Middleware;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,7 +15,7 @@ namespace GTDApp.E2E;
 
 /// <summary>
 /// Test fixture that starts a real Kestrel server for E2E testing with Playwright.
-/// Uses an isolated SQLite database file for test isolation.
+/// Directly bootstraps the app similar to Program.cs but with test-specific configuration.
 /// </summary>
 public class GtdAppFixture : IAsyncDisposable
 {
@@ -38,11 +38,27 @@ public class GtdAppFixture : IAsyncDisposable
     /// </summary>
     public async Task StartAsync()
     {
-        var port = GetRandomAvailablePort();
-        var builder = WebApplication.CreateBuilder();
+        var totalSw = Stopwatch.StartNew();
+        var phaseSw = Stopwatch.StartNew();
 
-        // Configure to use a specific port
-        builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
+        // Find paths - we need the source directory for wwwroot static files
+        var gtdAppProjectDir = FindGtdAppProjectDirectory();
+        var gtdAppAssembly = typeof(App).Assembly;
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            // ApplicationName must match the assembly name for Blazor to find its resources
+            ApplicationName = gtdAppAssembly.GetName().Name,
+            // ContentRootPath for static files and configuration
+            ContentRootPath = gtdAppProjectDir,
+            // WebRootPath for wwwroot static files (CSS, JS, images)
+            WebRootPath = Path.Combine(gtdAppProjectDir, "wwwroot"),
+            // Disable hosted services to avoid background tasks interfering with tests
+            EnvironmentName = "Development"
+        });
+
+        // Use port 0 to let the OS assign an available port - avoids race conditions in parallel tests
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
 
         // Override connection string to use test database
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -62,17 +78,27 @@ public class GtdAppFixture : IAsyncDisposable
         // Use the real infrastructure registration (includes all services)
         builder.Services.AddInfrastructure(builder.Configuration);
 
-        // Reduce logging noise
+        // Reduce logging noise in tests
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
+        builder.Logging.AddConsole();
+
+        Console.WriteLine($"[Fixture] Builder configured: {phaseSw.ElapsedMilliseconds}ms");
+        phaseSw.Restart();
 
         _app = builder.Build();
 
-        // Apply migrations
+        Console.WriteLine($"[Fixture] App built: {phaseSw.ElapsedMilliseconds}ms");
+        phaseSw.Restart();
+
+        // Create database schema directly (faster than running migrations for tests)
         using (var scope = _app.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
-            await dbContext.Database.MigrateAsync();
+            await dbContext.Database.EnsureCreatedAsync();
         }
+
+        Console.WriteLine($"[Fixture] Database created: {phaseSw.ElapsedMilliseconds}ms");
+        phaseSw.Restart();
 
         // Configure middleware (matching Program.cs)
         _app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
@@ -83,7 +109,15 @@ public class GtdAppFixture : IAsyncDisposable
 
         await _app.StartAsync();
 
-        BaseUrl = $"http://127.0.0.1:{port}";
+        Console.WriteLine($"[Fixture] App started: {phaseSw.ElapsedMilliseconds}ms");
+        phaseSw.Restart();
+
+        // Discover the actual port assigned by the OS
+        var server = _app.Services.GetRequiredService<IServer>();
+        var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
+        BaseUrl = addresses?.FirstOrDefault() ?? throw new InvalidOperationException("Could not determine server address");
+
+        Console.WriteLine($"[Fixture] Total StartAsync: {totalSw.ElapsedMilliseconds}ms, BaseUrl: {BaseUrl}");
     }
 
     /// <summary>
@@ -91,14 +125,32 @@ public class GtdAppFixture : IAsyncDisposable
     /// </summary>
     public async Task StopAsync()
     {
+        var sw = Stopwatch.StartNew();
+
         if (_app != null)
         {
-            await _app.StopAsync();
+            // Use a short timeout as safety net - normally Page.CloseAsync() drops
+            // the SignalR connection cleanly, but if something goes wrong we don't
+            // want to wait the default 30s for graceful shutdown
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            try
+            {
+                await _app.StopAsync(cts.Token);
+                Console.WriteLine($"[Fixture] App stopped: {sw.ElapsedMilliseconds}ms");
+            }
+            catch (OperationCanceledException)
+            {
+                Console.WriteLine($"[Fixture] App stop timed out after {sw.ElapsedMilliseconds}ms, forcing dispose");
+            }
+
+            sw.Restart();
             await _app.DisposeAsync();
+            Console.WriteLine($"[Fixture] App disposed: {sw.ElapsedMilliseconds}ms");
             _app = null;
         }
 
         // Clean up test database
+        sw.Restart();
         if (File.Exists(_testDatabasePath))
         {
             try
@@ -110,19 +162,37 @@ public class GtdAppFixture : IAsyncDisposable
                 // Best effort cleanup
             }
         }
+        Console.WriteLine($"[Fixture] DB cleanup: {sw.ElapsedMilliseconds}ms");
     }
 
     public async ValueTask DisposeAsync()
     {
         await StopAsync();
+        GC.SuppressFinalize(this);
     }
 
-    private static int GetRandomAvailablePort()
+    /// <summary>
+    /// Finds the GTDApp project directory by walking up from the current directory.
+    /// </summary>
+    private static string FindGtdAppProjectDirectory()
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-        return port;
+        // Start from the test assembly location
+        var dir = AppContext.BaseDirectory;
+
+        // Walk up looking for the src/GTDApp directory
+        while (dir != null)
+        {
+            var gtdAppPath = Path.Combine(dir, "src", "GTDApp");
+            if (Directory.Exists(gtdAppPath) && File.Exists(Path.Combine(gtdAppPath, "GTDApp.csproj")))
+            {
+                return gtdAppPath;
+            }
+
+            dir = Directory.GetParent(dir)?.FullName;
+        }
+
+        throw new InvalidOperationException(
+            "Could not find src/GTDApp directory. " +
+            $"Started from: {AppContext.BaseDirectory}");
     }
 }
