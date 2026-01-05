@@ -299,14 +299,6 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        // Warn if attachments will be lost (Reference doesn't support attachments yet)
-        if (inboxItem.Attachments.Count > 0)
-        {
-            _logger.LogWarning(
-                "Inbox item {InboxItemId} has {Count} attachment(s) that will be deleted - Reference items don't support attachments yet",
-                dto.InboxItemId, inboxItem.Attachments.Count);
-        }
-
         // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
         await using var transaction = await context.Database.BeginTransactionAsync();
         try
@@ -320,7 +312,14 @@ public class ProcessingService : IProcessingService
             };
 
             context.ReferenceItems.Add(referenceItem);
-            await context.SaveChangesAsync();  // Get referenceItem.Id for tags
+            await context.SaveChangesAsync();  // Get referenceItem.Id for tags and attachments
+
+            // Transfer attachments from inbox item to reference item
+            foreach (var attachment in inboxItem.Attachments)
+            {
+                attachment.InboxItemId = null;
+                attachment.ReferenceItemId = referenceItem.Id;
+            }
 
             // Add tags if provided - batch creation for better performance
             if (dto.Tags.Count > 0)
@@ -357,7 +356,7 @@ public class ProcessingService : IProcessingService
                 context.ReferenceTags.AddRange(referenceTags);
             }
 
-            // Delete the inbox item - attachments will be cascade deleted (not yet supported on Reference)
+            // Delete the inbox item - attachments are now on the reference item
             context.InboxItems.Remove(inboxItem);
             await context.SaveChangesAsync();
 
@@ -484,7 +483,16 @@ public class ProcessingService : IProcessingService
                         break;
 
                     case ProcessingOutcome.Reference:
-                        // Reference doesn't support attachments - they were already lost
+                        // Transfer attachments back to inbox item before deleting
+                        var referenceAttachments = await context.Attachments
+                            .Where(a => a.ReferenceItemId == record.CreatedEntityId.Value)
+                            .ToListAsync();
+                        foreach (var attachment in referenceAttachments)
+                        {
+                            attachment.ReferenceItemId = null;
+                            attachment.InboxItemId = inboxItem.Id;
+                        }
+
                         var refTags = await context.ReferenceTags
                             .Where(rt => rt.ReferenceItemId == record.CreatedEntityId.Value)
                             .ToListAsync();
