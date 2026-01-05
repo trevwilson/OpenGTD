@@ -71,6 +71,11 @@ public class DroppedFileDto
     public string ContentBase64 { get; set; } = string.Empty;
 
     /// <summary>
+    /// Error message if the file couldn't be processed (e.g., exceeds size limit).
+    /// </summary>
+    public string? Error { get; set; }
+
+    /// <summary>
     /// Gets the file content as a byte array.
     /// </summary>
     public byte[] GetContentBytes() =>

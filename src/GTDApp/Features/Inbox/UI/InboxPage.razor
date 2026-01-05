@@ -99,6 +99,12 @@
                 <div class="ir-card ir-inbox-card" @onclick="() => ProcessItem(item.Id)">
                     <div class="ir-card-header">
                         <h3 class="ir-card-title">@item.Title</h3>
+                        @if (item.AttachmentCount > 0)
+                        {
+                            <span class="ir-attachment-indicator" title="@item.AttachmentCount attachment(s)">
+                                📎 @item.AttachmentCount
+                            </span>
+                        }
                         <IrBadge Variant="@GetBadgeVariant(item.Type)">@GetTypeLabel(item.Type)</IrBadge>
                     </div>
                     <div class="ir-card-footer">

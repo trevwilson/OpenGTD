@@ -3,7 +3,8 @@
  * Captures drop data during the event for retrieval by Blazor.
  */
 import { DropSourceType } from './types.js';
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_INLINE_SIZE = 5 * 1024 * 1024; // 5MB - files larger skip base64 transfer
+const MAX_FILE_SIZE = 512 * 1024 * 1024; // 512MB - absolute limit
 class InboxDrop {
     constructor() {
         this.lastDropData = null;
@@ -99,8 +100,20 @@ class InboxDrop {
     }
     readFile(file) {
         return new Promise((resolve) => {
-            // Skip reading content for large files to avoid SignalR message size limits
+            // Reject files exceeding absolute limit
             if (file.size > MAX_FILE_SIZE) {
+                console.log('[InboxDrop] File exceeds 512MB limit:', file.name, file.size);
+                resolve({
+                    fileName: file.name,
+                    mimeType: file.type || 'application/octet-stream',
+                    size: file.size,
+                    contentBase64: '',
+                    error: 'File exceeds 512MB limit'
+                });
+                return;
+            }
+            // Skip reading content for large files to avoid SignalR message size limits
+            if (file.size > MAX_INLINE_SIZE) {
                 console.log('[InboxDrop] File too large for inline transfer:', file.name, file.size);
                 resolve({
                     fileName: file.name,

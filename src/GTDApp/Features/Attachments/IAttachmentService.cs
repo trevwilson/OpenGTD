@@ -23,6 +23,11 @@ public interface IAttachmentService
     Task<List<AttachmentDto>> GetByProjectIdAsync(int projectId);
 
     /// <summary>
+    /// Gets an attachment by ID.
+    /// </summary>
+    Task<AttachmentDto?> GetByIdAsync(int id);
+
+    /// <summary>
     /// Deletes an attachment and its associated file.
     /// </summary>
     Task DeleteAsync(int id);

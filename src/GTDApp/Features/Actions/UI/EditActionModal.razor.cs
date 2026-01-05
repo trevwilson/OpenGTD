@@ -1,4 +1,5 @@
 using FluentValidation;
+using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
 using GTDApp.Shared.Validation;
 using Microsoft.AspNetCore.Components;
@@ -22,7 +23,11 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
 
+    [Inject]
+    private IAttachmentService AttachmentService { get; set; } = default!;
+
     private ActionItemDto _actionDto = new();
+    private List<AttachmentDto> _attachments = new();
     private List<ContextDto> _contexts = new();
     private List<ActionItemDto> _availableTasks = new();
     private Dictionary<int, ActionItemStatus> _prerequisiteStatuses = new();
@@ -147,6 +152,7 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
             }
 
             _actionDto = action;
+            _attachments = await AttachmentService.GetByActionItemIdAsync(action.Id);
             await LoadPrerequisiteStatuses();
             await LoadAvailableTasks();
         }
@@ -199,6 +205,7 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
         Show = false;
         await ShowChanged.InvokeAsync(false);
         _actionDto = new();
+        _attachments = new();
         _errorMessage = null;
         _fieldErrors = new();
         _showAddPrerequisiteModal = false;
@@ -290,6 +297,21 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
         finally
         {
             _isSaving = false;
+        }
+    }
+
+    private async Task HandleDeleteAttachment(AttachmentDto attachment)
+    {
+        await AttachmentService.DeleteAsync(attachment.Id);
+        await ReloadAttachments();
+    }
+
+    private async Task ReloadAttachments()
+    {
+        if (ActionId.HasValue)
+        {
+            _attachments = await AttachmentService.GetByActionItemIdAsync(ActionId.Value);
+            StateHasChanged();
         }
     }
 }

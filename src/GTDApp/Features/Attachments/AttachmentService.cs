@@ -76,6 +76,13 @@ public class AttachmentService : IAttachmentService
             .ToListAsync();
     }
 
+    public async Task<AttachmentDto?> GetByIdAsync(int id)
+    {
+        using var context = _contextFactory.CreateDbContext();
+        var attachment = await context.Attachments.FindAsync(id);
+        return attachment is null ? null : MapToDto(attachment);
+    }
+
     public async Task DeleteAsync(int id)
     {
         _logger.LogInformation("Deleting attachment with ID: {AttachmentId}", id);

@@ -1,0 +1,180 @@
+@*
+    AttachmentList - Displays attachments for an entity with download, delete, and upload actions.
+
+    Usage:
+    <AttachmentList Attachments="attachments" OnDelete="HandleDelete" />
+
+    For upload support, provide an entity ID:
+    <AttachmentList Attachments="attachments" ActionItemId="123" OnAttachmentsChanged="Reload" />
+*@
+@inject IFileStorageService FileStorageService
+@inject IAttachmentService AttachmentService
+
+@if (Attachments.Count == 0 && !ShowEmpty && !AllowUpload)
+{
+    return;
+}
+
+<div class="attachment-list">
+    @if (Label is not null || AllowUpload)
+    {
+        <div class="attachment-list-header">
+            @if (Label is not null)
+            {
+                <div class="attachment-list-label">@Label</div>
+            }
+            @if (AllowUpload)
+            {
+                <label class="attachment-upload-btn ir-btn ir-btn-ghost ir-btn-sm">
+                    <InputFile OnChange="HandleFileSelected" multiple accept="*/*" style="display: none;" />
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    Add File
+                </label>
+            }
+        </div>
+    }
+
+    @if (_isUploading)
+    {
+        <div class="attachment-uploading">
+            <IrSpinner Size="IrSpinnerSize.Small" /> Uploading...
+        </div>
+    }
+
+    @if (Attachments.Count == 0 && ShowEmpty)
+    {
+        <div class="attachment-list-empty">No attachments</div>
+    }
+    else
+    {
+        @foreach (var attachment in Attachments)
+        {
+            <div class="attachment-item">
+                <a href="/attachments/@attachment.Id"
+                   class="attachment-link"
+                   target="_blank"
+                   download="@attachment.FileName">
+                    <span class="attachment-icon">📎</span>
+                    <span class="attachment-name">@attachment.FileName</span>
+                    @if (attachment.FileSize.HasValue)
+                    {
+                        <span class="attachment-size">@FormatFileSize(attachment.FileSize.Value)</span>
+                    }
+                </a>
+                @if (OnDelete.HasDelegate)
+                {
+                    <button type="button"
+                            class="attachment-delete ir-btn ir-btn-ghost ir-btn-sm ir-btn-icon"
+                            title="Delete attachment"
+                            @onclick="() => HandleDelete(attachment)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private const long MaxFileSize = 512 * 1024 * 1024; // 512MB
+
+    [Parameter]
+    public List<AttachmentDto> Attachments { get; set; } = new();
+
+    [Parameter]
+    public string? Label { get; set; }
+
+    [Parameter]
+    public bool ShowEmpty { get; set; }
+
+    [Parameter]
+    public EventCallback<AttachmentDto> OnDelete { get; set; }
+
+    /// <summary>
+    /// Called after files are uploaded, so parent can reload attachments.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnAttachmentsChanged { get; set; }
+
+    // Entity ID parameters - set one to enable upload for that entity type
+    [Parameter]
+    public int? InboxItemId { get; set; }
+
+    [Parameter]
+    public int? ActionItemId { get; set; }
+
+    [Parameter]
+    public int? ProjectId { get; set; }
+
+    private bool AllowUpload => InboxItemId.HasValue || ActionItemId.HasValue || ProjectId.HasValue;
+
+    private bool _isUploading;
+
+    private async Task HandleDelete(AttachmentDto attachment)
+    {
+        await OnDelete.InvokeAsync(attachment);
+    }
+
+    private async Task HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        _isUploading = true;
+        StateHasChanged();
+
+        try
+        {
+            foreach (var file in e.GetMultipleFiles(10)) // Max 10 files at once
+            {
+                if (file.Size > MaxFileSize)
+                {
+                    continue; // Skip files over 512MB
+                }
+
+                await using var stream = file.OpenReadStream(MaxFileSize);
+                var storagePath = await FileStorageService.SaveFileAsync(stream, file.Name, file.ContentType);
+
+                var createDto = new CreateAttachmentDto
+                {
+                    FileName = file.Name,
+                    FilePath = storagePath,
+                    MimeType = file.ContentType,
+                    FileSize = file.Size,
+                    Type = AttachmentType.File,
+                    InboxItemId = InboxItemId,
+                    ActionItemId = ActionItemId,
+                    ProjectId = ProjectId
+                };
+
+                await AttachmentService.CreateAsync(createDto);
+            }
+
+            if (OnAttachmentsChanged.HasDelegate)
+            {
+                await OnAttachmentsChanged.InvokeAsync();
+            }
+        }
+        finally
+        {
+            _isUploading = false;
+        }
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        string[] sizes = ["B", "KB", "MB", "GB"];
+        double len = bytes;
+        int order = 0;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len /= 1024;
+        }
+        return $"{len:0.#} {sizes[order]}";
+    }
+}

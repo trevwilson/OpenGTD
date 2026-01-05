@@ -138,12 +138,22 @@ public partial class InboxDropZone : ComponentBase
         var inboxItem = await InboxService.CreateAsync(createDto);
 
         var savedFileCount = 0;
+        var rejectedFiles = new List<string>();
+
         foreach (var file in filesToAttach)
         {
-            // Skip files without content (too large for inline transfer)
+            // Check for files that exceeded the size limit
+            if (!string.IsNullOrEmpty(file.Error))
+            {
+                Logger.LogWarning("Rejecting file {FileName} - {Error}", file.FileName, file.Error);
+                rejectedFiles.Add(file.FileName);
+                continue;
+            }
+
+            // Skip files without content (too large for inline transfer via SignalR)
             if (string.IsNullOrEmpty(file.ContentBase64))
             {
-                Logger.LogWarning("Skipping file {FileName} - no content (file too large?)", file.FileName);
+                Logger.LogWarning("Skipping file {FileName} - no content (file too large for SignalR transfer)", file.FileName);
                 continue;
             }
 
@@ -163,7 +173,13 @@ public partial class InboxDropZone : ComponentBase
         }
 
         string msg;
-        if (savedFileCount > 1)
+        if (rejectedFiles.Count > 0)
+        {
+            msg = rejectedFiles.Count == 1
+                ? $"Added: {inboxItem.Title} ({rejectedFiles[0]} exceeds 512MB limit)"
+                : $"Added: {inboxItem.Title} ({rejectedFiles.Count} files exceed 512MB limit)";
+        }
+        else if (savedFileCount > 1)
         {
             msg = $"Added: {inboxItem.Title} (+{savedFileCount} files)";
         }

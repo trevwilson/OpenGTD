@@ -1,4 +1,5 @@
 using GTDApp.Features.Actions;
+using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
@@ -85,6 +86,11 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
 
+    [Inject]
+    private IAttachmentService AttachmentService { get; set; } = default!;
+
+    private List<AttachmentDto> _attachments = new();
+
     // Helper option types for simple dropdowns
     private record TimeOption(int Minutes, string Label);
     private record EnergyOption(EnergyLevel Level, string Label, string Icon);
@@ -164,27 +170,29 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
         if (_singleItemMode) { Navigation.NavigateTo("/inbox"); return; }
         _currentItem = await InboxService.GetNextUnprocessedItemAsync();
         _totalCount = await InboxService.GetUnprocessedCountAsync() + _processedCount;
-        ResetForNewItem();
+        await ResetForNewItem();
     }
 
     private async Task LoadSpecificItem(int itemId)
     {
         _currentItem = await InboxService.GetByIdAsync(itemId);
         _totalCount = 1;
-        ResetForNewItem();
+        await ResetForNewItem();
     }
 
-    private void ResetForNewItem()
+    private async Task ResetForNewItem()
     {
         _errorMessage = null;
         _fieldErrors = new();
         _processing = false;
         _pendingProjectName = null;
         _activeDropdown = null;
+        _attachments = new();
 
         if (_currentItem != null)
         {
             InitializeFormsFromCurrentItem();
+            _attachments = await AttachmentService.GetByInboxItemIdAsync(_currentItem.Id);
         }
         else
         {
@@ -610,6 +618,7 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
             _currentItem = restoredItem;
             _processedCount = Math.Max(0, _processedCount - 1);
             InitializeFormsFromCurrentItem();
+            _attachments = await AttachmentService.GetByInboxItemIdAsync(restoredItem.Id);
             _undoToastMessage = $"Undid: {restoredItem.Title}";
             _undoToastExpiry = DateTime.UtcNow.AddSeconds(5);
         }

@@ -91,6 +91,20 @@ app.MapHealthChecks("/health");
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
+// Minimal API endpoint for attachment downloads
+app.MapGet("/attachments/{id:int}", async (int id,
+    GTDApp.Features.Attachments.IAttachmentService attachmentService,
+    GTDApp.Features.Attachments.IFileStorageService fileStorage) =>
+{
+    var attachment = await attachmentService.GetByIdAsync(id);
+    if (attachment is null) return Results.NotFound();
+
+    var stream = await fileStorage.GetFileAsync(attachment.FilePath);
+    if (stream is null) return Results.NotFound();
+
+    return Results.File(stream, attachment.MimeType ?? "application/octet-stream", attachment.FileName);
+});
+
 try
 {
     Log.Information("Starting GTD Application");

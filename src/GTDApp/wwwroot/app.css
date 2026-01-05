@@ -3995,3 +3995,113 @@ body.is-dragging .inbox-drop-zone--fullpage {
 .theme-ink-refined .ir-alert-close:hover {
     opacity: 1;
 }
+
+/* Attachment List */
+.theme-ink-refined .attachment-list {
+    margin-top: 0.75rem;
+}
+
+.theme-ink-refined .attachment-list-label {
+    font-size: 0.75rem;
+    color: var(--ir-muted);
+    margin-bottom: 0.375rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.theme-ink-refined .attachment-list-empty {
+    font-size: 0.875rem;
+    color: var(--ir-muted);
+    font-style: italic;
+}
+
+.theme-ink-refined .attachment-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .attachment-item:last-child {
+    border-bottom: none;
+}
+
+.theme-ink-refined .attachment-link {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex: 1;
+    min-width: 0;
+    color: var(--ir-accent);
+    text-decoration: none;
+    font-size: 0.875rem;
+    transition: color 0.15s ease;
+}
+
+.theme-ink-refined .attachment-link:hover {
+    color: var(--ir-accent-hover);
+    text-decoration: underline;
+}
+
+.theme-ink-refined .attachment-icon {
+    flex-shrink: 0;
+}
+
+.theme-ink-refined .attachment-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.theme-ink-refined .attachment-size {
+    flex-shrink: 0;
+    color: var(--ir-muted);
+    font-size: 0.75rem;
+}
+
+.theme-ink-refined .attachment-delete {
+    flex-shrink: 0;
+    opacity: 0.6;
+    transition: opacity 0.15s ease;
+}
+
+.theme-ink-refined .attachment-delete:hover {
+    opacity: 1;
+    color: var(--ir-danger);
+}
+
+/* Attachment indicator for cards */
+.theme-ink-refined .ir-attachment-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--ir-muted);
+    padding: 0.125rem 0.375rem;
+    background: var(--ir-surface-raised);
+    border-radius: 4px;
+}
+
+.theme-ink-refined .attachment-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.theme-ink-refined .attachment-upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    cursor: pointer;
+}
+
+.theme-ink-refined .attachment-uploading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--ir-muted);
+    padding: 0.5rem 0;
+}

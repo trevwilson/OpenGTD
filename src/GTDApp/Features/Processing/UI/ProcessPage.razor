@@ -71,6 +71,11 @@
             {
                 <p class="ir-process-item-description">@_currentItem.Description</p>
             }
+
+            @if (_attachments.Count > 0)
+            {
+                <AttachmentList Attachments="_attachments" Label="Attachments" />
+            }
         </div>
 
         <!-- Single-Screen Processing UI -->

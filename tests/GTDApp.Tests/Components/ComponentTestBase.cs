@@ -1,5 +1,6 @@
 using Bunit;
 using GTDApp.Features.Actions;
+using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Processing;
@@ -26,6 +27,8 @@ public abstract class ComponentTestBase : BunitContext
     protected Mock<IProcessingService> MockProcessingService { get; }
     protected Mock<ISomedayMaybeService> MockSomedayMaybeService { get; }
     protected Mock<IReferenceService> MockReferenceService { get; }
+    protected Mock<IAttachmentService> MockAttachmentService { get; }
+    protected Mock<IFileStorageService> MockFileStorageService { get; }
     protected Mock<NavigationManager> MockNavigationManager { get; }
 
     // Track navigation for assertions
@@ -42,6 +45,8 @@ public abstract class ComponentTestBase : BunitContext
         MockProcessingService = new Mock<IProcessingService>();
         MockSomedayMaybeService = new Mock<ISomedayMaybeService>();
         MockReferenceService = new Mock<IReferenceService>();
+        MockAttachmentService = new Mock<IAttachmentService>();
+        MockFileStorageService = new Mock<IFileStorageService>();
         MockNavigationManager = new Mock<NavigationManager>();
 
         // Register services with DI
@@ -53,6 +58,8 @@ public abstract class ComponentTestBase : BunitContext
         Services.AddSingleton(MockProcessingService.Object);
         Services.AddSingleton(MockSomedayMaybeService.Object);
         Services.AddSingleton(MockReferenceService.Object);
+        Services.AddSingleton(MockAttachmentService.Object);
+        Services.AddSingleton(MockFileStorageService.Object);
 
         // Setup default empty returns for common service calls
         SetupDefaultServiceBehavior();
@@ -100,6 +107,19 @@ public abstract class ComponentTestBase : BunitContext
         MockActionService
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
             .ReturnsAsync(new List<ActionItemDto>());
+
+        // AttachmentService defaults
+        MockAttachmentService
+            .Setup(x => x.GetByInboxItemIdAsync(It.IsAny<int>()))
+            .ReturnsAsync(new List<AttachmentDto>());
+
+        MockAttachmentService
+            .Setup(x => x.GetByActionItemIdAsync(It.IsAny<int>()))
+            .ReturnsAsync(new List<AttachmentDto>());
+
+        MockAttachmentService
+            .Setup(x => x.GetByProjectIdAsync(It.IsAny<int>()))
+            .ReturnsAsync(new List<AttachmentDto>());
     }
 
     /// <summary>

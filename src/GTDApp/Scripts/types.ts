@@ -26,6 +26,8 @@ export interface DroppedFileDto {
     mimeType: string;
     size: number;
     contentBase64: string;
+    /** Set when file exceeds absolute size limit */
+    error?: string;
 }
 
 /**

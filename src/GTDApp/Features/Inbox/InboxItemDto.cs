@@ -22,4 +22,5 @@ public class InboxItemDto
     public int? SuggestedTimeMinutes { get; set; }
     public DateOnly? SuggestedDueDate { get; set; }
     public ProcessingDestination? SuggestedDestination { get; set; }
+    public int AttachmentCount { get; set; }
 }

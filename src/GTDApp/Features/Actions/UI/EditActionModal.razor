@@ -88,6 +88,15 @@
                 <IrCheckbox @bind-Value="_actionDto.IsNextAction" Label="Mark as Next Action" />
             </IrFormGroup>
 
+            <div class="ir-section" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--ir-border);">
+                <AttachmentList Attachments="_attachments"
+                               Label="Attachments"
+                               ActionItemId="ActionId"
+                               OnDelete="HandleDeleteAttachment"
+                               OnAttachmentsChanged="ReloadAttachments"
+                               ShowEmpty="false" />
+            </div>
+
             <!-- Dependencies Section -->
             <div class="ir-section" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--ir-border);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">

@@ -45,6 +45,7 @@ public class InboxService : IInboxService
         var items = await context.InboxItems
             .Include(i => i.SuggestedContext)
             .Include(i => i.SuggestedProject)
+            .Include(i => i.Attachments)
             .OrderBy(i => i.CapturedAt)
             .ToListAsync();
 
@@ -58,6 +59,7 @@ public class InboxService : IInboxService
         var item = await context.InboxItems
             .Include(i => i.SuggestedContext)
             .Include(i => i.SuggestedProject)
+            .Include(i => i.Attachments)
             .OrderBy(i => i.CapturedAt)
             .FirstOrDefaultAsync();
 
@@ -70,6 +72,7 @@ public class InboxService : IInboxService
         var item = await context.InboxItems
             .Include(i => i.SuggestedContext)
             .Include(i => i.SuggestedProject)
+            .Include(i => i.Attachments)
             .FirstOrDefaultAsync(i => i.Id == id);
 
         return item == null ? null : MapToDto(item);
@@ -180,6 +183,7 @@ public class InboxService : IInboxService
         SuggestedPriority = item.SuggestedPriority,
         SuggestedTimeMinutes = item.SuggestedTimeMinutes,
         SuggestedDueDate = item.SuggestedDueDate,
-        SuggestedDestination = item.SuggestedDestination
+        SuggestedDestination = item.SuggestedDestination,
+        AttachmentCount = item.Attachments?.Count ?? 0
     };
 }
