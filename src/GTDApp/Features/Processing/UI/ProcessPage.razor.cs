@@ -4,6 +4,7 @@ using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
 using GTDApp.Shared;
+using GTDApp.Shared.DragDrop;
 using GTDApp.Web.Components.IR;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -89,7 +90,18 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
     [Inject]
     private IAttachmentService AttachmentService { get; set; } = default!;
 
+    [Inject]
+    private IFileStorageService FileStorageService { get; set; } = default!;
+
     private List<AttachmentDto> _attachments = new();
+    private bool _isDraggingOver;
+    private int _dragCounter; // Track nested drag enter/leave events
+
+    // Destinations that support attachments
+    private bool SupportsAttachments => _selectedDestination is
+        ProcessingDestination.Action or
+        ProcessingDestination.Project or
+        null; // Always allow before destination selected - attachments are on inbox item
 
     // Helper option types for simple dropdowns
     private record TimeOption(int Minutes, string Label);
@@ -147,6 +159,7 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
         {
             _keyboardRef = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("GTD.processingKeyboard.register", _keyboardRef);
+            await JS.InvokeVoidAsync("GTD.fileDrop.register", _keyboardRef); // Reuse same ref
         }
     }
 
@@ -154,6 +167,7 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
     {
         if (_keyboardRef != null)
         {
+            try { await JS.InvokeVoidAsync("GTD.fileDrop.unregister"); } catch { }
             try { await JS.InvokeVoidAsync("GTD.processingKeyboard.unregister"); }
             catch (JSDisconnectedException) { }
             _keyboardRef.Dispose();
@@ -647,6 +661,57 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
             _attachments = await AttachmentService.GetByInboxItemIdAsync(_currentItem.Id);
             StateHasChanged();
         }
+    }
+
+    // === Drag-Drop Attachment Handling ===
+
+    private void HandleDragEnter(DragEventArgs e)
+    {
+        _dragCounter++;
+        _isDraggingOver = true;
+    }
+
+    private void HandleDragLeave(DragEventArgs e)
+    {
+        _dragCounter--;
+        if (_dragCounter <= 0)
+        {
+            _dragCounter = 0;
+            _isDraggingOver = false;
+        }
+    }
+
+    [JSInvokable]
+    public async Task HandleDroppedFiles(List<DroppedFileDto> files)
+    {
+        _isDraggingOver = false;
+        _dragCounter = 0;
+
+        if (_currentItem == null || files == null || files.Count == 0) return;
+
+        // Process each file
+        foreach (var file in files)
+        {
+            // Skip files with errors or no content
+            if (!string.IsNullOrEmpty(file.Error) || string.IsNullOrEmpty(file.ContentBase64))
+                continue;
+
+            using var stream = file.GetContentStream();
+            var storagePath = await FileStorageService.SaveFileAsync(stream, file.FileName, file.MimeType);
+
+            await AttachmentService.CreateAsync(new CreateAttachmentDto
+            {
+                FileName = file.FileName,
+                FilePath = storagePath,
+                MimeType = file.MimeType,
+                FileSize = file.Size,
+                Type = AttachmentType.File,
+                InboxItemId = _currentItem.Id
+            });
+        }
+
+        await ReloadAttachments();
+        StateHasChanged();
     }
 
 }

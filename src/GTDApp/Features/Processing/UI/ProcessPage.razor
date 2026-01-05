@@ -48,8 +48,21 @@
             <span class="ir-process-count">@(_processedCount + 1) / @_totalCount</span>
         </div>
 
-        <!-- Current Item Display with Inline Editing -->
-        <div class="ir-process-item">
+        <!-- Current Item Display with Inline Editing (Drop Zone for Attachments) -->
+        <div id="process-drop-zone"
+             class="ir-process-item @(_isDraggingOver ? "ir-drop-active" : "")"
+             ondragover="event.preventDefault();"
+             ondrop="GTD.fileDrop.handleDrop(event);"
+             @ondragenter="HandleDragEnter"
+             @ondragleave="HandleDragLeave"
+             @ondragenter:preventDefault
+             @ondragleave:preventDefault>
+            @if (_isDraggingOver && SupportsAttachments)
+            {
+                <div class="ir-drop-overlay">
+                    <span>Drop to attach</span>
+                </div>
+            }
             <div class="ir-process-item-header">
                 <IrBadge Variant="IrBadgeVariant.Neutral">@_currentItem.Type</IrBadge>
                 @if (!string.IsNullOrEmpty(_currentItem.SourcePath))
