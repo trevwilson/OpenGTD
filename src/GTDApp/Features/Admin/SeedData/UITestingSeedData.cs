@@ -1,6 +1,8 @@
 using GTDApp.Features.Actions;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
+using GTDApp.Features.Reference;
+using GTDApp.Features.SomedayMaybe;
 using GTDApp.Shared;
 using GTDApp.Shared.Persistence;
 
@@ -157,5 +159,188 @@ public static class UITestingSeedData
         };
 
         context.ActionItems.AddRange(actions);
+
+        // ===== SOMEDAY/MAYBE ITEMS - Various categories and review dates =====
+        var somedayMaybeItems = new List<SomedayMaybeItem>
+        {
+            // Travel - mix of review dates
+            new() { Id = 8301, Title = "Visit Japan", Description = "Cherry blossom season trip - spring would be ideal", Category = "Travel", ReviewDate = baseDate.AddDays(-7), CreatedAt = baseDate.AddDays(-60) }, // Past - due for review
+            new() { Id = 8302, Title = "Road trip to national parks", Description = "Visit Yellowstone, Grand Canyon, Zion", Category = "Travel", ReviewDate = baseDate.AddDays(30), CreatedAt = baseDate.AddDays(-45) },
+            new() { Id = 8303, Title = "Learn to scuba dive", Description = "Get PADI certification for tropical vacations", Category = "Travel", CreatedAt = baseDate.AddDays(-30) }, // No review date
+
+            // Learning - various states
+            new() { Id = 8304, Title = "Learn piano", Description = "Always wanted to play classical pieces", Category = "Learning", ReviewDate = baseDate.AddDays(-14), CreatedAt = baseDate.AddDays(-90) }, // Past - due for review
+            new() { Id = 8305, Title = "Take photography course", Description = "Improve composition and lighting skills", Category = "Learning", ReviewDate = baseDate.AddDays(60), CreatedAt = baseDate.AddDays(-20) },
+            new() { Id = 8306, Title = "Read 'Thinking, Fast and Slow'", Description = "Been on my reading list forever", Category = "Learning", CreatedAt = baseDate.AddDays(-100) },
+            new() { Id = 8307, Title = "Learn Rust programming", Description = "Systems programming for performance-critical apps", Category = "Learning", ReviewDate = baseDate.AddDays(14), CreatedAt = baseDate.AddDays(-15) },
+
+            // Home Improvement
+            new() { Id = 8308, Title = "Build backyard deck", Description = "Outdoor entertaining space, maybe with a pergola", Category = "Home Improvement", ReviewDate = baseDate.AddDays(-3), CreatedAt = baseDate.AddDays(-120) }, // Past - due for review
+            new() { Id = 8309, Title = "Convert garage to home gym", Description = "Need rubber flooring, rack, weights", Category = "Home Improvement", ReviewDate = baseDate.AddDays(90), CreatedAt = baseDate.AddDays(-30) },
+            new() { Id = 8310, Title = "Install smart home system", Description = "Lights, thermostat, security cameras", Category = "Home Improvement", CreatedAt = baseDate.AddDays(-50) },
+
+            // Career/Professional
+            new() { Id = 8311, Title = "Get AWS certification", Description = "Solutions Architect Associate level", Category = "Career", ReviewDate = baseDate.AddDays(-21), CreatedAt = baseDate.AddDays(-180) }, // Past - due for review
+            new() { Id = 8312, Title = "Start a tech blog", Description = "Share learnings and build personal brand", Category = "Career", ReviewDate = baseDate.AddDays(45), CreatedAt = baseDate.AddDays(-40) },
+            new() { Id = 8313, Title = "Attend a tech conference", Description = "NDC, .NET Conf, or similar", Category = "Career", CreatedAt = baseDate.AddDays(-25) },
+
+            // Health/Fitness
+            new() { Id = 8314, Title = "Train for a marathon", Description = "26.2 miles - start with half marathon first", Category = "Health", ReviewDate = baseDate.AddDays(120), CreatedAt = baseDate.AddDays(-60) },
+            new() { Id = 8315, Title = "Try rock climbing", Description = "Indoor bouldering gym nearby", Category = "Health", CreatedAt = baseDate.AddDays(-10) },
+
+            // Hobbies/Creative
+            new() { Id = 8316, Title = "Build a custom mechanical keyboard", Description = "Cherry MX switches, custom keycaps", Category = "Hobbies", ReviewDate = baseDate.AddDays(-1), CreatedAt = baseDate.AddDays(-35) }, // Past - due for review
+            new() { Id = 8317, Title = "Learn woodworking", Description = "Start with small projects like cutting boards", Category = "Hobbies", ReviewDate = baseDate.AddDays(180), CreatedAt = baseDate.AddDays(-80) },
+            new() { Id = 8318, Title = "Restore vintage car", Description = "Always wanted a classic Mustang", Category = "Hobbies", CreatedAt = baseDate.AddDays(-200) },
+
+            // Financial
+            new() { Id = 8319, Title = "Research real estate investing", Description = "Rental properties vs REITs", Category = "Financial", ReviewDate = baseDate.AddDays(30), CreatedAt = baseDate.AddDays(-45) },
+            new() { Id = 8320, Title = "Create passive income streams", Description = "Dividends, digital products, etc.", Category = "Financial", CreatedAt = baseDate.AddDays(-90) },
+
+            // No category (edge cases)
+            new() { Id = 8321, Title = "Vague idea to explore later", Description = "Not sure what category this belongs to", CreatedAt = baseDate.AddDays(-5) },
+            new() { Id = 8322, Title = "Something interesting I heard about", CreatedAt = baseDate.AddDays(-2) }, // No description either
+        };
+
+        context.SomedayMaybeItems.AddRange(somedayMaybeItems);
+
+        // ===== TAGS for Reference Items =====
+        var tags = new List<Tag>
+        {
+            new() { Id = 8401, Name = "Work", Description = "Work-related reference materials" },
+            new() { Id = 8402, Name = "Personal", Description = "Personal reference materials" },
+            new() { Id = 8403, Name = "Finance", Description = "Financial documents and resources" },
+            new() { Id = 8404, Name = "Health", Description = "Health and medical information" },
+            new() { Id = 8405, Name = "Tech", Description = "Technical documentation and resources" },
+            new() { Id = 8406, Name = "Legal", Description = "Legal documents and contracts" },
+            new() { Id = 8407, Name = "Travel", Description = "Travel documents and guides" },
+            new() { Id = 8408, Name = "Recipes", Description = "Cooking recipes and meal ideas" },
+            new() { Id = 8409, Name = "Home", Description = "Home maintenance and improvement" },
+            new() { Id = 8410, Name = "Archived", Description = "Old items kept for reference" },
+        };
+
+        context.Tags.AddRange(tags);
+
+        // ===== REFERENCE ITEMS - Various types with tags =====
+        var referenceItems = new List<ReferenceItem>
+        {
+            // Documents/Files
+            new() { Id = 8501, Title = "Home Insurance Policy 2024", Description = "Annual policy document - expires Dec 2024", FilePath = "/documents/insurance/home-policy-2024.pdf", CreatedAt = baseDate.AddDays(-90) },
+            new() { Id = 8502, Title = "Employment Contract", Description = "Current employment agreement", FilePath = "/documents/work/employment-contract.pdf", CreatedAt = baseDate.AddDays(-365) },
+            new() { Id = 8503, Title = "Mortgage Documents", Description = "Original mortgage paperwork and amendments", FilePath = "/documents/finance/mortgage/", CreatedAt = baseDate.AddDays(-730) },
+            new() { Id = 8504, Title = "Car Title", Description = "Vehicle registration and title", FilePath = "/documents/auto/car-title.pdf", CreatedAt = baseDate.AddDays(-400) },
+
+            // Links/URLs
+            new() { Id = 8505, Title = "Blazor Documentation", Description = "Official Microsoft Blazor docs - bookmarked for reference", FilePath = "https://learn.microsoft.com/aspnet/core/blazor", CreatedAt = baseDate.AddDays(-30) },
+            new() { Id = 8506, Title = "GTD Methodology Guide", Description = "David Allen's Getting Things Done overview", FilePath = "https://gettingthingsdone.com/what-is-gtd/", CreatedAt = baseDate.AddDays(-180) },
+            new() { Id = 8507, Title = "401k Provider Login", Description = "Retirement account portal", FilePath = "https://www.fidelity.com/", CreatedAt = baseDate.AddDays(-200) },
+            new() { Id = 8508, Title = "Health Insurance Portal", Description = "Claims and benefits", FilePath = "https://www.anthem.com/", CreatedAt = baseDate.AddDays(-150) },
+
+            // Notes/Text reference
+            new() { Id = 8509, Title = "WiFi Passwords", Description = "Home: MyNetwork123\nGuest: Welcome2024\nOffice: WorkNet456", CreatedAt = baseDate.AddDays(-60) },
+            new() { Id = 8510, Title = "Emergency Contacts", Description = "Doctor: 555-1234\nPlumber: 555-5678\nElectrician: 555-9012", CreatedAt = baseDate.AddDays(-120) },
+            new() { Id = 8511, Title = "Software License Keys", Description = "Various software licenses for reference", FilePath = "/documents/software/licenses.txt", CreatedAt = baseDate.AddDays(-45) },
+
+            // Recipes
+            new() { Id = 8512, Title = "Grandma's Lasagna Recipe", Description = "Secret family recipe - use fresh basil!", CreatedAt = baseDate.AddDays(-500) },
+            new() { Id = 8513, Title = "Sourdough Bread Guide", Description = "Detailed instructions for perfect sourdough", FilePath = "https://www.kingarthurflour.com/recipes/sourdough", CreatedAt = baseDate.AddDays(-80) },
+
+            // Travel info
+            new() { Id = 8514, Title = "Passport Information", Description = "Passport #: ABC123456, Expires: 2028-05-15", CreatedAt = baseDate.AddDays(-300) },
+            new() { Id = 8515, Title = "Frequent Flyer Numbers", Description = "Delta: 1234567890\nUnited: 0987654321\nAmerican: 1122334455", CreatedAt = baseDate.AddDays(-250) },
+
+            // Home maintenance
+            new() { Id = 8516, Title = "HVAC Filter Size", Description = "20x25x1 - replace every 3 months", CreatedAt = baseDate.AddDays(-100) },
+            new() { Id = 8517, Title = "Paint Colors Used", Description = "Living room: Sherwin Williams SW7015 Repose Gray\nBedroom: Benjamin Moore OC-17 White Dove", CreatedAt = baseDate.AddDays(-400) },
+            new() { Id = 8518, Title = "Appliance Manuals", Description = "Collection of PDF manuals for home appliances", FilePath = "/documents/home/manuals/", CreatedAt = baseDate.AddDays(-350) },
+
+            // Tech references
+            new() { Id = 8519, Title = "Server Configuration Notes", Description = "Production server setup and config details", FilePath = "/documents/work/server-config.md", CreatedAt = baseDate.AddDays(-20) },
+            new() { Id = 8520, Title = "API Keys Reference", Description = "Development API keys (non-production)", FilePath = "/documents/dev/api-keys.enc", CreatedAt = baseDate.AddDays(-15) },
+
+            // No file path (just notes)
+            new() { Id = 8521, Title = "Meeting Notes - Project Kickoff", Description = "Key decisions from Jan 15 kickoff meeting:\n- Timeline: 3 months\n- Budget: $50k\n- Lead: Sarah", CreatedAt = baseDate.AddDays(-10) },
+            new() { Id = 8522, Title = "Book Recommendations", Description = "To read: Atomic Habits, Deep Work, The Pragmatic Programmer", CreatedAt = baseDate.AddDays(-5) },
+        };
+
+        context.ReferenceItems.AddRange(referenceItems);
+
+        // ===== REFERENCE TAGS (many-to-many relationships) =====
+        var referenceTags = new List<ReferenceTag>
+        {
+            // Home Insurance - Personal, Finance, Legal
+            new() { ReferenceItemId = 8501, TagId = 8402 },
+            new() { ReferenceItemId = 8501, TagId = 8403 },
+            new() { ReferenceItemId = 8501, TagId = 8406 },
+
+            // Employment Contract - Work, Legal
+            new() { ReferenceItemId = 8502, TagId = 8401 },
+            new() { ReferenceItemId = 8502, TagId = 8406 },
+
+            // Mortgage - Finance, Legal, Home
+            new() { ReferenceItemId = 8503, TagId = 8403 },
+            new() { ReferenceItemId = 8503, TagId = 8406 },
+            new() { ReferenceItemId = 8503, TagId = 8409 },
+
+            // Car Title - Personal, Legal
+            new() { ReferenceItemId = 8504, TagId = 8402 },
+            new() { ReferenceItemId = 8504, TagId = 8406 },
+
+            // Blazor Docs - Tech, Work
+            new() { ReferenceItemId = 8505, TagId = 8405 },
+            new() { ReferenceItemId = 8505, TagId = 8401 },
+
+            // GTD Guide - Personal, Work
+            new() { ReferenceItemId = 8506, TagId = 8402 },
+            new() { ReferenceItemId = 8506, TagId = 8401 },
+
+            // 401k - Finance
+            new() { ReferenceItemId = 8507, TagId = 8403 },
+
+            // Health Insurance - Health, Finance
+            new() { ReferenceItemId = 8508, TagId = 8404 },
+            new() { ReferenceItemId = 8508, TagId = 8403 },
+
+            // WiFi Passwords - Home, Tech
+            new() { ReferenceItemId = 8509, TagId = 8409 },
+            new() { ReferenceItemId = 8509, TagId = 8405 },
+
+            // Emergency Contacts - Personal, Health, Home
+            new() { ReferenceItemId = 8510, TagId = 8402 },
+            new() { ReferenceItemId = 8510, TagId = 8404 },
+            new() { ReferenceItemId = 8510, TagId = 8409 },
+
+            // Software Licenses - Tech, Work
+            new() { ReferenceItemId = 8511, TagId = 8405 },
+            new() { ReferenceItemId = 8511, TagId = 8401 },
+
+            // Recipes - Recipes tag only
+            new() { ReferenceItemId = 8512, TagId = 8408 },
+            new() { ReferenceItemId = 8513, TagId = 8408 },
+
+            // Travel info - Travel, Personal
+            new() { ReferenceItemId = 8514, TagId = 8407 },
+            new() { ReferenceItemId = 8514, TagId = 8402 },
+            new() { ReferenceItemId = 8515, TagId = 8407 },
+
+            // Home maintenance - Home
+            new() { ReferenceItemId = 8516, TagId = 8409 },
+            new() { ReferenceItemId = 8517, TagId = 8409 },
+            new() { ReferenceItemId = 8518, TagId = 8409 },
+
+            // Tech references - Tech, Work
+            new() { ReferenceItemId = 8519, TagId = 8405 },
+            new() { ReferenceItemId = 8519, TagId = 8401 },
+            new() { ReferenceItemId = 8520, TagId = 8405 },
+            new() { ReferenceItemId = 8520, TagId = 8401 },
+
+            // Meeting notes - Work
+            new() { ReferenceItemId = 8521, TagId = 8401 },
+
+            // Book recommendations - Personal
+            new() { ReferenceItemId = 8522, TagId = 8402 },
+        };
+
+        context.ReferenceTags.AddRange(referenceTags);
     }
 }
