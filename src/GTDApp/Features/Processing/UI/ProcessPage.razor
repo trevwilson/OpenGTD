@@ -554,6 +554,73 @@
                     </div>
                 </div>
             }
+
+            <!-- REFERENCE DETAILS -->
+            @if (_selectedDestination == ProcessingDestination.Reference)
+            {
+                <div class="ir-process-section">
+                    <div class="ir-process-section-label">REFERENCE DETAILS</div>
+
+                    <!-- Description (full width, editable) -->
+                    <div class="ir-process-field ir-process-field-full" style="margin-bottom: 1rem;">
+                        <label class="ir-process-field-label">
+                            Description <span class="ir-kbd-sm">Alt+D</span>
+                        </label>
+                        @if (_isEditingReferenceDescription)
+                        {
+                            <textarea class="ir-input ir-input-sm"
+                                      rows="3"
+                                      placeholder="Add notes or details... (Esc to close)"
+                                      @bind="_referenceDto.Description"
+                                      @onkeydown="OnReferenceDescriptionKeyDown"
+                                      id="reference-description-input"></textarea>
+                        }
+                        else
+                        {
+                            <button class="ir-process-field-value"
+                                    @onclick="StartReferenceDescriptionEdit" @onclick:stopPropagation="true">
+                                @if (!string.IsNullOrEmpty(_referenceDto.Description))
+                                {
+                                    <span class="ir-text-truncate">@_referenceDto.Description</span>
+                                }
+                                else
+                                {
+                                    <span class="ir-text-muted">Add description...</span>
+                                }
+                            </button>
+                        }
+                    </div>
+
+                    <div class="ir-process-fields ir-process-fields-wide">
+                        <!-- File Path / URL -->
+                        <div class="ir-process-field ir-process-field-full">
+                            <label class="ir-process-field-label">
+                                File Path / URL <span class="ir-kbd-sm">Alt+R</span>
+                            </label>
+                            <input type="text"
+                                   id="reference-filepath-input"
+                                   class="ir-input ir-input-sm"
+                                   placeholder="Path to file or URL..."
+                                   value="@_referenceDto.FilePath"
+                                   @oninput="e => _referenceDto.FilePath = e.Value?.ToString()" />
+                        </div>
+
+                        <!-- Tags -->
+                        <div class="ir-process-field ir-process-field-full">
+                            <label class="ir-process-field-label">
+                                Tags <span class="ir-kbd-sm">Alt+G</span>
+                            </label>
+                            <input type="text"
+                                   id="reference-tags-input"
+                                   class="ir-input ir-input-sm"
+                                   placeholder="Comma-separated, e.g.: recipes, cooking, italian"
+                                   value="@_referenceTagsInput"
+                                   @oninput="OnReferenceTagsInput" />
+                        </div>
+                    </div>
+                </div>
+            }
+
             <!-- Footer -->
             <div class="ir-process-footer">
                 <div class="ir-process-footer-left">
@@ -643,6 +710,12 @@
                     <div class="ir-help-row"><span class="ir-kbd">Alt+F</span> First Action</div>
                     <div class="ir-help-row"><span class="ir-kbd">Alt+I</span> Priority</div>
                     <div class="ir-help-row"><span class="ir-kbd">Alt+U</span> Deadline</div>
+                </div>
+                <div class="ir-help-section">
+                    <h4>Reference Fields</h4>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+D</span> Description</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+R</span> File Path / URL</div>
+                    <div class="ir-help-row"><span class="ir-kbd">Alt+G</span> Tags</div>
                 </div>
                 <div class="ir-help-section">
                     <h4>Actions</h4>
