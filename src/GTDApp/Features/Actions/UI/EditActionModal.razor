@@ -69,17 +69,17 @@
             <div class="ir-filters" style="margin-bottom: 1.25rem;">
                 <div class="ir-filter-group">
                     <label class="ir-filter-label"><span class="ir-kbd-sm">B</span> Start</label>
-                    <input type="date" id="edit-action-start" class="ir-input" @bind="_actionDto.StartDate" />
+                    <IrDatePicker @bind-Value="_actionDto.StartDate" />
                     <IrFieldError Errors="@_fieldErrors.GetValueOrDefault("StartDate")" />
                 </div>
                 <div class="ir-filter-group">
                     <label class="ir-filter-label"><span class="ir-kbd-sm">U</span> Due</label>
-                    <input type="date" id="edit-action-due" class="ir-input" @bind="_actionDto.DueDate" />
+                    <IrDatePicker @bind-Value="_actionDto.DueDate" />
                     <IrFieldError Errors="@_fieldErrors.GetValueOrDefault("DueDate")" />
                 </div>
                 <div class="ir-filter-group">
                     <label class="ir-filter-label"><span class="ir-kbd-sm">L</span> Deadline</label>
-                    <input type="date" id="edit-action-deadline" class="ir-input" @bind="_actionDto.Deadline" />
+                    <IrDatePicker @bind-Value="_actionDto.Deadline" />
                     <IrFieldError Errors="@_fieldErrors.GetValueOrDefault("Deadline")" />
                 </div>
             </div>

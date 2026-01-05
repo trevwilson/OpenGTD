@@ -55,7 +55,7 @@
 
     @if (_isOpen)
     {
-        <div class="ir-rich-select-dropdown" @onclick:stopPropagation="true">
+        <div class="ir-rich-select-dropdown @(_shouldFlipUp ? "ir-rich-select-dropdown--flip-up" : "")" @onclick:stopPropagation="true">
             @if (ShowSearch)
             {
                 <div class="ir-rich-select-search">

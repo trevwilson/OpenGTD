@@ -106,9 +106,9 @@
 
         <!-- Inline Dates -->
         <div class="ir-timeline-section">
-            <IrInlineDate @bind-Value="_startDate" Label="Start" OnChange="SaveProject" />
-            <IrInlineDate @bind-Value="_dueDate" Label="Due" OnChange="SaveProject" />
-            <IrInlineDate @bind-Value="_deadline" Label="Deadline" OnChange="SaveProject" />
+            <IrDatePicker @bind-Value="_startDate" Label="Start" DisplayMode="DatePickerDisplayMode.Tag" OnChange="SaveProject" />
+            <IrDatePicker @bind-Value="_dueDate" Label="Due" DisplayMode="DatePickerDisplayMode.Tag" OnChange="SaveProject" />
+            <IrDatePicker @bind-Value="_deadline" Label="Deadline" DisplayMode="DatePickerDisplayMode.Tag" OnChange="SaveProject" />
         </div>
 
         <!-- Action Items Filter -->

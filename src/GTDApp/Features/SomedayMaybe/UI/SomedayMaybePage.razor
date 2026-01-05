@@ -133,7 +133,7 @@
             <IrInput @bind-Value="_createDto.Category" Placeholder="e.g., Travel, Learning, Home" />
         </IrFormGroup>
         <IrFormGroup Label="Review Date">
-            <input type="date" class="ir-input" @bind="_createDto.ReviewDate" />
+            <IrDatePicker @bind-Value="_createDto.ReviewDate" Label="Review" />
         </IrFormGroup>
     </ChildContent>
     <FooterContent>
@@ -161,7 +161,7 @@
             <IrInput @bind-Value="_editDto.Category" Placeholder="e.g., Travel, Learning, Home" />
         </IrFormGroup>
         <IrFormGroup Label="Review Date">
-            <input type="date" class="ir-input" @bind="_editDto.ReviewDate" />
+            <IrDatePicker @bind-Value="_editDto.ReviewDate" Label="Review" />
         </IrFormGroup>
     </ChildContent>
     <FooterContent>
@@ -239,15 +239,15 @@
         <div class="ir-filters" style="margin-bottom: 1.25rem;">
             <div class="ir-filter-group">
                 <label class="ir-filter-label"><span class="ir-kbd-sm">B</span> Start</label>
-                <input type="date" id="convert-start" class="ir-input" @bind="_convertDto.StartDate" />
+                <IrDatePicker @bind-Value="_convertDto.StartDate" Label="Start" />
             </div>
             <div class="ir-filter-group">
                 <label class="ir-filter-label"><span class="ir-kbd-sm">U</span> Due</label>
-                <input type="date" id="convert-due" class="ir-input" @bind="_convertDto.DueDate" />
+                <IrDatePicker @bind-Value="_convertDto.DueDate" Label="Due" />
             </div>
             <div class="ir-filter-group">
                 <label class="ir-filter-label"><span class="ir-kbd-sm">L</span> Deadline</label>
-                <input type="date" id="convert-deadline" class="ir-input" @bind="_convertDto.Deadline" />
+                <IrDatePicker @bind-Value="_convertDto.Deadline" Label="Deadline" />
             </div>
         </div>
     </ChildContent>

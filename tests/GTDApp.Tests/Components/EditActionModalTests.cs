@@ -835,11 +835,11 @@ public class EditActionModalTests : ComponentTestBase
 
         cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
-        // Assert - Date fields should be visible
+        // Assert - Date fields should be visible (IrDatePicker components)
         cut.Markup.Should().Contain("Start");
         cut.Markup.Should().Contain("Due");
         cut.Markup.Should().Contain("Deadline");
-        cut.FindAll("input[type='date']").Should().HaveCount(3);
+        cut.FindAll(".ir-date-picker").Should().HaveCount(3);
     }
 
     [Test]

@@ -1,5 +1,6 @@
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background: #121215; /* Match --ir-bg for theme-ink-refined */
 }
 
 a, .btn-link {
@@ -1181,6 +1182,363 @@ body.is-dragging .inbox-drop-zone--fullpage {
 
 .theme-ink-refined .ir-inline-date-input:focus {
     box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+/* IrDatePicker - Unified date picker with presets and calendar */
+.theme-ink-refined .ir-date-picker {
+    position: relative;
+    display: inline-block;
+}
+
+.theme-ink-refined .ir-date-picker--input {
+    width: 100%;
+}
+
+/* Trigger button - Input mode */
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+    text-align: left;
+}
+
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__trigger:hover:not(:disabled) {
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__trigger--active {
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__trigger:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__trigger--empty .ir-date-picker__value {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__arrow {
+    margin-left: auto;
+    font-size: 0.625rem;
+    color: var(--ir-text-muted);
+}
+
+/* Trigger button - Tag mode */
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--ir-surface-alt);
+    border: 1px solid var(--ir-border);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__trigger:hover:not(:disabled) {
+    background: var(--ir-surface-hover);
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__trigger--active {
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__trigger--empty {
+    background: transparent;
+    border-style: dashed;
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__add {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__clear {
+    background: none;
+    border: none;
+    padding: 0 0.125rem;
+    font-size: 0.875rem;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    line-height: 1;
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__clear:hover {
+    color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-date-picker__label {
+    color: var(--ir-text-muted);
+}
+
+/* Backdrop for click-outside */
+.theme-ink-refined .ir-date-picker__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+}
+
+/* Panel */
+.theme-ink-refined .ir-date-picker__panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 100;
+    margin-top: 0.25rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    width: 280px;
+    overflow: hidden;
+}
+
+/* Flip panel to open above trigger when near viewport bottom */
+.theme-ink-refined .ir-date-picker__panel--flip-up {
+    top: auto;
+    bottom: 100%;
+    margin-top: 0;
+    margin-bottom: 0.25rem;
+}
+
+/* Input zone */
+.theme-ink-refined .ir-date-picker__input-zone {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-date-picker__search {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-surface-alt);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    outline: none;
+}
+
+.theme-ink-refined .ir-date-picker__search:focus {
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-date-picker__search::placeholder {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-date-picker__clear-input {
+    background: none;
+    border: none;
+    padding: 0.25rem 0.5rem;
+    font-size: 1rem;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    line-height: 1;
+}
+
+.theme-ink-refined .ir-date-picker__clear-input:hover {
+    color: var(--ir-danger);
+}
+
+/* Presets zone */
+.theme-ink-refined .ir-date-picker__presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-date-picker__preset {
+    padding: 0.375rem 0.75rem;
+    background: var(--ir-surface-alt);
+    border: 1px solid var(--ir-border);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker__preset:hover {
+    background: var(--ir-surface-hover);
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-date-picker__preset--highlighted {
+    background: var(--ir-accent);
+    border-color: var(--ir-accent);
+    color: var(--ir-surface);
+}
+
+/* Calendar zone */
+.theme-ink-refined .ir-date-picker__calendar {
+    padding: 0.75rem;
+}
+
+.theme-ink-refined .ir-date-picker__calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.theme-ink-refined .ir-date-picker__nav-btn {
+    background: none;
+    border: none;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker__nav-btn:hover {
+    background: var(--ir-surface-alt);
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-date-picker__month-year {
+    background: none;
+    border: none;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ir-text);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker__month-year:hover {
+    background: var(--ir-surface-alt);
+}
+
+.theme-ink-refined .ir-date-picker__weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0;
+    margin-bottom: 0.25rem;
+}
+
+.theme-ink-refined .ir-date-picker__weekdays span {
+    text-align: center;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--ir-text-muted);
+    text-transform: uppercase;
+    padding: 0.25rem 0;
+}
+
+.theme-ink-refined .ir-date-picker__days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
+.theme-ink-refined .ir-date-picker__day {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    border-radius: 50%;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker__day:hover {
+    background: var(--ir-surface-alt);
+}
+
+.theme-ink-refined .ir-date-picker__day--other-month {
+    color: var(--ir-text-muted);
+    opacity: 0.5;
+}
+
+.theme-ink-refined .ir-date-picker__day--today {
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--ir-accent);
+}
+
+.theme-ink-refined .ir-date-picker__day--selected {
+    background: var(--ir-accent);
+    color: var(--ir-surface);
+}
+
+.theme-ink-refined .ir-date-picker__day--highlighted:not(.ir-date-picker__day--selected) {
+    background: var(--ir-accent-muted);
+}
+
+/* Month/Year selector */
+.theme-ink-refined .ir-date-picker__month-selector {
+    padding: 0.75rem;
+}
+
+.theme-ink-refined .ir-date-picker__year-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.theme-ink-refined .ir-date-picker__year {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-date-picker__months {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-date-picker__month {
+    padding: 0.5rem;
+    background: none;
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker__month:hover {
+    background: var(--ir-surface-alt);
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-date-picker__month--current {
+    background: var(--ir-accent);
+    border-color: var(--ir-accent);
+    color: var(--ir-surface);
 }
 
 /* Checkbox */
@@ -2649,6 +3007,12 @@ body.is-dragging .inbox-drop-zone--fullpage {
     z-index: 1000;
     overflow: hidden;
     animation: ir-dropdown-in 0.15s ease;
+}
+
+/* Flip dropdown to open above trigger when near viewport bottom */
+.theme-ink-refined .ir-rich-select-dropdown--flip-up {
+    top: auto;
+    bottom: calc(100% + 4px);
 }
 
 .theme-ink-refined .ir-rich-select-search {

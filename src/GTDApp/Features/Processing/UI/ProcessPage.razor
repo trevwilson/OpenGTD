@@ -335,23 +335,8 @@
                             <label class="ir-process-field-label">
                                 Due Date <span class="ir-kbd-sm">Alt+U</span>
                             </label>
-                            <IrRichSelect TItem="DateOption" TValue="DateTime?"
-                                          @ref="_dueDateSelect"
-                                          Items="GetDueDateOptions()"
-                                          @bind-Value="_actionDto.DueDate"
-                                          TextField="@(d => d.Label)"
-                                          ValueField="@(d => d.Date)"
-                                          Placeholder="Select..."
-                                          NullOptionText="(No due date)"
-                                                                                    OnClose="() => _activeDropdown = null">
-                                <SelectedTemplate Context="opt">
-                                    <span>@FormatDate(opt.Date!.Value)</span>
-                                    @if (_currentItem?.SuggestedDueDate.HasValue == true && DateOnly.FromDateTime(opt.Date!.Value) == _currentItem.SuggestedDueDate.Value)
-                                    {
-                                        <span class="ir-rich-select-badge">auto</span>
-                                    }
-                                </SelectedTemplate>
-                            </IrRichSelect>
+                            <IrDatePicker @bind-Value="_actionDto.DueDate" Placeholder="Select..."
+                                          @ref="_dueDatePicker" />
                             <IrFieldError Errors="@_fieldErrors.GetValueOrDefault("DueDate")" />
                         </div>
 
@@ -360,19 +345,8 @@
                             <label class="ir-process-field-label">
                                 Start Date <span class="ir-kbd-sm">Alt+S</span>
                             </label>
-                            <IrRichSelect TItem="DateOption" TValue="DateTime?"
-                                          @ref="_startDateSelect"
-                                          Items="GetStartDateOptions()"
-                                          @bind-Value="_actionDto.StartDate"
-                                          TextField="@(d => d.Label)"
-                                          ValueField="@(d => d.Date)"
-                                          Placeholder="Select..."
-                                          NullOptionText="(No start date)"
-                                                                                    OnClose="() => _activeDropdown = null">
-                                <SelectedTemplate Context="opt">
-                                    <span>@FormatDate(opt.Date!.Value)</span>
-                                </SelectedTemplate>
-                            </IrRichSelect>
+                            <IrDatePicker @bind-Value="_actionDto.StartDate" Placeholder="Select..."
+                                          @ref="_startDatePicker" />
                             <IrFieldError Errors="@_fieldErrors.GetValueOrDefault("StartDate")" />
                         </div>
 
@@ -381,19 +355,9 @@
                             <label class="ir-process-field-label">
                                 Deadline <span class="ir-kbd-sm">Alt+L</span>
                             </label>
-                            <IrRichSelect TItem="DateOption" TValue="DateTime?"
-                                          @ref="_deadlineSelect"
-                                          Items="GetDeadlineOptions()"
-                                          @bind-Value="_actionDto.Deadline"
-                                          TextField="@(d => d.Label)"
-                                          ValueField="@(d => d.Date)"
-                                          Placeholder="Select..."
-                                          NullOptionText="(No deadline)"
-                                                                                    OnClose="() => _activeDropdown = null">
-                                <SelectedTemplate Context="opt">
-                                    <span>@FormatDate(opt.Date!.Value)</span>
-                                </SelectedTemplate>
-                            </IrRichSelect>
+                            <IrDatePicker @bind-Value="_actionDto.Deadline" Placeholder="Select..."
+                                          @ref="_deadlinePicker"
+                                          Presets="[DatePreset.WeeksFromNow(1), DatePreset.MonthsFromNow(1), DatePreset.MonthsFromNow(3), DatePreset.MonthsFromNow(6)]" />
                             <IrFieldError Errors="@_fieldErrors.GetValueOrDefault("Deadline")" />
                         </div>
                     </div>
@@ -424,19 +388,8 @@
                             <label class="ir-process-field-label">
                                 Deadline <span class="ir-kbd-sm">Alt+U</span>
                             </label>
-                            <IrRichSelect TItem="DateOption" TValue="DateTime?"
-                                          @ref="_projectDeadlineSelect"
-                                          Items="GetDeadlineOptions()"
-                                          @bind-Value="_projectDto.ProjectDeadline"
-                                          TextField="@(d => d.Label)"
-                                          ValueField="@(d => d.Date)"
-                                          Placeholder="Select..."
-                                          NullOptionText="(No deadline)"
-                                                                                    OnClose="() => _activeDropdown = null">
-                                <SelectedTemplate Context="opt">
-                                    <span>@FormatDate(opt.Date!.Value)</span>
-                                </SelectedTemplate>
-                            </IrRichSelect>
+                            <IrDatePicker @bind-Value="_projectDto.ProjectDeadline" Placeholder="Select..."
+                                Presets="[DatePreset.WeeksFromNow(1), DatePreset.MonthsFromNow(1), DatePreset.MonthsFromNow(3), DatePreset.MonthsFromNow(6)]" />
                         </div>
 
                         <!-- Priority -->
@@ -575,19 +528,7 @@
                                 <label class="ir-process-field-label">
                                     Due Date <span class="ir-kbd-sm">Alt+U</span>
                                 </label>
-                                <IrRichSelect TItem="DateOption" TValue="DateTime?"
-                                              @ref="_initDueDateSelect"
-                                              Items="GetDueDateOptions()"
-                                              @bind-Value="_projectDto.InitialActionDueDate"
-                                              TextField="@(d => d.Label)"
-                                              ValueField="@(d => d.Date)"
-                                              Placeholder="Select..."
-                                              NullOptionText="(No due date)"
-                                                                                            OnClose="() => _activeDropdown = null">
-                                    <SelectedTemplate Context="opt">
-                                        <span>@FormatDate(opt.Date!.Value)</span>
-                                    </SelectedTemplate>
-                                </IrRichSelect>
+                                <IrDatePicker @bind-Value="_projectDto.InitialActionDueDate" Placeholder="Select..." />
                             </div>
                         }
                     </div>

@@ -14,6 +14,9 @@ public partial class IrRichSelect<TItem, TValue> : ComponentBase
     private bool _preventKeyDefault;
     private List<TItem> _filteredItems = new();
     private TItem? _selectedItem;
+    private bool _shouldFlipUp;
+
+    private const int DropdownHeight = 300; // Approximate max height of dropdown
 
     [Parameter, EditorRequired]
     public IReadOnlyList<TItem> Items { get; set; } = Array.Empty<TItem>();
@@ -155,6 +158,19 @@ public partial class IrRichSelect<TItem, TValue> : ComponentBase
             }
         }
 
+        // Check if dropdown should flip up
+        try
+        {
+            _shouldFlipUp = await JS.InvokeAsync<bool>(
+                "DropdownPosition.shouldFlipUp",
+                _wrapperRef,
+                DropdownHeight);
+        }
+        catch
+        {
+            _shouldFlipUp = false;
+        }
+
         await OnOpen.InvokeAsync();
         StateHasChanged();
 
@@ -173,6 +189,7 @@ public partial class IrRichSelect<TItem, TValue> : ComponentBase
         _isOpen = false;
         _filterText = string.Empty;
         _highlightedIndex = 0;
+        _shouldFlipUp = false;
         await OnClose.InvokeAsync();
         StateHasChanged();
     }
