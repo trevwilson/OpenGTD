@@ -1,7 +1,9 @@
 using FluentValidation;
 using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
+using GTDApp.Shared;
 using GTDApp.Shared.Validation;
+using GTDApp.Web.Components.IR;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -11,8 +13,17 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
 {
     [Parameter] public bool Show { get; set; }
     [Parameter] public EventCallback<bool> ShowChanged { get; set; }
+    /// <summary>
+    /// The action ID to edit. If null, the modal operates in create mode.
+    /// </summary>
     [Parameter] public int? ActionId { get; set; }
     [Parameter] public EventCallback OnSaved { get; set; }
+
+    // Create mode defaults
+    [Parameter] public int? DefaultProjectId { get; set; }
+    [Parameter] public bool DefaultIsNextAction { get; set; }
+
+    private bool IsCreateMode => !ActionId.HasValue;
 
     [Inject]
     private IActionService ActionService { get; set; } = default!;
@@ -38,15 +49,64 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
     private bool _showAddPrerequisiteModal;
     private int? _selectedPrerequisiteId;
     private string? _dependencyErrorMessage;
+    private bool _showHelp;
 
     private DotNetObjectReference<EditActionModal>? _dotNetRef;
     private bool _keyboardRegistered;
 
+    // Component references for programmatic control
+    private IrInput? _titleInput;
+    private IrTextarea? _descriptionInput;
+    private IrRichSelect<ContextDto, int?>? _contextSelect;
+    private IrRichSelect<PriorityOption, Priority>? _prioritySelect;
+    private IrRichSelect<EnergyOption, EnergyLevel?>? _energySelect;
+    private IrRichSelect<TimeOption, int?>? _timeSelect;
+    private IrDatePicker? _startDatePicker;
+    private IrDatePicker? _dueDatePicker;
+    private IrDatePicker? _deadlinePicker;
+
+    // Helper option types for rich selects
+    private record EnergyOption(EnergyLevel Level, string Label, string Icon);
+    private record PriorityOption(Priority Value, string Label);
+    private record TimeOption(int Minutes, string Label);
+
+    private static readonly IReadOnlyList<EnergyOption> _energyOptions = new[]
+    {
+        new EnergyOption(EnergyLevel.Low, "Low", "🔋"),
+        new EnergyOption(EnergyLevel.Medium, "Medium", "⚡"),
+        new EnergyOption(EnergyLevel.High, "High", "🔥"),
+    };
+
+    private static readonly IReadOnlyList<PriorityOption> _priorityOptions = new[]
+    {
+        new PriorityOption(Priority.None, "None"),
+        new PriorityOption(Priority.Low, "Low"),
+        new PriorityOption(Priority.Normal, "Normal"),
+        new PriorityOption(Priority.High, "High"),
+        new PriorityOption(Priority.Urgent, "Urgent"),
+    };
+
+    private static readonly IReadOnlyList<TimeOption> _timeOptions = new[]
+    {
+        new TimeOption(5, "5 min"),
+        new TimeOption(15, "15 min"),
+        new TimeOption(30, "30 min"),
+        new TimeOption(60, "1 hour"),
+        new TimeOption(120, "2 hours"),
+    };
+
     protected override async Task OnParametersSetAsync()
     {
-        if (Show && ActionId.HasValue)
+        if (Show)
         {
-            await LoadAction();
+            if (IsCreateMode)
+            {
+                await InitializeForCreate();
+            }
+            else
+            {
+                await LoadAction();
+            }
             await RegisterKeyboardHandler();
         }
         else if (!Show && _keyboardRegistered)
@@ -55,11 +115,42 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
         }
     }
 
+    private async Task InitializeForCreate()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _contexts = await ContextService.GetActiveContextsAsync();
+            _actionDto = new ActionItemDto
+            {
+                Status = ActionItemStatus.Active,
+                Priority = Priority.None,
+                IsNextAction = DefaultIsNextAction,
+                ProjectId = DefaultProjectId
+            };
+            _attachments = new();
+            _availableTasks = new();
+            _prerequisiteStatuses.Clear();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Error initializing: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
     private async Task RegisterKeyboardHandler()
     {
         if (_keyboardRegistered) return;
         _dotNetRef = DotNetObjectReference.Create(this);
-        var shortcuts = new[] { "c", "i", "n", "t", "b", "u", "l" };
+        // Alt+key shortcuts matching ProcessPage: H=Headline, D=Description, C=Context, I=prIority,
+        // E=Energy, T=Time, S=Start, U=dUe, L=deadLine, N=NextAction toggle
+        var shortcuts = new[] { "h", "d", "c", "i", "e", "t", "s", "u", "l", "n" };
         await JS.InvokeVoidAsync("GTD.formKeyboard.register", _dotNetRef, shortcuts, "EditActionModal");
         _keyboardRegistered = true;
     }
@@ -76,10 +167,23 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
     {
         if (_showAddPrerequisiteModal) return; // Don't handle if sub-modal is open
 
-        var lowerKey = key.ToLowerInvariant();
+        // Escape to close
+        if (key == "Escape")
+        {
+            await Close();
+            return;
+        }
 
-        // Ctrl+Enter to save
-        if (key == "Ctrl+Enter" || (key == "Enter" && ctrl))
+        // Help toggle
+        if (key == "?")
+        {
+            _showHelp = !_showHelp;
+            StateHasChanged();
+            return;
+        }
+
+        // Alt+Enter to save
+        if (key == "Alt+Enter")
         {
             if (!string.IsNullOrWhiteSpace(_actionDto.Title))
             {
@@ -88,30 +192,70 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
             return;
         }
 
-        // Escape to close
-        if (key == "Escape")
+        // Alt+N: Toggle NextAction
+        if (key == "Alt+N")
         {
-            await Close();
+            _actionDto.IsNextAction = !_actionDto.IsNextAction;
+            StateHasChanged();
             return;
         }
 
-        // Field focus shortcuts
-        var elementId = lowerKey switch
-        {
-            "c" => "edit-action-context",
-            "i" => "edit-action-priority",
-            "n" => "edit-action-energy",
-            "t" => "edit-action-time",
-            "b" => "edit-action-start",
-            "u" => "edit-action-due",
-            "l" => "edit-action-deadline",
-            _ => null
-        };
+        // Close any open dropdowns before switching to a new field
+        await CloseAllDropdowns();
+        StateHasChanged();
+        await Task.Yield(); // Allow UI to update before opening new dropdown
 
-        if (elementId != null)
+        // Alt+key: Handle all field shortcuts via component refs
+        switch (key)
         {
-            await JS.InvokeVoidAsync("GTD.formKeyboard.focusElement", elementId);
+            case "Alt+H":
+                if (_titleInput != null) await _titleInput.FocusAsync();
+                return;
+            case "Alt+D":
+                if (_descriptionInput != null) await _descriptionInput.FocusAsync();
+                return;
+            case "Alt+C":
+                _contextSelect?.Toggle();
+                StateHasChanged();
+                return;
+            case "Alt+I":
+                _prioritySelect?.Toggle();
+                StateHasChanged();
+                return;
+            case "Alt+E":
+                _energySelect?.Toggle();
+                StateHasChanged();
+                return;
+            case "Alt+T":
+                _timeSelect?.Toggle();
+                StateHasChanged();
+                return;
+            case "Alt+S":
+                _startDatePicker?.Toggle();
+                StateHasChanged();
+                return;
+            case "Alt+U":
+                _dueDatePicker?.Toggle();
+                StateHasChanged();
+                return;
+            case "Alt+L":
+                _deadlinePicker?.Toggle();
+                StateHasChanged();
+                return;
         }
+    }
+
+    private async Task CloseAllDropdowns()
+    {
+        var closeTasks = new List<Task>();
+        if (_contextSelect != null) closeTasks.Add(_contextSelect.Close());
+        if (_prioritySelect != null) closeTasks.Add(_prioritySelect.Close());
+        if (_energySelect != null) closeTasks.Add(_energySelect.Close());
+        if (_timeSelect != null) closeTasks.Add(_timeSelect.Close());
+        _startDatePicker?.Close();
+        _dueDatePicker?.Close();
+        _deadlinePicker?.Close();
+        if (closeTasks.Count > 0) await Task.WhenAll(closeTasks);
     }
 
     [JSInvokable]
@@ -168,22 +312,26 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
 
     private async Task HandleSave()
     {
-        if (!ActionId.HasValue) return;
-
         _isSaving = true;
         _errorMessage = null;
         _fieldErrors = new();
 
         try
         {
-            await ActionService.UpdateAsync(ActionId.Value, _actionDto);
+            if (IsCreateMode)
+            {
+                await ActionService.CreateAsync(_actionDto);
+            }
+            else
+            {
+                await ActionService.UpdateAsync(ActionId!.Value, _actionDto);
+            }
             await OnSaved.InvokeAsync();
             await Close();
         }
         catch (ValidationException ex)
         {
             _fieldErrors = ValidationErrorHelper.ToFieldErrors(ex.Errors);
-            // Only show banner if no field-specific errors (shouldn't happen, but defensive)
             if (_fieldErrors.Count == 0)
             {
                 _errorMessage = $"Validation failed: {ex.Message}";
@@ -191,7 +339,7 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
         }
         catch (Exception ex)
         {
-            _errorMessage = $"Error saving action: {ex.Message}";
+            _errorMessage = $"Error {(IsCreateMode ? "creating" : "saving")} action: {ex.Message}";
         }
         finally
         {
@@ -211,6 +359,7 @@ public partial class EditActionModal : ComponentBase, IAsyncDisposable
         _showAddPrerequisiteModal = false;
         _selectedPrerequisiteId = null;
         _dependencyErrorMessage = null;
+        _showHelp = false;
         _prerequisiteStatuses.Clear();
     }
 

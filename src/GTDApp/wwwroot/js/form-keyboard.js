@@ -1,6 +1,13 @@
 /**
  * Shared keyboard handler for forms and modals.
- * Provides global keyboard shortcuts with configurable key mappings.
+ * Uses Alt+key modifier system for zero ambiguity between commands and typing.
+ * Matches the ProcessPage keyboard model for consistent UX.
+ *
+ * Keyboard model:
+ * - Alt+letter: Field navigation (context, priority, energy, etc.)
+ * - Alt+Enter: Confirm/save
+ * - Escape: Close modal / blur input
+ * - ?: Toggle help (when not in input)
  */
 class FormKeyboardHandler {
     constructor() {
@@ -13,11 +20,11 @@ class FormKeyboardHandler {
     /**
      * Registers the keyboard handler with a Blazor component reference.
      * @param dotNetRef - Reference to the Blazor component
-     * @param shortcuts - Array of single-key shortcuts to handle (e.g., ['a', 'c', 'p'])
+     * @param shortcuts - Array of Alt+key shortcuts to handle (e.g., ['c', 'e', 'i'] for Alt+C, Alt+E, Alt+I)
      * @param instanceId - Unique identifier for this registration (for debugging)
      */
     register(dotNetRef, shortcuts = [], instanceId = 'unknown') {
-        console.log(`[FormKeyboard] Registering handler for ${instanceId}`);
+        console.log(`[FormKeyboard] Registering Alt+key handler for ${instanceId}`);
         // Clean up any existing handler
         if (this.isRegistered) {
             this.unregister();
@@ -40,77 +47,54 @@ class FormKeyboardHandler {
         this.instanceId = null;
     }
     /**
+     * Checks if the active element is a text input.
+     */
+    isInTextInput() {
+        const activeElement = document.activeElement;
+        if (!activeElement)
+            return false;
+        return (activeElement.tagName === 'INPUT' ||
+            activeElement.tagName === 'TEXTAREA' ||
+            (activeElement instanceof HTMLElement && activeElement.isContentEditable));
+    }
+    /**
      * Handles keydown events and forwards relevant ones to Blazor.
+     * Uses Alt+key modifier system matching ProcessPage.
      */
     handleKeyDown(e) {
         if (!this.dotNetRef) {
             return;
         }
-        // Always allow Escape to propagate (closes pickers/modals)
-        if (e.key === 'Escape') {
+        const key = e.key;
+        const keyLower = key.toLowerCase();
+        // === ESCAPE: Always handle (close modal, blur input) ===
+        if (key === 'Escape') {
             e.preventDefault();
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
+            this.invokeBlazor('HandleKeyPress', 'Escape', e.ctrlKey, e.shiftKey, e.altKey);
             return;
         }
-        // Check if focus is in an input element - if so, don't intercept most keys
-        const activeElement = document.activeElement;
-        const isInputFocused = activeElement instanceof HTMLElement && (activeElement.tagName === 'INPUT' ||
-            activeElement.tagName === 'TEXTAREA' ||
-            activeElement.tagName === 'SELECT' ||
-            activeElement.isContentEditable);
-        if (isInputFocused) {
-            // Only intercept Enter in inputs for form submission handling
-            if (e.key === 'Enter' && !e.shiftKey) {
-                // Ctrl+Enter = submit form
-                if (e.ctrlKey) {
-                    e.preventDefault();
-                    this.invokeBlazor('HandleKeyPress', 'Ctrl+Enter', true, false, false);
-                    return;
-                }
-                // Let the component decide if it wants to handle plain Enter
-                const inputElement = activeElement;
-                this.invokeBlazor('HandleInputEnter', inputElement.id || '', inputElement.value || '');
+        // === HELP: ? key when not in text input ===
+        if (key === '?' && !this.isInTextInput()) {
+            e.preventDefault();
+            this.invokeBlazor('HandleKeyPress', '?', e.ctrlKey, e.shiftKey, e.altKey);
+            return;
+        }
+        // === ALT+KEY COMMANDS (work even when in text inputs) ===
+        if (e.altKey && !e.ctrlKey && !e.metaKey) {
+            // Alt+Enter: Confirm/save
+            if (key === 'Enter') {
+                e.preventDefault();
+                this.invokeBlazor('HandleKeyPress', 'Alt+Enter', false, e.shiftKey, true);
+                return;
             }
-            return;
+            // Alt+letter: Field navigation
+            if (this.shortcuts.has(keyLower)) {
+                e.preventDefault();
+                this.invokeBlazor('HandleKeyPress', `Alt+${keyLower.toUpperCase()}`, false, e.shiftKey, true);
+                return;
+            }
         }
-        const key = e.key.toLowerCase();
-        // Ctrl+Enter for submit (when not in input)
-        if (e.key === 'Enter' && e.ctrlKey) {
-            e.preventDefault();
-            this.invokeBlazor('HandleKeyPress', 'Ctrl+Enter', true, false, false);
-            return;
-        }
-        // Single-key shortcuts (only if no modifiers except shift)
-        if (this.shortcuts.has(key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
-            e.preventDefault();
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
-            return;
-        }
-        // Enter key for confirmation
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
-            return;
-        }
-        // Tab navigation
-        if (e.key === 'Tab') {
-            // Let Blazor handle tab navigation for pickers
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
-            // Don't prevent default - allow natural tab flow when not in picker
-            return;
-        }
-        // Arrow keys for picker navigation
-        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-            // Let Blazor decide if it needs these
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
-            return;
-        }
-        // Help key
-        if (e.key === '?') {
-            e.preventDefault();
-            this.invokeBlazor('HandleKeyPress', e.key, e.ctrlKey, e.shiftKey, e.altKey);
-            return;
-        }
+        // All other keys: let them go to focused elements naturally
     }
     /**
      * Invokes a method on the Blazor component.
