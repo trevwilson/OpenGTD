@@ -1,5 +1,6 @@
 using FluentValidation;
 using GTDApp.Features.Actions;
+using GTDApp.Features.Attachments;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
 using GTDApp.Features.Reference;
@@ -65,7 +66,10 @@ public class ProcessingService : IProcessingService
         }
 
         using var context = _contextFactory.CreateDbContext();
-        var inboxItem = await context.InboxItems.FindAsync(dto.InboxItemId);
+        var inboxItem = await context.InboxItems
+            .Include(i => i.Attachments)
+            .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
+
         if (inboxItem == null)
         {
             _logger.LogWarning("Attempted to convert non-existent inbox item with ID: {InboxItemId}", dto.InboxItemId);
@@ -76,35 +80,56 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        var actionItem = new ActionItem
-        {
-            Title = dto.Title,
-            Description = dto.Description,
-            ContextId = dto.ContextId,
-            ProjectId = dto.ProjectId,
-            IsNextAction = dto.IsNextAction,
-            Priority = dto.Priority,
-            EnergyLevel = dto.EnergyLevel,
-            EstimatedMinutes = dto.EstimatedMinutes,
-            StartDate = dto.StartDate,
-            DueDate = dto.DueDate,
-            Deadline = dto.Deadline,
-            Status = ActionItemStatus.Active,
-            Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
-        };
-
-        context.ActionItems.Add(actionItem);
-
-        // Delete the inbox item - source metadata is preserved on the action item
-        context.InboxItems.Remove(inboxItem);
-
+        // Use explicit transaction to ensure atomicity - prevents duplicate actions on concurrent attempts
+        await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
+            var actionItem = new ActionItem
+            {
+                Title = dto.Title,
+                Description = dto.Description,
+                ContextId = dto.ContextId,
+                ProjectId = dto.ProjectId,
+                IsNextAction = dto.IsNextAction,
+                Priority = dto.Priority,
+                EnergyLevel = dto.EnergyLevel,
+                EstimatedMinutes = dto.EstimatedMinutes,
+                StartDate = dto.StartDate,
+                DueDate = dto.DueDate,
+                Deadline = dto.Deadline,
+                Status = ActionItemStatus.Active,
+                Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
+            };
+
+            context.ActionItems.Add(actionItem);
+            await context.SaveChangesAsync(); // Get actionItem.Id for attachments
+
+            // Transfer attachments from inbox item to action item
+            foreach (var attachment in inboxItem.Attachments)
+            {
+                attachment.InboxItemId = null;
+                attachment.ActionItemId = actionItem.Id;
+            }
+
+            // Delete the inbox item - attachments are now on the action item
+            context.InboxItems.Remove(inboxItem);
             await context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+
+            _logger.LogInformation("Successfully converted inbox item {InboxItemId} to action item {ActionItemId}",
+                dto.InboxItemId, actionItem.Id);
+
+            return new ProcessingResultDto
+            {
+                Success = true,
+                Outcome = ProcessingOutcome.ConvertedToAction,
+                ResultingEntityId = actionItem.Id
+            };
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Another thread already processed/deleted this inbox item
+            await transaction.RollbackAsync();
             _logger.LogWarning("Inbox item {InboxItemId} was already processed by another operation", dto.InboxItemId);
             return new ProcessingResultDto
             {
@@ -112,22 +137,15 @@ public class ProcessingService : IProcessingService
                 ErrorMessage = "Inbox item was already processed"
             };
         }
-
-        _logger.LogInformation("Successfully converted inbox item {InboxItemId} to action item {ActionItemId}",
-            dto.InboxItemId, actionItem.Id);
-
-        return new ProcessingResultDto
-        {
-            Success = true,
-            Outcome = ProcessingOutcome.ConvertedToAction,
-            ResultingEntityId = actionItem.Id
-        };
     }
 
     public async Task<ProcessingResultDto> ConvertToProjectAsync(ConvertToProjectDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
-        var inboxItem = await context.InboxItems.FindAsync(dto.InboxItemId);
+        var inboxItem = await context.InboxItems
+            .Include(i => i.Attachments)
+            .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
+
         if (inboxItem == null)
         {
             return new ProcessingResultDto
@@ -154,7 +172,7 @@ public class ProcessingService : IProcessingService
             };
 
             context.Projects.Add(project);
-            await context.SaveChangesAsync();  // Get project.Id for initial action
+            await context.SaveChangesAsync();  // Get project.Id for initial action and attachments
 
             // Create initial next action if provided (GTD best practice)
             if (!string.IsNullOrWhiteSpace(dto.InitialActionTitle))
@@ -174,7 +192,14 @@ public class ProcessingService : IProcessingService
                 context.ActionItems.Add(initialAction);
             }
 
-            // Delete the inbox item - source metadata is preserved on the project
+            // Transfer attachments from inbox item to project
+            foreach (var attachment in inboxItem.Attachments)
+            {
+                attachment.InboxItemId = null;
+                attachment.ProjectId = project.Id;
+            }
+
+            // Delete the inbox item - attachments are now on the project
             context.InboxItems.Remove(inboxItem);
             await context.SaveChangesAsync();
 
@@ -202,7 +227,10 @@ public class ProcessingService : IProcessingService
     public async Task<ProcessingResultDto> ConvertToSomedayMaybeAsync(ConvertToSomedayMaybeDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
-        var inboxItem = await context.InboxItems.FindAsync(dto.InboxItemId);
+        var inboxItem = await context.InboxItems
+            .Include(i => i.Attachments)
+            .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
+
         if (inboxItem == null)
         {
             return new ProcessingResultDto
@@ -210,6 +238,14 @@ public class ProcessingService : IProcessingService
                 Success = false,
                 ErrorMessage = "Inbox item not found"
             };
+        }
+
+        // Warn if attachments will be lost (SomedayMaybe doesn't support attachments yet)
+        if (inboxItem.Attachments.Count > 0)
+        {
+            _logger.LogWarning(
+                "Inbox item {InboxItemId} has {Count} attachment(s) that will be deleted - Someday/Maybe items don't support attachments yet",
+                dto.InboxItemId, inboxItem.Attachments.Count);
         }
 
         var somedayItem = new SomedayMaybeItem
@@ -223,7 +259,7 @@ public class ProcessingService : IProcessingService
 
         context.SomedayMaybeItems.Add(somedayItem);
 
-        // Delete the inbox item - source metadata is preserved on the someday/maybe item
+        // Delete the inbox item - attachments will be cascade deleted (not yet supported on Someday/Maybe)
         context.InboxItems.Remove(inboxItem);
 
         try
@@ -250,7 +286,10 @@ public class ProcessingService : IProcessingService
     public async Task<ProcessingResultDto> ConvertToReferenceAsync(ConvertToReferenceDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
-        var inboxItem = await context.InboxItems.FindAsync(dto.InboxItemId);
+        var inboxItem = await context.InboxItems
+            .Include(i => i.Attachments)
+            .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
+
         if (inboxItem == null)
         {
             return new ProcessingResultDto
@@ -258,6 +297,14 @@ public class ProcessingService : IProcessingService
                 Success = false,
                 ErrorMessage = "Inbox item not found"
             };
+        }
+
+        // Warn if attachments will be lost (Reference doesn't support attachments yet)
+        if (inboxItem.Attachments.Count > 0)
+        {
+            _logger.LogWarning(
+                "Inbox item {InboxItemId} has {Count} attachment(s) that will be deleted - Reference items don't support attachments yet",
+                dto.InboxItemId, inboxItem.Attachments.Count);
         }
 
         // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
@@ -310,7 +357,7 @@ public class ProcessingService : IProcessingService
                 context.ReferenceTags.AddRange(referenceTags);
             }
 
-            // Delete the inbox item - source metadata is preserved on the reference item
+            // Delete the inbox item - attachments will be cascade deleted (not yet supported on Reference)
             context.InboxItems.Remove(inboxItem);
             await context.SaveChangesAsync();
 

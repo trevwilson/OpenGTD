@@ -634,4 +634,19 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
         _undoToastExpiry = null;
     }
 
+    private async Task HandleDeleteAttachment(AttachmentDto attachment)
+    {
+        await AttachmentService.DeleteAsync(attachment.Id);
+        await ReloadAttachments();
+    }
+
+    private async Task ReloadAttachments()
+    {
+        if (_currentItem != null)
+        {
+            _attachments = await AttachmentService.GetByInboxItemIdAsync(_currentItem.Id);
+            StateHasChanged();
+        }
+    }
+
 }

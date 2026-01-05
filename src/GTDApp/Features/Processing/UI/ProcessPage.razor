@@ -72,10 +72,12 @@
                 <p class="ir-process-item-description">@_currentItem.Description</p>
             }
 
-            @if (_attachments.Count > 0)
-            {
-                <AttachmentList Attachments="_attachments" Label="Attachments" />
-            }
+            <AttachmentList Attachments="_attachments"
+                           Label="Attachments"
+                           InboxItemId="_currentItem.Id"
+                           OnDelete="HandleDeleteAttachment"
+                           OnAttachmentsChanged="ReloadAttachments"
+                           ShowEmpty="false" />
         </div>
 
         <!-- Single-Screen Processing UI -->
