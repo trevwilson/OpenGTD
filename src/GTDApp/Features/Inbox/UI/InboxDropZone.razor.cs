@@ -1,12 +1,13 @@
 using GTDApp.Features.Attachments;
 using GTDApp.Shared.DragDrop;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
 namespace GTDApp.Features.Inbox.UI;
 
-public partial class InboxDropZone : ComponentBase
+public partial class InboxDropZone : ComponentBase, IDisposable
 {
     [Parameter]
     public EventCallback OnItemAdded { get; set; }
@@ -29,7 +30,11 @@ public partial class InboxDropZone : ComponentBase
     [Inject]
     private ILogger<InboxDropZone> Logger { get; set; } = default!;
 
+    [Inject]
+    private NavigationManager NavigationManager { get; set; } = default!;
+
     private bool _isDragOver;
+    private bool _isOnProcessPage;
     private bool _isProcessing;
     private string? _message;
     private int _dragCounter;
@@ -230,5 +235,28 @@ public partial class InboxDropZone : ComponentBase
         await Task.Delay(ms);
         _message = null;
         await InvokeAsync(StateHasChanged);
+    }
+
+    protected override void OnInitialized()
+    {
+        UpdateProcessPageState();
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        UpdateProcessPageState();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void UpdateProcessPageState()
+    {
+        var uri = new Uri(NavigationManager.Uri);
+        _isOnProcessPage = uri.AbsolutePath.StartsWith("/process", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }

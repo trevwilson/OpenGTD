@@ -29,6 +29,7 @@ GTD.fileDrop = {
      */
     handleDrop: async function (event) {
         event.preventDefault();
+        event.stopPropagation(); // Prevent InboxDropZone from also handling this
 
         if (!event.dataTransfer || event.dataTransfer.files.length === 0) {
             return;

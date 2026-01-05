@@ -1,9 +1,10 @@
 @using GTDApp.Shared.DragDrop
 @using GTDApp.Features.Attachments
 
-@if (FullPage)
+@if (FullPage && !_isOnProcessPage)
 {
     @* Full page mode: fixed overlay that covers the entire viewport *@
+    @* Disabled on ProcessPage which has its own drop zone for attachments *@
     <div class="inbox-drop-zone inbox-drop-zone--fullpage"
          @ondragenter="HandleDragEnter"
          @ondragenter:preventDefault
