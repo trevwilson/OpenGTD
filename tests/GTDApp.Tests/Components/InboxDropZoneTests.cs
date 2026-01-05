@@ -10,6 +10,8 @@ namespace GTDApp.Tests.Components;
 
 /// <summary>
 /// Tests for InboxDropZone - drag-and-drop capture for inbox items.
+/// Note: Drop handling is done via JS calling the HandleDropData JSInvokable.
+/// Tests simulate this by getting the component instance and calling the method directly.
 /// </summary>
 public class InboxDropZoneTests : ComponentTestBase
 {
@@ -24,6 +26,10 @@ public class InboxDropZoneTests : ComponentTestBase
         // Register additional services needed by InboxDropZone
         Services.AddSingleton(_mockFileStorage.Object);
         Services.AddSingleton(_mockAttachmentService.Object);
+
+        // Mock the JS registration calls that happen in OnAfterRenderAsync
+        JSInterop.SetupVoid("GTD.dropHandler.register", _ => true);
+        JSInterop.SetupVoid("GTD.dropHandler.unregister", _ => true);
     }
 
     #region Basic Rendering
@@ -96,16 +102,18 @@ public class InboxDropZoneTests : ComponentTestBase
     }
 
     [Test]
-    public async Task DragOver_MaintainsDragOverState()
+    public async Task MultipleDragEnters_MaintainsDragOverState()
     {
-        // Arrange
+        // Arrange - test nested drag enter/leave (common with child elements)
         var cut = Render<InboxDropZone>();
-
-        // Act
         var dropZone = cut.Find(".inbox-drop-zone");
-        await dropZone.DragOverAsync(new DragEventArgs());
 
-        // Assert
+        // Act - simulate nested drag enters (parent + child)
+        await dropZone.DragEnterAsync(new DragEventArgs());
+        await dropZone.DragEnterAsync(new DragEventArgs());
+        await dropZone.DragLeaveAsync(new DragEventArgs()); // Child leaves
+
+        // Assert - should still be in drag-over state (counter > 0)
         cut.Find(".inbox-drop-zone").ClassList.Should().Contain("drag-over");
     }
 
@@ -139,37 +147,33 @@ public class InboxDropZoneTests : ComponentTestBase
 
     #endregion
 
-    #region Drop Handling
+    #region Drop Handling (via JSInvokable HandleDropData)
 
     [Test]
-    public async Task Drop_ClearsDragOverState()
+    public async Task HandleDropData_ClearsDragOverState()
     {
-        // Arrange - set up JS mock to return null (simulating empty drop)
-        JSInterop.Setup<DropDataDto>("GTD.inboxDrop.getDropData")
-            .SetResult(null!);
-
+        // Arrange
         var cut = Render<InboxDropZone>();
         await cut.Find(".inbox-drop-zone").DragEnterAsync(new DragEventArgs());
+        cut.Find(".inbox-drop-zone").ClassList.Should().Contain("drag-over");
 
-        // Act
-        await cut.Find(".inbox-drop-zone").DropAsync(new DragEventArgs());
+        // Act - simulate JS calling the HandleDropData method with null
+        // Use InvokeAsync to run in Blazor's synchronization context
+        await cut.InvokeAsync(() => cut.Instance.HandleDropData(null!));
 
         // Assert
         cut.Find(".inbox-drop-zone").ClassList.Should().NotContain("drag-over");
     }
 
     [Test]
-    public async Task Drop_WithUrl_CreatesInboxItem()
+    public async Task HandleDropData_WithUrl_CreatesInboxItem()
     {
-        // Arrange - HasContent and PrimaryUrl are computed from Urls
+        // Arrange
         var dropData = new DropDataDto
         {
             Urls = new List<string> { "https://example.com/article" },
             DetectedSource = DropSourceType.WebUrl
         };
-
-        JSInterop.Setup<DropDataDto>("GTD.inboxDrop.getDropData")
-            .SetResult(dropData);
 
         MockInboxService
             .Setup(x => x.CreateAsync(It.IsAny<CreateInboxItemDto>()))
@@ -177,12 +181,8 @@ public class InboxDropZoneTests : ComponentTestBase
 
         var cut = Render<InboxDropZone>();
 
-        // Act
-        await cut.Find(".inbox-drop-zone").DropAsync(new DragEventArgs());
-
-        // Wait for async processing
-        await Task.Delay(100);
-        cut.Render();
+        // Act - simulate JS calling the HandleDropData method
+        await cut.InvokeAsync(() => cut.Instance.HandleDropData(dropData));
 
         // Assert
         MockInboxService.Verify(x => x.CreateAsync(It.Is<CreateInboxItemDto>(dto =>
@@ -191,17 +191,14 @@ public class InboxDropZoneTests : ComponentTestBase
     }
 
     [Test]
-    public async Task Drop_WithText_CreatesNoteItem()
+    public async Task HandleDropData_WithText_CreatesNoteItem()
     {
-        // Arrange - HasContent computed from PlainText
+        // Arrange
         var dropData = new DropDataDto
         {
             PlainText = "Remember to buy groceries",
             DetectedSource = DropSourceType.Unknown
         };
-
-        JSInterop.Setup<DropDataDto>("GTD.inboxDrop.getDropData")
-            .SetResult(dropData);
 
         MockInboxService
             .Setup(x => x.CreateAsync(It.IsAny<CreateInboxItemDto>()))
@@ -210,9 +207,7 @@ public class InboxDropZoneTests : ComponentTestBase
         var cut = Render<InboxDropZone>();
 
         // Act
-        await cut.Find(".inbox-drop-zone").DropAsync(new DragEventArgs());
-        await Task.Delay(100);
-        cut.Render();
+        await cut.InvokeAsync(() => cut.Instance.HandleDropData(dropData));
 
         // Assert
         MockInboxService.Verify(x => x.CreateAsync(It.Is<CreateInboxItemDto>(dto =>
@@ -221,7 +216,7 @@ public class InboxDropZoneTests : ComponentTestBase
     }
 
     [Test]
-    public async Task Drop_WithGmailUrl_CreatesEmailItem()
+    public async Task HandleDropData_WithGmailUrl_CreatesEmailItem()
     {
         // Arrange
         var dropData = new DropDataDto
@@ -230,9 +225,6 @@ public class InboxDropZoneTests : ComponentTestBase
             DetectedSource = DropSourceType.GmailUrl
         };
 
-        JSInterop.Setup<DropDataDto>("GTD.inboxDrop.getDropData")
-            .SetResult(dropData);
-
         MockInboxService
             .Setup(x => x.CreateAsync(It.IsAny<CreateInboxItemDto>()))
             .ReturnsAsync(new InboxItemDto { Id = 1, Title = "Email to review", Type = "Email" });
@@ -240,9 +232,7 @@ public class InboxDropZoneTests : ComponentTestBase
         var cut = Render<InboxDropZone>();
 
         // Act
-        await cut.Find(".inbox-drop-zone").DropAsync(new DragEventArgs());
-        await Task.Delay(100);
-        cut.Render();
+        await cut.InvokeAsync(() => cut.Instance.HandleDropData(dropData));
 
         // Assert
         MockInboxService.Verify(x => x.CreateAsync(It.Is<CreateInboxItemDto>(dto =>
@@ -251,7 +241,7 @@ public class InboxDropZoneTests : ComponentTestBase
     }
 
     [Test]
-    public async Task Drop_FiresOnItemAddedCallback()
+    public async Task HandleDropData_FiresOnItemAddedCallback()
     {
         // Arrange
         var callbackFired = false;
@@ -261,9 +251,6 @@ public class InboxDropZoneTests : ComponentTestBase
             DetectedSource = DropSourceType.Unknown
         };
 
-        JSInterop.Setup<DropDataDto>("GTD.inboxDrop.getDropData")
-            .SetResult(dropData);
-
         MockInboxService
             .Setup(x => x.CreateAsync(It.IsAny<CreateInboxItemDto>()))
             .ReturnsAsync(new InboxItemDto { Id = 1, Title = "Test note", Type = "Note" });
@@ -272,8 +259,7 @@ public class InboxDropZoneTests : ComponentTestBase
             .Add(x => x.OnItemAdded, EventCallback.Factory.Create(this, () => callbackFired = true)));
 
         // Act
-        await cut.Find(".inbox-drop-zone").DropAsync(new DragEventArgs());
-        await Task.Delay(100);
+        await cut.InvokeAsync(() => cut.Instance.HandleDropData(dropData));
 
         // Assert
         callbackFired.Should().BeTrue();
@@ -284,38 +270,27 @@ public class InboxDropZoneTests : ComponentTestBase
     #region Error Handling
 
     [Test]
-    public async Task Drop_WithNullData_ShowsErrorMessage()
+    public async Task HandleDropData_WithNullData_ShowsErrorMessage()
     {
         // Arrange
-        JSInterop.Setup<DropDataDto>("GTD.inboxDrop.getDropData")
-            .SetResult(null!);
-
         var cut = Render<InboxDropZone>();
 
-        // Act
-        await cut.Find(".inbox-drop-zone").DropAsync(new DragEventArgs());
-        await Task.Delay(50);
-        cut.Render();
+        // Act - simulate JS calling with null data
+        await cut.InvokeAsync(() => cut.Instance.HandleDropData(null!));
 
         // Assert
-        cut.Markup.Should().Contain("Drop failed");
+        cut.Markup.Should().Contain("No data found");
     }
 
     [Test]
-    public async Task Drop_WithNoContent_ShowsErrorMessage()
+    public async Task HandleDropData_WithNoContent_ShowsErrorMessage()
     {
         // Arrange - empty DropDataDto has HasContent = false
         var dropData = new DropDataDto();
-
-        JSInterop.Setup<DropDataDto>("GTD.inboxDrop.getDropData")
-            .SetResult(dropData);
-
         var cut = Render<InboxDropZone>();
 
         // Act
-        await cut.Find(".inbox-drop-zone").DropAsync(new DragEventArgs());
-        await Task.Delay(50);
-        cut.Render();
+        await cut.InvokeAsync(() => cut.Instance.HandleDropData(dropData));
 
         // Assert
         cut.Markup.Should().Contain("No data found");
@@ -326,7 +301,7 @@ public class InboxDropZoneTests : ComponentTestBase
     #region Message Display
 
     [Test]
-    public async Task SuccessfulDrop_ShowsConfirmationMessage()
+    public async Task HandleDropData_Success_ShowsConfirmationMessage()
     {
         // Arrange
         var dropData = new DropDataDto
@@ -335,9 +310,6 @@ public class InboxDropZoneTests : ComponentTestBase
             DetectedSource = DropSourceType.Unknown
         };
 
-        JSInterop.Setup<DropDataDto>("GTD.inboxDrop.getDropData")
-            .SetResult(dropData);
-
         MockInboxService
             .Setup(x => x.CreateAsync(It.IsAny<CreateInboxItemDto>()))
             .ReturnsAsync(new InboxItemDto { Id = 1, Title = "Important note", Type = "Note" });
@@ -345,9 +317,7 @@ public class InboxDropZoneTests : ComponentTestBase
         var cut = Render<InboxDropZone>();
 
         // Act
-        await cut.Find(".inbox-drop-zone").DropAsync(new DragEventArgs());
-        await Task.Delay(100);
-        cut.Render();
+        await cut.InvokeAsync(() => cut.Instance.HandleDropData(dropData));
 
         // Assert
         cut.Markup.Should().Contain("Added: Important note");

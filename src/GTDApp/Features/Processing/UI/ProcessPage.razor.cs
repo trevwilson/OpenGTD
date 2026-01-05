@@ -159,7 +159,7 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
         {
             _keyboardRef = DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("GTD.processingKeyboard.register", _keyboardRef);
-            await JS.InvokeVoidAsync("GTD.fileDrop.register", _keyboardRef); // Reuse same ref
+            await JS.InvokeVoidAsync("GTD.dropHandler.register", "process-drop-zone", _keyboardRef, new { filesOnly = true });
         }
     }
 
@@ -167,7 +167,7 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
     {
         if (_keyboardRef != null)
         {
-            try { await JS.InvokeVoidAsync("GTD.fileDrop.unregister"); } catch { }
+            try { await JS.InvokeVoidAsync("GTD.dropHandler.unregister", "process-drop-zone"); } catch { }
             try { await JS.InvokeVoidAsync("GTD.processingKeyboard.unregister"); }
             catch (JSDisconnectedException) { }
             _keyboardRef.Dispose();

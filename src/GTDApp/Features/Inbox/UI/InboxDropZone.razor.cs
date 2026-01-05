@@ -7,7 +7,7 @@ using Microsoft.JSInterop;
 
 namespace GTDApp.Features.Inbox.UI;
 
-public partial class InboxDropZone : ComponentBase, IDisposable
+public partial class InboxDropZone : ComponentBase, IAsyncDisposable
 {
     [Parameter]
     public EventCallback OnItemAdded { get; set; }
@@ -33,20 +33,18 @@ public partial class InboxDropZone : ComponentBase, IDisposable
     [Inject]
     private NavigationManager NavigationManager { get; set; } = default!;
 
+    private DotNetObjectReference<InboxDropZone>? _dotNetRef;
     private bool _isDragOver;
     private bool _isOnProcessPage;
     private bool _isProcessing;
     private string? _message;
     private int _dragCounter;
 
+    private string DropZoneId => FullPage ? "inbox-drop-fullpage" : "inbox-drop-standalone";
+
     private void HandleDragEnter(DragEventArgs e)
     {
         _dragCounter++;
-        _isDragOver = true;
-    }
-
-    private void HandleDragOver(DragEventArgs e)
-    {
         _isDragOver = true;
     }
 
@@ -60,31 +58,22 @@ public partial class InboxDropZone : ComponentBase, IDisposable
         }
     }
 
-    private async Task HandleDrop(DragEventArgs e)
+    /// <summary>
+    /// Called by JS when files/data are dropped. Uses unified drop handler.
+    /// </summary>
+    [JSInvokable]
+    public async Task HandleDropData(DropDataDto dropData)
     {
         _isDragOver = false;
         _dragCounter = 0;
         _isProcessing = true;
-        StateHasChanged();
+        await InvokeAsync(StateHasChanged);
 
         try
         {
-            // Use JS to get the drop data
-            var dropData = await JS.InvokeAsync<DropDataDto>("GTD.inboxDrop.getDropData");
-
-            if (dropData == null)
+            if (dropData == null || !dropData.HasContent)
             {
-                Logger.LogWarning("Drop returned null - timing issue?");
-                ShowMessage("Drop failed - please try again", 2000);
-                return;
-            }
-
-            if (!dropData.HasContent)
-            {
-                Logger.LogWarning("Drop contained no recognizable data: Files={FileCount}, Text={HasText}, Urls={UrlCount}",
-                    dropData.Files?.Count ?? 0,
-                    !string.IsNullOrEmpty(dropData.PlainText),
-                    dropData.Urls?.Count ?? 0);
+                Logger.LogWarning("Drop contained no recognizable data");
                 ShowMessage("No data found - try a different file", 2000);
                 return;
             }
@@ -99,7 +88,7 @@ public partial class InboxDropZone : ComponentBase, IDisposable
         finally
         {
             _isProcessing = false;
-            StateHasChanged();
+            await InvokeAsync(StateHasChanged);
         }
     }
 
@@ -243,10 +232,42 @@ public partial class InboxDropZone : ComponentBase, IDisposable
         NavigationManager.LocationChanged += OnLocationChanged;
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_isOnProcessPage)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("GTD.dropHandler.register", DropZoneId, _dotNetRef, new { filesOnly = false });
+        }
+    }
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
+        var wasOnProcessPage = _isOnProcessPage;
         UpdateProcessPageState();
+
+        // Re-register/unregister when navigating to/from process page
+        if (wasOnProcessPage != _isOnProcessPage)
+        {
+            _ = UpdateDropHandlerRegistration(wasOnProcessPage);
+        }
+
         InvokeAsync(StateHasChanged);
+    }
+
+    private async Task UpdateDropHandlerRegistration(bool wasOnProcessPage)
+    {
+        if (_isOnProcessPage && !wasOnProcessPage)
+        {
+            // Navigated TO process page - unregister
+            await JS.InvokeVoidAsync("GTD.dropHandler.unregister", DropZoneId);
+        }
+        else if (!_isOnProcessPage && wasOnProcessPage)
+        {
+            // Navigated FROM process page - re-register
+            _dotNetRef ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("GTD.dropHandler.register", DropZoneId, _dotNetRef, new { filesOnly = false });
+        }
     }
 
     private void UpdateProcessPageState()
@@ -255,8 +276,16 @@ public partial class InboxDropZone : ComponentBase, IDisposable
         _isOnProcessPage = uri.AbsolutePath.StartsWith("/process", StringComparison.OrdinalIgnoreCase);
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         NavigationManager.LocationChanged -= OnLocationChanged;
+
+        if (_dotNetRef != null)
+        {
+            try { await JS.InvokeVoidAsync("GTD.dropHandler.unregister", DropZoneId); }
+            catch (JSDisconnectedException) { }
+            _dotNetRef.Dispose();
+        }
+        GC.SuppressFinalize(this);
     }
 }

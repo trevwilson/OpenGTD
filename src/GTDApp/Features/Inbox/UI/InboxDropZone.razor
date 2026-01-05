@@ -5,14 +5,14 @@
 {
     @* Full page mode: fixed overlay that covers the entire viewport *@
     @* Disabled on ProcessPage which has its own drop zone for attachments *@
-    <div class="inbox-drop-zone inbox-drop-zone--fullpage"
+    <div id="inbox-drop-fullpage"
+         class="inbox-drop-zone inbox-drop-zone--fullpage"
+         ondragover="event.preventDefault();"
+         ondrop="GTD.dropHandler.handleDrop(event, 'inbox-drop-fullpage');"
          @ondragenter="HandleDragEnter"
-         @ondragenter:preventDefault
-         @ondragover="HandleDragOver"
-         @ondragover:preventDefault
          @ondragleave="HandleDragLeave"
-         @ondrop="HandleDrop"
-         @ondrop:preventDefault>
+         @ondragenter:preventDefault
+         @ondragleave:preventDefault>
 
         @if (_isDragOver)
         {
@@ -23,17 +23,17 @@
         }
     </div>
 }
-else
+else if (!FullPage)
 {
     @* Standalone mode: small drop target widget *@
-    <div class="inbox-drop-zone @(_isDragOver ? "drag-over" : "")"
+    <div id="inbox-drop-standalone"
+         class="inbox-drop-zone @(_isDragOver ? "drag-over" : "")"
+         ondragover="event.preventDefault();"
+         ondrop="GTD.dropHandler.handleDrop(event, 'inbox-drop-standalone');"
          @ondragenter="HandleDragEnter"
-         @ondragenter:preventDefault
-         @ondragover="HandleDragOver"
-         @ondragover:preventDefault
          @ondragleave="HandleDragLeave"
-         @ondrop="HandleDrop"
-         @ondrop:preventDefault>
+         @ondragenter:preventDefault
+         @ondragleave:preventDefault>
 
         @if (_isDragOver)
         {
