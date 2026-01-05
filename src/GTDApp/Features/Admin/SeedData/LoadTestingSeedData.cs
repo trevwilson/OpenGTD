@@ -74,7 +74,7 @@ public static class LoadTestingSeedData
                 Title = $"Project {i + 1}: {TaskSubjects[i % TaskSubjects.Length]}",
                 Description = $"This is project #{i + 1} for load testing purposes",
                 Status = status,
-                Priority = (Priority)(i % 3),
+                Priority = (Priority)((i % 3) + 1),  // 1=Low, 2=Normal, 3=High
                 Deadline = i % 4 == 0 ? baseDate.AddDays(random.Next(7, 90)) : null,
                 CompletedAt = status == ProjectStatus.Completed ? baseDate.AddDays(-random.Next(1, 30)) : null,
                 CreatedAt = baseDate.AddDays(-random.Next(1, 180))
@@ -101,7 +101,7 @@ public static class LoadTestingSeedData
                 Title = $"{prefix} {subject} #{i + 1}",
                 Description = i % 2 == 0 ? $"Description for action #{i + 1}" : null,
                 Status = status,
-                Priority = (Priority)(i % 3),
+                Priority = (Priority)((i % 3) + 1),  // 1=Low, 2=Normal, 3=High
                 ProjectId = hasProject ? projectIds[i % projectIds.Length] : null,
                 ContextId = contextIds[i % contextIds.Length],
                 EnergyLevel = i % 4 == 0 ? (EnergyLevel)(i % 3) : null,

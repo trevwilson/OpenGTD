@@ -141,6 +141,7 @@
     width: 3px;
 }
 
+.theme-ink-refined .ir-card.priority-urgent::before { background: #e05555; width: 4px; }  /* Brighter red, wider */
 .theme-ink-refined .ir-card.priority-high::before { background: var(--ir-danger); }
 .theme-ink-refined .ir-card.priority-normal::before { background: var(--ir-accent); }
 .theme-ink-refined .ir-card.priority-low::before { background: var(--ir-success); }

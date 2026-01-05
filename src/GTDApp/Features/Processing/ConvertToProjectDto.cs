@@ -14,7 +14,7 @@ public class ConvertToProjectDto
     public string ProjectTitle { get; set; } = string.Empty;
     public string? ProjectDescription { get; set; }
     public string? DesiredOutcome { get; set; }
-    public Priority ProjectPriority { get; set; } = Priority.Normal;
+    public Priority ProjectPriority { get; set; } = Priority.None;
     public DateTime? ProjectDueDate { get; set; }
     public DateTime? ProjectDeadline { get; set; }
 

@@ -14,7 +14,7 @@ public class ConvertToActionDto
     public int? ContextId { get; set; }
     public int? ProjectId { get; set; }
     public bool IsNextAction { get; set; } = true;
-    public Priority Priority { get; set; } = Priority.Normal;
+    public Priority Priority { get; set; } = Priority.None;
     public EnergyLevel? EnergyLevel { get; set; }
     public int? EstimatedMinutes { get; set; }
     public DateTime? StartDate { get; set; }

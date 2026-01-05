@@ -20,7 +20,7 @@ public class Project : BaseEntity
 
     public ProjectStatus Status { get; set; } = ProjectStatus.Active;
 
-    public Priority Priority { get; set; } = Priority.Normal;
+    public Priority Priority { get; set; } = Priority.None;
 
     /// <summary>
     /// When work on this project should begin.

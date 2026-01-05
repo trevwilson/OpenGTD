@@ -60,9 +60,11 @@
                 <option value="@ProjectStatus.Completed">Completed</option>
             </IrInlineSelect>
             <IrInlineSelect TValue="Priority" @bind-Value="_priority" Variant="IrInlineSelectVariant.Priority" OnChange="SaveProject">
+                <option value="@Priority.None">None</option>
                 <option value="@Priority.Low">Low</option>
                 <option value="@Priority.Normal">Normal</option>
                 <option value="@Priority.High">High</option>
+                <option value="@Priority.Urgent">Urgent</option>
             </IrInlineSelect>
         </div>
 
@@ -253,9 +255,11 @@
             </IrFilterGroup>
             <IrFilterGroup Label="Priority">
                 <IrSelect TValue="Priority" @bind-Value="_newAction.Priority">
+                    <option value="@Priority.None">None</option>
                     <option value="@Priority.Low">Low</option>
                     <option value="@Priority.Normal">Normal</option>
                     <option value="@Priority.High">High</option>
+                    <option value="@Priority.Urgent">Urgent</option>
                 </IrSelect>
             </IrFilterGroup>
         </div>
@@ -428,7 +432,7 @@
         {
             ProjectId = ProjectId,
             Status = ActionItemStatus.Active,
-            Priority = Priority.Normal,
+            Priority = Priority.None,
             IsNextAction = false
         };
         _errorMessage = null;
