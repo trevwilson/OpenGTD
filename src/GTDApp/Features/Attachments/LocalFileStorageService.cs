@@ -66,7 +66,8 @@ public class LocalFileStorageService : IFileStorageService
 
     public Task<Stream?> GetFileAsync(string storagePath)
     {
-        var fullPath = Path.Combine(_basePath, storagePath);
+        var fullPath = GetValidatedFullPath(storagePath);
+        if (fullPath == null) return Task.FromResult<Stream?>(null);
 
         if (!File.Exists(fullPath))
         {
@@ -80,7 +81,8 @@ public class LocalFileStorageService : IFileStorageService
 
     public Task<bool> DeleteFileAsync(string storagePath)
     {
-        var fullPath = Path.Combine(_basePath, storagePath);
+        var fullPath = GetValidatedFullPath(storagePath);
+        if (fullPath == null) return Task.FromResult(false);
 
         if (!File.Exists(fullPath))
         {
@@ -107,13 +109,32 @@ public class LocalFileStorageService : IFileStorageService
 
     public Task<bool> ExistsAsync(string storagePath)
     {
-        var fullPath = Path.Combine(_basePath, storagePath);
+        var fullPath = GetValidatedFullPath(storagePath);
+        if (fullPath == null) return Task.FromResult(false);
+
         return Task.FromResult(File.Exists(fullPath));
     }
 
     public string GetFullPath(string storagePath)
     {
-        return Path.Combine(_basePath, storagePath);
+        return GetValidatedFullPath(storagePath) ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Returns the validated full path, or null if the path would escape the base directory.
+    /// </summary>
+    private string? GetValidatedFullPath(string storagePath)
+    {
+        var fullPath = Path.GetFullPath(Path.Combine(_basePath, storagePath));
+
+        // Prevent path traversal attacks - ensure resolved path is within base directory
+        if (!fullPath.StartsWith(_basePath + Path.DirectorySeparatorChar) && fullPath != _basePath)
+        {
+            _logger.LogWarning("Path traversal attempt detected: {StoragePath}", storagePath);
+            return null;
+        }
+
+        return fullPath;
     }
 
     /// <summary>

@@ -413,47 +413,7 @@ public class ProcessingService : IProcessingService
 
         try
         {
-            // Delete the created entity based on outcome
-            if (record.CreatedEntityId.HasValue)
-            {
-                switch (record.Outcome)
-                {
-                    case ProcessingOutcome.ConvertedToAction:
-                    case ProcessingOutcome.Delegated:
-                        var action = await context.ActionItems.FindAsync(record.CreatedEntityId.Value);
-                        if (action != null) context.ActionItems.Remove(action);
-                        break;
-
-                    case ProcessingOutcome.ConvertedToProject:
-                        // Also delete any initial action created with the project
-                        var projectActions = await context.ActionItems
-                            .Where(a => a.ProjectId == record.CreatedEntityId.Value)
-                            .ToListAsync();
-                        context.ActionItems.RemoveRange(projectActions);
-
-                        var project = await context.Projects.FindAsync(record.CreatedEntityId.Value);
-                        if (project != null) context.Projects.Remove(project);
-                        break;
-
-                    case ProcessingOutcome.SomedayMaybe:
-                        var someday = await context.SomedayMaybeItems.FindAsync(record.CreatedEntityId.Value);
-                        if (someday != null) context.SomedayMaybeItems.Remove(someday);
-                        break;
-
-                    case ProcessingOutcome.Reference:
-                        // Also delete reference tags
-                        var refTags = await context.ReferenceTags
-                            .Where(rt => rt.ReferenceItemId == record.CreatedEntityId.Value)
-                            .ToListAsync();
-                        context.ReferenceTags.RemoveRange(refTags);
-
-                        var reference = await context.ReferenceItems.FindAsync(record.CreatedEntityId.Value);
-                        if (reference != null) context.ReferenceItems.Remove(reference);
-                        break;
-                }
-            }
-
-            // Recreate the inbox item
+            // Recreate the inbox item first (we need its ID for attachment transfer)
             var original = record.OriginalItem;
             var inboxItem = new InboxItem
             {
@@ -473,6 +433,69 @@ public class ProcessingService : IProcessingService
             };
 
             context.InboxItems.Add(inboxItem);
+            await context.SaveChangesAsync(); // Get inboxItem.Id for attachment transfer
+
+            // Transfer attachments back and delete the created entity
+            if (record.CreatedEntityId.HasValue)
+            {
+                switch (record.Outcome)
+                {
+                    case ProcessingOutcome.ConvertedToAction:
+                    case ProcessingOutcome.Delegated:
+                        // Transfer attachments back to inbox item before deleting
+                        var actionAttachments = await context.Attachments
+                            .Where(a => a.ActionItemId == record.CreatedEntityId.Value)
+                            .ToListAsync();
+                        foreach (var attachment in actionAttachments)
+                        {
+                            attachment.ActionItemId = null;
+                            attachment.InboxItemId = inboxItem.Id;
+                        }
+
+                        var action = await context.ActionItems.FindAsync(record.CreatedEntityId.Value);
+                        if (action != null) context.ActionItems.Remove(action);
+                        break;
+
+                    case ProcessingOutcome.ConvertedToProject:
+                        // Transfer attachments back to inbox item before deleting
+                        var projectAttachments = await context.Attachments
+                            .Where(a => a.ProjectId == record.CreatedEntityId.Value)
+                            .ToListAsync();
+                        foreach (var attachment in projectAttachments)
+                        {
+                            attachment.ProjectId = null;
+                            attachment.InboxItemId = inboxItem.Id;
+                        }
+
+                        // Also delete any initial action created with the project
+                        var projectActions = await context.ActionItems
+                            .Where(a => a.ProjectId == record.CreatedEntityId.Value)
+                            .ToListAsync();
+                        context.ActionItems.RemoveRange(projectActions);
+
+                        var project = await context.Projects.FindAsync(record.CreatedEntityId.Value);
+                        if (project != null) context.Projects.Remove(project);
+                        break;
+
+                    case ProcessingOutcome.SomedayMaybe:
+                        // Someday/Maybe doesn't support attachments - they were already lost
+                        var someday = await context.SomedayMaybeItems.FindAsync(record.CreatedEntityId.Value);
+                        if (someday != null) context.SomedayMaybeItems.Remove(someday);
+                        break;
+
+                    case ProcessingOutcome.Reference:
+                        // Reference doesn't support attachments - they were already lost
+                        var refTags = await context.ReferenceTags
+                            .Where(rt => rt.ReferenceItemId == record.CreatedEntityId.Value)
+                            .ToListAsync();
+                        context.ReferenceTags.RemoveRange(refTags);
+
+                        var reference = await context.ReferenceItems.FindAsync(record.CreatedEntityId.Value);
+                        if (reference != null) context.ReferenceItems.Remove(reference);
+                        break;
+                }
+            }
+
             await context.SaveChangesAsync();
 
             _logger.LogInformation("Successfully undid processing, recreated inbox item {Id}", inboxItem.Id);
@@ -493,7 +516,8 @@ public class ProcessingService : IProcessingService
                 SuggestedPriority = inboxItem.SuggestedPriority,
                 SuggestedTimeMinutes = inboxItem.SuggestedTimeMinutes,
                 SuggestedDueDate = inboxItem.SuggestedDueDate,
-                SuggestedDestination = inboxItem.SuggestedDestination
+                SuggestedDestination = inboxItem.SuggestedDestination,
+                AttachmentCount = await context.Attachments.CountAsync(a => a.InboxItemId == inboxItem.Id)
             };
         }
         catch (Exception ex)

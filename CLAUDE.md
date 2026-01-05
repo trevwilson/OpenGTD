@@ -334,6 +334,5 @@ _logger.LogError(ex, "Error occurred: {Message}", ex.Message);
 
 - **Don't inject DbContext directly** - Use IDbContextFactory
 - **Don't implement repository pattern** - DbContext already provides it
-- **Don't use fire-and-forget async** - Always await
 - **Don't create long-lived DbContext instances** - One per operation
 - **Don't put truly shared code in features** - Only Priority and BaseEntity go in Shared

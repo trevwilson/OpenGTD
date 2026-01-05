@@ -206,6 +206,38 @@ public class AttachmentServiceTests : IDisposable
 
     #endregion
 
+    #region GetByIdAsync Tests
+
+    [Test]
+    public async Task GetByIdAsync_ExistingAttachment_ReturnsAttachment()
+    {
+        // Arrange
+        var attachment = TestDataBuilder.CreateAttachment("test-file.txt", filePath: "2024/12/abc_test-file.txt");
+        _context.Attachments.Add(attachment);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetByIdAsync(attachment.Id);
+
+        // Assert
+        result.Should().NotBeNull();
+        result!.Id.Should().Be(attachment.Id);
+        result.FileName.Should().Be("test-file.txt");
+        result.FilePath.Should().Be("2024/12/abc_test-file.txt");
+    }
+
+    [Test]
+    public async Task GetByIdAsync_NonExistentAttachment_ReturnsNull()
+    {
+        // Act
+        var result = await _service.GetByIdAsync(999);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    #endregion
+
     #region GetByActionItemIdAsync Tests
 
     [Test]
