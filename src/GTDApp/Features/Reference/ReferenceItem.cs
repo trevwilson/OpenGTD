@@ -1,3 +1,4 @@
+using GTDApp.Features.Attachments;
 using GTDApp.Shared;
 
 namespace GTDApp.Features.Reference;
@@ -24,4 +25,5 @@ public class ReferenceItem : BaseEntity
 
     // Navigation properties
     public ICollection<ReferenceTag> ReferenceTags { get; set; } = new List<ReferenceTag>();
+    public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
 }

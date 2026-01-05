@@ -188,6 +188,9 @@ namespace GTDApp.Infrastructure.Migrations
                     b.Property<int?>("ProjectId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ReferenceItemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Type")
                         .HasColumnType("INTEGER");
 
@@ -201,6 +204,8 @@ namespace GTDApp.Infrastructure.Migrations
                     b.HasIndex("InboxItemId");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("ReferenceItemId");
 
                     b.ToTable("Attachments", (string)null);
                 });
@@ -699,11 +704,18 @@ namespace GTDApp.Infrastructure.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("GTDApp.Features.Reference.ReferenceItem", "ReferenceItem")
+                        .WithMany("Attachments")
+                        .HasForeignKey("ReferenceItemId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("ActionItem");
 
                     b.Navigation("InboxItem");
 
                     b.Navigation("Project");
+
+                    b.Navigation("ReferenceItem");
                 });
 
             modelBuilder.Entity("GTDApp.Features.Inbox.InboxItem", b =>
@@ -770,6 +782,8 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.Reference.ReferenceItem", b =>
                 {
+                    b.Navigation("Attachments");
+
                     b.Navigation("ReferenceTags");
                 });
 

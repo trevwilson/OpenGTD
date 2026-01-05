@@ -113,7 +113,10 @@
     [Parameter]
     public int? ProjectId { get; set; }
 
-    private bool AllowUpload => InboxItemId.HasValue || ActionItemId.HasValue || ProjectId.HasValue;
+    [Parameter]
+    public int? ReferenceItemId { get; set; }
+
+    private bool AllowUpload => InboxItemId.HasValue || ActionItemId.HasValue || ProjectId.HasValue || ReferenceItemId.HasValue;
 
     private bool _isUploading;
 
@@ -148,7 +151,8 @@
                     Type = AttachmentType.File,
                     InboxItemId = InboxItemId,
                     ActionItemId = ActionItemId,
-                    ProjectId = ProjectId
+                    ProjectId = ProjectId,
+                    ReferenceItemId = ReferenceItemId
                 };
 
                 await AttachmentService.CreateAsync(createDto);

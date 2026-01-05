@@ -1,6 +1,7 @@
 using GTDApp.Features.Actions;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
+using GTDApp.Features.Reference;
 using GTDApp.Shared;
 
 namespace GTDApp.Features.Attachments;
@@ -58,6 +59,9 @@ public class Attachment : BaseEntity
 
     public int? InboxItemId { get; set; }
     public InboxItem? InboxItem { get; set; }
+
+    public int? ReferenceItemId { get; set; }
+    public ReferenceItem? ReferenceItem { get; set; }
 
     #endregion
 }
