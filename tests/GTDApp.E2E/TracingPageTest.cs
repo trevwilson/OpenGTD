@@ -14,7 +14,7 @@ public abstract class TracingPageTest : PageTest
     /// Set to true to enable tracing during test runs. Adds overhead but captures
     /// detailed traces on failure for debugging. Default: false.
     /// </summary>
-    protected static bool EnableTracing { get; set; } = false;
+    protected static bool EnableTracing { get; set; }
 
     /// <summary>
     /// Directory where traces are saved on failure.
