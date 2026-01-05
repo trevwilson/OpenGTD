@@ -1,7 +1,9 @@
 @page "/reference"
 @implements IDisposable
+@using GTDApp.Features.Attachments
 @using GTDApp.Features.Reference
 @inject IReferenceService ReferenceService
+@inject IAttachmentService AttachmentService
 
 <PageTitle>Reference - GTD App</PageTitle>
 
@@ -141,6 +143,12 @@
         <IrFormGroup Label="Tags" Hint="Comma-separated, e.g.: recipes, cooking, italian">
             <IrInput @bind-Value="_editTagsInput" Placeholder="tag1, tag2, tag3" />
         </IrFormGroup>
+        <AttachmentList Attachments="_attachments"
+                       Label="Attachments"
+                       ReferenceItemId="_editingItemId"
+                       OnDelete="HandleDeleteAttachment"
+                       OnAttachmentsChanged="ReloadAttachments"
+                       ShowEmpty="false" />
     </ChildContent>
     <FooterContent>
         <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideEditModal">Cancel</IrButton>
@@ -186,6 +194,7 @@
     private UpdateReferenceItemDto _editDto = new();
     private string _createTagsInput = string.Empty;
     private string _editTagsInput = string.Empty;
+    private List<AttachmentDto> _attachments = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -306,6 +315,7 @@
             Tags = item.Tags
         };
         _editTagsInput = string.Join(", ", item.Tags);
+        _attachments = await AttachmentService.GetByReferenceItemIdAsync(id);
 
         _showEditModal = true;
     }
@@ -317,6 +327,7 @@
         _editDto = new UpdateReferenceItemDto();
         _editTagsInput = string.Empty;
         _errorMessage = null;
+        _attachments = new();
     }
 
     private async Task SaveEdit()
@@ -405,5 +416,20 @@
     public void Dispose()
     {
         ReferenceService.OnChange -= OnDataChangedAsync;
+    }
+
+    private async Task HandleDeleteAttachment(AttachmentDto attachment)
+    {
+        await AttachmentService.DeleteAsync(attachment.Id);
+        await ReloadAttachments();
+    }
+
+    private async Task ReloadAttachments()
+    {
+        if (_editingItemId.HasValue)
+        {
+            _attachments = await AttachmentService.GetByReferenceItemIdAsync(_editingItemId.Value);
+            StateHasChanged();
+        }
     }
 }

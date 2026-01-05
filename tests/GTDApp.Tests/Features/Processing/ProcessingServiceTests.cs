@@ -359,6 +359,52 @@ public class ProcessingServiceTests : IDisposable
     }
 
     [Test]
+    public async Task ConvertToReferenceAsync_TransfersAttachmentsToReferenceItem()
+    {
+        // Arrange
+        var inboxItem = TestDataBuilder.CreateInboxItem("Item with attachments");
+        _context.InboxItems.Add(inboxItem);
+        await _context.SaveChangesAsync();
+
+        var attachment1 = TestDataBuilder.CreateAttachment("doc1.pdf", inboxItemId: inboxItem.Id);
+        var attachment2 = TestDataBuilder.CreateAttachment("doc2.pdf", inboxItemId: inboxItem.Id);
+        _context.Attachments.AddRange(attachment1, attachment2);
+        await _context.SaveChangesAsync();
+
+        var dto = new ConvertToReferenceDto
+        {
+            InboxItemId = inboxItem.Id,
+            Title = "Reference with attachments"
+        };
+
+        // Act
+        var result = await _service.ConvertToReferenceAsync(dto);
+
+        // Assert
+        result.Success.Should().BeTrue();
+
+        using var assertContext = _contextFactory.CreateDbContext();
+
+        // Attachments should be transferred to the reference item
+        var referenceAttachments = await assertContext.Attachments
+            .Where(a => a.ReferenceItemId == result.ResultingEntityId)
+            .ToListAsync();
+        referenceAttachments.Should().HaveCount(2);
+        referenceAttachments.Should().Contain(a => a.FileName == "doc1.pdf");
+        referenceAttachments.Should().Contain(a => a.FileName == "doc2.pdf");
+
+        // Inbox item should be deleted
+        var deletedInboxItem = await assertContext.InboxItems.FindAsync(inboxItem.Id);
+        deletedInboxItem.Should().BeNull();
+
+        // Attachments should no longer be linked to inbox item
+        var orphanedAttachments = await assertContext.Attachments
+            .Where(a => a.InboxItemId == inboxItem.Id)
+            .ToListAsync();
+        orphanedAttachments.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task DeleteInboxItemAsync_SuccessfullyDeletesItem()
     {
         // Arrange
@@ -660,6 +706,66 @@ public class ProcessingServiceTests : IDisposable
             .Where(rt => rt.ReferenceItemId == referenceItem.Id)
             .ToListAsync();
         deletedRefTags.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task UndoProcessingAsync_UndoReference_TransfersAttachmentsBackToInboxItem()
+    {
+        // Arrange
+        var referenceItem = new GTDApp.Features.Reference.ReferenceItem
+        {
+            Title = "Reference with Attachments",
+            FilePath = "/path/to/file"
+        };
+        _context.ReferenceItems.Add(referenceItem);
+        await _context.SaveChangesAsync();
+
+        // Add attachments to the reference item
+        var attachment1 = TestDataBuilder.CreateAttachment("doc1.pdf", referenceItemId: referenceItem.Id);
+        var attachment2 = TestDataBuilder.CreateAttachment("doc2.pdf", referenceItemId: referenceItem.Id);
+        _context.Attachments.AddRange(attachment1, attachment2);
+        await _context.SaveChangesAsync();
+
+        var originalInboxDto = new InboxItemDto
+        {
+            Id = 999,
+            Title = "Original Inbox with Attachments",
+            Type = "Note",
+            CapturedAt = DateTime.UtcNow.AddDays(-1)
+        };
+
+        var record = new ProcessedItemRecord(
+            originalInboxDto,
+            ProcessingOutcome.Reference,
+            referenceItem.Id,
+            DateTime.UtcNow
+        );
+
+        // Act
+        var result = await _service.UndoProcessingAsync(record);
+
+        // Assert
+        result.Should().NotBeNull();
+
+        using var assertContext = _contextFactory.CreateDbContext();
+
+        // Reference should be deleted
+        var deletedRef = await assertContext.ReferenceItems.FindAsync(referenceItem.Id);
+        deletedRef.Should().BeNull();
+
+        // Attachments should be transferred back to the recreated inbox item
+        var inboxAttachments = await assertContext.Attachments
+            .Where(a => a.InboxItemId == result!.Id)
+            .ToListAsync();
+        inboxAttachments.Should().HaveCount(2);
+        inboxAttachments.Should().Contain(a => a.FileName == "doc1.pdf");
+        inboxAttachments.Should().Contain(a => a.FileName == "doc2.pdf");
+
+        // Attachments should no longer be linked to reference item
+        var orphanedAttachments = await assertContext.Attachments
+            .Where(a => a.ReferenceItemId == referenceItem.Id)
+            .ToListAsync();
+        orphanedAttachments.Should().BeEmpty();
     }
 
     [Test]

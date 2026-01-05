@@ -272,6 +272,33 @@ public class AttachmentServiceTests : IDisposable
         result.Should().BeEmpty();
     }
 
+    [Test]
+    public async Task CreateAsync_WithReferenceItemId_CreatesAttachmentForReference()
+    {
+        // Arrange
+        var referenceItem = TestDataBuilder.CreateReferenceItem("Test Reference");
+        _context.ReferenceItems.Add(referenceItem);
+        await _context.SaveChangesAsync();
+
+        var dto = TestDataBuilder.CreateCreateAttachmentDto(
+            fileName: "reference-doc.pdf",
+            referenceItemId: referenceItem.Id);
+
+        // Act
+        var result = await _service.CreateAsync(dto);
+
+        // Assert
+        result.Should().NotBeNull();
+
+        using var assertContext = _contextFactory.CreateDbContext();
+        var savedAttachment = await assertContext.Attachments.FindAsync(result.Id);
+        savedAttachment.Should().NotBeNull();
+        savedAttachment!.ReferenceItemId.Should().Be(referenceItem.Id);
+        savedAttachment.InboxItemId.Should().BeNull();
+        savedAttachment.ActionItemId.Should().BeNull();
+        savedAttachment.ProjectId.Should().BeNull();
+    }
+
     #endregion
 
     #region GetByProjectIdAsync Tests
@@ -306,6 +333,72 @@ public class AttachmentServiceTests : IDisposable
 
         // Assert
         result.Should().BeEmpty();
+    }
+
+    #endregion
+
+    #region GetByReferenceItemIdAsync Tests
+
+    [Test]
+    public async Task GetByReferenceItemIdAsync_ReturnsAttachmentsForReferenceItem()
+    {
+        // Arrange
+        var referenceItem = TestDataBuilder.CreateReferenceItem("Test Reference");
+        _context.ReferenceItems.Add(referenceItem);
+        await _context.SaveChangesAsync();
+
+        var attachment1 = TestDataBuilder.CreateAttachment("ref-file1.txt", referenceItemId: referenceItem.Id);
+        var attachment2 = TestDataBuilder.CreateAttachment("ref-file2.txt", referenceItemId: referenceItem.Id);
+
+        _context.Attachments.AddRange(attachment1, attachment2);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetByReferenceItemIdAsync(referenceItem.Id);
+
+        // Assert
+        result.Should().HaveCount(2);
+        result.Should().OnlyContain(a => a.FileName.StartsWith("ref-file"));
+    }
+
+    [Test]
+    public async Task GetByReferenceItemIdAsync_ReturnsEmptyListWhenNoAttachments()
+    {
+        // Act
+        var result = await _service.GetByReferenceItemIdAsync(999);
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetByReferenceItemIdAsync_ReturnsAttachmentsOrderedByCreatedAt()
+    {
+        // Arrange
+        var referenceItem = TestDataBuilder.CreateReferenceItem("Test Reference");
+        _context.ReferenceItems.Add(referenceItem);
+        await _context.SaveChangesAsync();
+
+        var attachment1 = TestDataBuilder.CreateAttachment("first.txt", referenceItemId: referenceItem.Id);
+        attachment1.CreatedAt = DateTime.UtcNow.AddHours(-2);
+
+        var attachment2 = TestDataBuilder.CreateAttachment("second.txt", referenceItemId: referenceItem.Id);
+        attachment2.CreatedAt = DateTime.UtcNow.AddHours(-1);
+
+        var attachment3 = TestDataBuilder.CreateAttachment("third.txt", referenceItemId: referenceItem.Id);
+        attachment3.CreatedAt = DateTime.UtcNow;
+
+        _context.Attachments.AddRange(attachment1, attachment2, attachment3);
+        await _context.SaveChangesAsync();
+
+        // Act
+        var result = await _service.GetByReferenceItemIdAsync(referenceItem.Id);
+
+        // Assert
+        result.Should().HaveCount(3);
+        result[0].FileName.Should().Be("first.txt");
+        result[1].FileName.Should().Be("second.txt");
+        result[2].FileName.Should().Be("third.txt");
     }
 
     #endregion

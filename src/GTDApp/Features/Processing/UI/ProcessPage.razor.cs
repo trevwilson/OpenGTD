@@ -37,6 +37,8 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
 
     private string _editedTitle = string.Empty;
     private bool _isEditingDescription;
+    private bool _isEditingReferenceDescription;
+    private string _referenceTagsInput = string.Empty;
     private IrInlineText? _titleInlineText;
 
     private string? _activeDropdown;
@@ -293,6 +295,34 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
         if (e.Key == "Escape") _isEditingDescription = false;
     }
 
+    // === Reference Description Editing ===
+
+    private async Task StartReferenceDescriptionEdit()
+    {
+        _isEditingReferenceDescription = true;
+        StateHasChanged();
+        await Task.Yield();
+        await Task.Delay(50);
+        await FocusElement("reference-description-input");
+    }
+
+    private void OnReferenceDescriptionKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _isEditingReferenceDescription = false;
+    }
+
+    private void OnReferenceTagsInput(ChangeEventArgs e)
+    {
+        _referenceTagsInput = e.Value?.ToString() ?? string.Empty;
+        // Parse comma-separated tags into the DTO's list
+        _referenceDto.Tags = _referenceTagsInput
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(t => t.Trim())
+            .Where(t => !string.IsNullOrEmpty(t))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
     // === Dropdowns ===
 
     private void CloseAllDropdowns() => _activeDropdown = null;
@@ -383,6 +413,8 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
             case "Alt+D":
                 if (_selectedDestination == ProcessingDestination.Action || _selectedDestination == ProcessingDestination.Delegate)
                     await StartDescriptionEdit();
+                else if (_selectedDestination == ProcessingDestination.Reference)
+                    await StartReferenceDescriptionEdit();
                 StateHasChanged();
                 return;
 
@@ -486,6 +518,20 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
             case "Alt+F":
                 if (_selectedDestination == ProcessingDestination.Project)
                     await FocusElement("initial-action-input");
+                StateHasChanged();
+                return;
+
+            // R = Reference file path
+            case "Alt+R":
+                if (_selectedDestination == ProcessingDestination.Reference)
+                    await FocusElement("reference-filepath-input");
+                StateHasChanged();
+                return;
+
+            // G = taGs (for Reference)
+            case "Alt+G":
+                if (_selectedDestination == ProcessingDestination.Reference)
+                    await FocusElement("reference-tags-input");
                 StateHasChanged();
                 return;
 

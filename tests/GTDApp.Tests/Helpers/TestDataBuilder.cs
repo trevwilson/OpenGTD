@@ -3,6 +3,7 @@ using GTDApp.Features.Attachments;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Processing;
 using GTDApp.Features.Projects;
+using GTDApp.Features.Reference;
 using GTDApp.Shared;
 using Context = GTDApp.Features.Contexts.Context;
 
@@ -180,6 +181,24 @@ public static class TestDataBuilder
     }
 
     /// <summary>
+    /// Creates a test reference item.
+    /// Note: Do not set Id - let the database generate it for SQLite compatibility.
+    /// </summary>
+    public static ReferenceItem CreateReferenceItem(
+        string title = "Test Reference",
+        string? description = null,
+        string? filePath = null)
+    {
+        return new ReferenceItem
+        {
+            Title = title,
+            Description = description,
+            FilePath = filePath,
+            CreatedAt = DateTime.UtcNow
+        };
+    }
+
+    /// <summary>
     /// Creates a test attachment.
     /// Note: Do not set Id - let the database generate it for SQLite compatibility.
     /// </summary>
@@ -191,7 +210,8 @@ public static class TestDataBuilder
         long? fileSize = 1024,
         int? inboxItemId = null,
         int? actionItemId = null,
-        int? projectId = null)
+        int? projectId = null,
+        int? referenceItemId = null)
     {
         return new Attachment
         {
@@ -202,7 +222,8 @@ public static class TestDataBuilder
             FileSize = fileSize,
             InboxItemId = inboxItemId,
             ActionItemId = actionItemId,
-            ProjectId = projectId
+            ProjectId = projectId,
+            ReferenceItemId = referenceItemId
         };
     }
 
@@ -217,7 +238,8 @@ public static class TestDataBuilder
         long? fileSize = 1024,
         int? inboxItemId = null,
         int? actionItemId = null,
-        int? projectId = null)
+        int? projectId = null,
+        int? referenceItemId = null)
     {
         return new CreateAttachmentDto
         {
@@ -228,7 +250,8 @@ public static class TestDataBuilder
             FileSize = fileSize,
             InboxItemId = inboxItemId,
             ActionItemId = actionItemId,
-            ProjectId = projectId
+            ProjectId = projectId,
+            ReferenceItemId = referenceItemId
         };
     }
 }

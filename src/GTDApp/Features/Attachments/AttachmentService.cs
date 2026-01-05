@@ -35,7 +35,8 @@ public class AttachmentService : IAttachmentService
             Notes = dto.Notes,
             InboxItemId = dto.InboxItemId,
             ActionItemId = dto.ActionItemId,
-            ProjectId = dto.ProjectId
+            ProjectId = dto.ProjectId,
+            ReferenceItemId = dto.ReferenceItemId
         };
 
         context.Attachments.Add(attachment);
@@ -71,6 +72,16 @@ public class AttachmentService : IAttachmentService
         using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
             .Where(a => a.ProjectId == projectId)
+            .OrderBy(a => a.CreatedAt)
+            .Select(a => MapToDto(a))
+            .ToListAsync();
+    }
+
+    public async Task<List<AttachmentDto>> GetByReferenceItemIdAsync(int referenceItemId)
+    {
+        using var context = _contextFactory.CreateDbContext();
+        return await context.Attachments
+            .Where(a => a.ReferenceItemId == referenceItemId)
             .OrderBy(a => a.CreatedAt)
             .Select(a => MapToDto(a))
             .ToListAsync();
