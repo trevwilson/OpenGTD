@@ -16,6 +16,7 @@ public partial class IrDatePicker : ComponentBase
 
     [Parameter] public DateTime? Value { get; set; }
     [Parameter] public EventCallback<DateTime?> ValueChanged { get; set; }
+    [Parameter] public EventCallback OnChange { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public DatePickerDisplayMode DisplayMode { get; set; } = DatePickerDisplayMode.Input;
     [Parameter] public List<DatePreset>? Presets { get; set; }
@@ -162,6 +163,7 @@ public partial class IrDatePicker : ComponentBase
     {
         Value = date;
         await ValueChanged.InvokeAsync(date);
+        await OnChange.InvokeAsync();
         ClosePicker();
     }
 
