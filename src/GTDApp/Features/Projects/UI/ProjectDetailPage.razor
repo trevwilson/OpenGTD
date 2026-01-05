@@ -372,13 +372,21 @@
             {
                 _filteredActions = _filteredActions.Where(a => a.Status == _statusFilter.Value).ToList();
             }
-            _filteredActions = _filteredActions
-                .OrderByDescending(a => a.IsNextAction)
+            // Sort active/waiting by urgency, completed by completion time
+            var activeAndWaiting = _filteredActions
+                .Where(a => a.Status != ActionItemStatus.Completed)
+                .OrderBy(a => a.Status)  // Active (0) before Waiting (1)
+                .ThenByDescending(a => a.IsNextAction)
                 .ThenBy(a => a.Deadline.HasValue ? 0 : 1)
                 .ThenBy(a => a.Deadline)
                 .ThenByDescending(a => a.Priority)
-                .ThenBy(a => a.CreatedAt)
-                .ToList();
+                .ThenBy(a => a.CreatedAt);
+
+            var completed = _filteredActions
+                .Where(a => a.Status == ActionItemStatus.Completed)
+                .OrderBy(a => a.CompletedAt);  // Oldest first, newest at bottom
+
+            _filteredActions = activeAndWaiting.Concat(completed).ToList();
         }
     }
 
