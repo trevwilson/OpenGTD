@@ -28,6 +28,11 @@ public interface IAttachmentService
     Task<List<AttachmentDto>> GetByReferenceItemIdAsync(int referenceItemId);
 
     /// <summary>
+    /// Gets attachments for a specific someday/maybe item.
+    /// </summary>
+    Task<List<AttachmentDto>> GetBySomedayMaybeItemIdAsync(int somedayMaybeItemId);
+
+    /// <summary>
     /// Gets an attachment by ID.
     /// </summary>
     Task<AttachmentDto?> GetByIdAsync(int id);
@@ -64,4 +69,5 @@ public class CreateAttachmentDto
     public int? ActionItemId { get; set; }
     public int? ProjectId { get; set; }
     public int? ReferenceItemId { get; set; }
+    public int? SomedayMaybeItemId { get; set; }
 }

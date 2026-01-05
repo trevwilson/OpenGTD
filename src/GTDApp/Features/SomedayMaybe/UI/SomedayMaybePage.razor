@@ -4,9 +4,11 @@
 @using GTDApp.Features.SomedayMaybe
 @using GTDApp.Features.Contexts
 @using GTDApp.Features.Projects
+@using GTDApp.Features.Attachments
 @inject ISomedayMaybeService SomedayMaybeService
 @inject IContextService ContextService
 @inject IProjectService ProjectService
+@inject IAttachmentService AttachmentService
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
@@ -163,6 +165,12 @@
         <IrFormGroup Label="Review Date">
             <IrDatePicker @bind-Value="_editDto.ReviewDate" Label="Review" />
         </IrFormGroup>
+        <AttachmentList Attachments="_attachments"
+                       Label="Attachments"
+                       SomedayMaybeItemId="_editingItemId"
+                       OnDelete="HandleDeleteAttachment"
+                       OnAttachmentsChanged="ReloadAttachments"
+                       ShowEmpty="false" />
     </ChildContent>
     <FooterContent>
         <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideEditModal">Cancel</IrButton>
@@ -308,6 +316,7 @@
     private UpdateSomedayMaybeDto _createDto = new();
     private UpdateSomedayMaybeDto _editDto = new();
     private ConvertSomedayMaybeToActionDto _convertDto = new();
+    private List<AttachmentDto> _attachments = new();
 
     private DotNetObjectReference<SomedayMaybePage>? _dotNetRef;
     private bool _keyboardRegistered;
@@ -441,6 +450,7 @@
             ReviewDate = item.ReviewDate
         };
 
+        _attachments = await AttachmentService.GetBySomedayMaybeItemIdAsync(id);
         _showEditModal = true;
     }
 
@@ -449,6 +459,7 @@
         _showEditModal = false;
         _editingItemId = null;
         _editDto = new UpdateSomedayMaybeDto();
+        _attachments = new();
         _errorMessage = null;
     }
 
@@ -476,6 +487,21 @@
         finally
         {
             _isSaving = false;
+        }
+    }
+
+    private async Task HandleDeleteAttachment(AttachmentDto attachment)
+    {
+        await AttachmentService.DeleteAsync(attachment.Id);
+        await ReloadAttachments();
+    }
+
+    private async Task ReloadAttachments()
+    {
+        if (_editingItemId.HasValue)
+        {
+            _attachments = await AttachmentService.GetBySomedayMaybeItemIdAsync(_editingItemId.Value);
+            StateHasChanged();
         }
     }
 

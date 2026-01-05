@@ -191,6 +191,9 @@ namespace GTDApp.Infrastructure.Migrations
                     b.Property<int?>("ReferenceItemId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("SomedayMaybeItemId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Type")
                         .HasColumnType("INTEGER");
 
@@ -206,6 +209,8 @@ namespace GTDApp.Infrastructure.Migrations
                     b.HasIndex("ProjectId");
 
                     b.HasIndex("ReferenceItemId");
+
+                    b.HasIndex("SomedayMaybeItemId");
 
                     b.ToTable("Attachments", (string)null);
                 });
@@ -709,6 +714,11 @@ namespace GTDApp.Infrastructure.Migrations
                         .HasForeignKey("ReferenceItemId")
                         .OnDelete(DeleteBehavior.Cascade);
 
+                    b.HasOne("GTDApp.Features.SomedayMaybe.SomedayMaybeItem", "SomedayMaybeItem")
+                        .WithMany("Attachments")
+                        .HasForeignKey("SomedayMaybeItemId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("ActionItem");
 
                     b.Navigation("InboxItem");
@@ -716,6 +726,8 @@ namespace GTDApp.Infrastructure.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("ReferenceItem");
+
+                    b.Navigation("SomedayMaybeItem");
                 });
 
             modelBuilder.Entity("GTDApp.Features.Inbox.InboxItem", b =>
@@ -790,6 +802,11 @@ namespace GTDApp.Infrastructure.Migrations
             modelBuilder.Entity("GTDApp.Features.Reference.Tag", b =>
                 {
                     b.Navigation("ReferenceTags");
+                });
+
+            modelBuilder.Entity("GTDApp.Features.SomedayMaybe.SomedayMaybeItem", b =>
+                {
+                    b.Navigation("Attachments");
                 });
 #pragma warning restore 612, 618
         }

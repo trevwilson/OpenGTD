@@ -2,6 +2,7 @@ using GTDApp.Features.Actions;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
 using GTDApp.Features.Reference;
+using GTDApp.Features.SomedayMaybe;
 using GTDApp.Shared;
 
 namespace GTDApp.Features.Attachments;
@@ -62,6 +63,9 @@ public class Attachment : BaseEntity
 
     public int? ReferenceItemId { get; set; }
     public ReferenceItem? ReferenceItem { get; set; }
+
+    public int? SomedayMaybeItemId { get; set; }
+    public SomedayMaybeItem? SomedayMaybeItem { get; set; }
 
     #endregion
 }

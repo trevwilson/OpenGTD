@@ -258,6 +258,53 @@ public class ProcessingServiceTests : IDisposable
     }
 
     [Test]
+    public async Task ConvertToSomedayMaybeAsync_TransfersAttachmentsToSomedayMaybeItem()
+    {
+        // Arrange
+        var inboxItem = TestDataBuilder.CreateInboxItem("Item with attachments");
+        _context.InboxItems.Add(inboxItem);
+        await _context.SaveChangesAsync();
+
+        var attachment1 = TestDataBuilder.CreateAttachment("doc1.pdf", inboxItemId: inboxItem.Id);
+        var attachment2 = TestDataBuilder.CreateAttachment("doc2.pdf", inboxItemId: inboxItem.Id);
+        _context.Attachments.AddRange(attachment1, attachment2);
+        await _context.SaveChangesAsync();
+
+        var dto = new ConvertToSomedayMaybeDto
+        {
+            InboxItemId = inboxItem.Id,
+            Title = "Someday with attachments",
+            Category = "Ideas"
+        };
+
+        // Act
+        var result = await _service.ConvertToSomedayMaybeAsync(dto);
+
+        // Assert
+        result.Success.Should().BeTrue();
+
+        using var assertContext = _contextFactory.CreateDbContext();
+
+        // Attachments should be transferred to the someday/maybe item
+        var somedayAttachments = await assertContext.Attachments
+            .Where(a => a.SomedayMaybeItemId == result.ResultingEntityId)
+            .ToListAsync();
+        somedayAttachments.Should().HaveCount(2);
+        somedayAttachments.Should().Contain(a => a.FileName == "doc1.pdf");
+        somedayAttachments.Should().Contain(a => a.FileName == "doc2.pdf");
+
+        // Inbox item should be deleted
+        var deletedInboxItem = await assertContext.InboxItems.FindAsync(inboxItem.Id);
+        deletedInboxItem.Should().BeNull();
+
+        // Attachments should no longer be linked to inbox item
+        var orphanedAttachments = await assertContext.Attachments
+            .Where(a => a.InboxItemId == inboxItem.Id)
+            .ToListAsync();
+        orphanedAttachments.Should().BeEmpty();
+    }
+
+    [Test]
     public async Task ConvertToReferenceAsync_SuccessfullyConvertsAndDeletesInboxItem()
     {
         // Arrange
@@ -764,6 +811,66 @@ public class ProcessingServiceTests : IDisposable
         // Attachments should no longer be linked to reference item
         var orphanedAttachments = await assertContext.Attachments
             .Where(a => a.ReferenceItemId == referenceItem.Id)
+            .ToListAsync();
+        orphanedAttachments.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task UndoProcessingAsync_UndoSomedayMaybe_TransfersAttachmentsBackToInboxItem()
+    {
+        // Arrange
+        var somedayItem = new GTDApp.Features.SomedayMaybe.SomedayMaybeItem
+        {
+            Title = "Someday with Attachments",
+            Category = "Ideas"
+        };
+        _context.SomedayMaybeItems.Add(somedayItem);
+        await _context.SaveChangesAsync();
+
+        // Add attachments to the someday/maybe item
+        var attachment1 = TestDataBuilder.CreateAttachment("doc1.pdf", somedayMaybeItemId: somedayItem.Id);
+        var attachment2 = TestDataBuilder.CreateAttachment("doc2.pdf", somedayMaybeItemId: somedayItem.Id);
+        _context.Attachments.AddRange(attachment1, attachment2);
+        await _context.SaveChangesAsync();
+
+        var originalInboxDto = new InboxItemDto
+        {
+            Id = 999,
+            Title = "Original Inbox with Attachments",
+            Type = "Note",
+            CapturedAt = DateTime.UtcNow.AddDays(-1)
+        };
+
+        var record = new ProcessedItemRecord(
+            originalInboxDto,
+            ProcessingOutcome.SomedayMaybe,
+            somedayItem.Id,
+            DateTime.UtcNow
+        );
+
+        // Act
+        var result = await _service.UndoProcessingAsync(record);
+
+        // Assert
+        result.Should().NotBeNull();
+
+        using var assertContext = _contextFactory.CreateDbContext();
+
+        // Someday/maybe item should be deleted
+        var deletedSomeday = await assertContext.SomedayMaybeItems.FindAsync(somedayItem.Id);
+        deletedSomeday.Should().BeNull();
+
+        // Attachments should be transferred back to the recreated inbox item
+        var inboxAttachments = await assertContext.Attachments
+            .Where(a => a.InboxItemId == result!.Id)
+            .ToListAsync();
+        inboxAttachments.Should().HaveCount(2);
+        inboxAttachments.Should().Contain(a => a.FileName == "doc1.pdf");
+        inboxAttachments.Should().Contain(a => a.FileName == "doc2.pdf");
+
+        // Attachments should no longer be linked to someday/maybe item
+        var orphanedAttachments = await assertContext.Attachments
+            .Where(a => a.SomedayMaybeItemId == somedayItem.Id)
             .ToListAsync();
         orphanedAttachments.Should().BeEmpty();
     }

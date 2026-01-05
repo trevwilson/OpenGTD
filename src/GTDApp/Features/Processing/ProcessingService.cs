@@ -240,31 +240,41 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        // Warn if attachments will be lost (SomedayMaybe doesn't support attachments yet)
-        if (inboxItem.Attachments.Count > 0)
-        {
-            _logger.LogWarning(
-                "Inbox item {InboxItemId} has {Count} attachment(s) that will be deleted - Someday/Maybe items don't support attachments yet",
-                dto.InboxItemId, inboxItem.Attachments.Count);
-        }
-
-        var somedayItem = new SomedayMaybeItem
-        {
-            Title = dto.Title,
-            Description = dto.Description,
-            Category = dto.Category,
-            ReviewDate = dto.ReviewDate,
-            Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
-        };
-
-        context.SomedayMaybeItems.Add(somedayItem);
-
-        // Delete the inbox item - attachments will be cascade deleted (not yet supported on Someday/Maybe)
-        context.InboxItems.Remove(inboxItem);
-
+        // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
+        await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
+            var somedayItem = new SomedayMaybeItem
+            {
+                Title = dto.Title,
+                Description = dto.Description,
+                Category = dto.Category,
+                ReviewDate = dto.ReviewDate,
+                Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
+            };
+
+            context.SomedayMaybeItems.Add(somedayItem);
+            await context.SaveChangesAsync();  // Get somedayItem.Id for attachments
+
+            // Transfer attachments from inbox item to someday/maybe item
+            foreach (var attachment in inboxItem.Attachments)
+            {
+                attachment.InboxItemId = null;
+                attachment.SomedayMaybeItemId = somedayItem.Id;
+            }
+
+            // Delete the inbox item (attachments have been transferred)
+            context.InboxItems.Remove(inboxItem);
             await context.SaveChangesAsync();
+
+            await transaction.CommitAsync();
+
+            return new ProcessingResultDto
+            {
+                Success = true,
+                Outcome = ProcessingOutcome.SomedayMaybe,
+                ResultingEntityId = somedayItem.Id
+            };
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -274,13 +284,6 @@ public class ProcessingService : IProcessingService
                 ErrorMessage = "Inbox item was already processed"
             };
         }
-
-        return new ProcessingResultDto
-        {
-            Success = true,
-            Outcome = ProcessingOutcome.SomedayMaybe,
-            ResultingEntityId = somedayItem.Id
-        };
     }
 
     public async Task<ProcessingResultDto> ConvertToReferenceAsync(ConvertToReferenceDto dto)
@@ -477,7 +480,16 @@ public class ProcessingService : IProcessingService
                         break;
 
                     case ProcessingOutcome.SomedayMaybe:
-                        // Someday/Maybe doesn't support attachments - they were already lost
+                        // Transfer attachments back to inbox item before deleting
+                        var somedayAttachments = await context.Attachments
+                            .Where(a => a.SomedayMaybeItemId == record.CreatedEntityId.Value)
+                            .ToListAsync();
+                        foreach (var attachment in somedayAttachments)
+                        {
+                            attachment.SomedayMaybeItemId = null;
+                            attachment.InboxItemId = inboxItem.Id;
+                        }
+
                         var someday = await context.SomedayMaybeItems.FindAsync(record.CreatedEntityId.Value);
                         if (someday != null) context.SomedayMaybeItems.Remove(someday);
                         break;

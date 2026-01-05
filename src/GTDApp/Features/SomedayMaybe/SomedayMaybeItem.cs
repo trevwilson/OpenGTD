@@ -1,3 +1,4 @@
+using GTDApp.Features.Attachments;
 using GTDApp.Shared;
 
 namespace GTDApp.Features.SomedayMaybe;
@@ -27,4 +28,9 @@ public class SomedayMaybeItem : BaseEntity
     /// Category for organizing someday/maybe items.
     /// </summary>
     public string? Category { get; set; }
+
+    /// <summary>
+    /// File attachments associated with this item.
+    /// </summary>
+    public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
 }

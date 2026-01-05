@@ -1,4 +1,5 @@
 using GTDApp.Features.Reference;
+using GTDApp.Features.SomedayMaybe;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -53,10 +54,16 @@ public class AttachmentConfiguration : IEntityTypeConfiguration<Attachment>
             .HasForeignKey(a => a.ReferenceItemId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasOne(a => a.SomedayMaybeItem)
+            .WithMany(s => s.Attachments)
+            .HasForeignKey(a => a.SomedayMaybeItemId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         // Indexes for finding attachments by parent
         builder.HasIndex(a => a.ActionItemId);
         builder.HasIndex(a => a.ProjectId);
         builder.HasIndex(a => a.InboxItemId);
         builder.HasIndex(a => a.ReferenceItemId);
+        builder.HasIndex(a => a.SomedayMaybeItemId);
     }
 }

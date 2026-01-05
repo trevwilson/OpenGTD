@@ -211,7 +211,8 @@ public static class TestDataBuilder
         int? inboxItemId = null,
         int? actionItemId = null,
         int? projectId = null,
-        int? referenceItemId = null)
+        int? referenceItemId = null,
+        int? somedayMaybeItemId = null)
     {
         return new Attachment
         {
@@ -223,7 +224,8 @@ public static class TestDataBuilder
             InboxItemId = inboxItemId,
             ActionItemId = actionItemId,
             ProjectId = projectId,
-            ReferenceItemId = referenceItemId
+            ReferenceItemId = referenceItemId,
+            SomedayMaybeItemId = somedayMaybeItemId
         };
     }
 
@@ -239,7 +241,8 @@ public static class TestDataBuilder
         int? inboxItemId = null,
         int? actionItemId = null,
         int? projectId = null,
-        int? referenceItemId = null)
+        int? referenceItemId = null,
+        int? somedayMaybeItemId = null)
     {
         return new CreateAttachmentDto
         {
@@ -251,7 +254,8 @@ public static class TestDataBuilder
             InboxItemId = inboxItemId,
             ActionItemId = actionItemId,
             ProjectId = projectId,
-            ReferenceItemId = referenceItemId
+            ReferenceItemId = referenceItemId,
+            SomedayMaybeItemId = somedayMaybeItemId
         };
     }
 }
