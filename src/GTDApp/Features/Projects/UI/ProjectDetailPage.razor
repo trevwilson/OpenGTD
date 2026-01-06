@@ -64,6 +64,21 @@
                 <option value="@Priority.High">High</option>
                 <option value="@Priority.Urgent">Urgent</option>
             </IrInlineSelect>
+            @if (_project.Status == ProjectStatus.Active)
+            {
+                @if (_project.HasNoIncompleteActions)
+                {
+                    <IrBadge Variant="IrBadgeVariant.Info">All done — mark complete?</IrBadge>
+                }
+                else if (_project.HasOnlyWaitingActions)
+                {
+                    <IrBadge Variant="IrBadgeVariant.Neutral">All tasks waiting</IrBadge>
+                }
+                else if (_project.HasNoNextActions)
+                {
+                    <IrBadge Variant="IrBadgeVariant.Warning">No next action</IrBadge>
+                }
+            }
         </div>
 
         <!-- Inline Description -->

@@ -281,7 +281,9 @@ public class ProjectService : IProjectService
             CreatedAt = project.CreatedAt,
             ActionItemCount = project.ActionItems.Count,
             CompletedActionItemCount = project.ActionItems.Count(a => a.Status == ActionItemStatus.Completed),
-            NextActionCount = project.ActionItems.Count(a => a.IsNextAction && a.Status == ActionItemStatus.Active)
+            NextActionCount = project.ActionItems.Count(a => a.IsNextAction && a.Status == ActionItemStatus.Active),
+            ActiveActionCount = project.ActionItems.Count(a => a.Status == ActionItemStatus.Active),
+            WaitingActionCount = project.ActionItems.Count(a => a.Status == ActionItemStatus.Waiting)
         };
     }
 }

@@ -74,6 +74,21 @@
                         {
                             <IrBadge Variant="IrBadgeVariant.Success">@project.NextActionCount Next</IrBadge>
                         }
+                        @if (project.Status == ProjectStatus.Active)
+                        {
+                            @if (project.HasNoIncompleteActions)
+                            {
+                                <IrBadge Variant="IrBadgeVariant.Info">All done</IrBadge>
+                            }
+                            else if (project.HasOnlyWaitingActions)
+                            {
+                                <IrBadge Variant="IrBadgeVariant.Neutral">All waiting</IrBadge>
+                            }
+                            else if (project.HasNoNextActions)
+                            {
+                                <IrBadge Variant="IrBadgeVariant.Warning">No next action</IrBadge>
+                            }
+                        }
                     </HeaderBadges>
                     <Tags>
                         @if (project.Deadline.HasValue)

@@ -24,20 +24,26 @@ public class ProjectDetailDto
     // Computed state properties for UI indicators and Weekly Review
 
     /// <summary>
-    /// Has actions but none are Active - user should designate a next action.
+    /// No designated next action - user should create or designate one.
+    /// True for empty projects too (they need a next action created).
     /// </summary>
-    public bool HasNoNextActions => ActionItems.Count > 0
-        && !ActionItems.Any(a => a.Status == ActionItemStatus.Active);
+    public bool HasNoNextActions => NextActions.Count == 0;
 
     /// <summary>
-    /// Empty or all done (Completed/Cancelled) - user should evaluate if project is complete.
+    /// Has actions but all are done (Completed/Cancelled) - user should evaluate if project is complete or add more work.
     /// </summary>
-    public bool HasNoIncompleteActions => ActionItems.Count == 0
-        || ActionItems.All(a => a.Status is ActionItemStatus.Completed or ActionItemStatus.Cancelled);
+    public bool HasNoIncompleteActions => ActionItems.Count > 0
+        && ActionItems.All(a => a.Status is ActionItemStatus.Completed or ActionItemStatus.Cancelled);
 
     /// <summary>
-    /// All actions are Waiting - user should check if any are now unblocked.
+    /// All incomplete actions are Waiting - user should check if any are now unblocked.
     /// </summary>
-    public bool HasOnlyWaitingActions => ActionItems.Count > 0
-        && ActionItems.All(a => a.Status == ActionItemStatus.Waiting);
+    public bool HasOnlyWaitingActions
+    {
+        get
+        {
+            var incomplete = ActionItems.Where(a => a.Status is not ActionItemStatus.Completed and not ActionItemStatus.Cancelled).ToList();
+            return incomplete.Count > 0 && incomplete.All(a => a.Status == ActionItemStatus.Waiting);
+        }
+    }
 }
