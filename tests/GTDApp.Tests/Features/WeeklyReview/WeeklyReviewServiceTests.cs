@@ -45,6 +45,9 @@ public class WeeklyReviewServiceTests : IDisposable
             _loggerMock.Object);
     }
 
+    private static ActionItemDto CreateTestAction(bool isNextAction = false, ActionItemStatus status = ActionItemStatus.Active) =>
+        new() { Id = 1, Title = "Test Action", Status = status, IsNextAction = isNextAction };
+
     [Test]
     public async Task GetReviewSummaryAsync_ReturnsCorrectInboxCount()
     {
@@ -85,17 +88,18 @@ public class WeeklyReviewServiceTests : IDisposable
             Id = 1,
             Title = "Project Without Next Action",
             Status = ProjectStatus.Active,
-            NextActionCount = 0,
-            ActionItemCount = 0
+            ActionItems = [],
+            NextActions = []
         };
 
+        var nextAction = CreateTestAction(isNextAction: true);
         var projectWithNextAction = new ProjectDto
         {
             Id = 2,
             Title = "Project With Next Action",
             Status = ProjectStatus.Active,
-            NextActionCount = 1,
-            ActionItemCount = 1
+            ActionItems = [nextAction],
+            NextActions = [nextAction]
         };
 
         _inboxServiceMock
@@ -137,7 +141,8 @@ public class WeeklyReviewServiceTests : IDisposable
             Id = 1,
             Title = "On Hold Project",
             Status = ProjectStatus.OnHold,
-            NextActionCount = 0
+            ActionItems = [],
+            NextActions = []
         };
 
         _inboxServiceMock
@@ -174,12 +179,14 @@ public class WeeklyReviewServiceTests : IDisposable
     public async Task GetReviewSummaryAsync_IdentifiesProjectsApproachingDeadline()
     {
         // Arrange
+        var nextAction = CreateTestAction(isNextAction: true);
         var projectApproachingDeadline = new ProjectDto
         {
             Id = 1,
             Title = "Project Approaching Deadline",
             Status = ProjectStatus.Active,
-            NextActionCount = 1,
+            ActionItems = [nextAction],
+            NextActions = [nextAction],
             Deadline = DateTime.UtcNow.AddDays(5) // Within 7 days
         };
 
@@ -439,15 +446,18 @@ public class WeeklyReviewServiceTests : IDisposable
             Id = 1,
             Title = "No Next Action",
             Status = ProjectStatus.Active,
-            NextActionCount = 0
+            ActionItems = [],
+            NextActions = []
         };
 
+        var nextAction = CreateTestAction(isNextAction: true);
         var projectWithNextAction = new ProjectDto
         {
             Id = 2,
             Title = "Has Next Action",
             Status = ProjectStatus.Active,
-            NextActionCount = 1
+            ActionItems = [nextAction],
+            NextActions = [nextAction]
         };
 
         var onHoldProject = new ProjectDto
@@ -455,7 +465,8 @@ public class WeeklyReviewServiceTests : IDisposable
             Id = 3,
             Title = "On Hold",
             Status = ProjectStatus.OnHold,
-            NextActionCount = 0
+            ActionItems = [],
+            NextActions = []
         };
 
         _projectServiceMock

@@ -252,7 +252,7 @@
 
     // Core state
     private bool _isLoading = true;
-    private ProjectDetailDto? _project;
+    private ProjectDto? _project;
     private List<ActionItemDto> _filteredActions = new();
     private List<ContextDto> _contexts = new();
     private List<AttachmentDto> _attachments = new();
@@ -291,7 +291,7 @@
 
     private async Task LoadProject()
     {
-        _project = await ProjectService.GetDetailByIdAsync(ProjectId);
+        _project = await ProjectService.GetByIdAsync(ProjectId);
         _attachments = await AttachmentService.GetByProjectIdAsync(ProjectId);
         if (_project != null)
         {

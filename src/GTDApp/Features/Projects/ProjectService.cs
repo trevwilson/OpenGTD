@@ -38,6 +38,7 @@ public class ProjectService : IProjectService
         using var context = _contextFactory.CreateDbContext();
         var query = context.Projects
             .Include(p => p.ActionItems)
+                .ThenInclude(a => a.Context)
             .AsQueryable();
 
         if (status.HasValue)
@@ -62,84 +63,10 @@ public class ProjectService : IProjectService
         using var context = _contextFactory.CreateDbContext();
         var project = await context.Projects
             .Include(p => p.ActionItems)
-            .FirstOrDefaultAsync(p => p.Id == id);
-
-        return project == null ? null : MapToDto(project);
-    }
-
-    public async Task<ProjectDetailDto?> GetDetailByIdAsync(int id)
-    {
-        using var context = _contextFactory.CreateDbContext();
-        var project = await context.Projects
-            .Include(p => p.ActionItems)
                 .ThenInclude(a => a.Context)
             .FirstOrDefaultAsync(p => p.Id == id);
 
-        if (project == null)
-        {
-            return null;
-        }
-
-        return new ProjectDetailDto
-        {
-            Id = project.Id,
-            Title = project.Title,
-            Description = project.Description,
-            DesiredOutcome = project.DesiredOutcome,
-            Status = project.Status,
-            Priority = project.Priority,
-            StartDate = project.StartDate,
-            DueDate = project.DueDate,
-            Deadline = project.Deadline,
-            CompletedAt = project.CompletedAt,
-            CreatedAt = project.CreatedAt,
-            ActionItems = project.ActionItems
-                .Select(a => new ActionItemDto
-                {
-                    Id = a.Id,
-                    Title = a.Title,
-                    Description = a.Description,
-                    ContextId = a.ContextId,
-                    ContextName = a.Context?.Name,
-                    ProjectId = a.ProjectId,
-                    Status = a.Status,
-                    Priority = a.Priority,
-                    EnergyLevel = a.EnergyLevel,
-                    EstimatedMinutes = a.EstimatedMinutes,
-                    StartDate = a.StartDate,
-                    DueDate = a.DueDate,
-                    Deadline = a.Deadline,
-                    IsNextAction = a.IsNextAction,
-                    CreatedAt = a.CreatedAt,
-                    CompletedAt = a.CompletedAt
-                })
-                .OrderBy(a => a.Status)
-                .ThenByDescending(a => a.IsNextAction)
-                .ThenBy(a => a.CreatedAt)
-                .ToList(),
-            NextActions = project.ActionItems
-                .Where(a => a.IsNextAction && a.Status == ActionItemStatus.Active)
-                .Select(a => new ActionItemDto
-                {
-                    Id = a.Id,
-                    Title = a.Title,
-                    Description = a.Description,
-                    ContextId = a.ContextId,
-                    ContextName = a.Context?.Name,
-                    ProjectId = a.ProjectId,
-                    Status = a.Status,
-                    Priority = a.Priority,
-                    EnergyLevel = a.EnergyLevel,
-                    EstimatedMinutes = a.EstimatedMinutes,
-                    StartDate = a.StartDate,
-                    DueDate = a.DueDate,
-                    Deadline = a.Deadline,
-                    IsNextAction = a.IsNextAction,
-                    CreatedAt = a.CreatedAt,
-                    CompletedAt = a.CompletedAt
-                })
-                .ToList()
-        };
+        return project == null ? null : MapToDto(project);
     }
 
     public async Task<ProjectDto> CreateAsync(CreateProjectDto dto)
@@ -188,6 +115,7 @@ public class ProjectService : IProjectService
         // Reload with action items for the DTO
         project = await context.Projects
             .Include(p => p.ActionItems)
+                .ThenInclude(a => a.Context)
             .FirstAsync(p => p.Id == project.Id);
 
         await NotifyChangeAsync();
@@ -201,6 +129,7 @@ public class ProjectService : IProjectService
         using var context = _contextFactory.CreateDbContext();
         var project = await context.Projects
             .Include(p => p.ActionItems)
+                .ThenInclude(a => a.Context)
             .FirstOrDefaultAsync(p => p.Id == id);
 
         if (project == null)
@@ -279,11 +208,52 @@ public class ProjectService : IProjectService
             Deadline = project.Deadline,
             CompletedAt = project.CompletedAt,
             CreatedAt = project.CreatedAt,
-            ActionItemCount = project.ActionItems.Count,
-            CompletedActionItemCount = project.ActionItems.Count(a => a.Status == ActionItemStatus.Completed),
-            NextActionCount = project.ActionItems.Count(a => a.IsNextAction && a.Status == ActionItemStatus.Active),
-            ActiveActionCount = project.ActionItems.Count(a => a.Status == ActionItemStatus.Active),
-            WaitingActionCount = project.ActionItems.Count(a => a.Status == ActionItemStatus.Waiting)
+            ActionItems = project.ActionItems
+                .Select(a => new ActionItemDto
+                {
+                    Id = a.Id,
+                    Title = a.Title,
+                    Description = a.Description,
+                    ContextId = a.ContextId,
+                    ContextName = a.Context?.Name,
+                    ProjectId = a.ProjectId,
+                    Status = a.Status,
+                    Priority = a.Priority,
+                    EnergyLevel = a.EnergyLevel,
+                    EstimatedMinutes = a.EstimatedMinutes,
+                    StartDate = a.StartDate,
+                    DueDate = a.DueDate,
+                    Deadline = a.Deadline,
+                    IsNextAction = a.IsNextAction,
+                    CreatedAt = a.CreatedAt,
+                    CompletedAt = a.CompletedAt
+                })
+                .OrderBy(a => a.Status)
+                .ThenByDescending(a => a.IsNextAction)
+                .ThenBy(a => a.CreatedAt)
+                .ToList(),
+            NextActions = project.ActionItems
+                .Where(a => a.IsNextAction && a.Status == ActionItemStatus.Active)
+                .Select(a => new ActionItemDto
+                {
+                    Id = a.Id,
+                    Title = a.Title,
+                    Description = a.Description,
+                    ContextId = a.ContextId,
+                    ContextName = a.Context?.Name,
+                    ProjectId = a.ProjectId,
+                    Status = a.Status,
+                    Priority = a.Priority,
+                    EnergyLevel = a.EnergyLevel,
+                    EstimatedMinutes = a.EstimatedMinutes,
+                    StartDate = a.StartDate,
+                    DueDate = a.DueDate,
+                    Deadline = a.Deadline,
+                    IsNextAction = a.IsNextAction,
+                    CreatedAt = a.CreatedAt,
+                    CompletedAt = a.CompletedAt
+                })
+                .ToList()
         };
     }
 }

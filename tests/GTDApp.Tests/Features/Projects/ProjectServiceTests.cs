@@ -139,7 +139,7 @@ public class ProjectServiceTests : IDisposable
     }
 
     [Test]
-    public async Task GetDetailByIdAsync_IncludesActionItems()
+    public async Task GetByIdAsync_IncludesActionItems()
     {
         // Arrange
         var project = TestDataBuilder.CreateProject("Test Project");
@@ -153,7 +153,7 @@ public class ProjectServiceTests : IDisposable
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetDetailByIdAsync(project.Id);
+        var result = await _service.GetByIdAsync(project.Id);
 
         // Assert
         result.Should().NotBeNull();
@@ -161,7 +161,7 @@ public class ProjectServiceTests : IDisposable
     }
 
     [Test]
-    public async Task GetDetailByIdAsync_IncludesOnlyActiveNextActions()
+    public async Task GetByIdAsync_IncludesOnlyActiveNextActions()
     {
         // Arrange
         var project = TestDataBuilder.CreateProject("Test Project");
@@ -177,7 +177,7 @@ public class ProjectServiceTests : IDisposable
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetDetailByIdAsync(project.Id);
+        var result = await _service.GetByIdAsync(project.Id);
 
         // Assert
         result.Should().NotBeNull();
@@ -373,17 +373,17 @@ public class ProjectServiceTests : IDisposable
     }
 
     [Test]
-    public async Task GetDetailByIdAsync_ReturnsNullWhenProjectNotFound()
+    public async Task GetByIdAsync_ReturnsNullWhenProjectNotFound()
     {
         // Act
-        var result = await _service.GetDetailByIdAsync(999);
+        var result = await _service.GetByIdAsync(999);
 
         // Assert
         result.Should().BeNull();
     }
 
     [Test]
-    public async Task GetDetailByIdAsync_OrdersActionItemsCorrectly()
+    public async Task GetByIdAsync_OrdersActionItemsCorrectly()
     {
         // Arrange
         var project = TestDataBuilder.CreateProject("Test Project");
@@ -405,7 +405,7 @@ public class ProjectServiceTests : IDisposable
         await _context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetDetailByIdAsync(project.Id);
+        var result = await _service.GetByIdAsync(project.Id);
 
         // Assert
         result.Should().NotBeNull();
