@@ -500,10 +500,11 @@
     border-color: var(--ir-border-strong);
 }
 
-.theme-ink-refined .ir-input:focus {
+.theme-ink-refined .ir-input:focus,
+.theme-ink-refined .ir-input:focus-visible {
     outline: none;
     border-color: var(--ir-accent);
-    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+    box-shadow: none;
 }
 
 .theme-ink-refined .ir-input:disabled {

@@ -1,8 +1,4 @@
 @page "/"
-@implements IDisposable
-@inject IInboxService InboxService
-@inject IDbContextFactory<GTDDbContext> DbContextFactory
-@inject NavigationManager Navigation
 
 <PageTitle>GTD Dashboard</PageTitle>
 
@@ -46,53 +42,13 @@
 
     <!-- Quick Capture Section -->
     <div class="ir-section" style="margin-top: 2rem;">
-        <div class="ir-card" style="padding: 1.5rem;">
+        <div class="ir-card" style="padding: 1.5rem; overflow: visible;">
             <h3 class="ir-card-title" style="margin-bottom: 0.5rem;">Quick Capture</h3>
             <p style="color: var(--ir-text-secondary); margin-bottom: 1rem;">
                 Capture anything on your mind. Don't worry about organizing it now - just get it out of your head.
             </p>
-            <IrButton Variant="IrButtonVariant.Secondary"
-                      OnClick="@(() => Navigation.NavigateTo("/inbox"))">
-                Capture to Inbox
-            </IrButton>
+
+            <QuickCaptureInput />
         </div>
     </div>
 </IrPageWrapper>
-
-@code {
-    private int _inboxCount;
-    private int _nextActionsCount;
-    private int _activeProjectsCount;
-
-    protected override async Task OnInitializedAsync()
-    {
-        InboxService.OnChange += OnInboxChangedAsync;
-        await LoadCounts();
-    }
-
-    private async Task OnInboxChangedAsync()
-    {
-        _inboxCount = await InboxService.GetUnprocessedCountAsync();
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private async Task LoadCounts()
-    {
-        // Load inbox count via service
-        _inboxCount = await InboxService.GetUnprocessedCountAsync();
-
-        // Load other metrics directly (these will be migrated to services if needed)
-        using var context = DbContextFactory.CreateDbContext();
-
-        _nextActionsCount = await context.ActionItems
-            .CountAsync(a => a.Status == ActionItemStatus.Active && a.IsNextAction);
-
-        _activeProjectsCount = await context.Projects
-            .CountAsync(p => p.Status == ProjectStatus.Active);
-    }
-
-    public void Dispose()
-    {
-        InboxService.OnChange -= OnInboxChangedAsync;
-    }
-}
