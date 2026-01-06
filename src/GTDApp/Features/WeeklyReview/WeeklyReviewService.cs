@@ -100,8 +100,20 @@ public class WeeklyReviewService : IWeeklyReviewService
             var needsAttention = false;
             var reviewNote = new List<string>();
 
+            // Check for all tasks completed (project may be done)
+            if (project.HasNoIncompleteActions)
+            {
+                needsAttention = true;
+                reviewNote.Add("All tasks completed");
+            }
+            // Check for all tasks waiting (project is blocked)
+            else if (project.HasOnlyWaitingActions)
+            {
+                needsAttention = true;
+                reviewNote.Add("All tasks waiting");
+            }
             // Check for missing next actions
-            if (project.NextActionCount == 0)
+            else if (project.HasNoNextActions)
             {
                 needsAttention = true;
                 reviewNote.Add("No next actions");
@@ -130,6 +142,8 @@ public class WeeklyReviewService : IWeeklyReviewService
                     project.Deadline.Value > now &&
                     project.Deadline.Value <= sevenDaysFromNow;
                 reviewItem.IsOverdue = project.Deadline.HasValue && project.Deadline.Value < now;
+                reviewItem.HasAllTasksCompleted = project.HasNoIncompleteActions;
+                reviewItem.HasOnlyWaitingTasks = project.HasOnlyWaitingActions;
                 projectsNeedingAttention.Add(reviewItem);
             }
         }

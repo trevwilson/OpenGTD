@@ -112,7 +112,15 @@
                                         }
                                         <div class="ir-review-item-tags">
                                             <IrBadge Variant="IrBadgeVariant.Neutral">@project.Status</IrBadge>
-                                            @if (!project.HasNextAction && project.Status == ProjectStatus.Active)
+                                            @if (project.HasAllTasksCompleted)
+                                            {
+                                                <IrBadge Variant="IrBadgeVariant.Info">All Done</IrBadge>
+                                            }
+                                            else if (project.HasOnlyWaitingTasks)
+                                            {
+                                                <IrBadge Variant="IrBadgeVariant.Warning">All Waiting</IrBadge>
+                                            }
+                                            else if (!project.HasNextAction && project.Status == ProjectStatus.Active)
                                             {
                                                 <IrBadge Variant="IrBadgeVariant.Danger">No Next Action</IrBadge>
                                             }

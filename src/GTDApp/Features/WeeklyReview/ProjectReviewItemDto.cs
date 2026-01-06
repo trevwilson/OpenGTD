@@ -30,5 +30,7 @@ public class ProjectReviewItemDto
     public bool HasNextAction { get; set; }
     public bool IsApproachingDeadline { get; set; }
     public bool IsOverdue { get; set; }
+    public bool HasAllTasksCompleted { get; set; }
+    public bool HasOnlyWaitingTasks { get; set; }
     public string? ReviewNote { get; set; }
 }

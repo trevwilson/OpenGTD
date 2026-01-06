@@ -176,6 +176,94 @@ public class WeeklyReviewServiceTests : IDisposable
     }
 
     [Test]
+    public async Task GetReviewSummaryAsync_IdentifiesProjectsWithAllTasksCompleted()
+    {
+        // Arrange
+        var completedAction = CreateTestAction(status: ActionItemStatus.Completed);
+        var projectWithAllCompleted = new ProjectDto
+        {
+            Id = 1,
+            Title = "All Done Project",
+            Status = ProjectStatus.Active,
+            ActionItems = [completedAction],
+            NextActions = []
+        };
+
+        _inboxServiceMock
+            .Setup(x => x.GetUnprocessedCountAsync())
+            .ReturnsAsync(0);
+
+        _projectServiceMock
+            .Setup(x => x.GetActiveProjectsAsync())
+            .ReturnsAsync(new List<ProjectDto> { projectWithAllCompleted });
+
+        _projectServiceMock
+            .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
+            .ReturnsAsync(new List<ProjectDto>());
+
+        _actionServiceMock
+            .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
+            .ReturnsAsync(new List<ActionItemDto>());
+
+        _somedayMaybeServiceMock
+            .Setup(x => x.GetItemsDueForReviewAsync())
+            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+
+        // Act
+        var result = await _service.GetReviewSummaryAsync();
+
+        // Assert
+        result.ProjectsNeedingAttention.Should().HaveCount(1);
+        result.ProjectsNeedingAttention[0].Id.Should().Be(1);
+        result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("All tasks completed");
+        result.ProjectsNeedingAttention[0].HasAllTasksCompleted.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GetReviewSummaryAsync_IdentifiesProjectsWithAllTasksWaiting()
+    {
+        // Arrange
+        var waitingAction = CreateTestAction(status: ActionItemStatus.Waiting);
+        var projectWithAllWaiting = new ProjectDto
+        {
+            Id = 1,
+            Title = "All Waiting Project",
+            Status = ProjectStatus.Active,
+            ActionItems = [waitingAction],
+            NextActions = []
+        };
+
+        _inboxServiceMock
+            .Setup(x => x.GetUnprocessedCountAsync())
+            .ReturnsAsync(0);
+
+        _projectServiceMock
+            .Setup(x => x.GetActiveProjectsAsync())
+            .ReturnsAsync(new List<ProjectDto> { projectWithAllWaiting });
+
+        _projectServiceMock
+            .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
+            .ReturnsAsync(new List<ProjectDto>());
+
+        _actionServiceMock
+            .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
+            .ReturnsAsync(new List<ActionItemDto>());
+
+        _somedayMaybeServiceMock
+            .Setup(x => x.GetItemsDueForReviewAsync())
+            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+
+        // Act
+        var result = await _service.GetReviewSummaryAsync();
+
+        // Assert
+        result.ProjectsNeedingAttention.Should().HaveCount(1);
+        result.ProjectsNeedingAttention[0].Id.Should().Be(1);
+        result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("All tasks waiting");
+        result.ProjectsNeedingAttention[0].HasOnlyWaitingTasks.Should().BeTrue();
+    }
+
+    [Test]
     public async Task GetReviewSummaryAsync_IdentifiesProjectsApproachingDeadline()
     {
         // Arrange
