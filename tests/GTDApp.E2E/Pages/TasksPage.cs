@@ -53,11 +53,11 @@ public class TasksPage
     public ILocator SortFilter => _page.Locator(".ir-filter-group:has-text('Sort') select");
     public ILocator ClearFiltersButton => _page.Locator("button:has-text('Clear filters')");
 
-    // Create modal
-    public ILocator CreateModal => _page.Locator(".ir-modal:has-text('Create New Task')");
-    public ILocator TitleInput => _page.Locator(".ir-modal input[placeholder*='needs to be done']");
+    // Create modal (uses shared EditActionModal)
+    public ILocator CreateModal => _page.Locator(".ir-modal:has-text('Create Action')");
+    public ILocator TitleInput => _page.Locator(".ir-modal input[placeholder*='What needs to be done']");
     public ILocator DescriptionTextarea => _page.Locator(".ir-modal textarea");
-    public ILocator CreateTaskButton => _page.Locator(".ir-modal button:has-text('Create Task')");
+    public ILocator CreateTaskButton => _page.Locator(".ir-modal button:has-text('Create')");
     public ILocator CancelButton => _page.Locator(".ir-modal button:has-text('Cancel')");
 
     // Edit modal
@@ -87,6 +87,8 @@ public class TasksPage
         }
 
         await CreateTaskButton.ClickAsync();
+        // Wait for modal to close - indicates the async create completed
+        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
     }
 
     private async Task TypeInModalInputAsync(string text)
@@ -94,7 +96,7 @@ public class TasksPage
         await TitleInput.ClickAsync();
         await _page.EvaluateAsync(@"
             (text) => {
-                const input = document.querySelector('.ir-modal input[placeholder*=""needs to be done""]');
+                const input = document.querySelector('.ir-modal input[placeholder*=""What needs to be done""]');
                 if (!input) throw new Error('Input not found');
                 input.value = text;
                 input.dispatchEvent(new InputEvent('input', { bubbles: true, data: text }));

@@ -88,6 +88,8 @@ public class SomedayMaybePage
         }
 
         await CreateItemButton.ClickAsync();
+        // Wait for modal to close - indicates the async create completed
+        await CreateModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
     }
 
     private async Task TypeInModalInputAsync(string text)
@@ -113,12 +115,16 @@ public class SomedayMaybePage
     {
         await ConvertToActionButton(titleFragment).ClickAsync();
         await ConvertButton.ClickAsync();
+        // Wait for modal to close - indicates the async conversion completed
+        await ConvertModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
     }
 
     public async Task DeleteItemAsync(string titleFragment)
     {
         await DeleteButton(titleFragment).ClickAsync();
         await ConfirmDeleteButton.ClickAsync();
+        // Wait for modal to close - indicates the async delete completed
+        await DeleteModal.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
     }
 
     public async Task SelectTabAsync(string tabName)
