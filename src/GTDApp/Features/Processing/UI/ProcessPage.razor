@@ -610,12 +610,10 @@
                             <label class="ir-process-field-label">
                                 Tags <span class="ir-kbd-sm">Alt+G</span>
                             </label>
-                            <input type="text"
-                                   id="reference-tags-input"
-                                   class="ir-input ir-input-sm"
-                                   placeholder="Comma-separated, e.g.: recipes, cooking, italian"
-                                   value="@_referenceTagsInput"
-                                   @oninput="OnReferenceTagsInput" />
+                            <IrTagInput @bind-Value="_referenceDto.Tags"
+                                        AvailableTags="_availableTags"
+                                        Id="reference-tags-input"
+                                        Placeholder="Add tags..." />
                         </div>
                     </div>
                 </div>

@@ -1,0 +1,81 @@
+@*
+    IrTagInput - Token/chip input for tags with autocomplete suggestions.
+
+    Features:
+    - Selected tags shown as removable chips
+    - Type-to-filter existing tags
+    - Create new tags by typing and pressing Enter
+    - Keyboard navigation (arrows, Enter, Escape, Backspace)
+
+    Usage:
+    <IrTagInput @bind-Value="_tags"
+                AvailableTags="_availableTags"
+                Placeholder="Add tags..." />
+*@
+
+<div class="ir-tag-input @(_isDropdownOpen ? "ir-tag-input-open" : "")"
+     @ref="_containerRef"
+     @onclick="FocusInput"
+     @onclick:stopPropagation="true">
+    <div class="ir-tag-input-content">
+        @foreach (var tag in Value)
+        {
+            var tagName = tag;
+            <span class="ir-tag-input-chip">
+                <span class="ir-tag-input-chip-text" title="@tagName">@tagName</span>
+                <button type="button"
+                        class="ir-tag-input-chip-remove"
+                        @onclick="() => RemoveTag(tagName)"
+                        @onclick:stopPropagation="true"
+                        aria-label="Remove @tagName">×</button>
+            </span>
+        }
+        <input type="text"
+               @ref="_inputRef"
+               id="@Id"
+               class="ir-tag-input-field"
+               placeholder="@(Value.Count == 0 ? Placeholder : "")"
+               value="@_inputText"
+               @oninput="HandleInput"
+               @onkeydown="HandleKeyDown"
+               @onkeydown:preventDefault="_preventKeyDefault"
+               @onfocus="OpenDropdown"
+               @onblur="HandleBlur"
+               autocomplete="off" />
+    </div>
+
+    @if (_isDropdownOpen && (_filteredTags.Count > 0 || ShouldShowCreateOption()))
+    {
+        <div class="ir-tag-input-dropdown">
+            @for (var i = 0; i < _filteredTags.Count; i++)
+            {
+                var tag = _filteredTags[i];
+                var index = i;
+                var isHighlighted = _highlightedIndex == index;
+
+                <button type="button"
+                        class="ir-tag-input-option @(isHighlighted ? "highlighted" : "")"
+                        @onclick="() => SelectTag(tag.Name)"
+                        @onmouseenter="() => _highlightedIndex = index"
+                        @onmousedown:preventDefault="true">
+                    <span class="ir-tag-input-option-name">@tag.Name</span>
+                    <span class="ir-tag-input-option-count">(@tag.ReferenceCount)</span>
+                </button>
+            }
+
+            @if (ShouldShowCreateOption())
+            {
+                var createIndex = _filteredTags.Count;
+                var isHighlighted = _highlightedIndex == createIndex;
+                <button type="button"
+                        class="ir-tag-input-option ir-tag-input-option-create @(isHighlighted ? "highlighted" : "")"
+                        @onclick="() => CreateAndAddTag(_inputText)"
+                        @onmouseenter="() => _highlightedIndex = createIndex"
+                        @onmousedown:preventDefault="true">
+                    <span class="ir-tag-input-option-plus">+</span>
+                    <span>Create "@TruncateText(_inputText, 20)"</span>
+                </button>
+            }
+        </div>
+    }
+</div>

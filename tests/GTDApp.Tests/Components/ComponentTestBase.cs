@@ -120,6 +120,11 @@ public abstract class ComponentTestBase : BunitContext
         MockAttachmentService
             .Setup(x => x.GetByProjectIdAsync(It.IsAny<int>()))
             .ReturnsAsync(new List<AttachmentDto>());
+
+        // ReferenceService defaults
+        MockReferenceService
+            .Setup(x => x.GetAllTagsAsync())
+            .ReturnsAsync(new List<TagDto>());
     }
 
     /// <summary>

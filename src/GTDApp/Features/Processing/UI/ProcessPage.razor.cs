@@ -3,6 +3,7 @@ using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
+using GTDApp.Features.Reference;
 using GTDApp.Shared;
 using GTDApp.Shared.DragDrop;
 using GTDApp.Web.Components.IR;
@@ -38,7 +39,7 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
     private string _editedTitle = string.Empty;
     private bool _isEditingDescription;
     private bool _isEditingReferenceDescription;
-    private string _referenceTagsInput = string.Empty;
+    private List<TagDto> _availableTags = new();
     private IrInlineText? _titleInlineText;
 
     private string? _activeDropdown;
@@ -95,6 +96,9 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
     [Inject]
     private IFileStorageService FileStorageService { get; set; } = default!;
 
+    [Inject]
+    private IReferenceService ReferenceService { get; set; } = default!;
+
     private List<AttachmentDto> _attachments = new();
     private bool _isDraggingOver;
     private int _dragCounter; // Track nested drag enter/leave events
@@ -142,10 +146,12 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
     {
         var contextsTask = ContextService.GetActiveContextsAsync();
         var projectsTask = ProjectService.GetActiveProjectsAsync();
-        await Task.WhenAll(contextsTask, projectsTask);
+        var tagsTask = ReferenceService.GetAllTagsAsync();
+        await Task.WhenAll(contextsTask, projectsTask, tagsTask);
 
         _contexts = contextsTask.Result;
         _projects = projectsTask.Result;
+        _availableTags = tagsTask.Result;
 
         if (_singleItemMode)
             await LoadSpecificItem(ItemId!.Value);
@@ -309,18 +315,6 @@ public partial class ProcessPage : ComponentBase, IAsyncDisposable
     private void OnReferenceDescriptionKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Escape") _isEditingReferenceDescription = false;
-    }
-
-    private void OnReferenceTagsInput(ChangeEventArgs e)
-    {
-        _referenceTagsInput = e.Value?.ToString() ?? string.Empty;
-        // Parse comma-separated tags into the DTO's list
-        _referenceDto.Tags = _referenceTagsInput
-            .Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(t => t.Trim())
-            .Where(t => !string.IsNullOrEmpty(t))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
     }
 
     // === Dropdowns ===

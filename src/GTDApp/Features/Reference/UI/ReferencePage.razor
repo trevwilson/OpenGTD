@@ -112,8 +112,10 @@
         <IrFormGroup Label="Description">
             <IrTextarea @bind-Value="_createDto.Description" Rows="3" Placeholder="Optional notes about this reference" />
         </IrFormGroup>
-        <IrFormGroup Label="Tags" Hint="Comma-separated, e.g.: recipes, cooking, italian">
-            <IrInput @bind-Value="_createTagsInput" Placeholder="tag1, tag2, tag3" />
+        <IrFormGroup Label="Tags">
+            <IrTagInput @bind-Value="_createDto.Tags"
+                        AvailableTags="_tags"
+                        Placeholder="Add tags..." />
         </IrFormGroup>
     </ChildContent>
     <FooterContent>
@@ -140,8 +142,10 @@
         <IrFormGroup Label="Description">
             <IrTextarea @bind-Value="_editDto.Description" Rows="3" />
         </IrFormGroup>
-        <IrFormGroup Label="Tags" Hint="Comma-separated, e.g.: recipes, cooking, italian">
-            <IrInput @bind-Value="_editTagsInput" Placeholder="tag1, tag2, tag3" />
+        <IrFormGroup Label="Tags">
+            <IrTagInput @bind-Value="_editDto.Tags"
+                        AvailableTags="_tags"
+                        Placeholder="Add tags..." />
         </IrFormGroup>
         <AttachmentList Attachments="_attachments"
                        Label="Attachments"
@@ -192,8 +196,6 @@
     private string? _createErrorMessage = null;
     private UpdateReferenceItemDto _createDto = new();
     private UpdateReferenceItemDto _editDto = new();
-    private string _createTagsInput = string.Empty;
-    private string _editTagsInput = string.Empty;
     private List<AttachmentDto> _attachments = new();
 
     protected override async Task OnInitializedAsync()
@@ -254,7 +256,6 @@
     private void ShowCreateModal()
     {
         _createDto = new UpdateReferenceItemDto();
-        _createTagsInput = string.Empty;
         _createErrorMessage = null;
         _showCreateModal = true;
     }
@@ -263,7 +264,6 @@
     {
         _showCreateModal = false;
         _createDto = new UpdateReferenceItemDto();
-        _createTagsInput = string.Empty;
         _createErrorMessage = null;
     }
 
@@ -280,7 +280,6 @@
 
         try
         {
-            _createDto.Tags = ParseTags(_createTagsInput);
             await ReferenceService.CreateAsync(_createDto);
             HideCreateModal();
             await LoadDataAsync();
@@ -312,9 +311,8 @@
             Title = item.Title,
             Description = item.Description,
             Url = item.Url,
-            Tags = item.Tags
+            Tags = new List<string>(item.Tags)
         };
-        _editTagsInput = string.Join(", ", item.Tags);
         _attachments = await AttachmentService.GetByReferenceItemIdAsync(id);
 
         _showEditModal = true;
@@ -325,7 +323,6 @@
         _showEditModal = false;
         _editingItemId = null;
         _editDto = new UpdateReferenceItemDto();
-        _editTagsInput = string.Empty;
         _errorMessage = null;
         _attachments = new();
     }
@@ -343,7 +340,6 @@
 
         try
         {
-            _editDto.Tags = ParseTags(_editTagsInput);
             await ReferenceService.UpdateAsync(_editingItemId.Value, _editDto);
             HideEditModal();
             await LoadDataAsync();
@@ -396,21 +392,6 @@
         {
             _isDeleting = false;
         }
-    }
-
-    private static List<string> ParseTags(string input)
-    {
-        if (string.IsNullOrWhiteSpace(input))
-        {
-            return new List<string>();
-        }
-
-        return input
-            .Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(t => t.Trim())
-            .Where(t => !string.IsNullOrEmpty(t))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
     }
 
     public void Dispose()
