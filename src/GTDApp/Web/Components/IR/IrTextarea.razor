@@ -6,7 +6,8 @@
     <IrTextarea @bind-Value="notes" Rows="6" />
 *@
 
-<textarea class="ir-textarea"
+<textarea @ref="_textareaRef"
+          class="ir-textarea"
           rows="@Rows"
           placeholder="@Placeholder"
           disabled="@Disabled"
@@ -15,6 +16,13 @@
           @oninput="HandleInput">@Value</textarea>
 
 @code {
+    private ElementReference _textareaRef;
+
+    public async Task FocusAsync()
+    {
+        await _textareaRef.FocusAsync();
+    }
+
     [Parameter]
     public string? Value { get; set; }
 

@@ -15,4 +15,9 @@ public interface IInboxService
     Task<InboxItemDto> CreateAsync(CreateInboxItemDto dto);
     Task DeleteAsync(int id);
     Task<int> GetUnprocessedCountAsync();
+
+    /// <summary>
+    /// Notifies subscribers that inbox data has changed externally (e.g., via database seeding).
+    /// </summary>
+    Task NotifyChangeAsync();
 }

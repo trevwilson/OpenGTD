@@ -143,11 +143,10 @@ public class EditActionModalTests : ComponentTestBase
 
         cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
-        // Assert - Context dropdown should be visible with options
+        // Assert - Context rich select should be visible (IrRichSelect only shows options when opened)
         cut.Markup.Should().Contain("Context");
-        cut.Markup.Should().Contain("Home");
-        cut.Markup.Should().Contain("Work");
-        cut.Markup.Should().Contain("Phone");
+        cut.Markup.Should().Contain("ir-rich-select");
+        cut.Markup.Should().Contain("Alt+C"); // Keyboard shortcut hint
     }
 
     [Test]
@@ -175,12 +174,10 @@ public class EditActionModalTests : ComponentTestBase
 
         cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
-        // Assert - Priority options should be visible
+        // Assert - Priority rich select should be visible (IrRichSelect only shows options when opened)
         cut.Markup.Should().Contain("Priority");
-        cut.Markup.Should().Contain("Low");
-        cut.Markup.Should().Contain("Normal");
-        cut.Markup.Should().Contain("High");
-        cut.Markup.Should().Contain("Urgent");
+        cut.Markup.Should().Contain("ir-rich-select");
+        cut.Markup.Should().Contain("Alt+I"); // Keyboard shortcut hint
     }
 
     [Test]
@@ -208,11 +205,10 @@ public class EditActionModalTests : ComponentTestBase
 
         cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
-        // Assert - Energy options should be visible
+        // Assert - Energy rich select should be visible (IrRichSelect only shows options when opened)
         cut.Markup.Should().Contain("Energy");
-        cut.Markup.Should().Contain("Low");
-        cut.Markup.Should().Contain("Medium");
-        cut.Markup.Should().Contain("High");
+        cut.Markup.Should().Contain("ir-rich-select");
+        cut.Markup.Should().Contain("Alt+E"); // Keyboard shortcut hint
     }
 
     [Test]
@@ -402,9 +398,9 @@ public class EditActionModalTests : ComponentTestBase
 
         cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
-        // Assert - Keyboard shortcut hint should be visible
-        cut.Markup.Should().Contain("Ctrl");
-        cut.Markup.Should().Contain("to save");
+        // Assert - Keyboard shortcut hint should be visible (Alt+Enter save, ? help)
+        cut.Markup.Should().Contain("Alt");
+        cut.Markup.Should().Contain("save");
     }
 
     // === Save Functionality Tests ===
@@ -868,8 +864,9 @@ public class EditActionModalTests : ComponentTestBase
 
         cut.WaitForState(() => !cut.Markup.Contains("Loading action..."));
 
-        // Assert - Time field should be visible
+        // Assert - Time rich select should be visible (IrRichSelect replaces number input)
         cut.Markup.Should().Contain("Time");
-        cut.Find("input[type='number']").Should().NotBeNull();
+        cut.Markup.Should().Contain("ir-rich-select");
+        cut.Markup.Should().Contain("Alt+T"); // Keyboard shortcut hint
     }
 }

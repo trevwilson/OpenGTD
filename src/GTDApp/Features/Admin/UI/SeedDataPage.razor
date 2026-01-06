@@ -1,7 +1,9 @@
 @page "/admin/seed-data"
 @using Microsoft.AspNetCore.Hosting
 @using Microsoft.JSInterop
+@using GTDApp.Features.Inbox
 @inject DatabaseSeeder Seeder
+@inject IInboxService InboxService
 @inject ILogger<SeedDataPage> Logger
 @inject IWebHostEnvironment Environment
 @inject NavigationManager Navigation
@@ -141,6 +143,15 @@ else
                             Seed UI Testing
                         </IrButton>
                     </div>
+                    <div class="ir-admin-card ir-admin-card-warning">
+                        <h3 class="ir-admin-card-title ir-text-warning">Load Testing</h3>
+                        <p class="ir-admin-card-desc">
+                            High volume: 500 inbox, 50 projects, 1000 actions, 200 someday/maybe, 200 reference items.
+                        </p>
+                        <IrButton Variant="IrButtonVariant.Warning" OnClick="@(() => SeedData(SeedDataOption.LoadTesting))" Disabled="@_isOperating">
+                            Seed Load Testing
+                        </IrButton>
+                    </div>
                     <div class="ir-admin-card ir-admin-card-danger">
                         <h3 class="ir-admin-card-title ir-text-danger">Clear All</h3>
                         <p class="ir-admin-card-desc">
@@ -168,6 +179,9 @@ else
                     </IrButton>
                     <IrButton Variant="IrButtonVariant.Info" OnClick="@(() => ResetAndSeed(SeedDataOption.UITesting))" Disabled="@_isOperating">
                         Reset & Seed UI Testing
+                    </IrButton>
+                    <IrButton Variant="IrButtonVariant.Warning" OnClick="@(() => ResetAndSeed(SeedDataOption.LoadTesting))" Disabled="@_isOperating">
+                        Reset & Seed Load Testing
                     </IrButton>
                 </div>
                 <div style="margin-top: 0.75rem;">
@@ -278,8 +292,13 @@ else
                     await Seeder.SeedUITestingAsync();
                     _message = "UI testing seed data added successfully!";
                     break;
+                case SeedDataOption.LoadTesting:
+                    await Seeder.SeedLoadTestingAsync();
+                    _message = "Load testing seed data added successfully!";
+                    break;
             }
 
+            await InboxService.NotifyChangeAsync();
             await RefreshStats();
         }
         catch (Exception ex)
@@ -304,6 +323,7 @@ else
         {
             await Seeder.ClearAllDataAsync();
             _message = "Database cleared successfully!";
+            await InboxService.NotifyChangeAsync();
             await RefreshStats();
         }
         catch (Exception ex)
@@ -339,11 +359,15 @@ else
                 case SeedDataOption.UITesting:
                     _message = "Database reset and seeded with UI testing data!";
                     break;
+                case SeedDataOption.LoadTesting:
+                    _message = "Database reset and seeded with load testing data!";
+                    break;
                 case SeedDataOption.None:
                     _message = "Database reset to empty state!";
                     break;
             }
 
+            await InboxService.NotifyChangeAsync();
             await RefreshStats();
         }
         catch (Exception ex)
@@ -411,6 +435,7 @@ else
             _selectedFile = null;
             StateHasChanged();
 
+            await InboxService.NotifyChangeAsync();
             await RefreshStats();
         }
         catch (Exception ex)

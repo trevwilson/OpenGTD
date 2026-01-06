@@ -30,7 +30,7 @@ public class InboxService : IInboxService
         _logger = logger;
     }
 
-    private async Task NotifyChangeAsync()
+    public async Task NotifyChangeAsync()
     {
         if (OnChange != null)
         {

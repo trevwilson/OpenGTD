@@ -99,6 +99,21 @@ public class DatabaseSeeder
     }
 
     /// <summary>
+    /// Seeds the database with load testing data - high volume for performance testing.
+    /// </summary>
+    public async Task SeedLoadTestingAsync()
+    {
+        _logger.LogInformation("Seeding database with load testing data...");
+
+        using var context = _contextFactory.CreateDbContext();
+
+        LoadTestingSeedData.Seed(context);
+        await context.SaveChangesAsync();
+
+        _logger.LogInformation("Load testing seed data added successfully");
+    }
+
+    /// <summary>
     /// Resets the database to a clean state and seeds with the specified data set.
     /// </summary>
     public async Task ResetAndSeedAsync(SeedDataOption option)
@@ -117,6 +132,9 @@ public class DatabaseSeeder
                 break;
             case SeedDataOption.UITesting:
                 await SeedUITestingAsync();
+                break;
+            case SeedDataOption.LoadTesting:
+                await SeedLoadTestingAsync();
                 break;
             case SeedDataOption.None:
                 _logger.LogInformation("Database reset to empty state (no seed data)");
@@ -326,7 +344,13 @@ public enum SeedDataOption
     /// Many tasks with different priorities, contexts, deadlines, energy levels.
     /// Large inbox for testing inbox UI.
     /// </summary>
-    UITesting = 3
+    UITesting = 3,
+
+    /// <summary>
+    /// Load testing seed data - high volume for performance testing.
+    /// 500 inbox, 50 projects, 1000 actions, 200 someday/maybe, 200 reference.
+    /// </summary>
+    LoadTesting = 4
 }
 
 /// <summary>

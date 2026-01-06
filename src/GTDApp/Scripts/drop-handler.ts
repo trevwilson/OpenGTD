@@ -8,27 +8,7 @@
  * 3. Implement [JSInvokable] HandleDroppedFiles or HandleDropData in Blazor
  */
 
-import { DropDataDto, DroppedFileDto, DropSourceType } from './types.js';
-
-/**
- * DotNet JS Interop types provided by Blazor at runtime.
- */
-declare namespace DotNet {
-    interface DotNetObject {
-        invokeMethodAsync<T>(methodName: string, ...args: unknown[]): Promise<T>;
-        dispose(): void;
-    }
-}
-
-declare global {
-    interface Window {
-        GTD: {
-            dropHandler: DropHandler;
-            // Keep inboxDrop reference for backwards compatibility during migration
-            inboxDrop?: unknown;
-        };
-    }
-}
+import { DotNet, DropDataDto, DroppedFileDto, DropSourceType } from './types.js';
 
 interface DropZoneOptions {
     /** Method name to invoke on the DotNetObjectReference */

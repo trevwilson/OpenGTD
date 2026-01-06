@@ -18,7 +18,7 @@ public class ActionItem : BaseEntity
 
     public ActionItemStatus Status { get; set; } = ActionItemStatus.Active;
 
-    public Priority Priority { get; set; } = Priority.Normal;
+    public Priority Priority { get; set; } = Priority.None;
 
     #region GTD-Specific Fields
 
