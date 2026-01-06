@@ -2,17 +2,17 @@ using Bunit;
 using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
-using GTDApp.Web.Components;
+using GTDApp.Web.Components.Shared;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace GTDApp.Tests.Components;
 
 /// <summary>
-/// Tests for InboxAutocompleteInput - GTD syntax autocomplete with trigger characters.
+/// Tests for GtdAutocompleteInput - GTD syntax autocomplete with trigger characters.
 /// </summary>
-public class InboxAutocompleteInputTests : ComponentTestBase
+public class GtdAutocompleteInputTests : ComponentTestBase
 {
-    public InboxAutocompleteInputTests()
+    public GtdAutocompleteInputTests()
     {
         // Setup test data
         SetupTestData();
@@ -59,7 +59,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
     public void RendersInput_WithPlaceholder()
     {
         // Act
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Placeholder, "Quick capture..."));
 
         // Assert
@@ -71,7 +71,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
     public void RendersInput_Disabled()
     {
         // Act
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Disabled, true));
 
         // Assert
@@ -82,7 +82,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
     public void DropdownHidden_ByDefault()
     {
         // Act
-        var cut = Render<InboxAutocompleteInput>();
+        var cut = Render<GtdAutocompleteInput>();
 
         // Assert
         cut.FindAll(".ir-autocomplete-dropdown").Should().BeEmpty();
@@ -92,7 +92,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
     public void RendersValue_WhenProvided()
     {
         // Act
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, "Buy groceries"));
 
         // Assert
@@ -108,7 +108,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
     {
         // Arrange
         string? capturedValue = null;
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, "")
             .Add(x => x.ValueChanged, EventCallback.Factory.Create<string?>(this, v => capturedValue = v)));
 
@@ -125,7 +125,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
     {
         // Arrange
         ParseResult? capturedResult = null;
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, "")
             .Add(x => x.ParseResultChanged, EventCallback.Factory.Create<ParseResult?>(this, r => capturedResult = r)));
 
@@ -143,7 +143,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
     {
         // Arrange
         ParseResult? capturedResult = new ParseResult("test", null, null, null, null, null, null, null);
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, "something")
             .Add(x => x.ParseResultChanged, EventCallback.Factory.Create<ParseResult?>(this, r => capturedResult = r)));
 
@@ -164,7 +164,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
     {
         // Arrange
         var enterFired = false;
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, "Test task")
             .Add(x => x.OnEnter, EventCallback.Factory.Create(this, () => enterFired = true)));
 
@@ -187,7 +187,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(3);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -207,7 +207,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(1);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -232,7 +232,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(4);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -251,7 +251,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(4);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -269,7 +269,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(8);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -291,7 +291,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(5);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -309,7 +309,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(4);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -331,7 +331,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(3);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -349,7 +349,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(1);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -374,7 +374,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(10);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -392,7 +392,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(8);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -415,7 +415,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(1);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         var input = cut.Find("input");
@@ -440,7 +440,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(1);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         var input = cut.Find("input");
@@ -467,7 +467,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(1);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act
@@ -486,7 +486,7 @@ public class InboxAutocompleteInputTests : ComponentTestBase
         JSInterop.Setup<int>("eval", args => args.Arguments[0]?.ToString()?.Contains("selectionStart") == true)
             .SetResult(1);
 
-        var cut = Render<InboxAutocompleteInput>(p => p
+        var cut = Render<GtdAutocompleteInput>(p => p
             .Add(x => x.Value, ""));
 
         // Act

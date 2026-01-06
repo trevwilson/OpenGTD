@@ -20,65 +20,7 @@
     </IrFilters>
 
     <!-- Quick Capture with Autocomplete -->
-    <div class="ir-capture-section">
-        <div class="ir-capture-row">
-            <InboxAutocompleteInput @bind-Value="_newItemTitle"
-                                    Placeholder="@_placeholderText"
-                                    OnEnter="CaptureItem"
-                                    @bind-ParseResult="_parseResult" />
-            <IrButton OnClick="CaptureItem" Disabled="@string.IsNullOrWhiteSpace(_newItemTitle)">
-                Add
-            </IrButton>
-        </div>
-
-        @if (_parseResult is not null && HasDetectedMetadata())
-        {
-            <div class="ir-capture-preview">
-                @if (_parseResult.ContextId.HasValue)
-                {
-                    <span class="ir-capture-preview-tag">
-                        <span class="ir-capture-preview-tag-icon">@@</span>@GetContextName(_parseResult.ContextId.Value)
-                    </span>
-                }
-                @if (_parseResult.ProjectId.HasValue)
-                {
-                    <span class="ir-capture-preview-tag">
-                        <span class="ir-capture-preview-tag-icon">+</span>@GetProjectName(_parseResult.ProjectId.Value)
-                    </span>
-                }
-                @if (!string.IsNullOrEmpty(_parseResult.PendingProjectName))
-                {
-                    <span class="ir-capture-preview-tag">
-                        <span class="ir-capture-preview-tag-icon">+</span>new: @_parseResult.PendingProjectName
-                    </span>
-                }
-                @if (_parseResult.TimeMinutes.HasValue)
-                {
-                    <span class="ir-capture-preview-tag">
-                        <span class="ir-capture-preview-tag-icon">~</span>@FormatTime(_parseResult.TimeMinutes.Value)
-                    </span>
-                }
-                @if (_parseResult.Priority.HasValue)
-                {
-                    <span class="ir-capture-preview-tag">
-                        <span class="ir-capture-preview-tag-icon">!</span>@_parseResult.Priority.Value
-                    </span>
-                }
-                @if (_parseResult.DueDate.HasValue)
-                {
-                    <span class="ir-capture-preview-tag">
-                        <span class="ir-capture-preview-tag-icon">due:</span>@_parseResult.DueDate.Value.ToString("MMM d")
-                    </span>
-                }
-                @if (_parseResult.Destination.HasValue)
-                {
-                    <span class="ir-capture-preview-tag">
-                        <span class="ir-capture-preview-tag-icon">~</span>@_parseResult.Destination.Value
-                    </span>
-                }
-            </div>
-        }
-    </div>
+    <QuickCaptureInput />
 
     @if (_isLoading)
     {

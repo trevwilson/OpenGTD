@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
-namespace GTDApp.Web.Components;
+namespace GTDApp.Web.Components.Shared;
 
-public partial class InboxAutocompleteInput : ComponentBase
+public partial class GtdAutocompleteInput : ComponentBase
 {
     private ElementReference _inputRef;
     private bool _showDropdown;
@@ -295,7 +295,7 @@ public partial class InboxAutocompleteInput : ComponentBase
         return text.ToLowerInvariant().Replace(' ', '-');
     }
 
-    private void HandleKeyDown(KeyboardEventArgs e)
+    private async Task HandleKeyDown(KeyboardEventArgs e)
     {
         _preventKeyDefault = false;
 
@@ -303,7 +303,7 @@ public partial class InboxAutocompleteInput : ComponentBase
         {
             if (e.Key == "Enter" && OnEnter.HasDelegate)
             {
-                _ = OnEnter.InvokeAsync();
+                await OnEnter.InvokeAsync();
             }
             return;
         }
@@ -325,7 +325,8 @@ public partial class InboxAutocompleteInput : ComponentBase
                 _preventKeyDefault = true;
                 if (_selectedIndex >= 0 && _selectedIndex < _filteredOptions.Count)
                 {
-                    _ = SelectOptionAsync(_filteredOptions[_selectedIndex]);
+                    _ignoreNextBlur = true;
+                    await SelectOptionAsync(_filteredOptions[_selectedIndex]);
                 }
                 break;
 
@@ -336,10 +337,10 @@ public partial class InboxAutocompleteInput : ComponentBase
         }
     }
 
-    private void SelectOption(AutocompleteOption option)
+    private async Task SelectOption(AutocompleteOption option)
     {
         _ignoreNextBlur = true;
-        _ = SelectOptionAsync(option);
+        await SelectOptionAsync(option);
     }
 
     private async Task SelectOptionAsync(AutocompleteOption option)
@@ -360,11 +361,13 @@ public partial class InboxAutocompleteInput : ComponentBase
         // Update parse result
         await UpdateParseResultAsync(Value);
 
+        // Close dropdown and reset prevent flag before re-render
         CloseDropdown();
+        _preventKeyDefault = false;  // Reset so next keystroke isn't prevented
+        StateHasChanged();
 
-        // Refocus input and set cursor position
-        await Task.Delay(10); // Small delay for DOM update
-        await JS.InvokeVoidAsync("eval", $"document.querySelector('.ir-autocomplete-wrapper input')?.focus()");
+        // Refocus input using Blazor's native focus
+        await _inputRef.FocusAsync();
     }
 
     private void CloseDropdown()

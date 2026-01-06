@@ -640,3 +640,33 @@ body.is-dragging .inbox-drop-zone--fullpage {
     margin-bottom: 1.75rem;
 }
 
+/* Capture success flash animation - uses background flash for visibility */
+.theme-ink-refined .ir-capture-flash {
+    animation: capture-success 0.4s ease-out;
+}
+
+.theme-ink-refined .ir-capture-flash .ir-input {
+    animation: capture-input-success 0.4s ease-out;
+}
+
+@keyframes capture-success {
+    0%, 20% { background: rgba(16, 185, 129, 0.15); }
+    100% { background: transparent; }
+}
+
+@keyframes capture-input-success {
+    0%, 20% {
+        border-color: var(--ir-success) !important;
+    }
+    100% {
+        border-color: var(--ir-accent);
+    }
+}
+
+/* Capture error message */
+.theme-ink-refined .ir-capture-error {
+    color: var(--ir-danger);
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+}
+

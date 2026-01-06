@@ -33,7 +33,7 @@
                 var option = _filteredOptions[i];
                 var index = i;
                 <div class="ir-autocomplete-item @(index == _selectedIndex ? "ir-autocomplete-item-selected" : "")"
-                     @onclick="() => SelectOption(option)"
+                     @onclick="async () => await SelectOption(option)"
                      @onmouseenter="() => _selectedIndex = index">
                     @if (!string.IsNullOrEmpty(option.Icon))
                     {
