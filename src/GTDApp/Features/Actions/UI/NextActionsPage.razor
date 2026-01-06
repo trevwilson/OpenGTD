@@ -60,6 +60,7 @@
                 Clear filters
             </IrButton>
         }
+        <IrSearchInput @bind-Value="_searchText" @bind-Value:after="ApplyFilters" Placeholder="Search tasks..." />
     </IrFilters>
 
     <!-- Quick filters -->
@@ -163,6 +164,7 @@
     private List<ContextDto> _contexts = new();
     private ActionFilterDto _filter = new();
     private bool _isLoading = true;
+    private string? _searchText;
 
     // Separate state for nullable enum filters
     private string? _selectedEnergyLevel = null;
@@ -185,7 +187,8 @@
         _filter.EnergyLevel.HasValue ||
         _filter.MaxEstimatedMinutes.HasValue ||
         _filter.Priority.HasValue ||
-        _filter.HasDeadline == true;
+        _filter.HasDeadline == true ||
+        !string.IsNullOrWhiteSpace(_searchText);
 
     protected override async Task OnInitializedAsync()
     {
@@ -229,6 +232,8 @@
             ? null
             : int.Parse(_selectedMaxMinutes);
 
+        _filter.SearchText = _searchText;
+
         _filteredActions = await ActionService.GetNextActionsAsync(_filter);
     }
 
@@ -238,6 +243,7 @@
         _selectedEnergyLevel = null;
         _selectedPriority = null;
         _selectedMaxMinutes = null;
+        _searchText = null;
         await ApplyFilters();
     }
 

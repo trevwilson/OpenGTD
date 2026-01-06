@@ -29,6 +29,10 @@
                OnClick="@(() => FilterByActive(true))" />
     </IrTabs>
 
+    <IrFilters>
+        <IrSearchInput @bind-Value="_searchText" @bind-Value:after="ApplyFilters" Placeholder="Search contexts..." />
+    </IrFilters>
+
     @if (_isLoading)
     {
         <div class="ir-loading">
@@ -153,6 +157,7 @@
     private Dictionary<int, int> _actionItemCounts = new();
     private bool _isLoading = true;
     private bool? _showInactive = null; // null = all, false = active only, true = inactive only
+    private string? _searchText;
     private bool _showModal = false;
     private bool _isEditing = false;
     private bool _isSaving = false;
@@ -187,7 +192,7 @@
         {
             _allContexts = await ContextService.GetAllAsync();
             await LoadActionItemCounts();
-            FilterByActive(_showInactive);
+            ApplyFilters();
         }
         finally
         {
@@ -198,12 +203,27 @@
     private void FilterByActive(bool? showInactive)
     {
         _showInactive = showInactive;
-        _contexts = showInactive switch
+        ApplyFilters();
+    }
+
+    private void ApplyFilters()
+    {
+        var filtered = _showInactive switch
         {
-            null => _allContexts,
-            false => _allContexts.Where(c => c.IsActive).ToList(),
-            true => _allContexts.Where(c => !c.IsActive).ToList()
+            null => _allContexts.AsEnumerable(),
+            false => _allContexts.Where(c => c.IsActive),
+            true => _allContexts.Where(c => !c.IsActive)
         };
+
+        if (!string.IsNullOrWhiteSpace(_searchText))
+        {
+            filtered = filtered.Where(c =>
+                c.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ||
+                c.DisplayName.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ||
+                (c.Description != null && c.Description.Contains(_searchText, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        _contexts = filtered.ToList();
     }
 
     private async Task LoadActionItemCounts()

@@ -49,7 +49,8 @@ public class ActionService : IActionService
             MaxEstimatedMinutes = filter.MaxEstimatedMinutes,
             IsNextAction = true, // Force this to true
             HasDeadline = filter.HasDeadline,
-            ProjectId = filter.ProjectId
+            ProjectId = filter.ProjectId,
+            SearchText = filter.SearchText
         };
 
         return await GetActionsInternalAsync(nextActionFilter);
@@ -125,6 +126,19 @@ public class ActionService : IActionService
         if (filter.ProjectId.HasValue)
         {
             query = query.Where(a => a.ProjectId == filter.ProjectId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.SearchText))
+        {
+            // ToLower pattern required for EF Core/SQLite translation
+#pragma warning disable CA1862
+            var searchLower = filter.SearchText.ToLower();
+            query = query.Where(a =>
+                a.Title.ToLower().Contains(searchLower) ||
+                (a.Description != null && a.Description.ToLower().Contains(searchLower)) ||
+                (a.Context != null && a.Context.Name.ToLower().Contains(searchLower)) ||
+                (a.Project != null && a.Project.Title.ToLower().Contains(searchLower)));
+#pragma warning restore CA1862
         }
 
         // Filter out action items with incomplete prerequisites

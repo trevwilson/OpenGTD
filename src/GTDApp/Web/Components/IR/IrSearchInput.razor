@@ -1,0 +1,33 @@
+@*
+    IrSearchInput - Debounced search input with clear button, auto-aligns right in filter rows.
+
+    Usage:
+    <IrFilters>
+        <IrFilterGroup Label="Context">...</IrFilterGroup>
+        <IrSearchInput @bind-Value="_searchText" Placeholder="Search tasks..." />
+    </IrFilters>
+*@
+
+<div class="ir-filter-group ir-search-input">
+    <div class="ir-search-input-wrapper">
+        <svg class="ir-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="text"
+               class="ir-input ir-search-field"
+               value="@_inputValue"
+               placeholder="@Placeholder"
+               @oninput="HandleInput"
+               @onkeydown="HandleKeyDown" />
+        @if (!string.IsNullOrEmpty(_inputValue))
+        {
+            <button type="button" class="ir-search-clear" @onclick="ClearSearch" title="Clear search">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18"></path>
+                    <path d="m6 6 12 12"></path>
+                </svg>
+            </button>
+        }
+    </div>
+</div>

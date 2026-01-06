@@ -7,8 +7,10 @@ namespace GTDApp.Features.Inbox.UI;
 
 public partial class InboxPage : ComponentBase, IDisposable
 {
+    private List<InboxItemDto> _allItems = new();
     private List<InboxItemDto> _items = new();
     private string _newItemTitle = string.Empty;
+    private string? _searchText;
     private bool _isLoading = true;
     private ParseResult? _parseResult;
     private IReadOnlyList<ContextDto> _contexts = Array.Empty<ContextDto>();
@@ -47,12 +49,27 @@ public partial class InboxPage : ComponentBase, IDisposable
         _isLoading = true;
         try
         {
-            _items = await InboxService.GetUnprocessedItemsAsync();
+            _allItems = await InboxService.GetUnprocessedItemsAsync();
+            ApplyFilters();
         }
         finally
         {
             _isLoading = false;
         }
+    }
+
+    private void ApplyFilters()
+    {
+        if (string.IsNullOrWhiteSpace(_searchText))
+        {
+            _items = _allItems;
+            return;
+        }
+
+        _items = _allItems.Where(i =>
+            i.Title.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ||
+            (i.SourcePath != null && i.SourcePath.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+            i.Type.Contains(_searchText, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
     private async Task CaptureItem()

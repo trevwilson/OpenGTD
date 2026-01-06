@@ -71,6 +71,7 @@
                 Clear filters
             </IrButton>
         }
+        <IrSearchInput @bind-Value="_searchText" @bind-Value:after="ApplyFilters" Placeholder="Search tasks..." />
     </IrFilters>
 
     <!-- Cards Grid -->
@@ -185,6 +186,7 @@
     // Separate state for nullable enum filters
     private string? _selectedEnergyLevel = null;
     private string? _selectedPriority = null;
+    private string? _searchText;
 
     // Sort state
     private string _sortBy = "priority";
@@ -197,7 +199,8 @@
         _filter.ContextId.HasValue ||
         _filter.EnergyLevel.HasValue ||
         _filter.Priority.HasValue ||
-        _filter.IsNextAction == true;
+        _filter.IsNextAction == true ||
+        !string.IsNullOrWhiteSpace(_searchText);
 
     protected override async Task OnInitializedAsync()
     {
@@ -293,6 +296,8 @@
             ? null
             : Enum.Parse<Priority>(_selectedPriority);
 
+        _filter.SearchText = _searchText;
+
         await LoadAllActions();
     }
 
@@ -301,6 +306,7 @@
         _filter = new ActionFilterDto { Status = _selectedStatus };
         _selectedEnergyLevel = null;
         _selectedPriority = null;
+        _searchText = null;
         await ApplyFilters();
     }
 

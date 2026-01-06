@@ -40,6 +40,7 @@
                 }
             </IrSelect>
         </IrFilterGroup>
+        <IrSearchInput @bind-Value="_searchText" @bind-Value:after="ApplyFilters" Placeholder="Search items..." />
     </IrFilters>
 
     @if (_isLoading)
@@ -298,6 +299,7 @@
     private List<ContextDto> _contexts = new();
     private List<ProjectDto> _projects = new();
     private string? _selectedCategory;
+    private string? _searchText;
     private ViewMode _viewMode = ViewMode.All;
     private bool _isLoading = true;
     private bool _showCreateModal = false;
@@ -427,6 +429,14 @@
         if (!string.IsNullOrWhiteSpace(_selectedCategory))
         {
             items = items.Where(i => i.Category == _selectedCategory).ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(_searchText))
+        {
+            items = items.Where(i =>
+                i.Title.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ||
+                (i.Description != null && i.Description.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (i.Category != null && i.Category.Contains(_searchText, StringComparison.OrdinalIgnoreCase))).ToList();
         }
 
         _filteredItems = items;

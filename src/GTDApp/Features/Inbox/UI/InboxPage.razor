@@ -6,7 +6,7 @@
 <IrPageWrapper>
     <IrHeader Title="Inbox" Subtitle="@($"{_items.Count} items")">
         <Actions>
-            @if (_items.Count > 0)
+            @if (_allItems.Count > 0)
             {
                 <IrButton OnClick="@(() => NavigationManager.NavigateTo("/process"))">
                     Process All
@@ -14,6 +14,10 @@
             }
         </Actions>
     </IrHeader>
+
+    <IrFilters>
+        <IrSearchInput @bind-Value="_searchText" @bind-Value:after="ApplyFilters" Placeholder="Search inbox..." />
+    </IrFilters>
 
     <!-- Quick Capture with Autocomplete -->
     <div class="ir-capture-section">

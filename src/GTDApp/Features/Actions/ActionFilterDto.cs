@@ -12,4 +12,5 @@ public class ActionFilterDto
     public bool? IsNextAction { get; set; }
     public bool? HasDeadline { get; set; }
     public int? ProjectId { get; set; }
+    public string? SearchText { get; set; }
 }

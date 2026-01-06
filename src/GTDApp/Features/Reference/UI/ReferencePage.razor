@@ -16,9 +16,6 @@
 
     <!-- Filters -->
     <IrFilters>
-        <IrFilterGroup Label="Search">
-            <IrInput @bind-Value="_searchText" @bind-Value:after="ApplyFilters" Placeholder="Search titles, descriptions, tags..." />
-        </IrFilterGroup>
         <IrFilterGroup Label="Tag">
             <IrSelect TValue="string" @bind-Value="_selectedTag" @bind-Value:after="ApplyFilters">
                 <option value="">All Tags</option>
@@ -28,6 +25,7 @@
                 }
             </IrSelect>
         </IrFilterGroup>
+        <IrSearchInput @bind-Value="_searchText" @bind-Value:after="ApplyFilters" Placeholder="Search titles, descriptions, tags..." />
     </IrFilters>
 
     @if (_isLoading)

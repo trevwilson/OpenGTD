@@ -262,8 +262,8 @@ public class InboxPageTests : ComponentTestBase
         var cut = Render<InboxPage>();
         cut.WaitForState(() => cut.Markup.Contains("Inbox Zero"));
 
-        // Enter text in the input (uses oninput event)
-        var input = cut.Find("input[type='text']");
+        // Enter text in the capture input (uses oninput event) - find the one inside the autocomplete wrapper
+        var input = cut.Find(".ir-autocomplete-wrapper input[type='text']");
         await input.InputAsync(new ChangeEventArgs { Value = "New task to capture" });
 
         // Act - Click the Add button

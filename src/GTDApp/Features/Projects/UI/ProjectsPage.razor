@@ -30,6 +30,10 @@
                OnClick="@(() => FilterByStatus(null))" />
     </IrTabs>
 
+    <IrFilters>
+        <IrSearchInput @bind-Value="_searchText" @bind-Value:after="ApplyFilters" Placeholder="Search projects..." />
+    </IrFilters>
+
     @if (_isLoading)
     {
         <div class="ir-loading">
@@ -152,6 +156,7 @@
     private List<ProjectDto> _allProjects = new();
     private List<ProjectDto> _filteredProjects = new();
     private ProjectStatus? _selectedStatus = ProjectStatus.Active;
+    private string? _searchText;
     private bool _isLoading = true;
     private bool _showCreateModal = false;
     private CreateProjectDto _newProject = new();
@@ -177,7 +182,7 @@
         try
         {
             _allProjects = await ProjectService.GetAllProjectsAsync();
-            FilterByStatus(_selectedStatus);
+            ApplyFilters();
         }
         finally
         {
@@ -188,9 +193,24 @@
     private void FilterByStatus(ProjectStatus? status)
     {
         _selectedStatus = status;
-        _filteredProjects = status.HasValue
-            ? _allProjects.Where(p => p.Status == status.Value).ToList()
-            : _allProjects;
+        ApplyFilters();
+    }
+
+    private void ApplyFilters()
+    {
+        var filtered = _selectedStatus.HasValue
+            ? _allProjects.Where(p => p.Status == _selectedStatus.Value)
+            : _allProjects.AsEnumerable();
+
+        if (!string.IsNullOrWhiteSpace(_searchText))
+        {
+            filtered = filtered.Where(p =>
+                p.Title.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ||
+                (p.Description != null && p.Description.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (p.DesiredOutcome != null && p.DesiredOutcome.Contains(_searchText, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        _filteredProjects = filtered.ToList();
     }
 
     private async Task ShowCreateModal()
