@@ -1,9 +1,7 @@
 @page "/next-actions"
 @implements IDisposable
-@using FluentValidation
 @using GTDApp.Features.Actions
 @using GTDApp.Features.Contexts
-@using GTDApp.Shared.Validation
 @inject IActionService ActionService
 @inject IContextService ContextService
 
@@ -157,74 +155,8 @@
 <EditActionModal Show="_showEditModal"
                 ShowChanged="(bool value) => _showEditModal = value"
                 ActionId="_editingActionId"
+                DefaultIsNextAction="true"
                 OnSaved="HandleActionSaved" />
-
-<!-- Create Task Modal -->
-<IrModal Title="Create New Task" Show="_showCreateModal" OnClose="HideCreateModal" Size="IrModalSize.Large">
-    <ChildContent>
-        @if (!string.IsNullOrEmpty(_createErrorMessage))
-        {
-            <IrAlert Variant="IrAlertVariant.Danger">@_createErrorMessage</IrAlert>
-        }
-
-        <IrFormGroup Label="Title" Required="true" Errors="@_createFieldErrors.GetValueOrDefault("Title")">
-            <IrInput @bind-Value="_newAction.Title" Placeholder="What needs to be done?" />
-        </IrFormGroup>
-
-        <IrFormGroup Label="Description" Errors="@_createFieldErrors.GetValueOrDefault("Description")">
-            <IrTextarea @bind-Value="_newAction.Description" Rows="3" />
-        </IrFormGroup>
-
-        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-            <IrFilterGroup Label="Context">
-                <IrSelect TValue="int?" @bind-Value="_newAction.ContextId">
-                    <option value="">No Context</option>
-                    @foreach (var context in _contexts)
-                    {
-                        <option value="@context.Id">@context.DisplayName</option>
-                    }
-                </IrSelect>
-            </IrFilterGroup>
-            <IrFilterGroup Label="Priority">
-                <IrSelect TValue="Priority" @bind-Value="_newAction.Priority">
-                    <option value="@Priority.Low">Low</option>
-                    <option value="@Priority.Normal">Normal</option>
-                    <option value="@Priority.High">High</option>
-                </IrSelect>
-            </IrFilterGroup>
-        </div>
-
-        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-            <IrFilterGroup Label="Energy Level">
-                <IrSelect TValue="EnergyLevel?" @bind-Value="_newAction.EnergyLevel">
-                    <option value="">Any Energy</option>
-                    <option value="@EnergyLevel.Low">Low</option>
-                    <option value="@EnergyLevel.Medium">Medium</option>
-                    <option value="@EnergyLevel.High">High</option>
-                </IrSelect>
-            </IrFilterGroup>
-            <IrFilterGroup Label="Time (min)">
-                <input type="number" class="ir-input" @bind="_newAction.EstimatedMinutes" placeholder="Minutes" />
-            </IrFilterGroup>
-        </div>
-
-        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-            <IrFilterGroup Label="Deadline">
-                <input type="date" class="ir-input" @bind="_newAction.Deadline" />
-            </IrFilterGroup>
-        </div>
-
-        <IrFormGroup Label="">
-            <IrCheckbox @bind-Value="_newAction.IsNextAction" Label="Mark as Next Action" />
-        </IrFormGroup>
-    </ChildContent>
-    <FooterContent>
-        <IrButton Variant="IrButtonVariant.Secondary" OnClick="HideCreateModal">Cancel</IrButton>
-        <IrButton OnClick="CreateAction" Disabled="@string.IsNullOrWhiteSpace(_newAction.Title)">
-            Create Task
-        </IrButton>
-    </FooterContent>
-</IrModal>
 
 @code {
     private List<ActionItemDto> _filteredActions = new();
@@ -244,15 +176,9 @@
         set { _filter.HasDeadline = value ? true : null; _ = ApplyFilters(); }
     }
 
-    // Edit modal state
+    // Edit/Create modal state (ActionId = null means create mode)
     private bool _showEditModal = false;
     private int? _editingActionId = null;
-
-    // Create modal state
-    private bool _showCreateModal = false;
-    private ActionItemDto _newAction = new();
-    private string? _createErrorMessage = null;
-    private Dictionary<string, List<string>> _createFieldErrors = new();
 
     private bool _hasActiveFilters =>
         _filter.ContextId.HasValue ||
@@ -334,47 +260,8 @@
 
     private void ShowCreateModal()
     {
-        _newAction = new ActionItemDto
-        {
-            Status = ActionItemStatus.Active,
-            Priority = Priority.Normal,
-            IsNextAction = true // Default to next action on this page
-        };
-        _createErrorMessage = null;
-        _createFieldErrors = new();
-        _showCreateModal = true;
-    }
-
-    private void HideCreateModal()
-    {
-        _showCreateModal = false;
-        _newAction = new ActionItemDto();
-        _createErrorMessage = null;
-        _createFieldErrors = new();
-    }
-
-    private async Task CreateAction()
-    {
-        try
-        {
-            _createErrorMessage = null;
-            _createFieldErrors = new();
-            await ActionService.CreateAsync(_newAction);
-            _showCreateModal = false;
-            await LoadData();
-        }
-        catch (ValidationException ex)
-        {
-            _createFieldErrors = ValidationErrorHelper.ToFieldErrors(ex.Errors);
-            if (_createFieldErrors.Count == 0)
-            {
-                _createErrorMessage = $"Validation failed: {ex.Message}";
-            }
-        }
-        catch (Exception ex)
-        {
-            _createErrorMessage = $"Error creating task: {ex.Message}";
-        }
+        _editingActionId = null; // null = create mode
+        _showEditModal = true;
     }
 
     public void Dispose()

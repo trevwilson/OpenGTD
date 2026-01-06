@@ -1,11 +1,9 @@
 @page "/projects/{ProjectId:int}"
 @implements IDisposable
-@using FluentValidation
 @using GTDApp.Features.Attachments
 @using GTDApp.Features.Projects
 @using GTDApp.Features.Actions
 @using GTDApp.Features.Contexts
-@using GTDApp.Shared.Validation
 @inject IProjectService ProjectService
 @inject IActionService ActionService
 @inject IContextService ContextService
@@ -60,9 +58,11 @@
                 <option value="@ProjectStatus.Completed">Completed</option>
             </IrInlineSelect>
             <IrInlineSelect TValue="Priority" @bind-Value="_priority" Variant="IrInlineSelectVariant.Priority" OnChange="SaveProject">
+                <option value="@Priority.None">None</option>
                 <option value="@Priority.Low">Low</option>
                 <option value="@Priority.Normal">Normal</option>
                 <option value="@Priority.High">High</option>
+                <option value="@Priority.Urgent">Urgent</option>
             </IrInlineSelect>
         </div>
 
@@ -225,83 +225,11 @@
     }
 </IrPageWrapper>
 
-<!-- Create Action Modal -->
-<IrModal Title="Add Action to Project" Show="_showCreateModal" OnClose="CloseCreateModal" Size="IrModalSize.Large">
-    <ChildContent>
-        @if (!string.IsNullOrEmpty(_errorMessage))
-        {
-            <IrAlert Variant="IrAlertVariant.Danger">@_errorMessage</IrAlert>
-        }
-
-        <IrFormGroup Label="Title" Required="true" Errors="@_createFieldErrors.GetValueOrDefault("Title")">
-            <IrInput @bind-Value="_newAction.Title" Placeholder="What needs to be done?" />
-        </IrFormGroup>
-
-        <IrFormGroup Label="Description" Errors="@_createFieldErrors.GetValueOrDefault("Description")">
-            <IrTextarea @bind-Value="_newAction.Description" Rows="3" />
-        </IrFormGroup>
-
-        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-            <IrFilterGroup Label="Context">
-                <IrSelect TValue="int?" @bind-Value="_newAction.ContextId">
-                    <option value="">No Context</option>
-                    @foreach (var context in _contexts)
-                    {
-                        <option value="@context.Id">@context.DisplayName</option>
-                    }
-                </IrSelect>
-            </IrFilterGroup>
-            <IrFilterGroup Label="Priority">
-                <IrSelect TValue="Priority" @bind-Value="_newAction.Priority">
-                    <option value="@Priority.Low">Low</option>
-                    <option value="@Priority.Normal">Normal</option>
-                    <option value="@Priority.High">High</option>
-                </IrSelect>
-            </IrFilterGroup>
-        </div>
-
-        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-            <IrFilterGroup Label="Energy Level">
-                <IrSelect TValue="EnergyLevel?" @bind-Value="_newAction.EnergyLevel">
-                    <option value="">Any Energy</option>
-                    <option value="@EnergyLevel.Low">Low</option>
-                    <option value="@EnergyLevel.Medium">Medium</option>
-                    <option value="@EnergyLevel.High">High</option>
-                </IrSelect>
-            </IrFilterGroup>
-            <IrFilterGroup Label="Time (min)">
-                <input type="number" class="ir-input" @bind="_newAction.EstimatedMinutes" placeholder="Minutes" />
-            </IrFilterGroup>
-        </div>
-
-        <div class="ir-filters" style="margin-bottom: 1.25rem;">
-            <IrFilterGroup Label="Start Date">
-                <input type="date" class="ir-input" @bind="_newAction.StartDate" />
-            </IrFilterGroup>
-            <IrFilterGroup Label="Due Date">
-                <input type="date" class="ir-input" @bind="_newAction.DueDate" />
-            </IrFilterGroup>
-            <IrFilterGroup Label="Deadline">
-                <input type="date" class="ir-input" @bind="_newAction.Deadline" />
-            </IrFilterGroup>
-        </div>
-
-        <IrFormGroup Label="">
-            <IrCheckbox @bind-Value="_newAction.IsNextAction" Label="Mark as Next Action" />
-        </IrFormGroup>
-    </ChildContent>
-    <FooterContent>
-        <IrButton Variant="IrButtonVariant.Secondary" OnClick="CloseCreateModal">Cancel</IrButton>
-        <IrButton OnClick="CreateAction" Disabled="@string.IsNullOrWhiteSpace(_newAction.Title)">
-            Create Action
-        </IrButton>
-    </FooterContent>
-</IrModal>
-
-<!-- Edit Action Modal -->
+<!-- Edit/Create Action Modal -->
 <EditActionModal Show="_showEditModal"
                 ShowChanged="OnEditModalShowChanged"
                 ActionId="_editingActionId"
+                DefaultProjectId="ProjectId"
                 OnSaved="HandleActionUpdated" />
 
 @code {
@@ -314,7 +242,6 @@
     private List<ContextDto> _contexts = new();
     private List<AttachmentDto> _attachments = new();
     private ActionItemStatus? _statusFilter;
-    private string? _errorMessage;
 
     // Inline edit fields (synced with _project, saved on change)
     private string? _title;
@@ -326,12 +253,9 @@
     private DateTime? _dueDate;
     private DateTime? _deadline;
 
-    // Action modals
-    private bool _showCreateModal = false;
+    // Edit/Create Action modal (ActionId = null means create mode)
     private bool _showEditModal = false;
     private int? _editingActionId;
-    private ActionItemDto _newAction = new();
-    private Dictionary<string, List<string>> _createFieldErrors = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -372,13 +296,21 @@
             {
                 _filteredActions = _filteredActions.Where(a => a.Status == _statusFilter.Value).ToList();
             }
-            _filteredActions = _filteredActions
-                .OrderByDescending(a => a.IsNextAction)
+            // Sort active/waiting by urgency, completed by completion time
+            var activeAndWaiting = _filteredActions
+                .Where(a => a.Status != ActionItemStatus.Completed)
+                .OrderBy(a => a.Status)  // Active (0) before Waiting (1)
+                .ThenByDescending(a => a.IsNextAction)
                 .ThenBy(a => a.Deadline.HasValue ? 0 : 1)
                 .ThenBy(a => a.Deadline)
                 .ThenByDescending(a => a.Priority)
-                .ThenBy(a => a.CreatedAt)
-                .ToList();
+                .ThenBy(a => a.CreatedAt);
+
+            var completed = _filteredActions
+                .Where(a => a.Status == ActionItemStatus.Completed)
+                .OrderBy(a => a.CompletedAt);  // Oldest first, newest at bottom
+
+            _filteredActions = activeAndWaiting.Concat(completed).ToList();
         }
     }
 
@@ -416,48 +348,8 @@
 
     private void ShowCreateActionModal()
     {
-        _newAction = new ActionItemDto
-        {
-            ProjectId = ProjectId,
-            Status = ActionItemStatus.Active,
-            Priority = Priority.Normal,
-            IsNextAction = false
-        };
-        _errorMessage = null;
-        _createFieldErrors = new();
-        _showCreateModal = true;
-    }
-
-    private void CloseCreateModal()
-    {
-        _showCreateModal = false;
-        _newAction = new ActionItemDto();
-        _errorMessage = null;
-        _createFieldErrors = new();
-    }
-
-    private async Task CreateAction()
-    {
-        try
-        {
-            _errorMessage = null;
-            _createFieldErrors = new();
-            await ActionService.CreateAsync(_newAction);
-            _showCreateModal = false;
-            await LoadProject();
-        }
-        catch (ValidationException ex)
-        {
-            _createFieldErrors = ValidationErrorHelper.ToFieldErrors(ex.Errors);
-            if (_createFieldErrors.Count == 0)
-            {
-                _errorMessage = $"Validation failed: {ex.Message}";
-            }
-        }
-        catch (Exception ex)
-        {
-            _errorMessage = $"Error creating action: {ex.Message}";
-        }
+        _editingActionId = null; // null = create mode
+        _showEditModal = true;
     }
 
     private void EditAction(int actionId)

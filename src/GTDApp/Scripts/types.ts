@@ -4,6 +4,30 @@
  */
 
 /**
+ * DotNet JS Interop types provided by Blazor at runtime.
+ */
+export namespace DotNet {
+    export interface DotNetObject {
+        invokeMethodAsync<T>(methodName: string, ...args: unknown[]): Promise<T>;
+        dispose(): void;
+    }
+}
+
+/**
+ * Unified GTD namespace interface for window.GTD.
+ * All handlers extend this interface.
+ */
+export interface GTDNamespace {
+    [key: string]: unknown;
+}
+
+declare global {
+    interface Window {
+        GTD: GTDNamespace;
+    }
+}
+
+/**
  * Detected source type of dropped/pasted content.
  * Must match C# DropSourceType enum values.
  */

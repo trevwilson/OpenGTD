@@ -7,7 +7,7 @@
             "type": "process",
             "args": [
                 "build",
-                "${workspaceFolder}/GTDApp.sln",
+                "${workspaceFolder}/src/GTDApp",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary;ForceNoAlign"
             ],
@@ -40,7 +40,7 @@
         {
             "label": "Start Chrome Debug",
             "type": "shell",
-            "command": "cmd.exe /c start \"\" \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --remote-debugging-port=9222 --user-data-dir=\"C:\\temp\\chrome-debug-profile\" http://localhost:5272",
+            "command": "cmd.exe /c start \"\" \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --remote-debugging-port=9222 --user-data-dir=\"C:\\temp\\chrome-debug-profile\" https://localhost:7027",
             "problemMatcher": [],
             "dependsOn": "build"
         }

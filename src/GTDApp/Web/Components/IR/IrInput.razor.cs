@@ -14,6 +14,13 @@ public partial class IrInput : ComponentBase
     [Parameter]
     public string Type { get; set; } = "text";
 
+    private ElementReference _inputRef;
+
+    public async Task FocusAsync()
+    {
+        await _inputRef.FocusAsync();
+    }
+
     [Parameter]
     public string? Placeholder { get; set; }
 

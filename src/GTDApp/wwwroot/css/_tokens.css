@@ -1,0 +1,52 @@
+/* ========================================
+   INK DEPTH REFINED
+   Combines: Ink Depth contrast + Editorial spacing/tags + Soft Glow typography
+   ======================================== */
+
+.theme-ink-refined {
+    /* Base colors */
+    --ir-bg: #121215;
+    --ir-surface: #1a1a1e;
+    --ir-surface-raised: #222226;
+    --ir-surface-hover: #2a2a2e;
+    --ir-border: rgba(255, 255, 255, 0.08);
+    --ir-border-strong: rgba(255, 255, 255, 0.15);
+
+    /* Text - tuned for accessibility while maximizing hierarchy */
+    --ir-text: #f5f3ef;
+    --ir-text-secondary: #9a948c;  /* ~5:1 contrast on surface - minimum for good readability */
+    --ir-text-muted: #7d776f;      /* ~4.5:1 contrast - WCAG AA minimum for labels/hints */
+
+    /* Accent colors */
+    --ir-accent: #e6956a;
+    --ir-accent-hover: #eca580;
+    --ir-accent-muted: rgba(230, 149, 106, 0.15);
+
+    /* Semantic colors */
+    --ir-success: #6db86d;
+    --ir-success-hover: #7ec87e;
+    --ir-success-muted: rgba(109, 184, 109, 0.15);
+    --ir-warning: #d4a84d;
+    --ir-warning-muted: rgba(212, 168, 77, 0.15);
+    --ir-danger: #c96a6a;
+    --ir-danger-hover: #d97a7a;
+    --ir-danger-muted: rgba(201, 106, 106, 0.15);
+    --ir-cool: #6a9dc9;
+    --ir-cool-muted: rgba(106, 157, 201, 0.15);
+
+    /* Focus ring */
+    --ir-focus-ring: rgba(230, 149, 106, 0.5);
+
+    /* Transitions */
+    --ir-transition-fast: 0.1s ease;
+    --ir-transition: 0.15s ease;
+    --ir-transition-slow: 0.25s ease;
+
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+}
+
+.theme-ink-refined {
+    background: var(--ir-bg);
+    color: var(--ir-text);
+    min-height: 100vh;
+}

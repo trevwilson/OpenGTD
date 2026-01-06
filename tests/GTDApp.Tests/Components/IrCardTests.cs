@@ -50,7 +50,7 @@ public class IrCardTests : ComponentTestBase
     [Arguments(Priority.Low, "priority-low")]
     [Arguments(Priority.Normal, "priority-normal")]
     [Arguments(Priority.High, "priority-high")]
-    [Arguments(Priority.Urgent, "priority-high")]
+    [Arguments(Priority.Urgent, "priority-urgent")]
     public void PriorityParameter_AppliesCorrectClass(Priority priority, string expectedClass)
     {
         // Act
@@ -60,6 +60,22 @@ public class IrCardTests : ComponentTestBase
 
         // Assert
         cut.Find(".ir-card").ClassList.Should().Contain(expectedClass);
+    }
+
+    [Test]
+    public void PriorityNone_HasNoAccentClass()
+    {
+        // Act
+        var cut = Render<IrCard>(p => p
+            .Add(x => x.Title, "Task")
+            .Add(x => x.Priority, Priority.None));
+
+        // Assert - should not have any priority class
+        var classList = cut.Find(".ir-card").ClassList;
+        classList.Should().NotContain("priority-low");
+        classList.Should().NotContain("priority-normal");
+        classList.Should().NotContain("priority-high");
+        classList.Should().NotContain("priority-urgent");
     }
 
     [Test]
