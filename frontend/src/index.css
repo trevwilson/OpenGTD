@@ -1,0 +1,95 @@
+@import 'tailwindcss';
+
+/* Ink Depth Refined Design System - Custom Theme */
+@theme {
+  /* Base colors */
+  --color-ir-bg: #121215;
+  --color-ir-surface: #1a1a1e;
+  --color-ir-surface-raised: #222226;
+  --color-ir-surface-hover: #2a2a2e;
+  --color-ir-border: rgba(255, 255, 255, 0.08);
+  --color-ir-border-strong: rgba(255, 255, 255, 0.15);
+
+  /* Text - tuned for accessibility */
+  --color-ir-text: #f5f3ef;
+  --color-ir-text-secondary: #9a948c;
+  --color-ir-text-muted: #7d776f;
+
+  /* Accent colors */
+  --color-ir-accent: #e6956a;
+  --color-ir-accent-hover: #eca580;
+  --color-ir-accent-muted: rgba(230, 149, 106, 0.15);
+
+  /* Semantic colors */
+  --color-ir-success: #6db86d;
+  --color-ir-success-hover: #7ec87e;
+  --color-ir-success-muted: rgba(109, 184, 109, 0.15);
+  --color-ir-warning: #d4a84d;
+  --color-ir-warning-muted: rgba(212, 168, 77, 0.15);
+  --color-ir-danger: #c96a6a;
+  --color-ir-danger-hover: #d97a7a;
+  --color-ir-danger-muted: rgba(201, 106, 106, 0.15);
+  --color-ir-cool: #6a9dc9;
+  --color-ir-cool-muted: rgba(106, 157, 201, 0.15);
+
+  /* Focus ring */
+  --color-ir-focus-ring: rgba(230, 149, 106, 0.5);
+
+  /* Font family */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Transitions */
+  --transition-fast: 0.1s ease;
+  --transition-normal: 0.15s ease;
+  --transition-slow: 0.25s ease;
+
+  /* Border radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+}
+
+/* Base styles */
+html {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ir-bg);
+  color: var(--color-ir-text);
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Focus visible styles */
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-ir-bg), 0 0 0 4px var(--color-ir-focus-ring);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-ir-surface);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-ir-border-strong);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ir-text-muted);
+}

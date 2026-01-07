@@ -1,0 +1,286 @@
+import { useState, useEffect } from 'react'
+import {
+  IrModal,
+  IrFormGroup,
+  IrInput,
+  IrTextarea,
+  IrSelect,
+  IrCheckbox,
+  IrButton,
+} from '@/components/ir'
+import { useAction, useCreateAction, useUpdateAction, useContexts, useActiveProjects } from '@/hooks'
+import { Priority, EnergyLevel, ActionItemStatus } from '@/types'
+import type { CreateActionItemDto, UpdateActionItemDto } from '@/types'
+
+interface EditActionModalProps {
+  show: boolean
+  onClose: () => void
+  actionId: number | null
+  defaultIsNextAction?: boolean
+  defaultProjectId?: number
+  defaultContextId?: number
+}
+
+export function EditActionModal({
+  show,
+  onClose,
+  actionId,
+  defaultIsNextAction = false,
+  defaultProjectId,
+  defaultContextId,
+}: EditActionModalProps) {
+  const isCreate = actionId === null
+  const { action } = useAction(actionId ?? 0)
+  const { contexts } = useContexts(true)
+  const { projects } = useActiveProjects()
+  const createAction = useCreateAction()
+  const updateAction = useUpdateAction()
+
+  const [form, setForm] = useState({
+    title: '',
+    description: '',
+    contextId: defaultContextId,
+    projectId: defaultProjectId,
+    priority: Priority.Normal,
+    energyLevel: undefined as EnergyLevel | undefined,
+    estimatedMinutes: undefined as number | undefined,
+    isNextAction: defaultIsNextAction,
+    dueDate: '',
+    deadline: '',
+    status: ActionItemStatus.Active,
+  })
+
+  useEffect(() => {
+    if (!isCreate && action) {
+      setForm({
+        title: action.title,
+        description: action.description ?? '',
+        contextId: action.contextId,
+        projectId: action.projectId,
+        priority: action.priority,
+        energyLevel: action.energyLevel,
+        estimatedMinutes: action.estimatedMinutes,
+        isNextAction: action.isNextAction,
+        dueDate: action.dueDate ? new Date(action.dueDate).toISOString().split('T')[0] : '',
+        deadline: action.deadline ? new Date(action.deadline).toISOString().split('T')[0] : '',
+        status: action.status,
+      })
+    } else if (isCreate) {
+      setForm({
+        title: '',
+        description: '',
+        contextId: defaultContextId,
+        projectId: defaultProjectId,
+        priority: Priority.Normal,
+        energyLevel: undefined,
+        estimatedMinutes: undefined,
+        isNextAction: defaultIsNextAction,
+        dueDate: '',
+        deadline: '',
+        status: ActionItemStatus.Active,
+      })
+    }
+  }, [action, isCreate, defaultIsNextAction, defaultProjectId, defaultContextId])
+
+  const handleSubmit = async () => {
+    if (!form.title.trim()) return
+
+    if (isCreate) {
+      const dto: CreateActionItemDto = {
+        title: form.title,
+        description: form.description || undefined,
+        contextId: form.contextId,
+        projectId: form.projectId,
+        priority: form.priority,
+        energyLevel: form.energyLevel,
+        estimatedMinutes: form.estimatedMinutes,
+        isNextAction: form.isNextAction,
+        dueDate: form.dueDate || undefined,
+        deadline: form.deadline || undefined,
+      }
+      await createAction.mutateAsync(dto)
+    } else {
+      const dto: UpdateActionItemDto = {
+        id: actionId!,
+        title: form.title,
+        description: form.description || undefined,
+        contextId: form.contextId,
+        projectId: form.projectId,
+        priority: form.priority,
+        energyLevel: form.energyLevel,
+        estimatedMinutes: form.estimatedMinutes,
+        isNextAction: form.isNextAction,
+        dueDate: form.dueDate || undefined,
+        deadline: form.deadline || undefined,
+        status: form.status,
+      }
+      await updateAction.mutateAsync(dto)
+    }
+    onClose()
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && e.ctrlKey) {
+      handleSubmit()
+    }
+  }
+
+  const isPending = createAction.isPending || updateAction.isPending
+
+  return (
+    <IrModal
+      title={isCreate ? 'Create Action' : 'Edit Action'}
+      show={show}
+      onClose={onClose}
+      size="large"
+    >
+      <div onKeyDown={handleKeyDown}>
+        <IrFormGroup label="Title" required>
+          <IrInput
+            value={form.title}
+            onChange={(value) => setForm((f) => ({ ...f, title: value }))}
+            placeholder="What needs to be done?"
+            autoFocus
+          />
+        </IrFormGroup>
+
+        <IrFormGroup label="Description">
+          <IrTextarea
+            value={form.description}
+            onChange={(value) => setForm((f) => ({ ...f, description: value }))}
+            rows={3}
+            placeholder="Additional details..."
+          />
+        </IrFormGroup>
+
+        <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
+          <div className="ir-filter-group">
+            <label className="ir-filter-label">Context</label>
+            <IrSelect
+              value={form.contextId?.toString() ?? ''}
+              onChange={(value) => setForm((f) => ({ ...f, contextId: value ? parseInt(value) : undefined }))}
+            >
+              <option value="">None</option>
+              {contexts.map((ctx) => (
+                <option key={ctx.id} value={ctx.id}>
+                  @{ctx.name}
+                </option>
+              ))}
+            </IrSelect>
+          </div>
+
+          <div className="ir-filter-group">
+            <label className="ir-filter-label">Project</label>
+            <IrSelect
+              value={form.projectId?.toString() ?? ''}
+              onChange={(value) => setForm((f) => ({ ...f, projectId: value ? parseInt(value) : undefined }))}
+            >
+              <option value="">None</option>
+              {projects.map((proj) => (
+                <option key={proj.id} value={proj.id}>
+                  {proj.title}
+                </option>
+              ))}
+            </IrSelect>
+          </div>
+
+          <div className="ir-filter-group">
+            <label className="ir-filter-label">Priority</label>
+            <IrSelect
+              value={form.priority.toString()}
+              onChange={(value) => setForm((f) => ({ ...f, priority: parseInt(value) as Priority }))}
+            >
+              <option value={Priority.None}>None</option>
+              <option value={Priority.Low}>Low</option>
+              <option value={Priority.Normal}>Normal</option>
+              <option value={Priority.High}>High</option>
+              <option value={Priority.Urgent}>Urgent</option>
+            </IrSelect>
+          </div>
+        </div>
+
+        <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
+          <div className="ir-filter-group">
+            <label className="ir-filter-label">Energy</label>
+            <IrSelect
+              value={form.energyLevel?.toString() ?? ''}
+              onChange={(value) => setForm((f) => ({ ...f, energyLevel: value ? parseInt(value) as EnergyLevel : undefined }))}
+            >
+              <option value="">Any</option>
+              <option value={EnergyLevel.Low}>Low</option>
+              <option value={EnergyLevel.Medium}>Medium</option>
+              <option value={EnergyLevel.High}>High</option>
+            </IrSelect>
+          </div>
+
+          <div className="ir-filter-group">
+            <label className="ir-filter-label">Estimate (min)</label>
+            <IrInput
+              type="number"
+              value={form.estimatedMinutes?.toString() ?? ''}
+              onChange={(value) => setForm((f) => ({ ...f, estimatedMinutes: value ? parseInt(value) : undefined }))}
+              placeholder="e.g. 30"
+            />
+          </div>
+
+          {!isCreate && (
+            <div className="ir-filter-group">
+              <label className="ir-filter-label">Status</label>
+              <IrSelect
+                value={form.status.toString()}
+                onChange={(value) => setForm((f) => ({ ...f, status: parseInt(value) as ActionItemStatus }))}
+              >
+                <option value={ActionItemStatus.Active}>Active</option>
+                <option value={ActionItemStatus.Waiting}>Waiting</option>
+                <option value={ActionItemStatus.Completed}>Completed</option>
+                <option value={ActionItemStatus.Cancelled}>Cancelled</option>
+              </IrSelect>
+            </div>
+          )}
+        </div>
+
+        <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
+          <div className="ir-filter-group">
+            <label className="ir-filter-label">Due Date</label>
+            <IrInput
+              type="date"
+              value={form.dueDate}
+              onChange={(value) => setForm((f) => ({ ...f, dueDate: value }))}
+            />
+          </div>
+
+          <div className="ir-filter-group">
+            <label className="ir-filter-label">Deadline</label>
+            <IrInput
+              type="date"
+              value={form.deadline}
+              onChange={(value) => setForm((f) => ({ ...f, deadline: value }))}
+            />
+          </div>
+        </div>
+
+        <IrCheckbox
+          checked={form.isNextAction}
+          onChange={(checked) => setForm((f) => ({ ...f, isNextAction: checked }))}
+          label="Mark as Next Action"
+        />
+      </div>
+
+      <div slot="footer" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+        <span className="ir-text-muted" style={{ fontSize: '0.75rem' }}>
+          <kbd className="ir-kbd">Ctrl</kbd>+<kbd className="ir-kbd">Enter</kbd> to save
+        </span>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <IrButton variant="secondary" onClick={onClose}>
+            Cancel
+          </IrButton>
+          <IrButton onClick={handleSubmit} disabled={!form.title.trim() || isPending}>
+            {isPending ? 'Saving...' : isCreate ? 'Create' : 'Save'}
+          </IrButton>
+        </div>
+      </div>
+    </IrModal>
+  )
+}
+
+export default EditActionModal

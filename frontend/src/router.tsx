@@ -1,0 +1,76 @@
+import { createHashRouter, Navigate } from 'react-router-dom'
+import { Layout } from './components/Layout'
+import { InboxPage } from './features/inbox/InboxPage'
+import { ProcessPage } from './features/processing/ProcessPage'
+import { NextActionsPage } from './features/actions/NextActionsPage'
+import { TasksPage } from './features/actions/TasksPage'
+import { ProjectsPage } from './features/projects/ProjectsPage'
+import { ProjectDetailPage } from './features/projects/ProjectDetailPage'
+import { ContextsPage } from './features/contexts/ContextsPage'
+import { SomedayMaybePage } from './features/someday-maybe/SomedayMaybePage'
+import { ReferencePage } from './features/reference/ReferencePage'
+import { WeeklyReviewPage } from './features/weekly-review/WeeklyReviewPage'
+import { AdminPage } from './features/admin/AdminPage'
+import { QuickCapturePage } from './features/quick-capture/QuickCapturePage'
+
+// Use HashRouter for Electron compatibility (file:// protocol doesn't work with BrowserRouter)
+export const router = createHashRouter([
+  {
+    path: '/quick-capture',
+    element: <QuickCapturePage />,
+  },
+  {
+    path: '/',
+    element: <Layout />,
+    children: [
+      {
+        index: true,
+        element: <Navigate to="/inbox" replace />,
+      },
+      {
+        path: 'inbox',
+        element: <InboxPage />,
+      },
+      {
+        path: 'process',
+        element: <ProcessPage />,
+      },
+      {
+        path: 'next-actions',
+        element: <NextActionsPage />,
+      },
+      {
+        path: 'tasks',
+        element: <TasksPage />,
+      },
+      {
+        path: 'projects',
+        element: <ProjectsPage />,
+      },
+      {
+        path: 'projects/:id',
+        element: <ProjectDetailPage />,
+      },
+      {
+        path: 'contexts',
+        element: <ContextsPage />,
+      },
+      {
+        path: 'someday-maybe',
+        element: <SomedayMaybePage />,
+      },
+      {
+        path: 'reference',
+        element: <ReferencePage />,
+      },
+      {
+        path: 'weekly-review',
+        element: <WeeklyReviewPage />,
+      },
+      {
+        path: 'admin',
+        element: <AdminPage />,
+      },
+    ],
+  },
+])

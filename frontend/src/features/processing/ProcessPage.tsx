@@ -1,0 +1,560 @@
+import { useState, useEffect, useCallback } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import {
+  IrPageWrapper,
+  IrHeader,
+  IrBadge,
+  IrButton,
+  IrInput,
+  IrSelect,
+  IrCheckbox,
+  IrEmpty,
+  IrLoading,
+  IrModal,
+  IrAlert,
+} from '@/components/ir'
+import { useInboxItems, useDeleteInboxItem, useCreateAction, useCreateProject, useContexts, useActiveProjects } from '@/hooks'
+import { ProcessingDestination, Priority, EnergyLevel } from '@/types'
+import type { CreateActionItemDto, CreateProjectDto } from '@/types'
+import { useInboxParser } from './useInboxParser'
+
+const TIME_OPTIONS = [
+  { value: 5, label: '5 min' },
+  { value: 15, label: '15 min' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '1 hour' },
+  { value: 120, label: '2 hours' },
+]
+
+export function ProcessPage() {
+  const navigate = useNavigate()
+  const { id } = useParams<{ id: string }>()
+  const { items, isLoading } = useInboxItems()
+  const { contexts } = useContexts(true)
+  const { projects } = useActiveProjects()
+  const deleteInbox = useDeleteInboxItem()
+  const createAction = useCreateAction()
+  const createProject = useCreateProject()
+
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [destination, setDestination] = useState<ProcessingDestination | null>(ProcessingDestination.Action)
+  const [processing, setProcessing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [showHelp, setShowHelp] = useState(false)
+
+  // Action form state
+  const [actionForm, setActionForm] = useState({
+    title: '',
+    description: '',
+    contextId: undefined as number | undefined,
+    projectId: undefined as number | undefined,
+    priority: Priority.Normal,
+    energyLevel: undefined as EnergyLevel | undefined,
+    estimatedMinutes: undefined as number | undefined,
+    isNextAction: true,
+  })
+
+  // Project form state
+  const [projectForm, setProjectForm] = useState({
+    title: '',
+    description: '',
+    desiredOutcome: '',
+    priority: Priority.Normal,
+    initialActionTitle: '',
+  })
+
+  // Get current item
+  const currentItem = items[currentIndex]
+
+  // Parse inline syntax from title
+  const parsed = useInboxParser(currentItem?.title ?? '')
+
+  // Find context/project by hint name
+  const matchedContextId = parsed.contextHint
+    ? contexts.find((c) => c.name.toLowerCase().includes(parsed.contextHint!.toLowerCase()))?.id
+    : undefined
+  const matchedProjectId = parsed.projectHint
+    ? projects.find((p) => p.title.toLowerCase().includes(parsed.projectHint!.toLowerCase()))?.id
+    : undefined
+
+  // Initialize form when item changes
+  useEffect(() => {
+    if (currentItem) {
+      setActionForm((f) => ({
+        ...f,
+        title: parsed.cleanTitle || currentItem.title,
+        description: currentItem.description ?? '',
+        contextId: matchedContextId ?? currentItem.suggestedContextId,
+        projectId: matchedProjectId ?? currentItem.suggestedProjectId,
+        priority: parsed.priority ?? currentItem.suggestedPriority ?? Priority.Normal,
+        energyLevel: parsed.energyLevel,
+        estimatedMinutes: parsed.estimatedMinutes ?? currentItem.suggestedTimeMinutes,
+      }))
+      setProjectForm((f) => ({
+        ...f,
+        title: parsed.cleanTitle || currentItem.title,
+        description: currentItem.description ?? '',
+      }))
+      // Auto-select destination from inline hint or backend suggestion
+      if (parsed.destinationHint !== undefined) {
+        setDestination(parsed.destinationHint)
+      } else if (currentItem.suggestedDestination !== undefined) {
+        setDestination(currentItem.suggestedDestination)
+      } else {
+        setDestination(ProcessingDestination.Action)
+      }
+      setError(null)
+    }
+  }, [currentItem, parsed.cleanTitle, matchedContextId, matchedProjectId])
+
+  // Navigate to specific item ID if provided
+  useEffect(() => {
+    if (id && items.length > 0) {
+      const index = items.findIndex((item) => item.id === parseInt(id))
+      if (index >= 0) {
+        setCurrentIndex(index)
+      }
+    }
+  }, [id, items])
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Help toggle
+      if (e.key === '?' && !e.altKey && !e.ctrlKey) {
+        setShowHelp((s) => !s)
+        return
+      }
+
+      // Escape closes help or exits
+      if (e.key === 'Escape') {
+        if (showHelp) {
+          setShowHelp(false)
+        }
+        return
+      }
+
+      // Alt+key shortcuts
+      if (e.altKey) {
+        switch (e.key) {
+          case '1':
+            e.preventDefault()
+            setDestination(ProcessingDestination.Action)
+            break
+          case '2':
+            e.preventDefault()
+            setDestination(ProcessingDestination.Project)
+            break
+          case '3':
+            e.preventDefault()
+            setDestination(ProcessingDestination.Delegate)
+            break
+          case '4':
+            e.preventDefault()
+            setDestination(ProcessingDestination.Reference)
+            break
+          case '5':
+            e.preventDefault()
+            setDestination(ProcessingDestination.SomedayMaybe)
+            break
+          case '6':
+            e.preventDefault()
+            setDestination(ProcessingDestination.Trash)
+            break
+          case 'Enter':
+            e.preventDefault()
+            handleConfirm()
+            break
+          case 'n':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Action) {
+              setActionForm((f) => ({ ...f, isNextAction: !f.isNextAction }))
+            }
+            break
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [showHelp, destination])
+
+  const handleConfirm = useCallback(async () => {
+    if (!currentItem || !destination || processing) return
+
+    setProcessing(true)
+    setError(null)
+
+    try {
+      switch (destination) {
+        case ProcessingDestination.Action:
+        case ProcessingDestination.Delegate: {
+          const dto: CreateActionItemDto = {
+            title: actionForm.title,
+            description: actionForm.description || undefined,
+            contextId: actionForm.contextId,
+            projectId: actionForm.projectId,
+            priority: actionForm.priority,
+            energyLevel: actionForm.energyLevel,
+            estimatedMinutes: actionForm.estimatedMinutes,
+            isNextAction: actionForm.isNextAction,
+          }
+          await createAction.mutateAsync(dto)
+          break
+        }
+        case ProcessingDestination.Project: {
+          const dto: CreateProjectDto = {
+            title: projectForm.title,
+            description: projectForm.description || undefined,
+            desiredOutcome: projectForm.desiredOutcome || undefined,
+            priority: projectForm.priority,
+            initialActionTitle: projectForm.initialActionTitle || undefined,
+          }
+          await createProject.mutateAsync(dto)
+          break
+        }
+        case ProcessingDestination.Reference:
+        case ProcessingDestination.SomedayMaybe:
+          // TODO: Implement in Phase 6
+          break
+        case ProcessingDestination.Trash:
+          // Just delete
+          break
+      }
+
+      // Delete the inbox item
+      await deleteInbox.mutateAsync(currentItem.id)
+
+      // Move to next item
+      if (currentIndex < items.length - 1) {
+        setCurrentIndex((i) => i + 1)
+      } else {
+        // All done
+        setCurrentIndex(0)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to process item')
+    } finally {
+      setProcessing(false)
+    }
+  }, [currentItem, destination, actionForm, projectForm, processing, currentIndex, items.length])
+
+  if (isLoading) {
+    return (
+      <IrPageWrapper>
+        <IrHeader title="Process Inbox">
+          <IrButton variant="secondary" onClick={() => navigate('/inbox')}>
+            Exit
+          </IrButton>
+        </IrHeader>
+        <IrLoading text="Loading inbox items..." />
+      </IrPageWrapper>
+    )
+  }
+
+  if (!currentItem || items.length === 0) {
+    return (
+      <IrPageWrapper>
+        <IrHeader title="Process Inbox">
+          <IrButton variant="secondary" onClick={() => navigate('/inbox')}>
+            Exit
+          </IrButton>
+        </IrHeader>
+        <IrEmpty
+          title="Inbox Zero!"
+          description="All items have been processed. Great work!"
+          icon={
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+          }
+        >
+          <IrButton onClick={() => navigate('/inbox')}>Back to Inbox</IrButton>
+        </IrEmpty>
+      </IrPageWrapper>
+    )
+  }
+
+  const progress = Math.round(((currentIndex) / items.length) * 100)
+
+  return (
+    <IrPageWrapper>
+      <IrHeader title="Process Inbox" subtitle={`${currentIndex + 1} of ${items.length}`}>
+        <IrButton variant="ghost" size="small" onClick={() => setShowHelp(true)}>
+          <span className="ir-kbd">?</span> Help
+        </IrButton>
+        <IrButton variant="secondary" onClick={() => navigate('/inbox')}>
+          Exit
+        </IrButton>
+      </IrHeader>
+
+      {/* Progress Bar */}
+      <div className="ir-process-progress">
+        <div className="ir-progress" style={{ height: '4px', flex: 1 }}>
+          <div className="ir-progress-bar" style={{ width: `${progress}%` }} />
+        </div>
+        <span className="ir-process-count">{currentIndex + 1} / {items.length}</span>
+      </div>
+
+      {/* Current Item */}
+      <div className="ir-process-item">
+        <div className="ir-process-item-header">
+          <IrBadge variant="neutral">{currentItem.type}</IrBadge>
+          {currentItem.sourcePath && (
+            <span className="ir-text-muted">via {currentItem.sourcePath}</span>
+          )}
+        </div>
+        <h2 className="ir-process-item-title">{currentItem.title}</h2>
+        {currentItem.description && (
+          <p className="ir-process-item-description">{currentItem.description}</p>
+        )}
+      </div>
+
+      {/* Destination Selection */}
+      <div className="ir-process-panel">
+        <div className="ir-process-section">
+          <div className="ir-process-section-label">ACTIONABLE</div>
+          <div className="ir-process-destinations">
+            <DestinationButton
+              selected={destination === ProcessingDestination.Action}
+              onClick={() => setDestination(ProcessingDestination.Action)}
+              shortcut="Alt+1"
+              label="Action"
+            />
+            <DestinationButton
+              selected={destination === ProcessingDestination.Project}
+              onClick={() => setDestination(ProcessingDestination.Project)}
+              shortcut="Alt+2"
+              label="Project"
+            />
+            <DestinationButton
+              selected={destination === ProcessingDestination.Delegate}
+              onClick={() => setDestination(ProcessingDestination.Delegate)}
+              shortcut="Alt+3"
+              label="Delegate"
+            />
+          </div>
+        </div>
+
+        <div className="ir-process-section">
+          <div className="ir-process-section-label">NOT ACTIONABLE</div>
+          <div className="ir-process-destinations">
+            <DestinationButton
+              selected={destination === ProcessingDestination.Reference}
+              onClick={() => setDestination(ProcessingDestination.Reference)}
+              shortcut="Alt+4"
+              label="Reference"
+            />
+            <DestinationButton
+              selected={destination === ProcessingDestination.SomedayMaybe}
+              onClick={() => setDestination(ProcessingDestination.SomedayMaybe)}
+              shortcut="Alt+5"
+              label="Someday"
+            />
+            <DestinationButton
+              selected={destination === ProcessingDestination.Trash}
+              onClick={() => setDestination(ProcessingDestination.Trash)}
+              shortcut="Alt+6"
+              label="Trash"
+              danger
+            />
+          </div>
+        </div>
+
+        {/* Action Details */}
+        {(destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) && (
+          <div className="ir-process-section">
+            <div className="ir-process-section-label">ACTION DETAILS</div>
+            <div className="ir-process-fields">
+              <div className="ir-process-field ir-process-field-full">
+                <label className="ir-filter-label">Title</label>
+                <IrInput
+                  value={actionForm.title}
+                  onChange={(value) => setActionForm((f) => ({ ...f, title: value }))}
+                  placeholder="Action title..."
+                />
+              </div>
+
+              <div className="ir-process-field">
+                <label className="ir-filter-label">Context</label>
+                <IrSelect
+                  value={actionForm.contextId?.toString() ?? ''}
+                  onChange={(value) => setActionForm((f) => ({ ...f, contextId: value ? parseInt(value) : undefined }))}
+                >
+                  <option value="">None</option>
+                  {contexts.map((ctx) => (
+                    <option key={ctx.id} value={ctx.id}>@{ctx.name}</option>
+                  ))}
+                </IrSelect>
+              </div>
+
+              <div className="ir-process-field">
+                <label className="ir-filter-label">Project</label>
+                <IrSelect
+                  value={actionForm.projectId?.toString() ?? ''}
+                  onChange={(value) => setActionForm((f) => ({ ...f, projectId: value ? parseInt(value) : undefined }))}
+                >
+                  <option value="">None</option>
+                  {projects.map((proj) => (
+                    <option key={proj.id} value={proj.id}>{proj.title}</option>
+                  ))}
+                </IrSelect>
+              </div>
+
+              <div className="ir-process-field">
+                <label className="ir-filter-label">Time</label>
+                <IrSelect
+                  value={actionForm.estimatedMinutes?.toString() ?? ''}
+                  onChange={(value) => setActionForm((f) => ({ ...f, estimatedMinutes: value ? parseInt(value) : undefined }))}
+                >
+                  <option value="">No estimate</option>
+                  {TIME_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </IrSelect>
+              </div>
+
+              <div className="ir-process-field">
+                <label className="ir-filter-label">Priority</label>
+                <IrSelect
+                  value={actionForm.priority.toString()}
+                  onChange={(value) => setActionForm((f) => ({ ...f, priority: parseInt(value) as Priority }))}
+                >
+                  <option value={Priority.None}>None</option>
+                  <option value={Priority.Low}>Low</option>
+                  <option value={Priority.Normal}>Normal</option>
+                  <option value={Priority.High}>High</option>
+                  <option value={Priority.Urgent}>Urgent</option>
+                </IrSelect>
+              </div>
+
+              <div className="ir-process-field">
+                <label className="ir-filter-label">Energy</label>
+                <IrSelect
+                  value={actionForm.energyLevel?.toString() ?? ''}
+                  onChange={(value) => setActionForm((f) => ({ ...f, energyLevel: value ? parseInt(value) as EnergyLevel : undefined }))}
+                >
+                  <option value="">Any</option>
+                  <option value={EnergyLevel.Low}>Low</option>
+                  <option value={EnergyLevel.Medium}>Medium</option>
+                  <option value={EnergyLevel.High}>High</option>
+                </IrSelect>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Project Details */}
+        {destination === ProcessingDestination.Project && (
+          <div className="ir-process-section">
+            <div className="ir-process-section-label">PROJECT DETAILS</div>
+            <div className="ir-process-fields">
+              <div className="ir-process-field ir-process-field-full">
+                <label className="ir-filter-label">Title</label>
+                <IrInput
+                  value={projectForm.title}
+                  onChange={(value) => setProjectForm((f) => ({ ...f, title: value }))}
+                  placeholder="Project title..."
+                />
+              </div>
+
+              <div className="ir-process-field ir-process-field-full">
+                <label className="ir-filter-label">Desired Outcome</label>
+                <IrInput
+                  value={projectForm.desiredOutcome}
+                  onChange={(value) => setProjectForm((f) => ({ ...f, desiredOutcome: value }))}
+                  placeholder="What does done look like?"
+                />
+              </div>
+
+              <div className="ir-process-field ir-process-field-full">
+                <label className="ir-filter-label">First Next Action</label>
+                <IrInput
+                  value={projectForm.initialActionTitle}
+                  onChange={(value) => setProjectForm((f) => ({ ...f, initialActionTitle: value }))}
+                  placeholder="What's the very first physical action?"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Footer */}
+        <div className="ir-process-footer">
+          <div className="ir-process-footer-left">
+            {destination === ProcessingDestination.Action && (
+              <IrCheckbox
+                checked={actionForm.isNextAction}
+                onChange={(checked) => setActionForm((f) => ({ ...f, isNextAction: checked }))}
+                label="Next Action (Alt+N)"
+              />
+            )}
+          </div>
+          <div className="ir-process-footer-right">
+            <IrButton
+              variant="success"
+              onClick={handleConfirm}
+              disabled={!destination || processing}
+            >
+              {processing ? 'Processing...' : (
+                <>
+                  <span className="ir-kbd">Alt+Enter</span> Confirm
+                </>
+              )}
+            </IrButton>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <IrAlert variant="danger" style={{ marginTop: '1rem' }}>{error}</IrAlert>
+      )}
+
+      {/* Help Modal */}
+      <IrModal title="Keyboard Shortcuts" show={showHelp} onClose={() => setShowHelp(false)} size="large">
+        <div className="ir-help-grid">
+          <div className="ir-help-section">
+            <h4>Destinations</h4>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+1</span> Action</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+2</span> Project</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+3</span> Delegate</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+4</span> Reference</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+5</span> Someday/Maybe</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+6</span> Trash</div>
+          </div>
+          <div className="ir-help-section">
+            <h4>Actions</h4>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+Enter</span> Confirm</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+N</span> Toggle Next Action</div>
+            <div className="ir-help-row"><span className="ir-kbd">?</span> Toggle help</div>
+            <div className="ir-help-row"><span className="ir-kbd">Esc</span> Close</div>
+          </div>
+        </div>
+      </IrModal>
+    </IrPageWrapper>
+  )
+}
+
+interface DestinationButtonProps {
+  selected: boolean
+  onClick: () => void
+  shortcut: string
+  label: string
+  danger?: boolean
+}
+
+function DestinationButton({ selected, onClick, shortcut, label, danger }: DestinationButtonProps) {
+  return (
+    <button
+      className={`ir-process-dest ${selected ? 'selected' : ''} ${danger ? 'ir-process-dest-danger' : ''}`}
+      onClick={onClick}
+    >
+      <span className="ir-kbd-sm">{shortcut}</span>
+      <span className="ir-process-dest-label">{label}</span>
+      {selected && <span className="ir-process-check">✓</span>}
+    </button>
+  )
+}
+
+export default ProcessPage

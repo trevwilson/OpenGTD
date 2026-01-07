@@ -1,5 +1,6 @@
 using GTDApp.Infrastructure;
 using GTDApp.Shared.Persistence;
+using GTDApp.Web;
 using GTDApp.Web.Components;
 using GTDApp.Web.Middleware;
 using Microsoft.EntityFrameworkCore;
@@ -90,6 +91,9 @@ app.MapHealthChecks("/health");
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+// Map React frontend API endpoints
+app.MapApiEndpoints();
 
 // Minimal API endpoint for attachment downloads
 app.MapGet("/attachments/{id:int}", async (int id,
