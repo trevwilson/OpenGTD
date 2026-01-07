@@ -93,3 +93,4321 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-ir-text-muted);
 }
+/* ========================================
+   INK DEPTH REFINED
+   Combines: Ink Depth contrast + Editorial spacing/tags + Soft Glow typography
+   ======================================== */
+
+.theme-ink-refined {
+    /* Base colors */
+    --ir-bg: #121215;
+    --ir-surface: #1a1a1e;
+    --ir-surface-raised: #222226;
+    --ir-surface-hover: #2a2a2e;
+    --ir-border: rgba(255, 255, 255, 0.08);
+    --ir-border-strong: rgba(255, 255, 255, 0.15);
+
+    /* Text - tuned for accessibility while maximizing hierarchy */
+    --ir-text: #f5f3ef;
+    --ir-text-secondary: #9a948c;  /* ~5:1 contrast on surface - minimum for good readability */
+    --ir-text-muted: #7d776f;      /* ~4.5:1 contrast - WCAG AA minimum for labels/hints */
+
+    /* Accent colors */
+    --ir-accent: #e6956a;
+    --ir-accent-hover: #eca580;
+    --ir-accent-muted: rgba(230, 149, 106, 0.15);
+
+    /* Semantic colors */
+    --ir-success: #6db86d;
+    --ir-success-hover: #7ec87e;
+    --ir-success-muted: rgba(109, 184, 109, 0.15);
+    --ir-warning: #d4a84d;
+    --ir-warning-muted: rgba(212, 168, 77, 0.15);
+    --ir-danger: #c96a6a;
+    --ir-danger-hover: #d97a7a;
+    --ir-danger-muted: rgba(201, 106, 106, 0.15);
+    --ir-cool: #6a9dc9;
+    --ir-cool-muted: rgba(106, 157, 201, 0.15);
+
+    /* Focus ring */
+    --ir-focus-ring: rgba(230, 149, 106, 0.5);
+
+    /* Transitions */
+    --ir-transition-fast: 0.1s ease;
+    --ir-transition: 0.15s ease;
+    --ir-transition-slow: 0.25s ease;
+
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+}
+
+.theme-ink-refined {
+    background: var(--ir-bg);
+    color: var(--ir-text);
+    min-height: 100vh;
+}
+
+.theme-ink-refined .ir-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 0;
+    margin-bottom: 1.75rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-header h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0;
+}
+
+.theme-ink-refined .ir-count {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ir-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.theme-ink-refined .ir-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 1.75rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-tab {
+    padding: 0.75rem 1.25rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ir-text-muted);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.theme-ink-refined .ir-tab:hover { color: var(--ir-text-secondary); }
+.theme-ink-refined .ir-tab.active { color: var(--ir-text); border-bottom-color: var(--ir-accent); }
+
+.theme-ink-refined .ir-tab-count {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--ir-text-muted);
+    background: var(--ir-surface-raised);
+    padding: 0.125rem 0.375rem;
+    border-radius: 4px;
+    margin-left: 0.5rem;
+}
+
+.theme-ink-refined .ir-tab.active .ir-tab-count {
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-filters {
+    display: flex;
+    gap: 0.875rem;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+}
+
+.theme-ink-refined .ir-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 140px; /* Consistent sizing across modals */
+}
+
+.theme-ink-refined .ir-filter-label {
+    font-size: 0.625rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-select {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    color: var(--ir-text);
+    padding: 0.5rem 0.875rem;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    min-width: 130px;
+}
+
+.theme-ink-refined .ir-select:focus {
+    outline: none;
+}
+
+.theme-ink-refined .ir-select:focus-visible {
+    border-color: var(--ir-accent);
+    box-shadow: none; /* Override generic focus-visible ring */
+}
+
+/* Search input - auto-aligns right in filter rows */
+.theme-ink-refined .ir-search-input {
+    margin-left: auto;
+    min-width: 200px;
+    max-width: 280px;
+}
+
+.theme-ink-refined .ir-search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.theme-ink-refined .ir-search-icon {
+    position: absolute;
+    left: 0.75rem;
+    color: var(--ir-text-muted);
+    pointer-events: none;
+}
+
+.theme-ink-refined .ir-search-input .ir-search-field {
+    padding-left: 2.25rem;
+    padding-right: 2rem;
+    width: 100%;
+}
+
+.theme-ink-refined .ir-search-clear {
+    position: absolute;
+    right: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+
+.theme-ink-refined .ir-search-clear:hover {
+    color: var(--ir-text);
+    background: var(--ir-surface-hover);
+}
+
+/* Card grid with more generous spacing */
+.theme-ink-refined .ir-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 1.25rem;
+}
+
+/* Cards with more breathing room */
+.theme-ink-refined .ir-card {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 10px;
+    padding: 1.375rem 1.5rem;
+    position: relative;
+    transition: all 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    overflow: hidden; /* Clips priority indicator to card's border-radius */
+}
+
+.theme-ink-refined .ir-card:hover {
+    background: var(--ir-surface-raised);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3), 0 8px 32px rgba(0,0,0,0.15);
+}
+
+/* Priority indicator - left edge (clipped by card's overflow: hidden) */
+.theme-ink-refined .ir-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+}
+
+.theme-ink-refined .ir-card.priority-urgent::before { background: #e05555; width: 4px; }  /* Brighter red, wider */
+.theme-ink-refined .ir-card.priority-high::before { background: var(--ir-danger); }
+.theme-ink-refined .ir-card.priority-normal::before { background: var(--ir-accent); }
+.theme-ink-refined .ir-card.priority-low::before { background: var(--ir-success); }
+
+.theme-ink-refined .ir-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.theme-ink-refined .ir-card-header-badges {
+    display: flex;
+    gap: 0.375rem;
+    flex-shrink: 0;
+    align-items: center;
+}
+
+/* Clickable card styling */
+.theme-ink-refined .ir-card-clickable {
+    cursor: pointer;
+}
+
+/* Title styling - slightly larger with better line height */
+.theme-ink-refined .ir-card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
+}
+
+.theme-ink-refined .ir-badge {
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.1875rem 0.5rem;
+    border-radius: 4px;
+    background: rgba(109,184,109,0.15);
+    color: var(--ir-success);
+    flex-shrink: 0;
+}
+
+/* Description - larger size from Soft Glow */
+.theme-ink-refined .ir-card-desc {
+    font-size: 0.875rem;
+    color: var(--ir-text-secondary);
+    line-height: 1.55;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Card footer with tags and action - Editorial style separator */
+.theme-ink-refined .ir-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: auto;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--ir-border);
+}
+
+/* Tags as colored typography - no boxes (Editorial style) */
+.theme-ink-refined .ir-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.875rem;
+    row-gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-tag {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ir-text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.theme-ink-refined .ir-tag-context { color: var(--ir-accent); }
+.theme-ink-refined .ir-tag-project { color: var(--ir-cool); }
+.theme-ink-refined .ir-tag-energy { color: #9b8cd6; } /* Soft purple for energy level */
+.theme-ink-refined .ir-tag-deadline { color: var(--ir-danger); }
+
+/* Round complete button (Editorial style) */
+.theme-ink-refined .ir-complete {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1.5px solid var(--ir-border);
+    border-radius: 50%;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+}
+
+.theme-ink-refined .ir-complete:hover {
+    background: var(--ir-success);
+    border-color: var(--ir-success);
+    color: white;
+}
+
+/* Check button - subtle tint to show interactability */
+.theme-ink-refined .ir-complete {
+    background: rgba(255, 255, 255, 0.045);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: var(--ir-text-muted);
+}
+
+/* ========================================
+   FOCUS STATES - Keyboard Navigation
+   ======================================== */
+
+.theme-ink-refined :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--ir-bg), 0 0 0 4px var(--ir-focus-ring);
+}
+
+/* Exclude headings from focus ring - they receive programmatic focus
+   via Blazor's FocusOnNavigate for screen reader accessibility */
+.theme-ink-refined h1:focus-visible,
+.theme-ink-refined h2:focus-visible,
+.theme-ink-refined h3:focus-visible {
+    box-shadow: none;
+}
+
+.theme-ink-refined .ir-tab:focus-visible {
+    box-shadow: 0 0 0 2px var(--ir-focus-ring);
+}
+
+.theme-ink-refined .ir-card:focus-visible {
+    box-shadow: 0 0 0 2px var(--ir-bg), 0 0 0 4px var(--ir-focus-ring),
+                0 4px 16px rgba(0,0,0,0.3);
+}
+
+/* ========================================
+   BUTTONS - All Variants
+   ======================================== */
+
+.theme-ink-refined .ir-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.4;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all var(--ir-transition);
+    text-decoration: none;
+}
+
+.theme-ink-refined .ir-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Primary button */
+.theme-ink-refined .ir-btn-primary {
+    background: var(--ir-accent);
+    color: white;
+    border-color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-btn-primary:hover:not(:disabled) {
+    background: var(--ir-accent-hover);
+    border-color: var(--ir-accent-hover);
+}
+
+.theme-ink-refined .ir-btn-primary:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+/* Secondary button */
+.theme-ink-refined .ir-btn-secondary {
+    background: var(--ir-surface-raised);
+    color: var(--ir-text);
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-btn-secondary:hover:not(:disabled) {
+    background: var(--ir-surface-hover);
+    border-color: var(--ir-text-muted);
+}
+
+/* Danger button */
+.theme-ink-refined .ir-btn-danger {
+    background: var(--ir-danger);
+    color: white;
+    border-color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-btn-danger:hover:not(:disabled) {
+    background: var(--ir-danger-hover);
+    border-color: var(--ir-danger-hover);
+}
+
+/* Ghost button */
+.theme-ink-refined .ir-btn-ghost {
+    background: transparent;
+    color: var(--ir-text-secondary);
+    border-color: transparent;
+}
+
+.theme-ink-refined .ir-btn-ghost:hover:not(:disabled) {
+    background: var(--ir-surface);
+    color: var(--ir-text);
+}
+
+/* Success button */
+.theme-ink-refined .ir-btn-success {
+    background: var(--ir-success);
+    color: white;
+    border-color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-btn-success:hover:not(:disabled) {
+    background: var(--ir-success-hover);
+    border-color: var(--ir-success-hover);
+}
+
+/* Info button */
+.theme-ink-refined .ir-btn-info {
+    background: var(--ir-cool);
+    color: white;
+    border-color: var(--ir-cool);
+}
+
+.theme-ink-refined .ir-btn-info:hover:not(:disabled) {
+    background: #5a9ab8;
+    border-color: #5a9ab8;
+}
+
+/* Small button */
+.theme-ink-refined .ir-btn-sm {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.8125rem;
+}
+
+/* Icon-only button */
+.theme-ink-refined .ir-btn-icon {
+    padding: 0.5rem;
+    width: 36px;
+    height: 36px;
+}
+
+.theme-ink-refined .ir-btn-icon.ir-btn-sm {
+    width: 30px;
+    height: 30px;
+    padding: 0.375rem;
+}
+
+/* Button group */
+.theme-ink-refined .ir-btn-group {
+    display: inline-flex;
+}
+
+.theme-ink-refined .ir-btn-group .ir-btn {
+    border-radius: 0;
+}
+
+.theme-ink-refined .ir-btn-group .ir-btn:first-child {
+    border-radius: 6px 0 0 6px;
+}
+
+.theme-ink-refined .ir-btn-group .ir-btn:last-child {
+    border-radius: 0 6px 6px 0;
+}
+
+.theme-ink-refined .ir-btn-group .ir-btn:not(:last-child) {
+    border-right-color: rgba(0, 0, 0, 0.2);
+}
+
+/* ========================================
+   FORM ELEMENTS
+   ======================================== */
+
+/* Text input */
+.theme-ink-refined .ir-input {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    font-family: inherit;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--ir-text);
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-input::placeholder {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-input:hover {
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-input:focus,
+.theme-ink-refined .ir-input:focus-visible {
+    outline: none;
+    border-color: var(--ir-accent);
+    box-shadow: none;
+}
+
+.theme-ink-refined .ir-input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Textarea */
+.theme-ink-refined .ir-textarea {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    font-family: inherit;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--ir-text);
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    resize: vertical;
+    min-height: 80px;
+    transition: border-color var(--ir-transition), box-shadow var(--ir-transition);
+}
+
+.theme-ink-refined .ir-textarea::placeholder {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-textarea:hover {
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-textarea:focus {
+    outline: none;
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+}
+
+/* Enhanced select dropdown */
+.theme-ink-refined .ir-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238a847c' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    padding-right: 2.25rem;
+}
+
+.theme-ink-refined .ir-select:hover {
+    border-color: var(--ir-border-strong);
+}
+
+/* Form label */
+.theme-ink-refined .ir-label {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ir-text);
+    margin-bottom: 0.375rem;
+}
+
+.theme-ink-refined .ir-label-required::after {
+    content: ' *';
+    color: var(--ir-danger);
+}
+
+/* Form hint text */
+.theme-ink-refined .ir-hint {
+    font-size: 0.75rem;
+    color: var(--ir-text-muted);
+    margin-top: 0.25rem;
+}
+
+/* Field-level validation error */
+.theme-ink-refined .ir-field-error {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--ir-danger);
+    margin-top: 0.25rem;
+}
+
+/* Form group */
+.theme-ink-refined .ir-form-group {
+    margin-bottom: 1.25rem;
+}
+
+/* ========================================
+   Inline Edit Components
+   ======================================== */
+
+/* IrInlineText - Click-to-edit text field
+   Key: Display and edit modes share identical box dimensions (no-reflow) */
+
+.theme-ink-refined .ir-inline-text {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.5rem;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    transition: all var(--ir-transition);
+    min-width: 100px;
+    box-sizing: border-box;
+}
+
+/* Display mode */
+.theme-ink-refined .ir-inline-text-display {
+    cursor: pointer;
+    position: relative;
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-inline-text-display:hover {
+    background: var(--ir-surface);
+    border-color: var(--ir-border);
+}
+
+.theme-ink-refined .ir-inline-text-value {
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-inline-text-placeholder {
+    color: var(--ir-text-muted);
+    font-style: italic;
+}
+
+.theme-ink-refined .ir-inline-text-hints {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex-shrink: 0;
+}
+
+.theme-ink-refined .ir-inline-text-pencil {
+    color: var(--ir-text-muted);
+    font-size: 0.875em;
+    opacity: 0;
+    transition: opacity var(--ir-transition);
+}
+
+.theme-ink-refined .ir-inline-text-display:hover .ir-inline-text-pencil {
+    opacity: 1;
+}
+
+/* Edit mode */
+.theme-ink-refined .ir-inline-text-editing {
+    background: var(--ir-bg);
+    border-color: var(--ir-accent);
+    color: var(--ir-text);
+    outline: none;
+    width: 100%;
+}
+
+.theme-ink-refined .ir-inline-text-editing:focus {
+    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-inline-text-editing::placeholder {
+    color: var(--ir-text-muted);
+    font-style: italic;
+}
+
+/* Size variants */
+.theme-ink-refined .ir-inline-text-default {
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.theme-ink-refined .ir-inline-text-small {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.4;
+    padding: 0.25rem 0.375rem;
+}
+
+.theme-ink-refined .ir-inline-text-large {
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.theme-ink-refined .ir-inline-text-title {
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    padding: 0.5rem 0.75rem;
+}
+
+/* IrInlineTextarea - Click-to-edit multi-line text field */
+
+.theme-ink-refined .ir-inline-textarea {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    transition: all var(--ir-transition);
+    box-sizing: border-box;
+}
+
+/* Display mode */
+.theme-ink-refined .ir-inline-textarea-display {
+    cursor: pointer;
+    position: relative;
+    min-height: 2.5rem;
+}
+
+.theme-ink-refined .ir-inline-textarea-display:hover {
+    background: var(--ir-surface);
+    border-color: var(--ir-border);
+}
+
+.theme-ink-refined .ir-inline-textarea-value {
+    color: var(--ir-text);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.theme-ink-refined .ir-inline-textarea-placeholder {
+    color: var(--ir-text-muted);
+    font-style: italic;
+}
+
+.theme-ink-refined .ir-inline-textarea-hint {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    opacity: 0;
+    color: var(--ir-text-muted);
+    font-size: 0.875rem;
+    transition: opacity var(--ir-transition);
+}
+
+.theme-ink-refined .ir-inline-textarea-display:hover .ir-inline-textarea-hint {
+    opacity: 1;
+}
+
+/* Edit mode */
+.theme-ink-refined .ir-inline-textarea-editing {
+    background: var(--ir-bg);
+    border-color: var(--ir-accent);
+    color: var(--ir-text);
+    outline: none;
+    resize: vertical;
+    font-family: inherit;
+}
+
+.theme-ink-refined .ir-inline-textarea-editing:focus {
+    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-inline-textarea-editing::placeholder {
+    color: var(--ir-text-muted);
+    font-style: italic;
+}
+
+/* IrInlineSelect - Always-editable badge-styled dropdown */
+
+.theme-ink-refined .ir-inline-select {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 1.75rem 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    background-color: var(--ir-surface);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%238a847c' d='M5 7L1 3h8z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    transition: all var(--ir-transition);
+    min-width: 0;
+}
+
+.theme-ink-refined .ir-inline-select:hover {
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-inline-select:focus {
+    outline: none;
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-inline-select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Status variant colors */
+.theme-ink-refined .ir-inline-select-status {
+    background-color: var(--ir-surface);
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-inline-select-active {
+    background-color: var(--ir-success-muted, rgba(52, 211, 153, 0.15));
+    color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-inline-select-onhold {
+    background-color: var(--ir-warning-muted, rgba(251, 191, 36, 0.15));
+    color: var(--ir-warning);
+}
+
+.theme-ink-refined .ir-inline-select-completed {
+    background-color: var(--ir-surface);
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-inline-select-cancelled {
+    background-color: var(--ir-surface);
+    color: var(--ir-text-muted);
+    text-decoration: line-through;
+}
+
+/* Priority variant colors */
+.theme-ink-refined .ir-inline-select-priority {
+    background-color: var(--ir-surface);
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-inline-select-urgent {
+    background-color: var(--ir-danger-muted, rgba(239, 68, 68, 0.15));
+    color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-inline-select-high {
+    background-color: var(--ir-warning-muted, rgba(251, 191, 36, 0.15));
+    color: var(--ir-warning);
+}
+
+.theme-ink-refined .ir-inline-select-normal {
+    background-color: var(--ir-surface);
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-inline-select-low {
+    background-color: var(--ir-surface);
+    color: var(--ir-text-muted);
+}
+
+/* Dropdown options - reset styling for readability */
+.theme-ink-refined .ir-inline-select option {
+    background-color: var(--ir-bg);
+    color: var(--ir-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: normal;
+    padding: 0.5rem;
+}
+
+/* IrInlineDate - Inline editable date with tag styling */
+
+.theme-ink-refined .ir-inline-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.theme-ink-refined .ir-inline-date-display {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-inline-date-display:hover {
+    border-color: var(--ir-accent);
+    background: var(--ir-surface-raised);
+}
+
+.theme-ink-refined .ir-inline-date-label {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-inline-date-value {
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-inline-date-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    background: transparent;
+    border: 1px dashed var(--ir-border);
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-inline-date-add:hover {
+    border-color: var(--ir-accent);
+    color: var(--ir-accent);
+    background: var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-inline-date-add-icon {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* Edit mode */
+.theme-ink-refined .ir-inline-date-input {
+    padding: 0.25rem 0.5rem;
+    background: var(--ir-bg);
+    border: 2px solid var(--ir-accent);
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    outline: none;
+}
+
+.theme-ink-refined .ir-inline-date-input:focus {
+    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+/* IrDatePicker - Unified date picker with presets and calendar */
+.theme-ink-refined .ir-date-picker {
+    position: relative;
+    display: inline-block;
+}
+
+.theme-ink-refined .ir-date-picker--input {
+    width: 100%;
+}
+
+/* Trigger button - Input mode */
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+    text-align: left;
+}
+
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__trigger:hover:not(:disabled) {
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__trigger--active {
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__trigger:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__trigger--empty .ir-date-picker__value {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-date-picker--input .ir-date-picker__arrow {
+    margin-left: auto;
+    font-size: 0.625rem;
+    color: var(--ir-text-muted);
+}
+
+/* Trigger button - Tag mode */
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--ir-surface-alt);
+    border: 1px solid var(--ir-border);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__trigger:hover:not(:disabled) {
+    background: var(--ir-surface-hover);
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__trigger--active {
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__trigger--empty {
+    background: transparent;
+    border-style: dashed;
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__add {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__clear {
+    background: none;
+    border: none;
+    padding: 0 0.125rem;
+    font-size: 0.875rem;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    line-height: 1;
+}
+
+.theme-ink-refined .ir-date-picker--tag .ir-date-picker__clear:hover {
+    color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-date-picker__label {
+    color: var(--ir-text-muted);
+}
+
+/* Backdrop for click-outside */
+.theme-ink-refined .ir-date-picker__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+}
+
+/* Panel */
+.theme-ink-refined .ir-date-picker__panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 100;
+    margin-top: 0.25rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    width: 300px;
+    overflow: hidden;
+}
+
+/* Flip panel to open above trigger when near viewport bottom */
+.theme-ink-refined .ir-date-picker__panel--flip-up {
+    top: auto;
+    bottom: 100%;
+    margin-top: 0;
+    margin-bottom: 0.25rem;
+}
+
+/* Input zone */
+.theme-ink-refined .ir-date-picker__input-zone {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-date-picker__search {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-surface-alt);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    outline: none;
+}
+
+.theme-ink-refined .ir-date-picker__search:focus {
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-date-picker__search::placeholder {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-date-picker__clear-input {
+    background: none;
+    border: none;
+    padding: 0.25rem 0.5rem;
+    font-size: 1rem;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    line-height: 1;
+}
+
+.theme-ink-refined .ir-date-picker__clear-input:hover {
+    color: var(--ir-danger);
+}
+
+/* Presets zone */
+.theme-ink-refined .ir-date-picker__presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-date-picker__preset {
+    padding: 0.375rem 0.75rem;
+    background: var(--ir-surface-alt);
+    border: 1px solid var(--ir-border);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker__preset:hover {
+    background: var(--ir-surface-hover);
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-date-picker__preset--highlighted {
+    background: var(--ir-accent);
+    border-color: var(--ir-accent);
+    color: var(--ir-surface);
+}
+
+/* Calendar zone */
+.theme-ink-refined .ir-date-picker__calendar {
+    padding: 0.75rem;
+}
+
+.theme-ink-refined .ir-date-picker__calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.theme-ink-refined .ir-date-picker__nav-btn {
+    background: none;
+    border: none;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker__nav-btn:hover {
+    background: var(--ir-surface-alt);
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-date-picker__month-year {
+    background: none;
+    border: none;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ir-text);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker__month-year:hover {
+    background: var(--ir-surface-alt);
+}
+
+.theme-ink-refined .ir-date-picker__weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0;
+    margin-bottom: 0.25rem;
+}
+
+.theme-ink-refined .ir-date-picker__weekdays span {
+    text-align: center;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--ir-text-muted);
+    text-transform: uppercase;
+    padding: 0.25rem 0;
+}
+
+.theme-ink-refined .ir-date-picker__days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
+.theme-ink-refined .ir-date-picker__day {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    border-radius: 50%;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker__day:hover {
+    background: var(--ir-surface-alt);
+}
+
+.theme-ink-refined .ir-date-picker__day--other-month {
+    color: var(--ir-text-muted);
+    opacity: 0.5;
+}
+
+.theme-ink-refined .ir-date-picker__day--today {
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--ir-accent);
+}
+
+.theme-ink-refined .ir-date-picker__day--selected {
+    background: var(--ir-accent);
+    color: var(--ir-surface);
+}
+
+.theme-ink-refined .ir-date-picker__day--highlighted:not(.ir-date-picker__day--selected) {
+    background: var(--ir-accent-muted);
+}
+
+/* Month/Year selector */
+.theme-ink-refined .ir-date-picker__month-selector {
+    padding: 0.75rem;
+}
+
+.theme-ink-refined .ir-date-picker__year-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.theme-ink-refined .ir-date-picker__year {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-date-picker__months {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-date-picker__month {
+    padding: 0.5rem;
+    background: none;
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-date-picker__month:hover {
+    background: var(--ir-surface-alt);
+    border-color: var(--ir-border-strong);
+}
+
+.theme-ink-refined .ir-date-picker__month--current {
+    background: var(--ir-accent);
+    border-color: var(--ir-accent);
+    color: var(--ir-surface);
+}
+
+/* Checkbox */
+.theme-ink-refined .ir-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-checkbox input[type="checkbox"] {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--ir-border-strong);
+    border-radius: 4px;
+    background: var(--ir-surface);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+    position: relative;
+}
+
+.theme-ink-refined .ir-checkbox input[type="checkbox"]:hover {
+    border-color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-checkbox input[type="checkbox"]:checked {
+    background: var(--ir-accent);
+    border-color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-checkbox input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 2px;
+    width: 5px;
+    height: 9px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.theme-ink-refined .ir-checkbox input[type="checkbox"]:focus-visible {
+    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+}
+
+/* Radio button */
+.theme-ink-refined .ir-radio {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-radio input[type="radio"] {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--ir-border-strong);
+    border-radius: 50%;
+    background: var(--ir-surface);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+    position: relative;
+}
+
+.theme-ink-refined .ir-radio input[type="radio"]:hover {
+    border-color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-radio input[type="radio"]:checked {
+    border-color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-radio input[type="radio"]:checked::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 8px;
+    height: 8px;
+    background: var(--ir-accent);
+    border-radius: 50%;
+}
+
+.theme-ink-refined .ir-radio input[type="radio"]:focus-visible {
+    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+}
+
+/* ========================================
+   MODAL / DIALOG
+   ======================================== */
+
+.theme-ink-refined .ir-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    animation: ir-fade-in 0.15s ease;
+}
+
+.theme-ink-refined .ir-modal {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 12px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--ir-border);
+    width: 100%;
+    max-width: 500px;
+    max-height: calc(100vh - 2rem);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: ir-scale-in 0.2s ease;
+}
+
+.theme-ink-refined .ir-modal-lg {
+    max-width: 700px;
+}
+
+.theme-ink-refined .ir-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-modal-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.theme-ink-refined .ir-modal-close {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-modal-close:hover {
+    background: var(--ir-surface-raised);
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-modal-body {
+    padding: 1.5rem;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.theme-ink-refined .ir-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--ir-border);
+    background: var(--ir-surface-raised);
+}
+
+/* Modal animations */
+@keyframes ir-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes ir-scale-in {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* ========================================
+   EMPTY STATE
+   ======================================== */
+
+.theme-ink-refined .ir-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+    text-align: center;
+}
+
+.theme-ink-refined .ir-empty-icon {
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ir-surface-raised);
+    border-radius: 50%;
+    margin-bottom: 1.25rem;
+    color: var(--ir-text-muted);
+    font-size: 1.5rem;
+}
+
+.theme-ink-refined .ir-empty-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.5rem 0;
+}
+
+.theme-ink-refined .ir-empty-desc {
+    font-size: 0.875rem;
+    color: var(--ir-text-secondary);
+    margin: 0 0 1.5rem 0;
+    max-width: 360px;
+}
+
+/* ========================================
+   LOADING / SPINNER
+   ======================================== */
+
+.theme-ink-refined .ir-spinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--ir-border);
+    border-top-color: var(--ir-accent);
+    border-radius: 50%;
+    animation: ir-spin 0.8s linear infinite;
+}
+
+.theme-ink-refined .ir-spinner-sm {
+    width: 16px;
+    height: 16px;
+    border-width: 1.5px;
+}
+
+.theme-ink-refined .ir-spinner-lg {
+    width: 40px;
+    height: 40px;
+    border-width: 3px;
+}
+
+@keyframes ir-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Loading overlay */
+.theme-ink-refined .ir-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem;
+    gap: 1rem;
+}
+
+.theme-ink-refined .ir-loading-text {
+    font-size: 0.875rem;
+    color: var(--ir-text-muted);
+}
+
+/* Skeleton loader */
+.theme-ink-refined .ir-skeleton {
+    background: linear-gradient(
+        90deg,
+        var(--ir-surface) 25%,
+        var(--ir-surface-raised) 50%,
+        var(--ir-surface) 75%
+    );
+    background-size: 200% 100%;
+    animation: ir-skeleton-pulse 1.5s ease infinite;
+    border-radius: 4px;
+}
+
+.theme-ink-refined .ir-skeleton-text {
+    height: 1em;
+    margin-bottom: 0.5rem;
+}
+
+.theme-ink-refined .ir-skeleton-title {
+    height: 1.5em;
+    width: 60%;
+    margin-bottom: 0.75rem;
+}
+
+.theme-ink-refined .ir-skeleton-card {
+    height: 120px;
+    border-radius: 10px;
+}
+
+@keyframes ir-skeleton-pulse {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* ========================================
+   ALERTS / NOTIFICATIONS
+   ======================================== */
+
+.theme-ink-refined .ir-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    border: 1px solid;
+    margin-bottom: 1rem;
+}
+
+.theme-ink-refined .ir-alert-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-top: 0.1rem;
+}
+
+.theme-ink-refined .ir-alert-content {
+    flex: 1;
+}
+
+.theme-ink-refined .ir-alert-title {
+    font-weight: 600;
+    margin: 0 0 0.25rem 0;
+}
+
+.theme-ink-refined .ir-alert-message {
+    font-size: 0.875rem;
+    margin: 0;
+    opacity: 0.9;
+}
+
+.theme-ink-refined .ir-alert-info {
+    background: var(--ir-cool-muted);
+    border-color: rgba(106, 157, 201, 0.3);
+    color: var(--ir-cool);
+}
+
+.theme-ink-refined .ir-alert-success {
+    background: var(--ir-success-muted);
+    border-color: rgba(109, 184, 109, 0.3);
+    color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-alert-warning {
+    background: var(--ir-warning-muted);
+    border-color: rgba(212, 168, 77, 0.3);
+    color: var(--ir-warning);
+}
+
+.theme-ink-refined .ir-alert-danger {
+    background: var(--ir-danger-muted);
+    border-color: rgba(201, 106, 106, 0.3);
+    color: var(--ir-danger);
+}
+
+/* ========================================
+   PROGRESS BAR
+   ======================================== */
+
+.theme-ink-refined .ir-progress {
+    height: 6px;
+    background: var(--ir-surface-raised);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.theme-ink-refined .ir-progress-bar {
+    height: 100%;
+    background: var(--ir-accent);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.theme-ink-refined .ir-progress-bar.success {
+    background: var(--ir-success);
+}
+
+.theme-ink-refined .ir-progress-bar.danger {
+    background: var(--ir-danger);
+}
+
+/* ========================================
+   BADGE VARIANTS
+   ======================================== */
+
+.theme-ink-refined .ir-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1875rem 0.5rem;
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 4px;
+}
+
+.theme-ink-refined .ir-badge-success {
+    background: var(--ir-success-muted);
+    color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-badge-warning {
+    background: var(--ir-warning-muted);
+    color: var(--ir-warning);
+}
+
+.theme-ink-refined .ir-badge-danger {
+    background: var(--ir-danger-muted);
+    color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-badge-info {
+    background: var(--ir-cool-muted);
+    color: var(--ir-cool);
+}
+
+.theme-ink-refined .ir-badge-neutral {
+    background: var(--ir-surface-raised);
+    color: var(--ir-text-muted);
+}
+
+/* ========================================
+   DROPDOWN MENU
+   ======================================== */
+
+.theme-ink-refined .ir-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.theme-ink-refined .ir-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 0.375rem;
+    min-width: 180px;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    padding: 0.375rem;
+    z-index: 100;
+    animation: ir-dropdown-in 0.15s ease;
+}
+
+.theme-ink-refined .ir-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    background: transparent;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    text-align: left;
+    transition: all var(--ir-transition-fast);
+}
+
+.theme-ink-refined .ir-dropdown-item:hover {
+    background: var(--ir-surface-raised);
+}
+
+.theme-ink-refined .ir-dropdown-item-danger {
+    color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-dropdown-item-danger:hover {
+    background: var(--ir-danger-muted);
+}
+
+.theme-ink-refined .ir-dropdown-divider {
+    height: 1px;
+    background: var(--ir-border);
+    margin: 0.375rem 0;
+}
+
+@keyframes ir-dropdown-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ========================================
+   Drag and Drop Styles
+   ======================================== */
+
+/* Global drop zone container */
+.global-drop-zone {
+    min-height: 100vh;
+    position: relative;
+}
+
+/* Full-screen overlay during drag */
+.drop-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    pointer-events: none;
+    animation: fadeIn 0.15s ease-out;
+}
+
+.drop-overlay-inbox {
+    background: rgba(59, 130, 246, 0.1);
+    border: 3px dashed rgba(59, 130, 246, 0.5);
+}
+
+.drop-message {
+    background: white;
+    padding: 2rem 3rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: #1e40af;
+}
+
+.drop-icon {
+    font-size: 2rem;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Specific drop targets (for projects, actions) */
+.drop-target {
+    position: relative;
+    transition: all 0.15s ease;
+}
+
+.drop-target-active {
+    outline: 2px solid #22c55e;
+    outline-offset: 2px;
+}
+
+.drop-target-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(34, 197, 94, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: inherit;
+    font-weight: 500;
+    color: #166534;
+    pointer-events: none;
+}
+
+/* Inbox Drop Zone (navbar widget) */
+.inbox-drop-zone {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin: 0.5rem 1rem;
+    border: 2px dashed #6b7280;
+    border-radius: 8px;
+    background: rgba(59, 130, 246, 0.05);
+    color: #6b7280;
+    font-size: 0.875rem;
+    cursor: default;
+    transition: all 0.15s ease;
+}
+
+.inbox-drop-zone:hover {
+    border-color: #3b82f6;
+    color: #3b82f6;
+}
+
+.inbox-drop-zone.drag-over {
+    border-color: #3b82f6;
+    border-style: solid;
+    background: rgba(59, 130, 246, 0.15);
+    color: #1d4ed8;
+    transform: scale(1.02);
+}
+
+.inbox-drop-zone .drop-icon {
+    font-size: 1.25rem;
+}
+
+/* Full page mode - fixed overlay covering entire viewport */
+.inbox-drop-zone--fullpage {
+    position: fixed;
+    inset: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+/* Enable pointer events only when user is dragging (class added by JS) */
+body.is-dragging .inbox-drop-zone--fullpage {
+    pointer-events: auto;
+}
+
+/* Overlay that appears when dragging over wrapper */
+.inbox-drop-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: rgba(59, 130, 246, 0.25);
+    border: 3px dashed rgba(59, 130, 246, 0.6);
+    color: #1d4ed8;
+    font-size: 1.25rem;
+    font-weight: 600;
+    z-index: 100;
+    pointer-events: none;
+    border-radius: 4px;
+}
+
+.inbox-drop-overlay .drop-icon {
+    font-size: 2rem;
+}
+
+/* ========================================
+   Toast Notifications
+   ======================================== */
+
+.toast-notification {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 1100;
+    animation: slideIn 0.3s ease-out;
+    max-width: 400px;
+}
+
+.toast-notification.success {
+    background: #22c55e;
+    color: white;
+}
+
+.toast-notification.error {
+    background: #ef4444;
+    color: white;
+}
+
+.toast-notification.info {
+    background: #3b82f6;
+    color: white;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* ========================================
+   AUTOCOMPLETE INPUT
+   ======================================== */
+
+.theme-ink-refined .ir-autocomplete-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.theme-ink-refined .ir-autocomplete-wrapper .ir-input {
+    width: 100%;
+}
+
+.theme-ink-refined .ir-autocomplete-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 0.375rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    padding: 0.375rem;
+    z-index: 100;
+    max-height: 280px;
+    overflow-y: auto;
+    animation: ir-dropdown-in 0.15s ease;
+}
+
+.theme-ink-refined .ir-autocomplete-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: none;
+    background: transparent;
+    color: var(--ir-text);
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background var(--ir-transition);
+}
+
+.theme-ink-refined .ir-autocomplete-item:hover,
+.theme-ink-refined .ir-autocomplete-item-selected {
+    background: var(--ir-surface-raised);
+}
+
+.theme-ink-refined .ir-autocomplete-icon {
+    flex-shrink: 0;
+    width: 1.25rem;
+    text-align: center;
+    color: var(--ir-text-muted);
+    font-size: 0.8125rem;
+}
+
+.theme-ink-refined .ir-autocomplete-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.theme-ink-refined .ir-autocomplete-hint {
+    flex-shrink: 0;
+    color: var(--ir-text-muted);
+    font-size: 0.75rem;
+    font-family: var(--ir-font-mono);
+}
+
+/* ========================================
+   RICH SELECT (Type-to-filter dropdown)
+   ======================================== */
+
+.theme-ink-refined .ir-rich-select {
+    position: relative;
+    display: inline-block;
+}
+
+.theme-ink-refined .ir-rich-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 120px;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: all var(--ir-transition-fast);
+    text-align: left;
+}
+
+.theme-ink-refined .ir-rich-select-trigger:hover:not(.disabled) {
+    border-color: var(--ir-border-hover);
+    background: var(--ir-surface-raised);
+}
+
+.theme-ink-refined .ir-rich-select-trigger:focus {
+    outline: none;
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-rich-select-trigger.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.theme-ink-refined .ir-rich-select-open .ir-rich-select-trigger {
+    border-color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-rich-select-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.theme-ink-refined .ir-rich-select-placeholder {
+    flex: 1;
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-rich-select-arrow {
+    flex-shrink: 0;
+    color: var(--ir-text-muted);
+    font-size: 0.75rem;
+    transition: transform var(--ir-transition-fast);
+}
+
+.theme-ink-refined .ir-rich-select-open .ir-rich-select-arrow {
+    transform: rotate(180deg);
+}
+
+.theme-ink-refined .ir-rich-select-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+    max-width: 320px;
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+    overflow: hidden;
+    animation: ir-dropdown-in 0.15s ease;
+}
+
+/* Flip dropdown to open above trigger when near viewport bottom */
+.theme-ink-refined .ir-rich-select-dropdown--flip-up {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+
+.theme-ink-refined .ir-rich-select-search {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-rich-select-search-input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    box-sizing: border-box;
+}
+
+.theme-ink-refined .ir-rich-select-search-input:focus {
+    outline: none;
+    border-color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-rich-select-search-input::placeholder {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-rich-select-options {
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 0.25rem;
+}
+
+.theme-ink-refined .ir-rich-select-option {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--ir-transition-fast);
+}
+
+.theme-ink-refined .ir-rich-select-option:hover,
+.theme-ink-refined .ir-rich-select-option.highlighted {
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+}
+
+/* Selected but NOT highlighted - no special styling, current value is implicit */
+.theme-ink-refined .ir-rich-select-option.selected:not(.highlighted) {
+    /* Intentionally unstyled - the trigger button shows current value */
+}
+
+/* Both highlighted and selected - keyboard focus takes priority */
+.theme-ink-refined .ir-rich-select-option.highlighted.selected {
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+    font-weight: 600;
+}
+
+.theme-ink-refined .ir-rich-select-empty {
+    padding: 1rem;
+    text-align: center;
+    color: var(--ir-text-muted);
+    font-size: 0.875rem;
+}
+
+.theme-ink-refined .ir-rich-select-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+}
+
+/* Badge in rich select items */
+.theme-ink-refined .ir-rich-select-badge {
+    flex-shrink: 0;
+    padding: 0.125rem 0.375rem;
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: 3px;
+}
+
+/* ========================================
+   IR TAG INPUT - Token/chip tag entry
+   ======================================== */
+
+.theme-ink-refined .ir-tag-input {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 38px;
+    padding: 0.25rem 0.5rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    cursor: text;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.theme-ink-refined .ir-tag-input:hover {
+    border-color: var(--ir-border-hover);
+}
+
+.theme-ink-refined .ir-tag-input:focus-within {
+    border-color: var(--ir-accent);
+    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+}
+
+.theme-ink-refined .ir-tag-input-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    flex: 1;
+    min-width: 0;
+}
+
+/* Tag chips */
+.theme-ink-refined .ir-tag-input-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.25rem 0.125rem 0.5rem;
+    background: var(--ir-surface-raised);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    color: var(--ir-text);
+    max-width: 150px;
+}
+
+.theme-ink-refined .ir-tag-input-chip-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.theme-ink-refined .ir-tag-input-chip-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 3px;
+    color: var(--ir-text-muted);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.1s, color 0.1s;
+}
+
+.theme-ink-refined .ir-tag-input-chip-remove:hover {
+    background: var(--ir-danger);
+    color: white;
+}
+
+/* Text input - no focus styling as container handles it */
+.theme-ink-refined .ir-tag-input-field {
+    flex: 1;
+    min-width: 80px;
+    padding: 0.25rem 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-tag-input-field:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.theme-ink-refined .ir-tag-input-field::placeholder {
+    color: var(--ir-text-muted);
+}
+
+/* Dropdown */
+.theme-ink-refined .ir-tag-input-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 200px;
+    overflow-y: auto;
+    background: var(--ir-surface-raised);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    z-index: 1100;
+}
+
+/* Reserve space for dropdown when open (allows modal to accommodate) */
+.theme-ink-refined .ir-tag-input-open {
+    margin-bottom: 210px;
+}
+
+.theme-ink-refined .ir-tag-input-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    background: transparent;
+    border: none;
+    text-align: left;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: background-color 0.1s;
+}
+
+.theme-ink-refined .ir-tag-input-option:hover,
+.theme-ink-refined .ir-tag-input-option.highlighted {
+    background: var(--ir-surface-hover);
+}
+
+.theme-ink-refined .ir-tag-input-option-name {
+    flex: 1;
+}
+
+.theme-ink-refined .ir-tag-input-option-count {
+    color: var(--ir-text-muted);
+    font-size: 0.75rem;
+}
+
+.theme-ink-refined .ir-tag-input-option-create {
+    border-top: 1px solid var(--ir-border);
+    color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-tag-input-option-create:first-child {
+    border-top: none;
+}
+
+.theme-ink-refined .ir-tag-input-option-plus {
+    font-weight: 600;
+}
+
+/* Capture preview tags */
+.theme-ink-refined .ir-capture-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.625rem;
+    min-height: 1.5rem;
+}
+
+.theme-ink-refined .ir-capture-preview-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    background: var(--ir-surface-raised);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: var(--ir-text-secondary);
+}
+
+.theme-ink-refined .ir-capture-preview-tag-icon {
+    color: var(--ir-accent);
+}
+
+/* Capture section container */
+.theme-ink-refined .ir-capture-section {
+    margin-bottom: 1.75rem;
+}
+
+/* Capture success flash animation - uses background flash for visibility */
+.theme-ink-refined .ir-capture-flash {
+    animation: capture-success 0.4s ease-out;
+}
+
+.theme-ink-refined .ir-capture-flash .ir-input {
+    animation: capture-input-success 0.4s ease-out;
+}
+
+@keyframes capture-success {
+    0%, 20% { background: rgba(16, 185, 129, 0.15); }
+    100% { background: transparent; }
+}
+
+@keyframes capture-input-success {
+    0%, 20% {
+        border-color: var(--ir-success) !important;
+    }
+    100% {
+        border-color: var(--ir-accent);
+    }
+}
+
+/* Capture error message */
+.theme-ink-refined .ir-capture-error {
+    color: var(--ir-danger);
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+}
+
+/* ========================================
+   PAGE LAYOUT
+   ======================================== */
+
+.theme-ink-refined.ir-page {
+    min-height: 100vh;
+    padding: 1.5rem 2rem;
+}
+
+.theme-ink-refined .ir-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 1.5rem;
+    margin-bottom: 1.75rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0;
+}
+
+.theme-ink-refined .ir-page-subtitle {
+    font-size: 0.875rem;
+    color: var(--ir-text-secondary);
+    margin: 0.25rem 0 0 0;
+}
+
+.theme-ink-refined .ir-page-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* Section within page */
+.theme-ink-refined .ir-section {
+    margin-bottom: 2rem;
+}
+
+.theme-ink-refined .ir-section-title {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ir-text-muted);
+    margin: 0 0 1rem 0;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+/* ========================================
+   SIDEBAR
+   ======================================== */
+
+.theme-ink-refined .ir-sidebar {
+    background: var(--ir-bg);
+    border-right: 1px solid var(--ir-border);
+}
+
+/* ========================================
+   INBOX-SPECIFIC STYLES
+   ======================================== */
+
+.theme-ink-refined .ir-capture-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.75rem;
+}
+
+.theme-ink-refined .ir-capture-row .ir-input {
+    flex: 1;
+}
+
+.theme-ink-refined .ir-inbox-card {
+    cursor: pointer;
+}
+
+.theme-ink-refined .ir-inbox-actions {
+    display: flex;
+    gap: 0.25rem;
+}
+
+/* ========================================
+   DASHBOARD STYLES
+   ======================================== */
+
+.theme-ink-refined .ir-dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+}
+
+.theme-ink-refined .ir-metric-card {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* has-items class intentionally has no special styling - all metric cards should look the same */
+
+.theme-ink-refined .ir-metric-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-metric-value {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-metric-value.ir-metric-accent { color: var(--ir-accent); }
+.theme-ink-refined .ir-metric-value.ir-metric-success { color: var(--ir-success); }
+.theme-ink-refined .ir-metric-value.ir-metric-info { color: var(--ir-cool); }
+
+.theme-ink-refined .ir-metric-desc {
+    font-size: 0.8125rem;
+    color: var(--ir-text-secondary);
+    margin-bottom: 0.75rem;
+}
+
+.theme-ink-refined .ir-metric-card .ir-btn {
+    margin-top: auto;
+}
+
+/* ========================================
+   PROGRESS BAR
+   ======================================== */
+
+.theme-ink-refined .ir-progress {
+    height: 4px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 2px;
+    overflow: hidden;
+    align-self: center; /* Vertical alignment in flex containers */
+}
+
+.theme-ink-refined .ir-progress-bar {
+    height: 100%;
+    background: var(--ir-accent);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+}
+
+.theme-ink-refined .ir-progress-bar.success {
+    background: var(--ir-success);
+}
+
+/* ========================================
+   PROJECT DETAIL PAGE
+   ======================================== */
+
+.theme-ink-refined .ir-project-header-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.theme-ink-refined .ir-project-header-row .ir-inline-text {
+    flex: 1;
+}
+
+.theme-ink-refined .ir-project-info {
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-project-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.theme-ink-refined .ir-project-section {
+    margin-bottom: 1.25rem;
+}
+
+.theme-ink-refined .ir-project-section-label {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ir-text-muted);
+    margin-bottom: 0.375rem;
+}
+
+.theme-ink-refined .ir-project-description {
+    color: var(--ir-muted);
+    margin-bottom: 1rem;
+    line-height: 1.6;
+}
+
+.theme-ink-refined .ir-stats-row {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--ir-border);
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-stat {
+    text-align: center;
+    min-width: 60px;
+}
+
+.theme-ink-refined .ir-stat-value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    line-height: 1.2;
+}
+
+.theme-ink-refined .ir-stat-label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--ir-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.theme-ink-refined .ir-stat-success .ir-stat-value {
+    color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-timeline-section {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.theme-ink-refined .ir-text-muted {
+    color: var(--ir-muted);
+}
+
+.theme-ink-refined .ir-btn-active {
+    color: var(--ir-accent) !important;
+}
+
+.theme-ink-refined .ir-btn-success-hover:hover {
+    color: var(--ir-success);
+}
+
+/* ========================================
+   WIZARD / PROCESSING PAGE
+   ======================================== */
+
+.theme-ink-refined .ir-wizard-progress {
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-item {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-item-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.theme-ink-refined .ir-wizard-item-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.5rem 0;
+}
+
+.theme-ink-refined .ir-wizard-item-description {
+    color: var(--ir-muted);
+    margin: 0 0 1rem 0;
+    line-height: 1.6;
+}
+
+.theme-ink-refined .ir-wizard-item-meta {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-wizard-step {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    padding: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-question {
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-question h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.5rem 0;
+}
+
+.theme-ink-refined .ir-wizard-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.theme-ink-refined .ir-wizard-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-option {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+    width: 100%;
+}
+
+.theme-ink-refined .ir-wizard-option:hover {
+    border-color: var(--ir-accent);
+    background: var(--ir-surface);
+}
+
+.theme-ink-refined .ir-wizard-option-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+.theme-ink-refined .ir-wizard-option-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.theme-ink-refined .ir-wizard-option-text strong {
+    color: var(--ir-text);
+    font-weight: 600;
+}
+
+.theme-ink-refined .ir-wizard-option-text span {
+    color: var(--ir-muted);
+    font-size: 0.875rem;
+}
+
+.theme-ink-refined .ir-wizard-option-danger:hover {
+    border-color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-wizard-back {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-wizard-form {
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-wizard-divider {
+    border-top: 1px solid var(--ir-border);
+    margin: 1.5rem 0;
+}
+
+.theme-ink-refined .ir-wizard-section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.5rem 0;
+}
+
+/* ========================================
+   WEEKLY REVIEW DASHBOARD
+   ======================================== */
+
+.theme-ink-refined .ir-review-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .theme-ink-refined .ir-review-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.theme-ink-refined .ir-review-stat {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    padding: 1.25rem;
+    text-align: center;
+    transition: border-color 0.15s ease;
+}
+
+.theme-ink-refined .ir-review-stat.success {
+    border-color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-review-stat.warning {
+    border-color: var(--ir-warning);
+}
+
+.theme-ink-refined .ir-review-stat.danger {
+    border-color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-review-stat-value {
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--ir-text);
+    line-height: 1;
+}
+
+.theme-ink-refined .ir-review-stat.success .ir-review-stat-value {
+    color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-review-stat.warning .ir-review-stat-value {
+    color: var(--ir-warning);
+}
+
+.theme-ink-refined .ir-review-stat.danger .ir-review-stat-value {
+    color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-review-stat-label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--ir-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 0.5rem;
+}
+
+.theme-ink-refined .ir-review-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.theme-ink-refined .ir-review-section {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.theme-ink-refined .ir-review-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 1rem 1.25rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.15s ease;
+}
+
+.theme-ink-refined .ir-review-section-header:hover {
+    background: var(--ir-bg);
+}
+
+.theme-ink-refined .ir-review-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-review-section-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease, padding 0.3s ease;
+    padding: 0 1.25rem;
+}
+
+.theme-ink-refined .ir-review-section.expanded .ir-review-section-content {
+    max-height: 2000px;
+    padding: 0 1.25rem 1.25rem;
+}
+
+.theme-ink-refined .ir-review-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-review-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+}
+
+.theme-ink-refined .ir-review-item.warning {
+    border-left: 3px solid var(--ir-warning);
+}
+
+.theme-ink-refined .ir-review-item.danger {
+    border-left: 3px solid var(--ir-danger);
+}
+
+.theme-ink-refined .ir-review-item-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.theme-ink-refined .ir-review-item-content h4 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.25rem 0;
+}
+
+.theme-ink-refined .ir-review-item-desc {
+    font-size: 0.8125rem;
+    color: var(--ir-muted);
+    margin: 0 0 0.5rem 0;
+    line-height: 1.4;
+}
+
+.theme-ink-refined .ir-review-item-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.theme-ink-refined .ir-review-item-actions {
+    flex-shrink: 0;
+}
+
+.theme-ink-refined .ir-review-subsection-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.75rem 0;
+}
+
+
+/* ========================================
+   KEYBOARD-FIRST PROCESSING UI
+   ======================================== */
+
+/* Progress row with count */
+.theme-ink-refined .ir-process-progress {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-process-count {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ir-text-muted);
+    white-space: nowrap;
+}
+
+/* Current item display */
+.theme-ink-refined .ir-process-item {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.theme-ink-refined .ir-process-item-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.theme-ink-refined .ir-process-item-title {
+    font-size: 1.375rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0 0 0.5rem 0;
+    line-height: 1.3;
+}
+
+/* Make inline text full width in process item context */
+.theme-ink-refined .ir-process-item > .ir-inline-text {
+    display: flex;
+    width: 100%;
+    margin-bottom: 0.5rem;
+}
+
+.theme-ink-refined .ir-process-item-description {
+    color: var(--ir-text-secondary);
+    margin: 0 0 0.75rem 0;
+    line-height: 1.6;
+}
+
+.theme-ink-refined .ir-process-item-raw {
+    font-size: 0.8125rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--ir-border);
+}
+
+/* Processing panel */
+.theme-ink-refined .ir-process-panel {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 10px;
+    padding: 1.25rem;
+}
+
+/* Processing sections */
+.theme-ink-refined .ir-process-section {
+    margin-bottom: 1.25rem;
+}
+
+.theme-ink-refined .ir-process-section:last-of-type {
+    margin-bottom: 0;
+}
+
+.theme-ink-refined .ir-process-section-label {
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ir-text-muted);
+    margin-bottom: 0.625rem;
+}
+
+/* Destination buttons */
+.theme-ink-refined .ir-process-destinations {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.theme-ink-refined .ir-process-dest {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1rem;
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    color: var(--ir-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--ir-transition);
+    flex: 1;
+    min-width: 100px;
+    justify-content: center;
+}
+
+.theme-ink-refined .ir-process-dest:hover {
+    border-color: var(--ir-accent);
+    background: var(--ir-surface-raised);
+}
+
+.theme-ink-refined .ir-process-dest.selected {
+    border-color: var(--ir-accent);
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-process-dest-danger:hover {
+    border-color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-process-dest-danger.selected {
+    border-color: var(--ir-danger);
+    background: var(--ir-danger-muted);
+    color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-process-dest-label {
+    flex: 1;
+}
+
+.theme-ink-refined .ir-process-check {
+    color: var(--ir-success);
+    font-weight: 700;
+}
+
+/* Keyboard hint badge */
+.theme-ink-refined .ir-kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    padding: 0 0.375rem;
+    background: var(--ir-surface-raised);
+    border: 1px solid var(--ir-border-strong);
+    border-radius: 4px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--ir-text-muted);
+    text-transform: uppercase;
+}
+
+.theme-ink-refined .ir-process-dest.selected .ir-kbd {
+    background: transparent;
+    border-color: currentColor;
+    color: inherit;
+    opacity: 0.7;
+}
+
+/* Metadata section */
+.theme-ink-refined .ir-process-metadata {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+}
+
+.theme-ink-refined .ir-process-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.theme-ink-refined .ir-process-meta-value {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.9375rem;
+    color: var(--ir-text-secondary);
+    min-height: 1.5rem;
+}
+
+.theme-ink-refined .ir-process-meta-value.has-value {
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-process-suggested {
+    color: var(--ir-success);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.theme-ink-refined .ir-process-meta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.625rem;
+    background: transparent;
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    font-size: 0.75rem;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+    align-self: flex-start;
+}
+
+.theme-ink-refined .ir-process-meta-btn:hover {
+    border-color: var(--ir-accent);
+    color: var(--ir-text);
+}
+
+/* Processing footer */
+.theme-ink-refined .ir-process-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-process-footer-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.theme-ink-refined .ir-process-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.theme-ink-refined .ir-process-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.625rem;
+    background: transparent;
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    font-size: 0.8125rem;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-process-edit-btn:hover {
+    border-color: var(--ir-accent);
+    color: var(--ir-text);
+}
+
+/* Picker list (modal content) */
+.theme-ink-refined .ir-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.theme-ink-refined .ir-picker-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    text-align: left;
+    transition: all var(--ir-transition);
+}
+
+.theme-ink-refined .ir-picker-item:hover {
+    background: var(--ir-surface-raised);
+}
+
+.theme-ink-refined .ir-picker-item.selected {
+    background: var(--ir-accent-muted);
+    border-color: var(--ir-accent);
+    color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-picker-item-new {
+    color: var(--ir-success);
+}
+
+.theme-ink-refined .ir-picker-item-new:hover {
+    background: var(--ir-success-muted);
+}
+
+/* Help modal */
+.theme-ink-refined .ir-help-intro {
+    margin-bottom: 1.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--ir-surface);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text-secondary);
+}
+
+.theme-ink-refined .ir-help-intro p {
+    margin: 0;
+}
+
+/* Help modal grid */
+.theme-ink-refined .ir-help-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1.5rem;
+}
+
+.theme-ink-refined .ir-help-section h4 {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ir-text-muted);
+    margin: 0 0 0.75rem 0;
+}
+
+.theme-ink-refined .ir-help-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 0;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-help-row .ir-kbd {
+    min-width: 2rem;
+}
+
+/* ========================================
+   PROCESSING FIELDS & INLINE EDITING
+   ======================================== */
+
+/* Inline title editing */
+.theme-ink-refined .ir-process-item-title-editable {
+    cursor: pointer;
+    position: relative;
+    padding-right: 1.5rem;
+    transition: color var(--ir-transition);
+}
+
+.theme-ink-refined .ir-process-item-title-editable:hover {
+    color: var(--ir-accent);
+}
+
+.theme-ink-refined .ir-process-title-edit-hint {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0;
+    font-size: 0.875rem;
+    color: var(--ir-text-muted);
+    transition: opacity var(--ir-transition);
+}
+
+.theme-ink-refined .ir-process-item-title-editable:hover .ir-process-title-edit-hint {
+    opacity: 1;
+}
+
+.theme-ink-refined .ir-process-title-edit {
+    margin: 0 0 0.5rem 0;
+}
+
+.theme-ink-refined .ir-process-title-input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    background: var(--ir-bg);
+    border: 2px solid var(--ir-accent);
+    border-radius: 6px;
+    color: var(--ir-text);
+    outline: none;
+}
+
+.theme-ink-refined .ir-process-title-input:focus {
+    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+}
+
+/* Field grid layout */
+.theme-ink-refined .ir-process-fields {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.875rem;
+}
+
+.theme-ink-refined .ir-process-fields-wide {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.theme-ink-refined .ir-process-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.theme-ink-refined .ir-process-field-full {
+    grid-column: 1 / -1;
+}
+
+.theme-ink-refined .ir-process-field-label {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-process-field-value {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    text-align: left;
+    transition: all var(--ir-transition);
+    min-height: 2.25rem;
+    min-width: 140px; /* Prevent layout shifts when dropdowns open */
+}
+
+.theme-ink-refined .ir-process-field-value:hover {
+    border-color: var(--ir-accent);
+    background: var(--ir-surface-raised);
+}
+
+/* Small keyboard hint badge */
+.theme-ink-refined .ir-kbd-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1rem;
+    height: 1rem;
+    padding: 0 0.25rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 3px;
+    font-size: 0.5625rem;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--ir-text-muted);
+    text-transform: uppercase;
+}
+
+/* Suggested badge (inline) */
+.theme-ink-refined .ir-process-suggested-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.375rem;
+    background: var(--ir-success-muted);
+    border-radius: 3px;
+    font-size: 0.625rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--ir-success);
+    margin-left: auto;
+}
+
+/* Priority colors */
+.theme-ink-refined .ir-priority-low {
+    color: var(--ir-text-muted);
+}
+
+.theme-ink-refined .ir-priority-high {
+    color: var(--ir-warning);
+    font-weight: 600;
+}
+
+.theme-ink-refined .ir-priority-urgent {
+    color: var(--ir-danger);
+    font-weight: 700;
+}
+
+/* Checkbox styling */
+.theme-ink-refined .ir-process-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+}
+
+.theme-ink-refined .ir-process-checkbox input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--ir-accent);
+    cursor: pointer;
+}
+
+/* Toast notification */
+.theme-ink-refined .ir-toast {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    animation: slideIn 0.2s ease-out;
+}
+
+.theme-ink-refined .ir-toast-bottom {
+    bottom: 2rem;
+}
+
+.theme-ink-refined .ir-toast-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--ir-surface-raised);
+    border: 1px solid var(--ir-border);
+    border-radius: var(--ir-radius-md);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    font-size: 0.875rem;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-toast-action {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+    border: none;
+    border-radius: var(--ir-radius-sm);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--ir-transition-fast);
+}
+
+.theme-ink-refined .ir-toast-action:hover {
+    background: var(--ir-accent);
+    color: var(--ir-surface);
+}
+
+.theme-ink-refined .ir-toast-dismiss {
+    padding: 0.25rem 0.5rem;
+    background: transparent;
+    border: none;
+    color: var(--ir-text-muted);
+    font-size: 1rem;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity var(--ir-transition-fast);
+}
+
+.theme-ink-refined .ir-toast-dismiss:hover {
+    opacity: 1;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(1rem);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+/* Inline dropdown overlay */
+.theme-ink-refined .ir-dropdown-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 1000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 20vh;
+}
+
+.theme-ink-refined .ir-inline-dropdown {
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    min-width: 200px;
+    max-width: 320px;
+    max-height: 50vh;
+    overflow-y: auto;
+    animation: ir-dropdown-appear 0.15s ease-out;
+}
+
+@keyframes ir-dropdown-appear {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.theme-ink-refined .ir-dropdown-header {
+    padding: 0.75rem 1rem 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ir-text-muted);
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.625rem 1rem;
+    background: transparent;
+    border: none;
+    text-align: left;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    cursor: pointer;
+    transition: background 0.1s ease;
+}
+
+.theme-ink-refined .ir-dropdown-item:hover {
+    background: var(--ir-surface);
+}
+
+.theme-ink-refined .ir-dropdown-item.selected {
+    background: var(--ir-accent-muted);
+    color: var(--ir-accent);
+    font-weight: 600;
+}
+
+.theme-ink-refined .ir-dropdown-item:last-child {
+    border-radius: 0 0 7px 7px;
+}
+
+.theme-ink-refined .ir-dropdown-item:first-child:not(.ir-dropdown-header ~ .ir-dropdown-item) {
+    border-radius: 7px 7px 0 0;
+}
+
+/* Date input in dropdown */
+.theme-ink-refined .ir-dropdown-date-input {
+    width: 100%;
+    padding: 0.625rem 1rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    font-size: 0.875rem;
+    color: var(--ir-text);
+    margin: 0.5rem 1rem 0.75rem;
+    box-sizing: border-box;
+}
+
+.theme-ink-refined .ir-dropdown-date-input:focus {
+    outline: none;
+    border-color: var(--ir-accent);
+}
+
+/* Small input variant */
+.theme-ink-refined .ir-input-sm {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    min-height: 2.25rem;
+}
+
+/* Text utilities */
+.theme-ink-refined .ir-text-success {
+    color: var(--ir-success);
+}
+
+/* ============================================================
+   ADMIN PAGE STYLES
+   ============================================================ */
+
+.theme-ink-refined .ir-admin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.theme-ink-refined .ir-admin-card {
+    background: var(--ir-surface-raised);
+    border: 1px solid var(--ir-border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.theme-ink-refined .ir-admin-card.ir-admin-card-accent {
+    border-color: var(--ir-cool);
+}
+
+.theme-ink-refined .ir-admin-card.ir-admin-card-danger {
+    border-color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-admin-card-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ir-text);
+    margin: 0;
+}
+
+.theme-ink-refined .ir-admin-card-title.ir-text-accent {
+    color: var(--ir-cool);
+}
+
+.theme-ink-refined .ir-admin-card-title.ir-text-danger {
+    color: var(--ir-danger);
+}
+
+.theme-ink-refined .ir-admin-card-desc {
+    font-size: 0.8125rem;
+    color: var(--ir-muted);
+    margin: 0;
+    flex: 1;
+}
+
+.theme-ink-refined .ir-admin-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+}
+
+.theme-ink-refined .ir-admin-stat {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    padding: 1rem;
+}
+
+.theme-ink-refined .ir-admin-stat-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ir-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.25rem;
+}
+
+.theme-ink-refined .ir-admin-stat-value {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--ir-text);
+}
+
+.theme-ink-refined .ir-admin-stat-sub {
+    font-size: 0.75rem;
+    color: var(--ir-text-secondary);
+    margin-top: 0.25rem;
+}
+
+.theme-ink-refined .ir-admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.theme-ink-refined .ir-admin-actions .ir-btn {
+    flex: 1;
+    min-width: 180px;
+}
+
+.theme-ink-refined .ir-admin-file-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-admin-file-upload input[type="file"] {
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    padding: 0.5rem;
+    color: var(--ir-text);
+    font-size: 0.875rem;
+}
+
+.theme-ink-refined .ir-admin-file-upload input[type="file"]::file-selector-button {
+    background: var(--ir-surface-raised);
+    border: 1px solid var(--ir-border);
+    border-radius: 4px;
+    padding: 0.375rem 0.75rem;
+    margin-right: 0.75rem;
+    color: var(--ir-text);
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.theme-ink-refined .ir-admin-file-upload input[type="file"]::file-selector-button:hover {
+    background: var(--ir-surface-hover);
+}
+
+.theme-ink-refined .ir-admin-help {
+    font-size: 0.75rem;
+    color: var(--ir-muted);
+    margin-top: 0.25rem;
+}
+
+/* Dismissible alert */
+.theme-ink-refined .ir-alert-dismissible {
+    position: relative;
+    padding-right: 2.5rem;
+}
+
+.theme-ink-refined .ir-alert-close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0.25rem;
+    opacity: 0.7;
+    transition: opacity 0.15s ease;
+}
+
+.theme-ink-refined .ir-alert-close:hover {
+    opacity: 1;
+}
+
+/* Attachment List */
+.theme-ink-refined .attachment-list {
+    margin-top: 0.75rem;
+}
+
+.theme-ink-refined .attachment-list-label {
+    font-size: 0.75rem;
+    color: var(--ir-muted);
+    margin-bottom: 0.375rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.theme-ink-refined .attachment-list-empty {
+    font-size: 0.875rem;
+    color: var(--ir-muted);
+    font-style: italic;
+}
+
+.theme-ink-refined .attachment-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .attachment-item:last-child {
+    border-bottom: none;
+}
+
+.theme-ink-refined .attachment-link {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex: 1;
+    min-width: 0;
+    color: var(--ir-accent);
+    text-decoration: none;
+    font-size: 0.875rem;
+    transition: color 0.15s ease;
+}
+
+.theme-ink-refined .attachment-link:hover {
+    color: var(--ir-accent-hover);
+    text-decoration: underline;
+}
+
+.theme-ink-refined .attachment-icon {
+    flex-shrink: 0;
+}
+
+.theme-ink-refined .attachment-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.theme-ink-refined .attachment-size {
+    flex-shrink: 0;
+    color: var(--ir-muted);
+    font-size: 0.75rem;
+}
+
+.theme-ink-refined .attachment-delete {
+    flex-shrink: 0;
+    opacity: 0.6;
+    transition: opacity 0.15s ease;
+}
+
+.theme-ink-refined .attachment-delete:hover {
+    opacity: 1;
+    color: var(--ir-danger);
+}
+
+/* Attachment indicator for cards */
+.theme-ink-refined .ir-attachment-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--ir-muted);
+    padding: 0.125rem 0.375rem;
+    background: var(--ir-surface-raised);
+    border-radius: 4px;
+}
+
+.theme-ink-refined .attachment-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.theme-ink-refined .attachment-upload-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    cursor: pointer;
+}
+
+.theme-ink-refined .attachment-uploading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--ir-muted);
+    padding: 0.5rem 0;
+}
+
+/* Drop zone styling */
+.theme-ink-refined .ir-process-item {
+    position: relative;
+}
+
+.theme-ink-refined .ir-process-item.ir-drop-active {
+    outline: 2px dashed var(--ir-accent);
+    outline-offset: -2px;
+}
+
+.theme-ink-refined .ir-drop-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(var(--ir-accent-rgb, 99, 102, 241), 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+    color: var(--ir-accent);
+    font-weight: 500;
+    pointer-events: none;
+    border-radius: inherit;
+    z-index: 10;
+}
+/* ========================================
+   POLISH & ANIMATIONS
+   ======================================== */
+
+/* Page fade-in animation */
+@keyframes ir-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ir-fade-in-up {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Spinner animation */
+@keyframes ir-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.theme-ink-refined .ir-spinner svg {
+    animation: ir-spin 1s linear infinite;
+}
+
+/* Page wrapper entrance */
+.theme-ink-refined .ir-page-wrapper {
+    animation: ir-fade-in 0.3s ease-out;
+}
+
+/* Card grid staggered entrance */
+.theme-ink-refined .ir-card-grid .ir-card {
+    animation: ir-fade-in-up 0.4s ease-out backwards;
+}
+
+.theme-ink-refined .ir-card-grid .ir-card:nth-child(1) { animation-delay: 0.05s; }
+.theme-ink-refined .ir-card-grid .ir-card:nth-child(2) { animation-delay: 0.1s; }
+.theme-ink-refined .ir-card-grid .ir-card:nth-child(3) { animation-delay: 0.15s; }
+.theme-ink-refined .ir-card-grid .ir-card:nth-child(4) { animation-delay: 0.2s; }
+.theme-ink-refined .ir-card-grid .ir-card:nth-child(5) { animation-delay: 0.25s; }
+.theme-ink-refined .ir-card-grid .ir-card:nth-child(6) { animation-delay: 0.3s; }
+.theme-ink-refined .ir-card-grid .ir-card:nth-child(n+7) { animation-delay: 0.35s; }
+
+/* Enhanced card hover effects */
+.theme-ink-refined .ir-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.15s ease;
+}
+
+.theme-ink-refined .ir-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Button hover polish */
+.theme-ink-refined .ir-btn {
+    transition: all 0.15s ease;
+}
+
+.theme-ink-refined .ir-btn:active {
+    transform: scale(0.98);
+}
+
+.theme-ink-refined .ir-btn-primary:hover {
+    filter: brightness(1.1);
+}
+
+.theme-ink-refined .ir-btn-ghost:hover {
+    background: var(--ir-border);
+}
+
+/* Focus states for accessibility - inputs/textareas use border-color instead */
+.theme-ink-refined .ir-btn:focus-visible,
+.theme-ink-refined .ir-select:focus-visible,
+.theme-ink-refined .ir-checkbox input:focus-visible + .ir-checkbox-box {
+    outline: 2px solid var(--ir-accent);
+    outline-offset: 2px;
+}
+
+/* Tab focus states */
+.theme-ink-refined .ir-tab:focus-visible {
+    outline: 2px solid var(--ir-accent);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+
+/* Modal entrance animation */
+@keyframes ir-modal-overlay-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes ir-modal-content-in {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.theme-ink-refined .ir-modal-overlay {
+    animation: ir-modal-overlay-in 0.2s ease-out;
+}
+
+.theme-ink-refined .ir-modal-content {
+    animation: ir-modal-content-in 0.25s ease-out;
+}
+
+/* Loading state pulse */
+@keyframes ir-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+.theme-ink-refined .ir-loading {
+    animation: ir-pulse 1.5s ease-in-out infinite;
+}
+
+/* Badge subtle animation on appearance */
+.theme-ink-refined .ir-badge {
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+/* Tag hover effect */
+.theme-ink-refined .ir-tag {
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.theme-ink-refined .ir-tag:hover {
+    background: var(--ir-surface);
+}
+
+/* Review section smooth expand */
+.theme-ink-refined .ir-review-section-content {
+    transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                padding 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Wizard step transitions */
+.theme-ink-refined .ir-wizard-step {
+    animation: ir-fade-in 0.25s ease-out;
+}
+
+.theme-ink-refined .ir-wizard-option {
+    transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.theme-ink-refined .ir-wizard-option:hover {
+    transform: translateX(4px);
+}
+
+.theme-ink-refined .ir-wizard-option:active {
+    transform: translateX(2px);
+}
+
+/* Stats number emphasis */
+.theme-ink-refined .ir-stat-value,
+.theme-ink-refined .ir-review-stat-value {
+    transition: transform 0.2s ease;
+}
+
+.theme-ink-refined .ir-stat:hover .ir-stat-value,
+.theme-ink-refined .ir-review-stat:hover .ir-review-stat-value {
+    transform: scale(1.05);
+}
+
+/* Progress bar animation */
+.theme-ink-refined .ir-progress-bar {
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Alert entrance */
+.theme-ink-refined .ir-alert {
+    animation: ir-fade-in 0.3s ease-out;
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    .theme-ink-refined .ir-page-wrapper,
+    .theme-ink-refined .ir-card-grid .ir-card,
+    .theme-ink-refined .ir-modal-overlay,
+    .theme-ink-refined .ir-modal-content,
+    .theme-ink-refined .ir-wizard-step,
+    .theme-ink-refined .ir-alert {
+        animation: none;
+    }
+
+    .theme-ink-refined .ir-card,
+    .theme-ink-refined .ir-btn,
+    .theme-ink-refined .ir-wizard-option,
+    .theme-ink-refined .ir-stat-value,
+    .theme-ink-refined .ir-review-stat-value {
+        transition: none;
+    }
+
+    .theme-ink-refined .ir-card:hover {
+        transform: none;
+    }
+
+    .theme-ink-refined .ir-spinner svg {
+        animation-duration: 2s;
+    }
+}
+

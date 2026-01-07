@@ -38,7 +38,7 @@ export function Layout() {
   }, [items.length])
 
   return (
-    <div className="flex min-h-screen">
+    <div className="theme-ink-refined flex min-h-screen">
       {/* Sidebar - hidden on mobile */}
       <aside className="hidden md:flex w-64 bg-ir-surface border-r border-ir-border flex-col">
         {/* Logo */}
