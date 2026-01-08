@@ -1,48 +1,34 @@
 {
     "version": "0.2.0",
+    "compounds": [
+        {
+            "name": "Full Stack (F5)",
+            "configurations": ["Attach to Backend"],
+            "preLaunchTask": "start-full-stack",
+            "stopAll": true,
+            "presentation": {
+                "order": 1
+            }
+        },
+        {
+            "name": "Full Stack HTTPS",
+            "configurations": ["Attach to Backend"],
+            "preLaunchTask": "start-full-stack-https",
+            "stopAll": true,
+            "presentation": {
+                "order": 2
+            }
+        }
+    ],
     "configurations": [
         {
-            "name": "Debug (F5)",
-            "type": "coreclr",
-            "request": "launch",
-            "preLaunchTask": "Start Chrome Debug",
-            "program": "${workspaceFolder}/src/GTDApp/bin/Debug/net10.0/GTDApp.dll",
-            "args": [],
-            "cwd": "${workspaceFolder}/src/GTDApp",
-            "stopAtEntry": false,
-            "env": {
-                "ASPNETCORE_ENVIRONMENT": "Development",
-                "ASPNETCORE_URLS": "http://localhost:5272"
-            }
-        },
-        {
-            "name": "Watch (hot reload)",
-            "type": "coreclr",
-            "request": "launch",
-            "preLaunchTask": "Start Chrome Debug",
-            "program": "dotnet",
-            "args": [
-                "watch",
-                "run",
-                "--project",
-                "${workspaceFolder}/src/GTDApp",
-                "--",
-                "--urls",
-                "https://localhost:7027"
-            ],
-            "cwd": "${workspaceFolder}/src/GTDApp",
-            "console": "integratedTerminal",
-            "env": {
-                "ASPNETCORE_ENVIRONMENT": "Development",
-                "DOTNET_WATCH_RESTART_ON_RUDE_EDIT": "true",
-                "DOTNET_WATCH_SUPPRESS_BROWSER_REFRESH": "true"
-            }
-        },
-        {
-            "name": "Attach to Running App",
+            "name": "Attach to Backend",
             "type": "coreclr",
             "request": "attach",
-            "processName": "GTDApp"
+            "processName": "GTDApp",
+            "presentation": {
+                "order": 3
+            }
         }
     ]
 }
