@@ -37,35 +37,27 @@ export function QuickCaptureInput() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="ir-quick-capture">
-      <div className="ir-quick-capture-wrapper">
-        <input
-          ref={inputRef}
-          type="text"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          onKeyDown={handleKeyDown}
-          placeholder="Quick capture... (press / to focus)"
-          className="ir-input ir-quick-capture-input"
-          disabled={createItem.isPending}
-        />
-        {value && (
-          <button
-            type="submit"
-            className="ir-btn ir-btn-primary ir-btn-sm ir-quick-capture-submit"
-            disabled={createItem.isPending}
-          >
-            {createItem.isPending ? 'Adding...' : 'Add'}
-          </button>
-        )}
-      </div>
-      {!isFocused && !value && (
-        <span className="ir-quick-capture-hint">
-          Press <kbd className="ir-kbd">/</kbd> to capture
-        </span>
-      )}
+    <form onSubmit={handleSubmit} className="ir-quick-capture-form">
+      <input
+        ref={inputRef}
+        type="text"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        onKeyDown={handleKeyDown}
+        placeholder="Quick capture... (@context, +project, 5min, !high)"
+        className="ir-input"
+        disabled={createItem.isPending}
+        style={{ flex: 1 }}
+      />
+      <button
+        type="submit"
+        disabled={createItem.isPending || !value.trim()}
+        className="ir-btn ir-btn-primary"
+      >
+        {createItem.isPending ? 'Adding...' : 'Add'}
+      </button>
     </form>
   )
 }

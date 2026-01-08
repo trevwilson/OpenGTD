@@ -1,5 +1,6 @@
-import { createHashRouter, Navigate } from 'react-router-dom'
+import { createHashRouter } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { HomePage } from './features/home/HomePage'
 import { InboxPage } from './features/inbox/InboxPage'
 import { ProcessPage } from './features/processing/ProcessPage'
 import { NextActionsPage } from './features/actions/NextActionsPage'
@@ -25,7 +26,7 @@ export const router = createHashRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/inbox" replace />,
+        element: <HomePage />,
       },
       {
         path: 'inbox',

@@ -7,7 +7,7 @@ interface IrPageWrapperProps extends HTMLAttributes<HTMLDivElement> {
 
 export function IrPageWrapper({ className, children, ...props }: IrPageWrapperProps) {
   return (
-    <div className={clsx('theme-ink-refined p-6', className)} {...props}>
+    <div className={clsx('theme-ink-refined ir-page', className)} {...props}>
       {children}
     </div>
   )

@@ -23,21 +23,19 @@ export function IrHeader({
   ...props
 }: IrHeaderProps) {
   return (
-    <header className={clsx('ir-header', className)} {...props}>
-      <div className="ir-header-left">
+    <div className={clsx('ir-page-header', className)} {...props}>
+      <div>
         {backLink && (
           <Link to={backLink} className="ir-back-link">
             <ArrowLeft className="w-4 h-4" />
             {backLabel && <span>{backLabel}</span>}
           </Link>
         )}
-        <div>
-          <h1>{title}</h1>
-          {subtitle && <span className="ir-header-subtitle">{subtitle}</span>}
-          {count !== undefined && <span className="ir-count">{count} items</span>}
-        </div>
+        <h1 className="ir-page-title">{title}</h1>
+        {subtitle && <p className="ir-page-subtitle">{subtitle}</p>}
+        {count !== undefined && <p className="ir-page-subtitle">{count} items</p>}
       </div>
-      {children && <div className="ir-header-actions">{children}</div>}
-    </header>
+      {children && <div className="ir-page-actions">{children}</div>}
+    </div>
   )
 }

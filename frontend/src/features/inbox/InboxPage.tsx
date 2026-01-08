@@ -96,7 +96,7 @@ export function InboxPage() {
 
   return (
     <IrPageWrapper>
-      <IrHeader title="Inbox" subtitle={`${filteredItems.length} items`}>
+      <IrHeader title="Inbox" count={filteredItems.length}>
         {items.length > 0 && (
           <IrButton onClick={() => navigate('/process')}>Process All</IrButton>
         )}
