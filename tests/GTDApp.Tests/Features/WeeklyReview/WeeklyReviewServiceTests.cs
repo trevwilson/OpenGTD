@@ -3,41 +3,34 @@ using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
 using GTDApp.Features.SomedayMaybe;
 using GTDApp.Features.WeeklyReview;
-using GTDApp.Shared.Persistence;
 using GTDApp.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Moq;
 
 namespace GTDApp.Tests.Features.WeeklyReview;
 
 /// <summary>
 /// Unit tests for WeeklyReviewService.
 /// </summary>
-public class WeeklyReviewServiceTests : IDisposable
+public class WeeklyReviewServiceTests : ServiceTestBase
 {
-    private readonly string _databaseName;
-    private readonly GTDDbContext _context;
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
-    private readonly Mock<ILogger<WeeklyReviewService>> _loggerMock;
-    private readonly Mock<IInboxService> _inboxServiceMock;
-    private readonly Mock<IProjectService> _projectServiceMock;
-    private readonly Mock<IActionService> _actionServiceMock;
-    private readonly Mock<ISomedayMaybeService> _somedayMaybeServiceMock;
-    private readonly WeeklyReviewService _service;
+    private Mock<ILogger<WeeklyReviewService>> _loggerMock = null!;
+    private Mock<IInboxService> _inboxServiceMock = null!;
+    private Mock<IProjectService> _projectServiceMock = null!;
+    private Mock<IActionService> _actionServiceMock = null!;
+    private Mock<ISomedayMaybeService> _somedayMaybeServiceMock = null!;
+    private WeeklyReviewService _service = null!;
 
-    public WeeklyReviewServiceTests()
+    [Before(Test)]
+    public void SetUpMocks()
     {
-        _databaseName = Guid.NewGuid().ToString();
-        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
-        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<WeeklyReviewService>>();
         _inboxServiceMock = new Mock<IInboxService>();
         _projectServiceMock = new Mock<IProjectService>();
         _actionServiceMock = new Mock<IActionService>();
         _somedayMaybeServiceMock = new Mock<ISomedayMaybeService>();
         _service = new WeeklyReviewService(
-            _contextFactory,
+            ContextFactory,
             _inboxServiceMock.Object,
             _projectServiceMock.Object,
             _actionServiceMock.Object,
@@ -463,8 +456,8 @@ public class WeeklyReviewServiceTests : IDisposable
             CreatedAt = DateTime.UtcNow.AddDays(-7)
         };
 
-        _context.ReviewLogs.AddRange(reviewLog1, reviewLog2);
-        await _context.SaveChangesAsync();
+        Context.ReviewLogs.AddRange(reviewLog1, reviewLog2);
+        await Context.SaveChangesAsync();
 
         _inboxServiceMock
             .Setup(x => x.GetUnprocessedCountAsync())
@@ -582,15 +575,10 @@ public class WeeklyReviewServiceTests : IDisposable
         await _service.MarkReviewCompleteAsync();
 
         // Assert
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var reviewLogs = await assertContext.ReviewLogs.ToListAsync();
         reviewLogs.Should().HaveCount(1);
         reviewLogs[0].ReviewDate.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
-    }
-
-    public void Dispose()
-    {
-        _context.Dispose();
     }
 }
 

@@ -9,6 +9,7 @@ using GTDApp.Shared;
 using GTDApp.Shared.Persistence;
 using GTDApp.Shared.Validation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace GTDApp.Features.Processing;
 
@@ -29,6 +30,63 @@ public class ProcessingService : IProcessingService
         _inboxService = inboxService;
         _actionValidator = actionValidator;
         _logger = logger;
+    }
+
+    /// <summary>
+    /// Begins a transaction only if not already in one.
+    /// Returns a TransactionScope that handles commit/rollback appropriately.
+    /// This allows the service to work both standalone and within an ambient transaction (e.g., tests).
+    /// </summary>
+    private static async Task<TransactionScope> BeginTransactionIfNeededAsync(GTDDbContext context)
+    {
+        var existingTransaction = context.Database.CurrentTransaction;
+        if (existingTransaction != null)
+        {
+            // Already in a transaction - return a no-op scope
+            return new TransactionScope(null, ownsTransaction: false);
+        }
+
+        var transaction = await context.Database.BeginTransactionAsync();
+        return new TransactionScope(transaction, ownsTransaction: true);
+    }
+
+    /// <summary>
+    /// Manages transaction lifecycle, only committing/disposing if we own the transaction.
+    /// </summary>
+    private readonly struct TransactionScope : IAsyncDisposable
+    {
+        private readonly IDbContextTransaction? _transaction;
+        private readonly bool _ownsTransaction;
+
+        public TransactionScope(IDbContextTransaction? transaction, bool ownsTransaction)
+        {
+            _transaction = transaction;
+            _ownsTransaction = ownsTransaction;
+        }
+
+        public async Task CommitAsync()
+        {
+            if (_ownsTransaction && _transaction != null)
+            {
+                await _transaction.CommitAsync();
+            }
+        }
+
+        public async Task RollbackAsync()
+        {
+            if (_ownsTransaction && _transaction != null)
+            {
+                await _transaction.RollbackAsync();
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_ownsTransaction && _transaction != null)
+            {
+                await _transaction.DisposeAsync();
+            }
+        }
     }
 
     public async Task<ProcessingResultDto> ConvertToActionAsync(ConvertToActionDto dto)
@@ -81,7 +139,7 @@ public class ProcessingService : IProcessingService
         }
 
         // Use explicit transaction to ensure atomicity - prevents duplicate actions on concurrent attempts
-        await using var transaction = await context.Database.BeginTransactionAsync();
+        await using var transaction = await BeginTransactionIfNeededAsync(context);
         try
         {
             var actionItem = new ActionItem
@@ -156,7 +214,7 @@ public class ProcessingService : IProcessingService
         }
 
         // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
-        await using var transaction = await context.Database.BeginTransactionAsync();
+        await using var transaction = await BeginTransactionIfNeededAsync(context);
         try
         {
             var project = new Project
@@ -241,7 +299,7 @@ public class ProcessingService : IProcessingService
         }
 
         // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
-        await using var transaction = await context.Database.BeginTransactionAsync();
+        await using var transaction = await BeginTransactionIfNeededAsync(context);
         try
         {
             var somedayItem = new SomedayMaybeItem
@@ -303,7 +361,7 @@ public class ProcessingService : IProcessingService
         }
 
         // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
-        await using var transaction = await context.Database.BeginTransactionAsync();
+        await using var transaction = await BeginTransactionIfNeededAsync(context);
         try
         {
             var referenceItem = new ReferenceItem

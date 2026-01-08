@@ -2,9 +2,7 @@ using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
 using GTDApp.Shared.Exceptions;
-using GTDApp.Shared.Persistence;
 using GTDApp.Tests.Helpers;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace GTDApp.Tests.Features.Inbox;
@@ -12,22 +10,17 @@ namespace GTDApp.Tests.Features.Inbox;
 /// <summary>
 /// Unit tests for InboxService.
 /// </summary>
-public class InboxServiceTests : IDisposable
+public class InboxServiceTests : ServiceTestBase
 {
-    private readonly string _databaseName;
-    private readonly GTDDbContext _context;
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
-    private readonly Mock<ILogger<InboxService>> _loggerMock;
-    private readonly Mock<IContextService> _contextServiceMock;
-    private readonly Mock<IProjectService> _projectServiceMock;
-    private readonly IInboxParserService _parser;
-    private readonly InboxService _service;
+    private Mock<ILogger<InboxService>> _loggerMock = null!;
+    private Mock<IContextService> _contextServiceMock = null!;
+    private Mock<IProjectService> _projectServiceMock = null!;
+    private IInboxParserService _parser = null!;
+    private InboxService _service = null!;
 
-    public InboxServiceTests()
+    [Before(Test)]
+    public void SetUpMocks()
     {
-        _databaseName = Guid.NewGuid().ToString();
-        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
-        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<InboxService>>();
         _contextServiceMock = new Mock<IContextService>();
         _projectServiceMock = new Mock<IProjectService>();
@@ -40,7 +33,7 @@ public class InboxServiceTests : IDisposable
             .ReturnsAsync(new List<ProjectDto>());
 
         _service = new InboxService(
-            _contextFactory,
+            ContextFactory,
             _parser,
             _contextServiceMock.Object,
             _projectServiceMock.Object,
@@ -55,8 +48,8 @@ public class InboxServiceTests : IDisposable
         var item2 = TestDataBuilder.CreateInboxItem("Item 2");
         var item3 = TestDataBuilder.CreateInboxItem("Item 3");
 
-        _context.InboxItems.AddRange(item1, item2, item3);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.AddRange(item1, item2, item3);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetUnprocessedItemsAsync();
@@ -81,8 +74,8 @@ public class InboxServiceTests : IDisposable
         var item3 = TestDataBuilder.CreateInboxItem("Third");
         item3.CapturedAt = DateTime.UtcNow;
 
-        _context.InboxItems.AddRange(item1, item2, item3);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.AddRange(item1, item2, item3);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetUnprocessedItemsAsync();
@@ -104,8 +97,8 @@ public class InboxServiceTests : IDisposable
         var item2 = TestDataBuilder.CreateInboxItem("Second");
         item2.CapturedAt = DateTime.UtcNow;
 
-        _context.InboxItems.AddRange(item1, item2);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.AddRange(item1, item2);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetNextUnprocessedItemAsync();
@@ -130,8 +123,8 @@ public class InboxServiceTests : IDisposable
     {
         // Arrange
         var item = TestDataBuilder.CreateInboxItem("Test Item");
-        _context.InboxItems.Add(item);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(item);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetByIdAsync(item.Id);
@@ -164,7 +157,7 @@ public class InboxServiceTests : IDisposable
         result.Description.Should().Be("Description");
         result.Type.Should().Be(InboxItemType.Note.ToString());
 
-        var savedItem = await _context.InboxItems.FindAsync(result.Id);
+        var savedItem = await Context.InboxItems.FindAsync(result.Id);
         savedItem.Should().NotBeNull();
         savedItem!.Title.Should().Be("New Item");
     }
@@ -201,15 +194,15 @@ public class InboxServiceTests : IDisposable
     {
         // Arrange
         var item = TestDataBuilder.CreateInboxItem("To Delete");
-        _context.InboxItems.Add(item);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(item);
+        await Context.SaveChangesAsync();
 
         // Act
         await _service.DeleteAsync(item.Id);
 
         // Assert
         // Use a fresh context to verify database state (matches production behavior)
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var deletedItem = await assertContext.InboxItems.FindAsync(item.Id);
         deletedItem.Should().BeNull();
     }
@@ -255,8 +248,8 @@ public class InboxServiceTests : IDisposable
         var item1 = TestDataBuilder.CreateInboxItem("Item 1");
         var item2 = TestDataBuilder.CreateInboxItem("Item 2");
 
-        _context.InboxItems.AddRange(item1, item2);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.AddRange(item1, item2);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetUnprocessedCountAsync();
@@ -277,9 +270,4 @@ public class InboxServiceTests : IDisposable
 
     // Note: OnChange event tests removed - state notifications now handled by Fluxor
     // See InboxReducersTests for state management tests
-
-    public void Dispose()
-    {
-        _context.Dispose();
-    }
 }

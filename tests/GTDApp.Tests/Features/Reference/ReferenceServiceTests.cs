@@ -4,28 +4,22 @@ using GTDApp.Shared.Persistence;
 using GTDApp.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Moq;
 
 namespace GTDApp.Tests.Features.Reference;
 
 /// <summary>
 /// Unit tests for ReferenceService.
 /// </summary>
-public class ReferenceServiceTests : IDisposable
+public class ReferenceServiceTests : ServiceTestBase
 {
-    private readonly string _databaseName;
-    private readonly GTDDbContext _context;
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
-    private readonly Mock<ILogger<ReferenceService>> _loggerMock;
-    private readonly ReferenceService _service;
+    private Mock<ILogger<ReferenceService>> _loggerMock = null!;
+    private ReferenceService _service = null!;
 
-    public ReferenceServiceTests()
+    [Before(Test)]
+    public void SetUpMocks()
     {
-        _databaseName = Guid.NewGuid().ToString();
-        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
-        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<ReferenceService>>();
-        _service = new ReferenceService(_contextFactory, _loggerMock.Object);
+        _service = new ReferenceService(ContextFactory, _loggerMock.Object);
     }
 
     #region GetAllAsync Tests
@@ -36,8 +30,8 @@ public class ReferenceServiceTests : IDisposable
         // Arrange
         var item1 = new ReferenceItem { Title = "Item 1", FilePath = "https://example.com/1", CreatedAt = DateTime.UtcNow };
         var item2 = new ReferenceItem { Title = "Item 2", FilePath = "https://example.com/2", CreatedAt = DateTime.UtcNow };
-        _context.ReferenceItems.AddRange(item1, item2);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.AddRange(item1, item2);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllAsync();
@@ -54,21 +48,21 @@ public class ReferenceServiceTests : IDisposable
         // Arrange
         var tag1 = new Tag { Name = "recipes" };
         var tag2 = new Tag { Name = "documentation" };
-        _context.Tags.AddRange(tag1, tag2);
-        await _context.SaveChangesAsync();
+        Context.Tags.AddRange(tag1, tag2);
+        await Context.SaveChangesAsync();
 
         var item1 = new ReferenceItem { Title = "Recipe 1", CreatedAt = DateTime.UtcNow };
         var item2 = new ReferenceItem { Title = "Doc 1", CreatedAt = DateTime.UtcNow };
         var item3 = new ReferenceItem { Title = "Recipe 2", CreatedAt = DateTime.UtcNow };
-        _context.ReferenceItems.AddRange(item1, item2, item3);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.AddRange(item1, item2, item3);
+        await Context.SaveChangesAsync();
 
-        _context.ReferenceTags.AddRange(
+        Context.ReferenceTags.AddRange(
             new ReferenceTag { ReferenceItemId = item1.Id, TagId = tag1.Id },
             new ReferenceTag { ReferenceItemId = item2.Id, TagId = tag2.Id },
             new ReferenceTag { ReferenceItemId = item3.Id, TagId = tag1.Id }
         );
-        await _context.SaveChangesAsync();
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllAsync(tagFilter: "recipes");
@@ -87,8 +81,8 @@ public class ReferenceServiceTests : IDisposable
         var item1 = new ReferenceItem { Title = "Italian Pasta Recipe", CreatedAt = DateTime.UtcNow };
         var item2 = new ReferenceItem { Title = "French Cooking Guide", CreatedAt = DateTime.UtcNow };
         var item3 = new ReferenceItem { Title = "Japanese Cuisine", CreatedAt = DateTime.UtcNow };
-        _context.ReferenceItems.AddRange(item1, item2, item3);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.AddRange(item1, item2, item3);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllAsync(searchText: "pasta");
@@ -104,8 +98,8 @@ public class ReferenceServiceTests : IDisposable
         // Arrange
         var item1 = new ReferenceItem { Title = "Recipe 1", Description = "A delicious pasta dish", CreatedAt = DateTime.UtcNow };
         var item2 = new ReferenceItem { Title = "Recipe 2", Description = "A tasty salad", CreatedAt = DateTime.UtcNow };
-        _context.ReferenceItems.AddRange(item1, item2);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.AddRange(item1, item2);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllAsync(searchText: "pasta");
@@ -120,16 +114,16 @@ public class ReferenceServiceTests : IDisposable
     {
         // Arrange
         var tag = new Tag { Name = "italian-cuisine" };
-        _context.Tags.Add(tag);
-        await _context.SaveChangesAsync();
+        Context.Tags.Add(tag);
+        await Context.SaveChangesAsync();
 
         var item1 = new ReferenceItem { Title = "Recipe 1", CreatedAt = DateTime.UtcNow };
         var item2 = new ReferenceItem { Title = "Recipe 2", CreatedAt = DateTime.UtcNow };
-        _context.ReferenceItems.AddRange(item1, item2);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.AddRange(item1, item2);
+        await Context.SaveChangesAsync();
 
-        _context.ReferenceTags.Add(new ReferenceTag { ReferenceItemId = item1.Id, TagId = tag.Id });
-        await _context.SaveChangesAsync();
+        Context.ReferenceTags.Add(new ReferenceTag { ReferenceItemId = item1.Id, TagId = tag.Id });
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllAsync(searchText: "italian");
@@ -147,8 +141,8 @@ public class ReferenceServiceTests : IDisposable
         var item1 = new ReferenceItem { Title = "Oldest", CreatedAt = now.AddDays(-10), ModifiedAt = now.AddDays(-10) };
         var item2 = new ReferenceItem { Title = "Middle", CreatedAt = now.AddDays(-5), ModifiedAt = now.AddDays(-5) };
         var item3 = new ReferenceItem { Title = "Newest", CreatedAt = now.AddDays(-1), ModifiedAt = now.AddDays(-1) };
-        _context.ReferenceItems.AddRange(item1, item2, item3);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.AddRange(item1, item2, item3);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllAsync();
@@ -166,18 +160,18 @@ public class ReferenceServiceTests : IDisposable
         // Arrange
         var tag1 = new Tag { Name = "cooking" };
         var tag2 = new Tag { Name = "italian" };
-        _context.Tags.AddRange(tag1, tag2);
-        await _context.SaveChangesAsync();
+        Context.Tags.AddRange(tag1, tag2);
+        await Context.SaveChangesAsync();
 
         var item = new ReferenceItem { Title = "Recipe", CreatedAt = DateTime.UtcNow };
-        _context.ReferenceItems.Add(item);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.Add(item);
+        await Context.SaveChangesAsync();
 
-        _context.ReferenceTags.AddRange(
+        Context.ReferenceTags.AddRange(
             new ReferenceTag { ReferenceItemId = item.Id, TagId = tag1.Id },
             new ReferenceTag { ReferenceItemId = item.Id, TagId = tag2.Id }
         );
-        await _context.SaveChangesAsync();
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllAsync();
@@ -198,8 +192,8 @@ public class ReferenceServiceTests : IDisposable
     {
         // Arrange
         var tag = new Tag { Name = "test-tag" };
-        _context.Tags.Add(tag);
-        await _context.SaveChangesAsync();
+        Context.Tags.Add(tag);
+        await Context.SaveChangesAsync();
 
         var item = new ReferenceItem
         {
@@ -208,11 +202,11 @@ public class ReferenceServiceTests : IDisposable
             FilePath = "https://example.com/doc",
             CreatedAt = DateTime.UtcNow
         };
-        _context.ReferenceItems.Add(item);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.Add(item);
+        await Context.SaveChangesAsync();
 
-        _context.ReferenceTags.Add(new ReferenceTag { ReferenceItemId = item.Id, TagId = tag.Id });
-        await _context.SaveChangesAsync();
+        Context.ReferenceTags.Add(new ReferenceTag { ReferenceItemId = item.Id, TagId = tag.Id });
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetByIdAsync(item.Id);
@@ -266,7 +260,7 @@ public class ReferenceServiceTests : IDisposable
         result.Tags.Should().Contain("tag2");
 
         // Verify tags were created
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var tags = await assertContext.Tags.ToListAsync();
         tags.Should().Contain(t => t.Name == "tag1");
         tags.Should().Contain(t => t.Name == "tag2");
@@ -295,8 +289,8 @@ public class ReferenceServiceTests : IDisposable
     {
         // Arrange
         var existingTag = new Tag { Name = "existing" };
-        _context.Tags.Add(existingTag);
-        await _context.SaveChangesAsync();
+        Context.Tags.Add(existingTag);
+        await Context.SaveChangesAsync();
 
         var dto = new UpdateReferenceItemDto
         {
@@ -310,7 +304,7 @@ public class ReferenceServiceTests : IDisposable
         // Assert
         result.Tags.Should().HaveCount(2);
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var tags = await assertContext.Tags.ToListAsync();
         tags.Should().HaveCount(2);  // Only 2 tags total, not 3
     }
@@ -330,8 +324,8 @@ public class ReferenceServiceTests : IDisposable
             FilePath = "https://example.com/old",
             CreatedAt = DateTime.UtcNow
         };
-        _context.ReferenceItems.Add(item);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.Add(item);
+        await Context.SaveChangesAsync();
 
         var dto = new UpdateReferenceItemDto
         {
@@ -349,7 +343,7 @@ public class ReferenceServiceTests : IDisposable
         result.Description.Should().Be("Updated Description");
         result.Url.Should().Be("https://example.com/new");
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var updated = await assertContext.ReferenceItems.FindAsync(item.Id);
         updated!.Title.Should().Be("Updated");
     }
@@ -360,18 +354,18 @@ public class ReferenceServiceTests : IDisposable
         // Arrange
         var tag1 = new Tag { Name = "old-tag" };
         var tag2 = new Tag { Name = "keep-tag" };
-        _context.Tags.AddRange(tag1, tag2);
-        await _context.SaveChangesAsync();
+        Context.Tags.AddRange(tag1, tag2);
+        await Context.SaveChangesAsync();
 
         var item = new ReferenceItem { Title = "Reference", CreatedAt = DateTime.UtcNow };
-        _context.ReferenceItems.Add(item);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.Add(item);
+        await Context.SaveChangesAsync();
 
-        _context.ReferenceTags.AddRange(
+        Context.ReferenceTags.AddRange(
             new ReferenceTag { ReferenceItemId = item.Id, TagId = tag1.Id },
             new ReferenceTag { ReferenceItemId = item.Id, TagId = tag2.Id }
         );
-        await _context.SaveChangesAsync();
+        await Context.SaveChangesAsync();
 
         var dto = new UpdateReferenceItemDto
         {
@@ -411,21 +405,21 @@ public class ReferenceServiceTests : IDisposable
     {
         // Arrange
         var tag = new Tag { Name = "test-tag" };
-        _context.Tags.Add(tag);
-        await _context.SaveChangesAsync();
+        Context.Tags.Add(tag);
+        await Context.SaveChangesAsync();
 
         var item = new ReferenceItem { Title = "To Delete", CreatedAt = DateTime.UtcNow };
-        _context.ReferenceItems.Add(item);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.Add(item);
+        await Context.SaveChangesAsync();
 
-        _context.ReferenceTags.Add(new ReferenceTag { ReferenceItemId = item.Id, TagId = tag.Id });
-        await _context.SaveChangesAsync();
+        Context.ReferenceTags.Add(new ReferenceTag { ReferenceItemId = item.Id, TagId = tag.Id });
+        await Context.SaveChangesAsync();
 
         // Act
         await _service.DeleteAsync(item.Id);
 
         // Assert
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var deleted = await assertContext.ReferenceItems.FindAsync(item.Id);
         deleted.Should().BeNull();
 
@@ -460,22 +454,22 @@ public class ReferenceServiceTests : IDisposable
         var tag1 = new Tag { Name = "popular" };
         var tag2 = new Tag { Name = "rare" };
         var tag3 = new Tag { Name = "unused" };
-        _context.Tags.AddRange(tag1, tag2, tag3);
-        await _context.SaveChangesAsync();
+        Context.Tags.AddRange(tag1, tag2, tag3);
+        await Context.SaveChangesAsync();
 
         var item1 = new ReferenceItem { Title = "Item 1", CreatedAt = DateTime.UtcNow };
         var item2 = new ReferenceItem { Title = "Item 2", CreatedAt = DateTime.UtcNow };
         var item3 = new ReferenceItem { Title = "Item 3", CreatedAt = DateTime.UtcNow };
-        _context.ReferenceItems.AddRange(item1, item2, item3);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.AddRange(item1, item2, item3);
+        await Context.SaveChangesAsync();
 
-        _context.ReferenceTags.AddRange(
+        Context.ReferenceTags.AddRange(
             new ReferenceTag { ReferenceItemId = item1.Id, TagId = tag1.Id },
             new ReferenceTag { ReferenceItemId = item2.Id, TagId = tag1.Id },
             new ReferenceTag { ReferenceItemId = item3.Id, TagId = tag1.Id },
             new ReferenceTag { ReferenceItemId = item1.Id, TagId = tag2.Id }
         );
-        await _context.SaveChangesAsync();
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllTagsAsync();
@@ -497,12 +491,12 @@ public class ReferenceServiceTests : IDisposable
     public async Task GetAllTagsAsync_OrdersByNameAscending()
     {
         // Arrange
-        _context.Tags.AddRange(
+        Context.Tags.AddRange(
             new Tag { Name = "zebra" },
             new Tag { Name = "apple" },
             new Tag { Name = "mango" }
         );
-        await _context.SaveChangesAsync();
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllTagsAsync();
@@ -515,9 +509,4 @@ public class ReferenceServiceTests : IDisposable
     }
 
     #endregion
-
-    public void Dispose()
-    {
-        _context.Dispose();
-    }
 }

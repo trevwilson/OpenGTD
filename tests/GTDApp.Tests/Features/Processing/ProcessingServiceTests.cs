@@ -5,49 +5,45 @@ using GTDApp.Features.Inbox;
 using GTDApp.Features.Processing;
 using GTDApp.Features.Projects;
 using GTDApp.Shared;
-using GTDApp.Shared.Persistence;
 using GTDApp.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Moq;
 
 namespace GTDApp.Tests.Features.Processing;
 
 /// <summary>
 /// Unit tests for ProcessingService.
 /// </summary>
-public class ProcessingServiceTests : IDisposable
+public class ProcessingServiceTests : ServiceTestBase
 {
-    private readonly GTDDbContext _context;
-    private readonly Mock<ILogger<ProcessingService>> _loggerMock;
-    private readonly IInboxService _inboxService;
-    private readonly IValidator<ActionItemDto> _actionValidator;
-    private readonly ProcessingService _service;
+    private Mock<ILogger<ProcessingService>> _loggerMock = null!;
+    private Mock<IContextService> _contextServiceMock = null!;
+    private Mock<IProjectService> _projectServiceMock = null!;
+    private IInboxService _inboxService = null!;
+    private IValidator<ActionItemDto> _actionValidator = null!;
+    private ProcessingService _service = null!;
 
-    private readonly string _databaseName;
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
-
-    public ProcessingServiceTests()
+    [Before(Test)]
+    public void SetUpMocks()
     {
-        _databaseName = Guid.NewGuid().ToString();
-        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
-        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<ProcessingService>>();
+        _contextServiceMock = new Mock<IContextService>();
+        _projectServiceMock = new Mock<IProjectService>();
 
-        // Setup mocks for InboxService dependencies
-        var contextServiceMock = new Mock<IContextService>();
-        var projectServiceMock = new Mock<IProjectService>();
-        contextServiceMock.Setup(x => x.GetActiveContextsAsync()).ReturnsAsync(new List<ContextDto>());
-        projectServiceMock.Setup(x => x.GetActiveProjectsAsync()).ReturnsAsync(new List<ProjectDto>());
+        // Setup mock returns for empty lists (no contexts/projects by default)
+        _contextServiceMock.Setup(x => x.GetActiveContextsAsync())
+            .ReturnsAsync(new List<ContextDto>());
+        _projectServiceMock.Setup(x => x.GetActiveProjectsAsync())
+            .ReturnsAsync(new List<ProjectDto>());
 
         _inboxService = new InboxService(
-            _contextFactory,
+            ContextFactory,
             new InboxParserService(),
-            contextServiceMock.Object,
-            projectServiceMock.Object,
+            _contextServiceMock.Object,
+            _projectServiceMock.Object,
             Mock.Of<ILogger<InboxService>>());
         _actionValidator = new ActionItemDtoValidator();
-        _service = new ProcessingService(_contextFactory, _inboxService, _actionValidator, _loggerMock.Object);
+        _service = new ProcessingService(ContextFactory, _inboxService, _actionValidator, _loggerMock.Object);
     }
 
     [Test]
@@ -58,8 +54,8 @@ public class ProcessingServiceTests : IDisposable
         inboxItem.SourcePath = "https://example.com/source";
         inboxItem.ExternalId = "ext-123";
         inboxItem.ExternalSource = "TestSource";
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "New Action");
 
@@ -72,7 +68,7 @@ public class ProcessingServiceTests : IDisposable
         result.ResultingEntityId.Should().NotBeNull();
 
         // Use a fresh context to verify database state
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Action item should exist with source metadata
         var actionItem = await assertContext.ActionItems.FindAsync(result.ResultingEntityId);
@@ -107,8 +103,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "");
 
@@ -127,8 +123,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "Valid Title");
         dto.StartDate = new DateTime(2025, 1, 15);
@@ -150,8 +146,8 @@ public class ProcessingServiceTests : IDisposable
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
         inboxItem.SourcePath = "/documents/project-idea.pdf";
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = TestDataBuilder.CreateConvertToProjectDto(inboxItem.Id, "New Project");
 
@@ -163,7 +159,7 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.ConvertedToProject);
         result.ResultingEntityId.Should().NotBeNull();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Project should exist with source metadata
         var project = await assertContext.Projects.FindAsync(result.ResultingEntityId);
@@ -182,8 +178,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = TestDataBuilder.CreateConvertToProjectDto(inboxItem.Id, "New Project");
         dto.InitialActionTitle = "First Action";
@@ -194,7 +190,7 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Success.Should().BeTrue();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var project = await assertContext.Projects.FindAsync(result.ResultingEntityId);
         var initialAction = await assertContext.ActionItems
             .FirstOrDefaultAsync(a => a.ProjectId == project!.Id);
@@ -224,8 +220,8 @@ public class ProcessingServiceTests : IDisposable
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
         inboxItem.ExternalId = "someday-ext-id";
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = new ConvertToSomedayMaybeDto
         {
@@ -243,7 +239,7 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.SomedayMaybe);
         result.ResultingEntityId.Should().NotBeNull();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Someday/Maybe item should exist with source metadata
         var somedayItem = await assertContext.SomedayMaybeItems.FindAsync(result.ResultingEntityId);
@@ -262,13 +258,13 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Item with attachments");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var attachment1 = TestDataBuilder.CreateAttachment("doc1.pdf", inboxItemId: inboxItem.Id);
         var attachment2 = TestDataBuilder.CreateAttachment("doc2.pdf", inboxItemId: inboxItem.Id);
-        _context.Attachments.AddRange(attachment1, attachment2);
-        await _context.SaveChangesAsync();
+        Context.Attachments.AddRange(attachment1, attachment2);
+        await Context.SaveChangesAsync();
 
         var dto = new ConvertToSomedayMaybeDto
         {
@@ -283,7 +279,7 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Success.Should().BeTrue();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Attachments should be transferred to the someday/maybe item
         var somedayAttachments = await assertContext.Attachments
@@ -310,8 +306,8 @@ public class ProcessingServiceTests : IDisposable
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
         inboxItem.SourcePath = "/path/to/file";
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = new ConvertToReferenceDto
         {
@@ -330,7 +326,7 @@ public class ProcessingServiceTests : IDisposable
         result.Outcome.Should().Be(ProcessingOutcome.Reference);
         result.ResultingEntityId.Should().NotBeNull();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Reference item should exist with source metadata
         var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
@@ -349,8 +345,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = new ConvertToReferenceDto
         {
@@ -365,7 +361,7 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Success.Should().BeTrue();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
         var tags = await assertContext.Tags.Where(t => t.Name == "tag1" || t.Name == "tag2").ToListAsync();
 
@@ -384,8 +380,8 @@ public class ProcessingServiceTests : IDisposable
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
         inboxItem.SourcePath = "/original/path";
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = new ConvertToReferenceDto
         {
@@ -400,7 +396,7 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Success.Should().BeTrue();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
         referenceItem!.FilePath.Should().Be("/original/path");
     }
@@ -410,13 +406,13 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Item with attachments");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var attachment1 = TestDataBuilder.CreateAttachment("doc1.pdf", inboxItemId: inboxItem.Id);
         var attachment2 = TestDataBuilder.CreateAttachment("doc2.pdf", inboxItemId: inboxItem.Id);
-        _context.Attachments.AddRange(attachment1, attachment2);
-        await _context.SaveChangesAsync();
+        Context.Attachments.AddRange(attachment1, attachment2);
+        await Context.SaveChangesAsync();
 
         var dto = new ConvertToReferenceDto
         {
@@ -430,7 +426,7 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Success.Should().BeTrue();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Attachments should be transferred to the reference item
         var referenceAttachments = await assertContext.Attachments
@@ -456,8 +452,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.DeleteInboxItemAsync(inboxItem.Id);
@@ -466,7 +462,7 @@ public class ProcessingServiceTests : IDisposable
         result.Success.Should().BeTrue();
         result.Outcome.Should().Be(ProcessingOutcome.Deleted);
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var deletedInboxItem = await assertContext.InboxItems.FindAsync(inboxItem.Id);
         deletedInboxItem.Should().BeNull();
     }
@@ -489,8 +485,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, ""); // Empty title
 
@@ -508,8 +504,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         // Title that is both empty (required error) won't give us multiple errors for same field
         // But we can test date validation which produces error keyed by StartDate
@@ -531,8 +527,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "");
 
@@ -548,8 +544,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange
         var inboxItem = TestDataBuilder.CreateInboxItem("Test Item");
-        _context.InboxItems.Add(inboxItem);
-        await _context.SaveChangesAsync();
+        Context.InboxItems.Add(inboxItem);
+        await Context.SaveChangesAsync();
 
         var dto = TestDataBuilder.CreateConvertToActionDto(inboxItem.Id, "Valid Title");
 
@@ -569,8 +565,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange - Create an action item to represent what was created during processing
         var actionItem = TestDataBuilder.CreateActionItem("Converted Action");
-        _context.ActionItems.Add(actionItem);
-        await _context.SaveChangesAsync();
+        Context.ActionItems.Add(actionItem);
+        await Context.SaveChangesAsync();
 
         var originalInboxDto = new InboxItemDto
         {
@@ -599,7 +595,7 @@ public class ProcessingServiceTests : IDisposable
         result.Description.Should().Be("Original description");
         result.Type.Should().Be("Note");
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Action should be deleted
         var deletedAction = await assertContext.ActionItems.FindAsync(actionItem.Id);
@@ -616,12 +612,12 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange - Create a project with an initial action
         var project = TestDataBuilder.CreateProject("Converted Project");
-        _context.Projects.Add(project);
-        await _context.SaveChangesAsync();
+        Context.Projects.Add(project);
+        await Context.SaveChangesAsync();
 
         var initialAction = TestDataBuilder.CreateActionItem("Initial Action", projectId: project.Id);
-        _context.ActionItems.Add(initialAction);
-        await _context.SaveChangesAsync();
+        Context.ActionItems.Add(initialAction);
+        await Context.SaveChangesAsync();
 
         var originalInboxDto = new InboxItemDto
         {
@@ -645,7 +641,7 @@ public class ProcessingServiceTests : IDisposable
         result.Should().NotBeNull();
         result!.Title.Should().Be("Original Project Inbox");
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Project should be deleted
         var deletedProject = await assertContext.Projects.FindAsync(project.Id);
@@ -665,8 +661,8 @@ public class ProcessingServiceTests : IDisposable
             Title = "Someday Item",
             Category = "Dreams"
         };
-        _context.SomedayMaybeItems.Add(somedayItem);
-        await _context.SaveChangesAsync();
+        Context.SomedayMaybeItems.Add(somedayItem);
+        await Context.SaveChangesAsync();
 
         var originalInboxDto = new InboxItemDto
         {
@@ -690,7 +686,7 @@ public class ProcessingServiceTests : IDisposable
         result.Should().NotBeNull();
         result!.Title.Should().Be("Original Someday Inbox");
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var deletedSomeday = await assertContext.SomedayMaybeItems.FindAsync(somedayItem.Id);
         deletedSomeday.Should().BeNull();
     }
@@ -704,21 +700,21 @@ public class ProcessingServiceTests : IDisposable
             Title = "Reference Item",
             FilePath = "/path/to/file"
         };
-        _context.ReferenceItems.Add(referenceItem);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.Add(referenceItem);
+        await Context.SaveChangesAsync();
 
         // Add a tag relationship
         var tag = new GTDApp.Features.Reference.Tag { Name = "test-tag" };
-        _context.Tags.Add(tag);
-        await _context.SaveChangesAsync();
+        Context.Tags.Add(tag);
+        await Context.SaveChangesAsync();
 
         var referenceTag = new GTDApp.Features.Reference.ReferenceTag
         {
             ReferenceItemId = referenceItem.Id,
             TagId = tag.Id
         };
-        _context.ReferenceTags.Add(referenceTag);
-        await _context.SaveChangesAsync();
+        Context.ReferenceTags.Add(referenceTag);
+        await Context.SaveChangesAsync();
 
         var originalInboxDto = new InboxItemDto
         {
@@ -742,7 +738,7 @@ public class ProcessingServiceTests : IDisposable
         result.Should().NotBeNull();
         result!.Title.Should().Be("Original Reference Inbox");
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Reference should be deleted
         var deletedRef = await assertContext.ReferenceItems.FindAsync(referenceItem.Id);
@@ -764,14 +760,14 @@ public class ProcessingServiceTests : IDisposable
             Title = "Reference with Attachments",
             FilePath = "/path/to/file"
         };
-        _context.ReferenceItems.Add(referenceItem);
-        await _context.SaveChangesAsync();
+        Context.ReferenceItems.Add(referenceItem);
+        await Context.SaveChangesAsync();
 
         // Add attachments to the reference item
         var attachment1 = TestDataBuilder.CreateAttachment("doc1.pdf", referenceItemId: referenceItem.Id);
         var attachment2 = TestDataBuilder.CreateAttachment("doc2.pdf", referenceItemId: referenceItem.Id);
-        _context.Attachments.AddRange(attachment1, attachment2);
-        await _context.SaveChangesAsync();
+        Context.Attachments.AddRange(attachment1, attachment2);
+        await Context.SaveChangesAsync();
 
         var originalInboxDto = new InboxItemDto
         {
@@ -794,7 +790,7 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Should().NotBeNull();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Reference should be deleted
         var deletedRef = await assertContext.ReferenceItems.FindAsync(referenceItem.Id);
@@ -824,14 +820,14 @@ public class ProcessingServiceTests : IDisposable
             Title = "Someday with Attachments",
             Category = "Ideas"
         };
-        _context.SomedayMaybeItems.Add(somedayItem);
-        await _context.SaveChangesAsync();
+        Context.SomedayMaybeItems.Add(somedayItem);
+        await Context.SaveChangesAsync();
 
         // Add attachments to the someday/maybe item
         var attachment1 = TestDataBuilder.CreateAttachment("doc1.pdf", somedayMaybeItemId: somedayItem.Id);
         var attachment2 = TestDataBuilder.CreateAttachment("doc2.pdf", somedayMaybeItemId: somedayItem.Id);
-        _context.Attachments.AddRange(attachment1, attachment2);
-        await _context.SaveChangesAsync();
+        Context.Attachments.AddRange(attachment1, attachment2);
+        await Context.SaveChangesAsync();
 
         var originalInboxDto = new InboxItemDto
         {
@@ -854,7 +850,7 @@ public class ProcessingServiceTests : IDisposable
         // Assert
         result.Should().NotBeNull();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
 
         // Someday/maybe item should be deleted
         var deletedSomeday = await assertContext.SomedayMaybeItems.FindAsync(somedayItem.Id);
@@ -907,7 +903,7 @@ public class ProcessingServiceTests : IDisposable
         result.SuggestedPriority.Should().Be(Priority.High);
         result.SuggestedTimeMinutes.Should().Be(30);
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var recreatedInbox = await assertContext.InboxItems.FirstOrDefaultAsync(i => i.Title == "Deleted Inbox Item");
         recreatedInbox.Should().NotBeNull();
     }
@@ -917,8 +913,8 @@ public class ProcessingServiceTests : IDisposable
     {
         // Arrange - Delegated creates an action item just like ConvertedToAction
         var delegatedAction = TestDataBuilder.CreateActionItem("Delegated Action");
-        _context.ActionItems.Add(delegatedAction);
-        await _context.SaveChangesAsync();
+        Context.ActionItems.Add(delegatedAction);
+        await Context.SaveChangesAsync();
 
         var originalInboxDto = new InboxItemDto
         {
@@ -942,7 +938,7 @@ public class ProcessingServiceTests : IDisposable
         result.Should().NotBeNull();
         result!.Title.Should().Be("Delegated Inbox Item");
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var deletedAction = await assertContext.ActionItems.FindAsync(delegatedAction.Id);
         deletedAction.Should().BeNull();
     }
@@ -1019,15 +1015,10 @@ public class ProcessingServiceTests : IDisposable
         result.Should().NotBeNull();
         result!.Title.Should().Be("Already Deleted Entity");
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var recreatedInbox = await assertContext.InboxItems.FirstOrDefaultAsync(i => i.Title == "Already Deleted Entity");
         recreatedInbox.Should().NotBeNull();
     }
 
     #endregion
-
-    public void Dispose()
-    {
-        _context.Dispose();
-    }
 }

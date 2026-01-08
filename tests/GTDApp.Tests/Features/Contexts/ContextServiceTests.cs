@@ -1,8 +1,6 @@
 using GTDApp.Features.Contexts;
 using GTDApp.Shared.Exceptions;
-using GTDApp.Shared.Persistence;
 using GTDApp.Tests.Helpers;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace GTDApp.Tests.Features.Contexts;
@@ -10,21 +8,16 @@ namespace GTDApp.Tests.Features.Contexts;
 /// <summary>
 /// Unit tests for ContextService.
 /// </summary>
-public class ContextServiceTests : IDisposable
+public class ContextServiceTests : ServiceTestBase
 {
-    private readonly string _databaseName;
-    private readonly GTDDbContext _context;
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
-    private readonly Mock<ILogger<ContextService>> _loggerMock;
-    private readonly ContextService _service;
+    private Mock<ILogger<ContextService>> _loggerMock = null!;
+    private ContextService _service = null!;
 
-    public ContextServiceTests()
+    [Before(Test)]
+    public void SetUpMocks()
     {
-        _databaseName = Guid.NewGuid().ToString();
-        _context = TestDbContextFactory.CreateInMemoryContext(_databaseName);
-        _contextFactory = TestDbContextFactory.CreateFactory(_context, _databaseName);
         _loggerMock = new Mock<ILogger<ContextService>>();
-        _service = new ContextService(_contextFactory, _loggerMock.Object);
+        _service = new ContextService(ContextFactory, _loggerMock.Object);
     }
 
     [Test]
@@ -35,8 +28,8 @@ public class ContextServiceTests : IDisposable
         var activeContext2 = TestDataBuilder.CreateContext("@phone", isActive: true);
         var inactiveContext = TestDataBuilder.CreateContext("@errands", isActive: false);
 
-        _context.Contexts.AddRange(activeContext1, activeContext2, inactiveContext);
-        await _context.SaveChangesAsync();
+        Context.Contexts.AddRange(activeContext1, activeContext2, inactiveContext);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetActiveContextsAsync();
@@ -57,8 +50,8 @@ public class ContextServiceTests : IDisposable
         var context2 = TestDataBuilder.CreateContext("@phone", isActive: true, sortOrder: 1);
         var context3 = TestDataBuilder.CreateContext("@errands", isActive: true, sortOrder: 2);
 
-        _context.Contexts.AddRange(context1, context2, context3);
-        await _context.SaveChangesAsync();
+        Context.Contexts.AddRange(context1, context2, context3);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetActiveContextsAsync();
@@ -77,8 +70,8 @@ public class ContextServiceTests : IDisposable
         var inactiveContext1 = TestDataBuilder.CreateContext("@computer", isActive: false);
         var inactiveContext2 = TestDataBuilder.CreateContext("@phone", isActive: false);
 
-        _context.Contexts.AddRange(inactiveContext1, inactiveContext2);
-        await _context.SaveChangesAsync();
+        Context.Contexts.AddRange(inactiveContext1, inactiveContext2);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetActiveContextsAsync();
@@ -105,8 +98,8 @@ public class ContextServiceTests : IDisposable
         var context2 = TestDataBuilder.CreateContext("phone", isActive: false, sortOrder: 1);
         var context3 = TestDataBuilder.CreateContext("errands", isActive: true, sortOrder: 2);
 
-        _context.Contexts.AddRange(context1, context2, context3);
-        await _context.SaveChangesAsync();
+        Context.Contexts.AddRange(context1, context2, context3);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllAsync();
@@ -125,8 +118,8 @@ public class ContextServiceTests : IDisposable
         var context = TestDataBuilder.CreateContext("computer");
         context.DisplayName = "@computer";
         context.Description = "Computer tasks";
-        _context.Contexts.Add(context);
-        await _context.SaveChangesAsync();
+        Context.Contexts.Add(context);
+        await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetByIdAsync(context.Id);
@@ -168,7 +161,7 @@ public class ContextServiceTests : IDisposable
         result.DisplayName.Should().Be("@computer");
         result.IsActive.Should().BeTrue();
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var saved = await assertContext.Contexts.FindAsync(result.Id);
         saved.Should().NotBeNull();
         saved!.DisplayName.Should().Be("@computer");
@@ -197,8 +190,8 @@ public class ContextServiceTests : IDisposable
     {
         // Arrange
         var existingContext = TestDataBuilder.CreateContext("existing", sortOrder: 5);
-        _context.Contexts.Add(existingContext);
-        await _context.SaveChangesAsync();
+        Context.Contexts.Add(existingContext);
+        await Context.SaveChangesAsync();
 
         var dto = new CreateContextDto
         {
@@ -212,7 +205,7 @@ public class ContextServiceTests : IDisposable
         // Assert
         result.SortOrder.Should().Be(6);
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var saved = await assertContext.Contexts.FindAsync(result.Id);
         saved!.SortOrder.Should().Be(6);
     }
@@ -240,8 +233,8 @@ public class ContextServiceTests : IDisposable
     {
         // Arrange
         var existing = TestDataBuilder.CreateContext("computer");
-        _context.Contexts.Add(existing);
-        await _context.SaveChangesAsync();
+        Context.Contexts.Add(existing);
+        await Context.SaveChangesAsync();
 
         var dto = new CreateContextDto
         {
@@ -262,8 +255,8 @@ public class ContextServiceTests : IDisposable
     {
         // Arrange
         var existing = TestDataBuilder.CreateContext("computer");
-        _context.Contexts.Add(existing);
-        await _context.SaveChangesAsync();
+        Context.Contexts.Add(existing);
+        await Context.SaveChangesAsync();
 
         var dto = new CreateContextDto
         {
@@ -285,8 +278,8 @@ public class ContextServiceTests : IDisposable
         // Arrange
         var context = TestDataBuilder.CreateContext("computer");
         context.DisplayName = "@computer";
-        _context.Contexts.Add(context);
-        await _context.SaveChangesAsync();
+        Context.Contexts.Add(context);
+        await Context.SaveChangesAsync();
 
         var dto = new UpdateContextDto
         {
@@ -309,7 +302,7 @@ public class ContextServiceTests : IDisposable
         result.IsActive.Should().BeFalse();
         result.SortOrder.Should().Be(5);
 
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var updated = await assertContext.Contexts.FindAsync(context.Id);
         updated!.Name.Should().Be("laptop");
         updated.DisplayName.Should().Be("@laptop");
@@ -338,8 +331,8 @@ public class ContextServiceTests : IDisposable
         // Arrange
         var context1 = TestDataBuilder.CreateContext("computer");
         var context2 = TestDataBuilder.CreateContext("phone");
-        _context.Contexts.AddRange(context1, context2);
-        await _context.SaveChangesAsync();
+        Context.Contexts.AddRange(context1, context2);
+        await Context.SaveChangesAsync();
 
         var dto = new UpdateContextDto
         {
@@ -361,8 +354,8 @@ public class ContextServiceTests : IDisposable
         // Arrange
         var context = TestDataBuilder.CreateContext("computer");
         context.DisplayName = "@computer";
-        _context.Contexts.Add(context);
-        await _context.SaveChangesAsync();
+        Context.Contexts.Add(context);
+        await Context.SaveChangesAsync();
 
         var dto = new UpdateContextDto
         {
@@ -385,14 +378,14 @@ public class ContextServiceTests : IDisposable
     {
         // Arrange
         var context = TestDataBuilder.CreateContext("computer");
-        _context.Contexts.Add(context);
-        await _context.SaveChangesAsync();
+        Context.Contexts.Add(context);
+        await Context.SaveChangesAsync();
 
         // Act
         await _service.DeleteAsync(context.Id);
 
         // Assert
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var deleted = await assertContext.Contexts.FindAsync(context.Id);
         deleted.Should().BeNull();
     }
@@ -412,26 +405,21 @@ public class ContextServiceTests : IDisposable
     {
         // Arrange
         var context = TestDataBuilder.CreateContext("computer");
-        _context.Contexts.Add(context);
-        await _context.SaveChangesAsync();
+        Context.Contexts.Add(context);
+        await Context.SaveChangesAsync();
 
         var actionItem = TestDataBuilder.CreateActionItem("Test Action", contextId: context.Id);
-        _context.ActionItems.Add(actionItem);
-        await _context.SaveChangesAsync();
+        Context.ActionItems.Add(actionItem);
+        await Context.SaveChangesAsync();
 
         // Act
         await _service.DeleteAsync(context.Id);
 
         // Assert
-        using var assertContext = _contextFactory.CreateDbContext();
+        using var assertContext = ContextFactory.CreateDbContext();
         var action = await assertContext.ActionItems.FindAsync(actionItem.Id);
         action.Should().NotBeNull();
         action!.ContextId.Should().BeNull();
     }
 
-    public void Dispose()
-    {
-        _context.Dispose();
-        TestDbContextFactory.CleanupDatabase(_databaseName);
-    }
 }
