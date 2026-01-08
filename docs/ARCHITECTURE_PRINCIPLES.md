@@ -54,21 +54,28 @@ Every architectural choice has a complexity cost. The budget isn't unlimited, ev
 
 Document significant decisions here for context:
 
-### Blazor Server (not WebAssembly or Auto)
-**Decision**: Stay with Interactive Server rendering
-**Reasoning**: The perceived need for WebAssembly was actually a state management issue. Server mode's architectural simplicity (direct DbContext access, no API layer) outweighs the latency cost for a single-user app. The complexity of maintaining a separate .Client project and API layer isn't justified.
-
-### Fluxor for State Management (planned)
-**Decision**: Adopt Fluxor instead of the current OnChange event pattern
+### React + .NET API (migrated from Blazor Server)
+**Decision**: Migrate from Blazor Server to React frontend with .NET API backend
 **Reasoning**:
-- Solves the actual problem (components staying in sync without manual wiring)
-- Redux/Flux patterns are industry-standard and transferable
-- Battle-tested library vs. rolling our own state management
-- Interesting enough to be worth the learning investment
+- PowerSync for offline-first sync requires a JavaScript runtime (IndexedDB, Web Workers)
+- React ecosystem is more mature for complex UI patterns (drag-drop, virtualization)
+- TypeScript provides better tooling and type safety for frontend code
+- Skills are more transferable across the industry
+- Vite provides excellent developer experience with instant HMR
+
+**Trade-off**: Now requires maintaining two codebases and an API layer, but the benefits outweigh the complexity for this use case.
+
+### PowerSync for Offline-First Sync
+**Decision**: Use PowerSync for real-time sync with offline support
+**Reasoning**:
+- Handles complex sync scenarios (conflicts, partial sync, reconnection)
+- Works with PostgreSQL backend
+- Provides reactive queries in the frontend
+- Battle-tested solution vs. rolling our own sync logic
 
 ### Vertical Slice Architecture
 **Decision**: Feature folders over traditional layered architecture
-**Reasoning**: Keeps related code together, makes features self-contained, reduces the need to jump between folders. Works well with the single-project Blazor Server approach.
+**Reasoning**: Keeps related code together, makes features self-contained, reduces the need to jump between folders. Applied to both backend (Features/) and frontend (features/).
 
 ## When to Reference This Document
 

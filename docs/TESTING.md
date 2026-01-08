@@ -2,6 +2,10 @@
 
 Reference doc explaining the IDbContextFactory change tracker behavior. **For practical testing patterns, use the `writing-tests` skill.**
 
+## Test Infrastructure
+
+Tests use **Testcontainers PostgreSQL** for production parity. The container is shared across tests and reused between test runs for speed. Each test runs in a transaction that gets rolled back, providing isolation without the overhead of recreating the database.
+
 ## The Problem
 
 When testing with `IDbContextFactory`, this common pattern fails:

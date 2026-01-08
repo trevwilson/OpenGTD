@@ -8,14 +8,14 @@ This GTD app aims to be a **universal inbox** - a frictionless capture point for
 |------|------|
 | Inbox capture, integrations, connectors | `docs/INBOX_VISION.md` |
 | Architectural decisions, technology adoption | `docs/ARCHITECTURE_PRINCIPLES.md` |
-| Writing unit/component tests | Use the `writing-tests` skill |
+| Writing unit tests | Use the `writing-tests` skill |
 | IDbContextFactory testing patterns | `docs/TESTING.md` |
 
 ## Best Practices
 
 ### External Library Documentation
 
-When implementing features using external libraries (Blazor components, NuGet packages, etc.), use Context7 MCP to check current documentation before writing code. Training data may be outdated.
+When implementing features using external libraries (React components, NuGet packages, npm packages, etc.), use Context7 MCP to check current documentation before writing code. Training data may be outdated.
 
 ### Bead Workflow
 
@@ -27,75 +27,83 @@ When deciding where code lives, identify the owner (the authority that produces,
 
 ### Hot Reload
 
-When working on frontend components, the app is likely running under `dotnet watch` with hot reload. Command line builds may fail, but chrome devtools tooling should work.
+Both frontend and backend support hot reload:
+- **Backend**: `dotnet watch run` recompiles on C# changes
+- **Frontend**: Vite HMR updates React components instantly
+
+Use F5 in VS Code to start both with hot reload enabled.
 
 ### Local Development
 
-Check `src/GTDApp/Properties/launchSettings.json` for the `applicationUrl` port. Key routes: `/next-actions`, `/tasks`, `/inbox`, `/process`, `/projects`, `/contexts`, `/someday-maybe`, `/weekly-review`.
+Press **F5** in VS Code to start the full stack:
+- Backend API on `http://localhost:5272` (or HTTPS on 7027)
+- Frontend dev server on `http://localhost:3000`
+- Chrome with debug port 9222 for MCP devtools
 
-### Razor Imports Structure
-
-Root `_Imports.razor` at `src/GTDApp/` contains all common imports. Child `_Imports.razor` files only contain area-specific additions. If a component renders as a raw HTML tag, verify it's imported in the root `_Imports.razor`.
-
-### Keyboard-First UI: Alt+Key Modifier Pattern
-
-The processing page (`/process`) uses **Alt+key modifiers** for all keyboard shortcuts (e.g., Alt+C for Context). Implementation: `processing-keyboard.js` intercepts keydown, invokes `[JSInvokable] HandleKeyPress`. Press `?` for help overlay. Follow this pattern when adding shortcuts.
+Backend and frontend terminals appear side-by-side. The frontend proxies `/api` requests to the backend.
 
 ## Build and Test Commands
 
 ```bash
-# Build
+# Build backend
 dotnet build
 
-# Run app (auto-applies migrations)
+# Run backend only (auto-applies migrations)
 dotnet run --project src/GTDApp
 
-# Run all tests (~6s for 368 tests) - uses TUnit, not xUnit
+# Run frontend only
+cd frontend && npm run dev
+
+# Run all tests (~4s for 359 tests) - uses TUnit, not xUnit
 dotnet test --project tests/GTDApp.Tests
 
 # Run single test class
 dotnet test --project tests/GTDApp.Tests --treenode-filter "/*/*/InboxServiceTests/*"
-
-# Run E2E tests (Playwright)
-dotnet test --project tests/GTDApp.E2E
 ```
 
 **TUnit differences from xUnit:** `[Test]` not `[Fact]`, `[Arguments]` not `[InlineData]`, `[Property]` not `[Trait]`.
 
 ## Architecture Overview
 
-**Vertical Slice Architecture (VSA)** .NET 10 Blazor Server app implementing GTD methodology.
+**Vertical Slice Architecture (VSA)** with React frontend and .NET 10 API backend implementing GTD methodology. Uses PowerSync for offline-first sync.
 
 ### Project Structure
 
 ```
-src/GTDApp/
-├── Features/              # Feature folders (each slice self-contained)
-│   ├── Actions/           # Entity, DTOs, Service, Configuration, UI/
-│   ├── Contexts/          # (same pattern for all features)
+src/GTDApp/                    # .NET Backend (API)
+├── Features/                  # Feature folders (each slice self-contained)
+│   ├── Actions/               # Entity, DTOs, Service, Configuration
+│   ├── Contexts/              # (same pattern for all features)
 │   ├── Inbox/
 │   ├── Processing/
 │   ├── Projects/
 │   ├── Reference/
 │   ├── SomedayMaybe/
 │   ├── WeeklyReview/
-│   ├── Admin/
 │   └── Attachments/
-├── Shared/                # BaseEntity, Priority, Exceptions, Persistence
-├── Infrastructure/        # DI setup, migrations
-└── Web/                   # Program.cs, Components, Middleware
+├── Shared/                    # BaseEntity, Priority, Exceptions, Persistence
+├── Infrastructure/            # DI setup, migrations
+└── Web/                       # Program.cs, API endpoints, Middleware
+
+frontend/                      # React Frontend
+├── src/
+│   ├── components/            # Shared UI components
+│   ├── features/              # Feature-specific components and hooks
+│   ├── hooks/                 # Shared React hooks
+│   ├── lib/                   # PowerSync setup, utilities
+│   └── types/                 # TypeScript types
+└── public/                    # Static assets, PWA icons
 ```
 
-### Namespace Conventions
+### Backend Namespace Conventions
 
 - `GTDApp.Features.{FeatureName}` - All feature code
-- `GTDApp.Features.{FeatureName}.UI` - Razor components
 - `GTDApp.Shared` / `GTDApp.Shared.Persistence` - Shared types
 - `GTDApp.Infrastructure` - DI registration
 
 ### Critical Pattern: IDbContextFactory
 
-**All services must use `IDbContextFactory<GTDDbContext>`**, not direct DbContext injection. Required for Blazor Server because SignalR connections persist across requests.
+**All services must use `IDbContextFactory<GTDDbContext>`**, not direct DbContext injection. This ensures proper connection management and enables transaction-based test isolation.
 
 ```csharp
 public class MyService : IMyService
@@ -118,13 +126,9 @@ public class MyService : IMyService
 - **No repository pattern** - DbContext already implements Repository + Unit of Work
 - Features can reference other features
 
-### State Management: OnChange Events
+### API Endpoints
 
-Services expose `event Func<Task>? OnChange` for cross-component updates. Components subscribe in `OnInitializedAsync` and unsubscribe in `Dispose`. See `InboxService.cs` and `InboxPage.razor` for the pattern.
-
-Key points:
-- Always unsubscribe in `Dispose()` to prevent memory leaks
-- Use `await InvokeAsync(StateHasChanged)` when updating from event handlers
+API endpoints are defined in `Web/ApiEndpoints.cs` using minimal APIs. The frontend communicates via `/api/*` routes which are proxied by Vite in development.
 
 ### GTD Processing Flow
 
@@ -132,26 +136,33 @@ Key points:
 InboxItem → Process → ActionItem | Project | SomedayMaybeItem | ReferenceItem | Delete
 ```
 
-## Testing Requirements
+## Testing
 
 **All new service methods MUST have unit tests.** Use the `writing-tests` skill for detailed patterns.
+
+Tests use Testcontainers PostgreSQL for production parity. Each test runs in a transaction that gets rolled back for isolation.
+
+### Test Structure
 
 Tests mirror the feature structure in `tests/GTDApp.Tests/Features/`.
 
 ### Quick Reference
 
-- **Test helpers**: `TestDataBuilder`, `TestDbContextFactory.CreateInMemoryContext()`, `TestDbContextFactory.CreateFactory()`
-- **Write assertions**: Use fresh context from factory (see `docs/TESTING.md`)
-- **bUnit gotcha**: Generic component type parameter and EventCallback type must have matching nullability
+- **Base class**: `ServiceTestBase` provides `Context`, `ContextFactory`, transaction isolation
+- **Write assertions**: Use `CreateAssertContext()` for verification queries
+- **Database**: Testcontainers PostgreSQL with container reuse for speed
 
 ## Technology Stack
 
-.NET 10, Blazor Server, EF Core 10, SQLite, Serilog, TUnit, bUnit, Moq, FluentAssertions, MSTest/Playwright (E2E)
+**Backend:** .NET 10, EF Core 10, PostgreSQL, Serilog
+
+**Frontend:** React 19, TypeScript, Vite, Tailwind CSS, PowerSync, React Router, TanStack Query
+
+**Testing:** TUnit, Moq, FluentAssertions, Testcontainers
 
 ## Error Handling
 
 - `EntityNotFoundException` for not-found scenarios (throws from services)
-- `ErrorBoundary` components for Blazor UI errors
 - Global exception handling middleware for HTTP requests
 
 ## Logging
