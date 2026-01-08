@@ -19,7 +19,7 @@ public abstract class IntegrationTestBase : IAsyncDisposable
 {
     private static PostgreSqlContainer? _sharedContainer;
     private static readonly SemaphoreSlim _containerLock = new(1, 1);
-    private static bool _migrationApplied;
+    private static bool _databaseInitialized;
 
     private GTDAppWebApplicationFactory _factory = null!;
     private IServiceScope _scope = null!;
@@ -62,16 +62,20 @@ public abstract class IntegrationTestBase : IAsyncDisposable
 
         _factory = new GTDAppWebApplicationFactory(connectionString);
 
-        // Apply migrations once (idempotent - safe to call multiple times but we optimize)
-        if (!_migrationApplied)
+        // Initialize database once: apply migrations and clear any leftover data
+        if (!_databaseInitialized)
         {
             await _containerLock.WaitAsync();
             try
             {
-                if (!_migrationApplied)
+                if (!_databaseInitialized)
                 {
                     _factory.EnsureDatabaseCreated();
-                    _migrationApplied = true;
+
+                    // Clear ALL data from previous test runs (container is reused)
+                    await ClearDatabaseAsync();
+
+                    _databaseInitialized = true;
                 }
             }
             finally
@@ -84,6 +88,20 @@ public abstract class IntegrationTestBase : IAsyncDisposable
         // This matches how services are resolved in production (per-request scope)
         _scope = _factory.Services.CreateScope();
         Services = _scope.ServiceProvider;
+    }
+
+    /// <summary>
+    /// Clears all data from the database to ensure test isolation.
+    /// </summary>
+    private async Task ClearDatabaseAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var contextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<GTDDbContext>>();
+        await using var context = contextFactory.CreateDbContext();
+        await context.Database.ExecuteSqlRawAsync(@"
+            TRUNCATE TABLE ""Attachments"", ""ActionItems"", ""Projects"",
+                         ""SomedayMaybeItems"", ""ReferenceItems"", ""InboxItems"",
+                         ""Contexts"", ""ReviewLogs"" CASCADE");
     }
 
     /// <summary>

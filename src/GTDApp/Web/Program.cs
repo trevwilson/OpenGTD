@@ -1,7 +1,6 @@
 using GTDApp.Infrastructure;
 using GTDApp.Shared.Persistence;
 using GTDApp.Web;
-using GTDApp.Web.Components;
 using GTDApp.Web.Middleware;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -26,18 +25,6 @@ Log.Logger = new LoggerConfiguration()
 // Use Serilog for logging
 builder.Host.UseSerilog();
 
-// Add services to the container.
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
-
-// Configure SignalR for larger file uploads via drag-and-drop
-// Default is 32KB which is too small for file attachments
-// 10MB allows ~7MB files after base64 encoding overhead
-builder.Services.AddSignalR(options =>
-{
-    options.MaximumReceiveMessageSize = 10 * 1024 * 1024; // 10MB
-});
-
 // Add infrastructure services (DbContext, services, etc.)
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -53,21 +40,11 @@ builder.Services.AddResponseCompression(options =>
 
 var app = builder.Build();
 
-// Ensure database is created and migrations are applied
-// Note: We use the factory here to follow the same pattern, but migrations require a scoped DbContext
-// AddDbContextFactory automatically registers DbContext as scoped for this purpose
+// Ensure database migrations are applied
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
-    // Use Migrate for PostgreSQL (production), EnsureCreated for SQLite (tests)
-    if (dbContext.Database.IsSqlite())
-    {
-        dbContext.Database.EnsureCreated();
-    }
-    else
-    {
-        dbContext.Database.Migrate();
-    }
+    dbContext.Database.Migrate();
 }
 
 // Configure the HTTP request pipeline.
@@ -92,13 +69,9 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseStaticFiles();
-app.UseAntiforgery();
 
 // Health check endpoint for load balancers/orchestrators
 app.MapHealthChecks("/health");
-
-app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
 
 // Map React frontend API endpoints
 app.MapApiEndpoints();

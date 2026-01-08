@@ -20,7 +20,7 @@ public abstract class ServiceTestBase : IAsyncDisposable
 {
     private static PostgreSqlContainer? _sharedContainer;
     private static readonly SemaphoreSlim _containerLock = new(1, 1);
-    private static bool _migrationApplied;
+    private static bool _databaseInitialized;
     private static string? _connectionString;
 
     private NpgsqlConnection _connection = null!;
@@ -66,17 +66,19 @@ public abstract class ServiceTestBase : IAsyncDisposable
     }
 
     /// <summary>
-    /// Applies migrations once per test run.
+    /// Applies migrations once per test run and clears all data.
+    /// This ensures tests start with a clean database regardless of what
+    /// previous test runs (which may have committed data) left behind.
     /// </summary>
-    private static async Task EnsureMigrationsAppliedAsync(string connectionString)
+    private static async Task EnsureDatabaseInitializedAsync(string connectionString)
     {
-        if (_migrationApplied)
+        if (_databaseInitialized)
             return;
 
         await _containerLock.WaitAsync();
         try
         {
-            if (!_migrationApplied)
+            if (!_databaseInitialized)
             {
                 var options = new DbContextOptionsBuilder<GTDDbContext>()
                     .UseNpgsql(connectionString)
@@ -85,11 +87,14 @@ public abstract class ServiceTestBase : IAsyncDisposable
                 await using var context = new GTDDbContext(options);
                 await context.Database.MigrateAsync();
 
-                // Clear seed data so tests start with a clean slate
-                context.Contexts.RemoveRange(context.Contexts);
-                await context.SaveChangesAsync();
+                // Clear ALL data from previous test runs (container is reused)
+                // TRUNCATE is fast and resets sequences; CASCADE handles FKs
+                await context.Database.ExecuteSqlRawAsync(@"
+                    TRUNCATE TABLE ""Attachments"", ""ActionItems"", ""Projects"",
+                                 ""SomedayMaybeItems"", ""ReferenceItems"", ""InboxItems"",
+                                 ""Contexts"", ""ReviewLogs"" CASCADE");
 
-                _migrationApplied = true;
+                _databaseInitialized = true;
             }
         }
         finally
@@ -102,7 +107,7 @@ public abstract class ServiceTestBase : IAsyncDisposable
     public async Task SetUpServiceTest()
     {
         var connectionString = await GetConnectionStringAsync();
-        await EnsureMigrationsAppliedAsync(connectionString);
+        await EnsureDatabaseInitializedAsync(connectionString);
 
         // Open a dedicated connection for this test
         _connection = new NpgsqlConnection(connectionString);
@@ -119,30 +124,8 @@ public abstract class ServiceTestBase : IAsyncDisposable
         Context = new GTDDbContext(options);
         await Context.Database.UseTransactionAsync(_transaction);
 
-        // Clear any data from previous test runs (e.g., integration tests that commit)
-        // This deletion is within our transaction and will be rolled back
-        await ClearAllDataAsync();
-
         // Create a factory that produces contexts sharing the same transaction
         ContextFactory = new TransactionalDbContextFactory(_connection, _transaction);
-    }
-
-    /// <summary>
-    /// Clears all data from the database to ensure test isolation.
-    /// Called at the start of each test within the transaction.
-    /// </summary>
-    private async Task ClearAllDataAsync()
-    {
-        // Clear in dependency order (children first)
-        Context.Attachments.RemoveRange(Context.Attachments);
-        Context.ActionItems.RemoveRange(Context.ActionItems);
-        Context.Projects.RemoveRange(Context.Projects);
-        Context.SomedayMaybeItems.RemoveRange(Context.SomedayMaybeItems);
-        Context.ReferenceItems.RemoveRange(Context.ReferenceItems);
-        Context.InboxItems.RemoveRange(Context.InboxItems);
-        Context.Contexts.RemoveRange(Context.Contexts);
-        Context.ReviewLogs.RemoveRange(Context.ReviewLogs);
-        await Context.SaveChangesAsync();
     }
 
     /// <summary>
