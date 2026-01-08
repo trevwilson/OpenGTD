@@ -2,7 +2,6 @@ using GTDApp.Features.Attachments;
 using GTDApp.Shared.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -11,13 +10,16 @@ namespace GTDApp.Tests.Integration;
 
 /// <summary>
 /// Custom WebApplicationFactory that uses the real application bootstrap
-/// but swaps the database for in-memory SQLite and uses test-friendly stubs
-/// where needed.
+/// with a real PostgreSQL database via Testcontainers for production parity.
 /// </summary>
 public class GTDAppWebApplicationFactory : WebApplicationFactory<Program>
 {
-    private readonly string _databaseName = Guid.NewGuid().ToString();
-    private SqliteConnection? _keepAliveConnection;
+    private readonly string _connectionString;
+
+    public GTDAppWebApplicationFactory(string connectionString)
+    {
+        _connectionString = connectionString;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -35,15 +37,9 @@ public class GTDAppWebApplicationFactory : WebApplicationFactory<Program>
                 services.Remove(descriptor);
             }
 
-            // Set up in-memory SQLite with shared cache
-            var connectionString = $"DataSource={_databaseName};Mode=Memory;Cache=Shared";
-
-            // Keep a connection alive to prevent the in-memory DB from being destroyed
-            _keepAliveConnection = new SqliteConnection(connectionString);
-            _keepAliveConnection.Open();
-
+            // Use the provided PostgreSQL connection string
             services.AddDbContextFactory<GTDDbContext>(options =>
-                options.UseSqlite(connectionString));
+                options.UseNpgsql(_connectionString));
 
             // Swap file storage for a test stub (avoids filesystem operations)
             services.RemoveAll<IFileStorageService>();
@@ -59,27 +55,7 @@ public class GTDAppWebApplicationFactory : WebApplicationFactory<Program>
         using var scope = Services.CreateScope();
         var contextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<GTDDbContext>>();
         using var context = contextFactory.CreateDbContext();
-        context.Database.EnsureCreated();
-
-        // Clear seed data so tests start with an empty database
-        ClearSeedData(context);
-    }
-
-    private static void ClearSeedData(GTDDbContext context)
-    {
-        context.Contexts.RemoveRange(context.Contexts);
-        context.SaveChanges();
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-
-        if (disposing)
-        {
-            _keepAliveConnection?.Close();
-            _keepAliveConnection?.Dispose();
-        }
+        context.Database.Migrate();
     }
 }
 

@@ -93,8 +93,12 @@ public class IrSearchInputTests : ComponentTestBase
         // Act
         await cut.Find("input").InputAsync(new ChangeEventArgs { Value = "test" });
 
-        // Wait for debounce (100ms + buffer)
-        await Task.Delay(150);
+        // Wait for debounce using polling (more reliable than fixed delay under CPU load)
+        var timeout = DateTime.UtcNow.AddSeconds(2);
+        while (capturedValue == null && DateTime.UtcNow < timeout)
+        {
+            await Task.Delay(10);
+        }
 
         // Assert
         capturedValue.Should().Be("test");

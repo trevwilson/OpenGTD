@@ -55,7 +55,9 @@ public class ProcessingWorkflowTests : IntegrationTestBase
         var inboxService = Services.GetRequiredService<IInboxService>();
         var processingService = Services.GetRequiredService<IProcessingService>();
 
-        var inboxItem = await inboxService.CreateAsync("Race condition test item");
+        // Use unique title to avoid conflicts with parallel test runs
+        var uniqueTitle = $"Race condition test item {Guid.NewGuid():N}";
+        var inboxItem = await inboxService.CreateAsync(uniqueTitle);
 
         // Use a barrier to ensure both tasks start processing at the same time
         using var barrier = new Barrier(2);
