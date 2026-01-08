@@ -1,6 +1,5 @@
 using GTDApp.Features.Reference;
 using GTDApp.Shared.Exceptions;
-using GTDApp.Shared.Persistence;
 using GTDApp.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;

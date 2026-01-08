@@ -5,7 +5,6 @@ using GTDApp.Web.Middleware;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
-using Moq;
 
 namespace GTDApp.Tests.Web.Middleware;
 

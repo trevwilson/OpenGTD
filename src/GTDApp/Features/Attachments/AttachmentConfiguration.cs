@@ -1,5 +1,3 @@
-using GTDApp.Features.Reference;
-using GTDApp.Features.SomedayMaybe;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
