@@ -20,7 +20,7 @@ import {
   IrEmpty,
   IrLoading,
 } from '@/components/ir'
-import { useProjects, useCreateProject } from '@/hooks'
+import { useProjects, useCreateProject } from './useProjects'
 import { ProjectStatus, Priority } from '@/types'
 import type { ProjectDto, CreateProjectDto } from '@/types'
 

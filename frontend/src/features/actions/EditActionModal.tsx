@@ -8,7 +8,9 @@ import {
   IrCheckbox,
   IrButton,
 } from '@/components/ir'
-import { useAction, useCreateAction, useUpdateAction, useContexts, useActiveProjects } from '@/hooks'
+import { useAction, useCreateAction, useUpdateAction } from './useActions'
+import { useContexts } from '@/features/contexts'
+import { useActiveProjects } from '@/features/projects'
 import { Priority, EnergyLevel, ActionItemStatus } from '@/types'
 import type { CreateActionItemDto, UpdateActionItemDto } from '@/types'
 

@@ -12,7 +12,8 @@ import {
   IrLoading,
 } from '@/components/ir'
 import { EditActionModal } from '@/features/actions/EditActionModal'
-import { useProject, useCompleteAction } from '@/hooks'
+import { useProject } from './useProjects'
+import { useCompleteAction } from '@/features/actions'
 import { ProjectStatus, ActionItemStatus, EnergyLevel } from '@/types'
 import type { ActionItemDto } from '@/types'
 

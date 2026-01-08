@@ -24,7 +24,7 @@ import {
   useUpdateSomedayMaybeItem,
   useDeleteSomedayMaybeItem,
   useConvertToAction,
-} from '@/hooks'
+} from './useSomedayMaybe'
 import type { SomedayMaybeItemDto, CreateSomedayMaybeItemDto, UpdateSomedayMaybeItemDto } from '@/types'
 
 export function SomedayMaybePage() {

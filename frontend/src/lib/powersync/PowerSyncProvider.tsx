@@ -36,10 +36,10 @@ export function PowerSyncProvider({ children }: PowerSyncProviderProps) {
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-ir-bg text-ir-danger">
-        <div className="text-center p-4">
-          <h1 className="text-xl font-semibold mb-2">Database Error</h1>
-          <p className="text-ir-text-secondary">{error.message}</p>
+      <div className="theme-ink-refined ir-fullscreen-message ir-fullscreen-error">
+        <div className="ir-fullscreen-content">
+          <h1 className="ir-fullscreen-title">Database Error</h1>
+          <p className="ir-fullscreen-text">{error.message}</p>
         </div>
       </div>
     )
@@ -47,10 +47,10 @@ export function PowerSyncProvider({ children }: PowerSyncProviderProps) {
 
   if (!db) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-ir-bg text-ir-text">
-        <div className="text-center">
-          <div className="ir-spinner ir-spinner-lg mx-auto mb-4" />
-          <p className="text-ir-text-secondary">Initializing database...</p>
+      <div className="theme-ink-refined ir-fullscreen-message">
+        <div className="ir-fullscreen-content">
+          <div className="ir-spinner ir-spinner-lg" />
+          <p className="ir-fullscreen-text">Initializing database...</p>
         </div>
       </div>
     )

@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom'
-import { useInboxItems, useNextActions, useActiveProjects } from '@/hooks'
+import { useInboxItems } from '@/features/inbox'
+import { useNextActions } from '@/features/actions'
+import { useActiveProjects } from '@/features/projects'
 import { IrPageWrapper, IrHeader } from '@/components/ir'
 import { QuickCaptureInput } from '@/components/shared/QuickCaptureInput'
 

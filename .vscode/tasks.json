@@ -134,6 +134,33 @@
             }
         },
         {
+            "label": "start-frontend-preview",
+            "type": "shell",
+            "command": "npm run dev",
+            "options": {
+                "cwd": "${workspaceFolder}/frontend",
+                "env": {
+                    "VITE_API_URL": "https://localhost:7027"
+                }
+            },
+            "isBackground": true,
+            "problemMatcher": {
+                "pattern": {
+                    "regexp": "^$"
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^.*$",
+                    "endsPattern": "^.*Local:.*$"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "group": "dev"
+            }
+        },
+        {
             "label": "start-chrome-debug",
             "type": "shell",
             "command": "cmd.exe /c start \"\" \"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\" --remote-debugging-port=9222 --user-data-dir=\"C:\\temp\\chrome-debug-profile\" http://localhost:3000",
@@ -152,6 +179,12 @@
         {
             "label": "start-full-stack-https",
             "dependsOn": ["start-backend-watch-https", "start-frontend-https", "start-chrome-debug"],
+            "dependsOrder": "parallel",
+            "problemMatcher": []
+        },
+        {
+            "label": "start-full-stack-preview",
+            "dependsOn": ["start-backend-watch-https", "start-frontend-preview", "start-chrome-debug"],
             "dependsOrder": "parallel",
             "problemMatcher": []
         },

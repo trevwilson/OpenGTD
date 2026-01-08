@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell, ipcMain, nativeImage } from 'electron'
+import { app, BrowserWindow, shell, ipcMain } from 'electron'
 import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { createTray, updateTrayBadge } from './tray'
@@ -26,14 +26,14 @@ function createMainWindow(): void {
       nodeIntegration: false,
     },
     title: 'GTD App',
-    icon: join(__dirname, '../../resources/icon.png'),
+    icon: join(__dirname, '../../public/icons/icon.svg'),
   })
 
   mainWindow.on('ready-to-show', () => {
     mainWindow?.show()
   })
 
-  mainWindow.on('close', (event) => {
+  mainWindow.on('close', () => {
     if (mainWindow) {
       saveWindowState(mainWindow)
     }

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { clsx } from 'clsx'
 import {
   IrPageWrapper,
   IrHeader,
@@ -8,12 +9,10 @@ import {
   IrButton,
   IrLoading,
 } from '@/components/ir'
-import {
-  useInboxItems,
-  useActions,
-  useProjects,
-  useSomedayMaybeItems,
-} from '@/hooks'
+import { useInboxItems } from '@/features/inbox'
+import { useActions } from '@/features/actions'
+import { useProjects } from '@/features/projects'
+import { useSomedayMaybeItems } from '@/features/someday-maybe'
 import { ActionItemStatus, ProjectStatus } from '@/types'
 
 interface ReviewSection {
@@ -215,8 +214,8 @@ export function WeeklyReviewPage() {
 
           {/* Review Checklist */}
           <div className="mt-8">
-            <h2 className="text-lg font-semibold mb-4 text-ir-text">Weekly Review Checklist</h2>
-            <div className="space-y-2">
+            <h2 className="ir-review-checklist-title">Weekly Review Checklist</h2>
+            <div className="ir-review-checklist">
               <ChecklistItem
                 checked={reviewData.inboxCount === 0}
                 label="Process inbox to zero"
@@ -253,11 +252,9 @@ interface StatCardProps {
 
 function StatCard({ label, value, highlight }: StatCardProps) {
   return (
-    <div className={`p-4 rounded-lg bg-ir-surface ${highlight ? 'border-2 border-ir-accent' : 'border border-ir-border'}`}>
-      <div className={`text-2xl font-bold ${highlight ? 'text-ir-accent' : 'text-ir-text'}`}>
-        {value}
-      </div>
-      <div className="text-sm text-ir-text-muted">{label}</div>
+    <div className={clsx('ir-review-stat', highlight && 'highlight')}>
+      <span className="ir-review-stat-value">{value}</span>
+      <span className="ir-review-stat-label">{label}</span>
     </div>
   )
 }
@@ -269,19 +266,15 @@ interface ChecklistItemProps {
 
 function ChecklistItem({ checked, label }: ChecklistItemProps) {
   return (
-    <div className="flex items-center gap-3 p-3 rounded-lg bg-ir-surface border border-ir-border">
-      <div
-        className={`w-5 h-5 rounded-full flex items-center justify-center ${
-          checked ? 'bg-ir-accent text-ir-bg' : 'border-2 border-ir-border'
-        }`}
-      >
+    <div className="ir-checklist-item">
+      <div className={clsx('ir-checklist-check', checked && 'checked')}>
         {checked && (
           <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
         )}
       </div>
-      <span className={checked ? 'text-ir-text-muted line-through' : 'text-ir-text'}>
+      <span className={clsx('ir-checklist-label', checked && 'checked')}>
         {label}
       </span>
     </div>

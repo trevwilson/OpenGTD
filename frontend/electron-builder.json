@@ -2,7 +2,7 @@
   "appId": "com.gtdapp.desktop",
   "productName": "GTD App",
   "directories": {
-    "buildResources": "resources",
+    "buildResources": "public/icons",
     "output": "release"
   },
   "files": [
@@ -10,7 +10,7 @@
     "!**/*.map"
   ],
   "asarUnpack": [
-    "resources/**"
+    "public/icons/**"
   ],
   "win": {
     "target": [
@@ -19,7 +19,7 @@
         "arch": ["x64"]
       }
     ],
-    "icon": "resources/icon.ico"
+    "icon": "public/icons/icon.svg"
   },
   "nsis": {
     "oneClick": false,
@@ -34,7 +34,7 @@
       }
     ],
     "category": "public.app-category.productivity",
-    "icon": "resources/icon.icns"
+    "icon": "public/icons/icon.svg"
   },
   "linux": {
     "target": [
@@ -47,7 +47,7 @@
         "arch": ["x64"]
       }
     ],
-    "icon": "resources/icons",
+    "icon": "public/icons",
     "category": "Office"
   },
   "publish": {

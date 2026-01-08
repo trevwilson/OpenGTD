@@ -158,7 +158,7 @@ export function IrDatePicker({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
       >
-        {mode === 'input' && <Calendar className="w-4 h-4 text-ir-text-muted" />}
+        {mode === 'input' && <Calendar className="ir-date-picker__icon" />}
         {label && <span className="ir-date-picker__label">{label}</span>}
         {value ? (
           <>

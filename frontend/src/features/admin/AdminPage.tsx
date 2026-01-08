@@ -8,7 +8,7 @@ import {
   useExportDatabase,
   useImportDatabase,
   type SeedOption,
-} from '@/hooks/useAdmin'
+} from './useAdmin'
 
 export function AdminPage() {
   const { stats, isLoading, refetch } = useDatabaseStats()

@@ -1,4 +1,4 @@
-import { Tray, Menu, nativeImage, app } from 'electron'
+import { Tray, Menu, nativeImage } from 'electron'
 import { join } from 'node:path'
 
 let tray: Tray | null = null
@@ -11,7 +11,7 @@ interface TrayCallbacks {
 }
 
 export function createTray(callbacks: TrayCallbacks): void {
-  const iconPath = join(__dirname, '../../resources/tray-icon.png')
+  const iconPath = join(__dirname, '../../public/icons/icon.svg')
   const icon = nativeImage.createFromPath(iconPath)
 
   tray = new Tray(icon.resize({ width: 16, height: 16 }))

@@ -87,12 +87,12 @@ export function IrRichSelect<T = string>({
 
   const defaultRenderOption = useCallback(
     (option: IrRichSelectOption<T>) => (
-      <div className="flex items-center gap-2">
+      <div className="ir-rich-select-option-content">
         {option.icon}
-        <div className="flex flex-col">
-          <span className="text-ir-text">{option.label}</span>
+        <div className="ir-rich-select-option-text">
+          <span className="ir-rich-select-option-label">{option.label}</span>
           {option.description && (
-            <span className="text-xs text-ir-text-muted">{option.description}</span>
+            <span className="ir-rich-select-option-desc">{option.description}</span>
           )}
         </div>
       </div>
@@ -101,38 +101,35 @@ export function IrRichSelect<T = string>({
   )
 
   return (
-    <div ref={containerRef} className={clsx('ir-rich-select relative', className)} {...props}>
+    <div
+      ref={containerRef}
+      className={clsx('ir-rich-select', isOpen && 'ir-rich-select-open', className)}
+      {...props}
+    >
       <button
         type="button"
-        className={clsx(
-          'w-full flex items-center justify-between gap-2 px-3 py-2 bg-ir-surface border border-ir-border rounded-md text-left transition-colors',
-          !disabled && 'hover:border-ir-border-strong',
-          isOpen && 'border-ir-accent',
-          disabled && 'opacity-50 cursor-not-allowed'
-        )}
+        className={clsx('ir-rich-select-trigger', disabled && 'disabled')}
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
       >
         {selectedOption ? (
-          <span className="text-ir-text truncate">{selectedOption.label}</span>
+          <span className="ir-rich-select-value">{selectedOption.label}</span>
         ) : (
-          <span className="text-ir-text-muted">{placeholder}</span>
+          <span className="ir-rich-select-placeholder">{placeholder}</span>
         )}
-        <ChevronDown
-          className={clsx('w-4 h-4 text-ir-text-muted transition-transform', isOpen && 'rotate-180')}
-        />
+        <ChevronDown className="ir-rich-select-arrow" />
       </button>
 
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-ir-surface border border-ir-border rounded-lg shadow-lg overflow-hidden">
+        <div className="ir-rich-select-dropdown">
           {searchable && (
-            <div className="p-2 border-b border-ir-border">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ir-text-muted" />
+            <div className="ir-rich-select-search">
+              <div className="ir-rich-select-search-wrapper">
+                <Search className="ir-rich-select-search-icon" />
                 <input
                   ref={searchRef}
                   type="text"
-                  className="w-full pl-8 pr-3 py-2 bg-ir-surface-raised border border-ir-border rounded-md text-sm text-ir-text placeholder:text-ir-text-muted outline-none focus:border-ir-accent"
+                  className="ir-rich-select-search-input"
                   placeholder="Search..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -141,9 +138,9 @@ export function IrRichSelect<T = string>({
             </div>
           )}
 
-          <div className="max-h-60 overflow-y-auto p-1">
+          <div className="ir-rich-select-options">
             {filteredOptions.length === 0 ? (
-              <div className="px-3 py-4 text-center text-sm text-ir-text-muted">
+              <div className="ir-rich-select-empty">
                 No options found
               </div>
             ) : (
@@ -154,15 +151,13 @@ export function IrRichSelect<T = string>({
                     key={String(option.value)}
                     type="button"
                     className={clsx(
-                      'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md text-left transition-colors',
-                      isSelected
-                        ? 'bg-ir-accent-muted'
-                        : 'hover:bg-ir-surface-hover'
+                      'ir-rich-select-option',
+                      isSelected && 'selected'
                     )}
                     onClick={() => handleSelect(option)}
                   >
                     {renderOption ? renderOption(option) : defaultRenderOption(option)}
-                    {isSelected && <Check className="w-4 h-4 text-ir-accent flex-shrink-0" />}
+                    {isSelected && <Check className="ir-rich-select-check" />}
                   </button>
                 )
               })

@@ -13,10 +13,13 @@ import {
   IrModal,
   IrAlert,
 } from '@/components/ir'
-import { useInboxItems, useDeleteInboxItem, useCreateAction, useCreateProject, useContexts, useActiveProjects } from '@/hooks'
+import { useInboxItems, useDeleteInboxItem } from '@/features/inbox'
+import { useCreateAction } from '@/features/actions'
+import { useCreateProject, useActiveProjects } from '@/features/projects'
+import { useContexts } from '@/features/contexts'
 import { ProcessingDestination, Priority, EnergyLevel } from '@/types'
 import type { CreateActionItemDto, CreateProjectDto } from '@/types'
-import { useInboxParser } from './useInboxParser'
+import { useInboxParser } from '@/features/inbox'
 
 const TIME_OPTIONS = [
   { value: 5, label: '5 min' },
@@ -83,25 +86,25 @@ export function ProcessPage() {
       : undefined
 
     setActionForm({
-      title: parsed.cleanTitle || currentItem.title,
+      title: parsed.cleanedTitle || currentItem.title,
       description: currentItem.description ?? '',
       contextId: matchedContextId ?? currentItem.suggestedContextId,
       projectId: matchedProjectId ?? currentItem.suggestedProjectId,
       priority: parsed.priority ?? currentItem.suggestedPriority ?? Priority.Normal,
       energyLevel: parsed.energyLevel,
-      estimatedMinutes: parsed.estimatedMinutes ?? currentItem.suggestedTimeMinutes,
+      estimatedMinutes: parsed.timeMinutes ?? currentItem.suggestedTimeMinutes,
       isNextAction: true,
     })
     setProjectForm({
-      title: parsed.cleanTitle || currentItem.title,
+      title: parsed.cleanedTitle || currentItem.title,
       description: currentItem.description ?? '',
       desiredOutcome: '',
       priority: Priority.Normal,
       initialActionTitle: '',
     })
     // Auto-select destination from inline hint or backend suggestion
-    if (parsed.destinationHint !== undefined) {
-      setDestination(parsed.destinationHint)
+    if (parsed.destination !== undefined) {
+      setDestination(parsed.destination)
     } else if (currentItem.suggestedDestination !== undefined) {
       setDestination(currentItem.suggestedDestination)
     } else {

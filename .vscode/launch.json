@@ -18,6 +18,15 @@
             "presentation": {
                 "order": 2
             }
+        },
+        {
+            "name": "Full Stack Preview",
+            "configurations": ["Attach to Backend"],
+            "preLaunchTask": "start-full-stack-preview",
+            "stopAll": true,
+            "presentation": {
+                "order": 3
+            }
         }
     ],
     "configurations": [
@@ -27,7 +36,7 @@
             "request": "attach",
             "processName": "GTDApp",
             "presentation": {
-                "order": 3
+                "order": 4
             }
         }
     ]

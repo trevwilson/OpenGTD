@@ -16,7 +16,7 @@ import {
   IrEmpty,
   IrLoading,
 } from '@/components/ir'
-import { useReferenceItems, useTags, useCreateReferenceItem, useUpdateReferenceItem, useDeleteReferenceItem } from '@/hooks'
+import { useReferenceItems, useTags, useCreateReferenceItem, useUpdateReferenceItem, useDeleteReferenceItem } from './useReference'
 import type { ReferenceItemDto, CreateReferenceItemDto, UpdateReferenceItemDto } from '@/types'
 
 export function ReferencePage() {

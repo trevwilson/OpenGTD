@@ -13,7 +13,7 @@ import {
   IrLoading,
 } from '@/components/ir'
 import { QuickCaptureInput } from '@/components/shared/QuickCaptureInput'
-import { useInboxItems, useDeleteInboxItem } from '@/hooks'
+import { useInboxItems, useDeleteInboxItem } from './useInbox'
 import type { InboxItemDto } from '@/types'
 
 function getTypeLabel(type: string): string {

@@ -56,46 +56,41 @@ export function IrTagInput({
 
   return (
     <div
-      className={clsx(
-        'ir-tag-input flex flex-wrap items-center gap-1.5 p-2 bg-ir-surface border border-ir-border rounded-md min-h-[42px] cursor-text',
-        disabled && 'opacity-50 cursor-not-allowed',
-        className
-      )}
+      className={clsx('ir-tag-input', disabled && 'disabled', className)}
       onClick={handleContainerClick}
       {...props}
     >
-      {value.map((tag) => (
-        <span
-          key={tag}
-          className="flex items-center gap-1 px-2 py-0.5 bg-ir-surface-raised text-ir-text text-sm rounded"
-        >
-          {tag}
-          {!disabled && (
-            <button
-              type="button"
-              className="text-ir-text-muted hover:text-ir-text p-0.5"
-              onClick={(e) => {
-                e.stopPropagation()
-                handleRemoveTag(tag)
-              }}
-              aria-label={`Remove ${tag}`}
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
-        </span>
-      ))}
-      <input
-        ref={inputRef}
-        type="text"
-        className="flex-1 min-w-[100px] bg-transparent border-none outline-none text-sm text-ir-text placeholder:text-ir-text-muted"
-        value={inputValue}
-        placeholder={value.length === 0 ? placeholder : ''}
-        disabled={disabled}
-        onChange={(e) => setInputValue(e.target.value)}
-        onKeyDown={handleKeyDown}
-        onBlur={() => inputValue && handleAddTag(inputValue)}
-      />
+      <div className="ir-tag-input-content">
+        {value.map((tag) => (
+          <span key={tag} className="ir-tag-input-chip">
+            <span className="ir-tag-input-chip-text">{tag}</span>
+            {!disabled && (
+              <button
+                type="button"
+                className="ir-tag-input-chip-remove"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleRemoveTag(tag)
+                }}
+                aria-label={`Remove ${tag}`}
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </span>
+        ))}
+        <input
+          ref={inputRef}
+          type="text"
+          className="ir-tag-input-field"
+          value={inputValue}
+          placeholder={value.length === 0 ? placeholder : ''}
+          disabled={disabled}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={() => inputValue && handleAddTag(inputValue)}
+        />
+      </div>
     </div>
   )
 }

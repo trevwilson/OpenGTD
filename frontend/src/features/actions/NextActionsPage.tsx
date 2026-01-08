@@ -15,7 +15,8 @@ import {
   IrLoading,
 } from '@/components/ir'
 import { EditActionModal } from './EditActionModal'
-import { useNextActions, useCompleteAction, useContexts } from '@/hooks'
+import { useNextActions, useCompleteAction } from './useActions'
+import { useContexts } from '@/features/contexts'
 import { EnergyLevel } from '@/types'
 import type { ActionItemDto } from '@/types'
 

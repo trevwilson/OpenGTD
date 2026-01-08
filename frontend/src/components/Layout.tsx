@@ -13,7 +13,8 @@ import {
   Home,
   Filter,
 } from 'lucide-react'
-import { useInboxItems } from '@/hooks'
+import { clsx } from 'clsx'
+import { useInboxItems } from '@/features/inbox'
 import { setBadgeCount, isElectron } from '@/lib/electron'
 import { MobileNav } from './MobileNav'
 
@@ -49,102 +50,67 @@ export function Layout() {
 
   return (
     <div className="theme-ink-refined flex min-h-screen">
-      {/* Sidebar - hidden on mobile */}
-      <aside className="hidden md:flex w-64 bg-ir-bg border-r border-ir-border flex-col">
-        {/* Logo */}
-        <div className="p-4 border-b border-ir-border">
-          <h1 className="text-lg font-semibold text-ir-text">GTD App</h1>
+      {/* Sidebar */}
+      <aside className="ir-sidebar">
+        <div className="nav-header">
+          <a href="/" className="nav-brand">GTD App</a>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 p-2 overflow-y-auto">
+        <nav className="nav-scrollable">
           {/* Main nav items */}
-          <div className="space-y-0.5 pt-2">
+          <div>
             {mainNavItems.map(({ to, icon: Icon, label, showBadge }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === '/'}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 h-11 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-ir-accent-muted text-ir-accent'
-                      : 'text-ir-text-secondary hover:bg-ir-surface-hover hover:text-ir-text'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon className={`w-5 h-5 ${isActive ? 'opacity-100' : 'opacity-70'}`} />
-                    {label}
-                    {showBadge && items.length > 0 && (
-                      <span className="ml-auto text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-lg bg-ir-danger text-white min-w-5 text-center">
-                        {items.length}
-                      </span>
-                    )}
-                  </>
-                )}
-              </NavLink>
+              <div key={to} className="nav-item">
+                <NavLink
+                  to={to}
+                  end={to === '/'}
+                  className={({ isActive }) => clsx('nav-link', isActive && 'active')}
+                >
+                  <Icon className="bi" />
+                  {label}
+                  {showBadge && items.length > 0 && (
+                    <span className="nav-badge">{items.length}</span>
+                  )}
+                </NavLink>
+              </div>
             ))}
           </div>
 
-          {/* Section divider + Secondary nav items (Weekly Review) */}
-          <div className="mt-3 pt-3 border-t border-ir-border space-y-0.5">
+          {/* Secondary nav items (Weekly Review) */}
+          <div className="nav-section-divider">
             {secondaryNavItems.map(({ to, icon: Icon, label }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 h-11 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-ir-accent-muted text-ir-accent'
-                      : 'text-ir-text-secondary hover:bg-ir-surface-hover hover:text-ir-text'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon className={`w-5 h-5 ${isActive ? 'opacity-100' : 'opacity-70'}`} />
-                    {label}
-                  </>
-                )}
-              </NavLink>
+              <div key={to} className="nav-item">
+                <NavLink
+                  to={to}
+                  className={({ isActive }) => clsx('nav-link', isActive && 'active')}
+                >
+                  <Icon className="bi" />
+                  {label}
+                </NavLink>
+              </div>
             ))}
           </div>
 
-          {/* Section divider + Admin nav items */}
-          <div className="mt-3 pt-3 border-t border-ir-border space-y-0.5">
+          {/* Admin nav items */}
+          <div className="nav-section-divider">
             {adminNavItems.map(({ to, icon: Icon, label, subtitle }) => (
-              <NavLink
-                key={to}
-                to={to}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 h-11 rounded-md text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-ir-accent-muted text-ir-accent'
-                      : 'text-ir-text-muted hover:bg-ir-surface-hover hover:text-ir-text'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon className={`w-5 h-5 ${isActive ? 'opacity-100' : 'opacity-70'}`} />
-                    {label}
-                    {subtitle && (
-                      <span className="ml-auto text-[0.6875rem] text-ir-text-muted uppercase tracking-wide">
-                        {subtitle}
-                      </span>
-                    )}
-                  </>
-                )}
-              </NavLink>
+              <div key={to} className="nav-item">
+                <NavLink
+                  to={to}
+                  className={({ isActive }) => clsx('nav-link nav-link-muted', isActive && 'active')}
+                >
+                  <Icon className="bi" />
+                  {label}
+                  {subtitle && <span className="nav-link-subtitle">{subtitle}</span>}
+                </NavLink>
+              </div>
             ))}
           </div>
         </nav>
       </aside>
 
-      {/* Main content - add bottom padding on mobile for nav */}
-      <main className="flex-1 overflow-auto pb-20 md:pb-0">
+      {/* Main content */}
+      <main className="ir-main-content">
         <Outlet />
       </main>
 

@@ -16,7 +16,7 @@ import {
   IrEmpty,
   IrLoading,
 } from '@/components/ir'
-import { useContexts, useCreateContext, useUpdateContext, useDeleteContext } from '@/hooks'
+import { useContexts, useCreateContext, useUpdateContext, useDeleteContext } from './useContexts'
 import type { ContextDto, CreateContextDto, UpdateContextDto } from '@/types'
 
 export function ContextsPage() {

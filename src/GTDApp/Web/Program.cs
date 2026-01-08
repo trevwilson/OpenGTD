@@ -68,8 +68,6 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
-app.UseStaticFiles();
-
 // Health check endpoint for load balancers/orchestrators
 app.MapHealthChecks("/health");
 
