@@ -74,7 +74,7 @@ export function IrTagInput({
                 }}
                 aria-label={`Remove ${tag}`}
               >
-                <X className="w-3 h-3" />
+                <X width={12} height={12} />
               </button>
             )}
           </span>

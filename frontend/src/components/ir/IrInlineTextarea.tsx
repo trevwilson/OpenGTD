@@ -102,7 +102,7 @@ export function IrInlineTextarea({
       ) : (
         <span className="ir-inline-textarea-placeholder">{placeholder}</span>
       )}
-      <Pencil className="ir-inline-textarea-hint w-3.5 h-3.5" />
+      <Pencil className="ir-inline-textarea-hint" width={14} height={14} />
     </div>
   )
 }

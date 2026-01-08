@@ -79,7 +79,7 @@ export function IrModal({
             onClick={onClose}
             aria-label="Close"
           >
-            <X className="w-[18px] h-[18px]" />
+            <X width={18} height={18} />
           </button>
         </div>
         <div className="ir-modal-body">{children}</div>

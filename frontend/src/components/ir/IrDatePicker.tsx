@@ -170,7 +170,7 @@ export function IrDatePicker({
                 onClick={handleClear}
                 aria-label="Clear date"
               >
-                <X className="w-3 h-3" />
+                <X width={12} height={12} />
               </button>
             )}
           </>
@@ -205,7 +205,7 @@ export function IrDatePicker({
                   className="ir-date-picker__nav-btn"
                   onClick={() => setViewDate(new Date(viewDate.getFullYear() - 1, viewDate.getMonth(), 1))}
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft width={16} height={16} />
                 </button>
                 <span className="ir-date-picker__year">{viewDate.getFullYear()}</span>
                 <button
@@ -213,7 +213,7 @@ export function IrDatePicker({
                   className="ir-date-picker__nav-btn"
                   onClick={() => setViewDate(new Date(viewDate.getFullYear() + 1, viewDate.getMonth(), 1))}
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight width={16} height={16} />
                 </button>
               </div>
               <div className="ir-date-picker__months">
@@ -240,7 +240,7 @@ export function IrDatePicker({
                   className="ir-date-picker__nav-btn"
                   onClick={handlePrevMonth}
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft width={16} height={16} />
                 </button>
                 <button
                   type="button"
@@ -254,7 +254,7 @@ export function IrDatePicker({
                   className="ir-date-picker__nav-btn"
                   onClick={handleNextMonth}
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight width={16} height={16} />
                 </button>
               </div>
               <div className="ir-date-picker__weekdays">

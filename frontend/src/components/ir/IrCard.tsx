@@ -89,7 +89,7 @@ export function IrCard({
                 onClick={handleCompleteClick}
                 title="Mark complete"
               >
-                <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                <Check width={14} height={14} strokeWidth={2.5} />
               </button>
             )}
           </div>

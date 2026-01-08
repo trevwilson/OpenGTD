@@ -27,7 +27,7 @@ export function IrHeader({
       <div>
         {backLink && (
           <Link to={backLink} className="ir-back-link">
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft width={16} height={16} />
             {backLabel && <span>{backLabel}</span>}
           </Link>
         )}

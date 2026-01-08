@@ -25,7 +25,7 @@ export const IrSearchInput = forwardRef<HTMLInputElement, IrSearchInputProps>(
     return (
       <div className={clsx('ir-search-input', className)}>
         <div className="ir-search-input-wrapper">
-          <Search className="ir-search-icon w-4 h-4" />
+          <Search className="ir-search-icon" width={16} height={16} />
           <input
             ref={ref}
             type="text"
@@ -41,7 +41,7 @@ export const IrSearchInput = forwardRef<HTMLInputElement, IrSearchInputProps>(
               onClick={handleClear}
               aria-label="Clear search"
             >
-              <X className="w-3.5 h-3.5" />
+              <X width={14} height={14} />
             </button>
           )}
         </div>

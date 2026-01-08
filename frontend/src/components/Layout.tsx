@@ -49,7 +49,7 @@ export function Layout() {
   }, [items.length])
 
   return (
-    <div className="theme-ink-refined flex min-h-screen">
+    <div className="theme-ink-refined page">
       {/* Sidebar */}
       <aside className="ir-sidebar">
         <div className="nav-header">
@@ -66,7 +66,7 @@ export function Layout() {
                   end={to === '/'}
                   className={({ isActive }) => clsx('nav-link', isActive && 'active')}
                 >
-                  <Icon className="bi" />
+                  <Icon className="bi" width={20} height={20} />
                   {label}
                   {showBadge && items.length > 0 && (
                     <span className="nav-badge">{items.length}</span>
@@ -84,7 +84,7 @@ export function Layout() {
                   to={to}
                   className={({ isActive }) => clsx('nav-link', isActive && 'active')}
                 >
-                  <Icon className="bi" />
+                  <Icon className="bi" width={20} height={20} />
                   {label}
                 </NavLink>
               </div>
@@ -99,7 +99,7 @@ export function Layout() {
                   to={to}
                   className={({ isActive }) => clsx('nav-link nav-link-muted', isActive && 'active')}
                 >
-                  <Icon className="bi" />
+                  <Icon className="bi" width={20} height={20} />
                   {label}
                   {subtitle && <span className="nav-link-subtitle">{subtitle}</span>}
                 </NavLink>

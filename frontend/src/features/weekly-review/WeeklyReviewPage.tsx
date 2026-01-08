@@ -165,9 +165,9 @@ export function WeeklyReviewPage() {
       {isLoading ? (
         <IrLoading text="Loading review data..." />
       ) : (
-        <div className="space-y-6">
+        <>
           {/* Summary Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="ir-review-stats">
             <StatCard
               label="Active Projects"
               value={reviewData.activeProjectsCount}
@@ -188,7 +188,7 @@ export function WeeklyReviewPage() {
           </div>
 
           {/* Review Sections */}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="ir-review-sections">
             {sections.map((section) => (
               <IrCard
                 key={section.title}
@@ -213,7 +213,7 @@ export function WeeklyReviewPage() {
           </div>
 
           {/* Review Checklist */}
-          <div className="mt-8">
+          <div>
             <h2 className="ir-review-checklist-title">Weekly Review Checklist</h2>
             <div className="ir-review-checklist">
               <ChecklistItem
@@ -238,7 +238,7 @@ export function WeeklyReviewPage() {
               />
             </div>
           </div>
-        </div>
+        </>
       )}
     </IrPageWrapper>
   )
@@ -269,7 +269,7 @@ function ChecklistItem({ checked, label }: ChecklistItemProps) {
     <div className="ir-checklist-item">
       <div className={clsx('ir-checklist-check', checked && 'checked')}>
         {checked && (
-          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+          <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
         )}

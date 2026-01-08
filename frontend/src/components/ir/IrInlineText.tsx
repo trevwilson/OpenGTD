@@ -111,7 +111,7 @@ export function IrInlineText({
         <span className="ir-inline-text-placeholder">{placeholder}</span>
       )}
       <span className="ir-inline-text-hints">
-        <Pencil className="ir-inline-text-pencil w-3.5 h-3.5" />
+        <Pencil className="ir-inline-text-pencil" width={14} height={14} />
       </span>
     </div>
   )

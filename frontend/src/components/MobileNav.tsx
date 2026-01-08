@@ -48,7 +48,7 @@ export function MobileNav() {
               `mobile-nav-item ${isActive ? 'active' : ''}`
             }
           >
-            <Icon className="w-6 h-6" />
+            <Icon width={24} height={24} />
             <span className="mobile-nav-label">{label}</span>
           </NavLink>
         ))}
@@ -57,7 +57,7 @@ export function MobileNav() {
           onClick={() => setShowCapture(true)}
           aria-label="Quick capture"
         >
-          <Plus className="w-6 h-6" />
+          <Plus width={24} height={24} />
         </button>
       </nav>
 
