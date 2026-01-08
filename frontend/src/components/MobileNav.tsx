@@ -1,19 +1,19 @@
 import { NavLink } from 'react-router-dom'
 import {
-  Inbox,
-  CheckSquare,
-  FolderKanban,
-  Zap,
-  Plus,
-} from 'lucide-react'
+  InboxFill,
+  Check2Square,
+  LightningFill,
+  FolderFill,
+  PlusLg,
+} from 'react-bootstrap-icons'
 import { useState } from 'react'
 import { useCreateInboxItem } from '@/features/inbox'
 
 const mobileNavItems = [
-  { to: '/inbox', icon: Inbox, label: 'Inbox' },
-  { to: '/next-actions', icon: CheckSquare, label: 'Actions' },
-  { to: '/process', icon: Zap, label: 'Process' },
-  { to: '/projects', icon: FolderKanban, label: 'Projects' },
+  { to: '/inbox', icon: InboxFill, label: 'Inbox' },
+  { to: '/next-actions', icon: Check2Square, label: 'Actions' },
+  { to: '/process', icon: LightningFill, label: 'Process' },
+  { to: '/projects', icon: FolderFill, label: 'Projects' },
 ]
 
 export function MobileNav() {
@@ -48,7 +48,7 @@ export function MobileNav() {
               `mobile-nav-item ${isActive ? 'active' : ''}`
             }
           >
-            <Icon width={24} height={24} />
+            <Icon size={24} />
             <span className="mobile-nav-label">{label}</span>
           </NavLink>
         ))}
@@ -57,7 +57,7 @@ export function MobileNav() {
           onClick={() => setShowCapture(true)}
           aria-label="Quick capture"
         >
-          <Plus width={24} height={24} />
+          <PlusLg size={24} />
         </button>
       </nav>
 

@@ -73,7 +73,7 @@
 .theme-ink-refined .ir-sidebar {
     display: flex;
     flex-direction: column;
-    width: 16rem;
+    width: 250px;
     flex-shrink: 0;
     background: var(--ir-bg);
     border-right: 1px solid var(--ir-border);
@@ -120,7 +120,7 @@
     color: var(--ir-accent);
 }
 
-/* Icons - using Lucide icons which are already sized correctly */
+/* Icons - Bootstrap Icons matching Blazor */
 .theme-ink-refined .nav-link .bi {
     display: inline-block;
     position: relative;
@@ -128,13 +128,14 @@
     height: 1.25rem;
     margin-right: 0.75rem;
     flex-shrink: 0;
+    color: var(--ir-text);
     opacity: 0.7;
 }
 
 /* Nav items */
 .theme-ink-refined .nav-item {
     font-size: 0.875rem;
-    padding-bottom: 0.25rem;
+    padding: 0 1rem 0.25rem;
 }
 
 .theme-ink-refined .nav-item:first-of-type {
@@ -155,7 +156,7 @@
     align-items: center;
     line-height: 2.75rem;
     width: 100%;
-    padding: 0 0.75rem;
+    padding: 0 1rem;
     box-sizing: border-box;
     text-decoration: none;
     transition: all var(--ir-transition);
@@ -213,7 +214,7 @@
 /* Scrollable nav area */
 .theme-ink-refined .nav-scrollable {
     flex: 1;
-    padding: 0 0.5rem;
+    padding: 0;
     overflow-y: auto;
 }
 
