@@ -59,7 +59,15 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
-    dbContext.Database.Migrate();
+    // Use Migrate for PostgreSQL (production), EnsureCreated for SQLite (tests)
+    if (dbContext.Database.IsSqlite())
+    {
+        dbContext.Database.EnsureCreated();
+    }
+    else
+    {
+        dbContext.Database.Migrate();
+    }
 }
 
 // Configure the HTTP request pipeline.

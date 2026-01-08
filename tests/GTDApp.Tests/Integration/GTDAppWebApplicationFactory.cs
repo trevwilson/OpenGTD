@@ -23,9 +23,17 @@ public class GTDAppWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder.ConfigureServices(services =>
         {
-            // Remove real DbContext registrations
-            services.RemoveAll<DbContextOptions<GTDDbContext>>();
-            services.RemoveAll<IDbContextFactory<GTDDbContext>>();
+            // Remove ALL DbContext-related registrations to avoid provider conflicts
+            var dbContextDescriptors = services
+                .Where(d => d.ServiceType == typeof(DbContextOptions<GTDDbContext>) ||
+                            d.ServiceType == typeof(IDbContextFactory<GTDDbContext>) ||
+                            d.ServiceType == typeof(GTDDbContext) ||
+                            d.ServiceType.FullName?.Contains("EntityFrameworkCore") == true)
+                .ToList();
+            foreach (var descriptor in dbContextDescriptors)
+            {
+                services.Remove(descriptor);
+            }
 
             // Set up in-memory SQLite with shared cache
             var connectionString = $"DataSource={_databaseName};Mode=Memory;Cache=Shared";
