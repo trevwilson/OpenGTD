@@ -100,16 +100,17 @@ const taskDependencies = new Table({
   createdAt: column.text,
 })
 
+// Table names must match PostgreSQL table names for PowerSync sync rules
 export const AppSchema = new Schema({
-  actions,
-  projects,
-  contexts,
-  inbox_items: inboxItems,
-  reference_items: referenceItems,
-  someday_maybe_items: somedayMaybeItems,
-  tags,
-  reference_tags: referenceTags,
-  task_dependencies: taskDependencies,
+  ActionItems: actions,
+  Projects: projects,
+  Contexts: contexts,
+  InboxItems: inboxItems,
+  ReferenceItems: referenceItems,
+  SomedayMaybeItems: somedayMaybeItems,
+  Tags: tags,
+  ReferenceTags: referenceTags,
+  TaskDependencies: taskDependencies,
 })
 
 export type Database = (typeof AppSchema)['types']

@@ -1,62 +1,86 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useQuery as usePowerSyncQuery } from '@powersync/react'
 import type { ReferenceItemDto, CreateReferenceItemDto, UpdateReferenceItemDto, TagDto } from '@/types'
 
 const API_URL = '/api/reference'
-const TAGS_API_URL = '/api/tags'
 
-// Transform database row to ReferenceItemDto
-function rowToReferenceItemDto(row: Record<string, unknown>): ReferenceItemDto {
-  return {
-    id: row.id as number,
-    title: row.title as string,
-    description: row.description as string | undefined,
-    url: row.url as string | undefined,
-    tags: row.tags ? JSON.parse(row.tags as string) : [],
-    sourceDescription: row.sourceDescription as string | undefined,
-    createdAt: row.createdAt as string,
-    modifiedAt: row.modifiedAt as string | undefined,
-  }
+interface ReferenceItemRow {
+  id: number
+  title: string
+  description: string | null
+  url: string | null
+  sourceDescription: string | null
+  createdAt: string | null
+  updatedAt: string | null
 }
 
-function rowToTagDto(row: Record<string, unknown>): TagDto {
-  return {
-    id: row.id as number,
-    name: row.name as string,
-    description: row.description as string | undefined,
-    referenceCount: (row.referenceCount as number) ?? 0,
-  }
+interface TagRow {
+  id: number
+  name: string
+  description: string | null
+}
+
+interface ReferenceTagRow {
+  referenceItemId: number
+  tagId: number
+  tagName: string
 }
 
 /**
- * Hook to fetch all reference items.
+ * Hook to fetch all reference items with their tags.
  */
-export function useReferenceItems(searchTerm?: string, tagId?: number) {
-  let sql = 'SELECT * FROM reference_items'
-  const params: unknown[] = []
+export function useReferenceItems(searchTerm?: string, tag?: string) {
+  // Build query with optional search filter
+  let query = 'SELECT * FROM ReferenceItems'
+  const params: string[] = []
 
-  const conditions: string[] = []
   if (searchTerm) {
-    conditions.push('(title LIKE ? OR description LIKE ?)')
+    query += ' WHERE (title LIKE ? OR description LIKE ?)'
     params.push(`%${searchTerm}%`, `%${searchTerm}%`)
   }
-  if (tagId) {
-    conditions.push('tags LIKE ?')
-    params.push(`%"${tagId}"%`)
+
+  query += ' ORDER BY createdAt DESC'
+
+  const { data: itemsData, isLoading: itemsLoading, error: itemsError } = usePowerSyncQuery<ReferenceItemRow>(query, params)
+
+  // Get all reference-tag associations with tag names
+  const { data: tagsData } = usePowerSyncQuery<ReferenceTagRow>(
+    `SELECT rt.referenceItemId, rt.tagId, t.name as tagName
+     FROM ReferenceTags rt
+     JOIN Tags t ON rt.tagId = t.id`
+  )
+
+  // Build a map of item ID to tag names
+  const tagsByItem = new Map<number, string[]>()
+  for (const row of tagsData ?? []) {
+    const existing = tagsByItem.get(row.referenceItemId) ?? []
+    existing.push(row.tagName)
+    tagsByItem.set(row.referenceItemId, existing)
   }
 
-  if (conditions.length > 0) {
-    sql += ' WHERE ' + conditions.join(' AND ')
+  // Filter by tag if specified
+  let filteredItems = itemsData ?? []
+  if (tag) {
+    filteredItems = filteredItems.filter((item) => {
+      const itemTags = tagsByItem.get(item.id) ?? []
+      return itemTags.includes(tag)
+    })
   }
 
-  sql += ' ORDER BY modifiedAt DESC, createdAt DESC'
-
-  const { data, isLoading, error } = usePowerSyncQuery<Record<string, unknown>>(sql, params)
+  const items: ReferenceItemDto[] = filteredItems.map((row) => ({
+    id: row.id,
+    title: row.title,
+    description: row.description ?? undefined,
+    url: row.url ?? undefined,
+    tags: tagsByItem.get(row.id) ?? [],
+    sourceDescription: row.sourceDescription ?? undefined,
+    createdAt: row.createdAt ?? new Date().toISOString(),
+    modifiedAt: row.updatedAt ?? undefined,
+  }))
 
   return {
-    items: data?.map(rowToReferenceItemDto) ?? [],
-    isLoading,
-    error,
+    items,
+    isLoading: itemsLoading,
+    error: itemsError,
   }
 }
 
@@ -64,28 +88,60 @@ export function useReferenceItems(searchTerm?: string, tagId?: number) {
  * Hook to fetch a single reference item by ID.
  */
 export function useReferenceItem(id: number) {
-  const { data, isLoading, error } = usePowerSyncQuery<Record<string, unknown>>(
-    'SELECT * FROM reference_items WHERE id = ?',
+  const { data: itemData, isLoading, error } = usePowerSyncQuery<ReferenceItemRow>(
+    'SELECT * FROM ReferenceItems WHERE id = ?',
     [id]
   )
 
+  const { data: tagsData } = usePowerSyncQuery<ReferenceTagRow>(
+    `SELECT rt.referenceItemId, rt.tagId, t.name as tagName
+     FROM ReferenceTags rt
+     JOIN Tags t ON rt.tagId = t.id
+     WHERE rt.referenceItemId = ?`,
+    [id]
+  )
+
+  const item: ReferenceItemDto | null = itemData?.[0]
+    ? {
+        id: itemData[0].id,
+        title: itemData[0].title,
+        description: itemData[0].description ?? undefined,
+        url: itemData[0].url ?? undefined,
+        tags: (tagsData ?? []).map((t) => t.tagName),
+        sourceDescription: itemData[0].sourceDescription ?? undefined,
+        createdAt: itemData[0].createdAt ?? new Date().toISOString(),
+        modifiedAt: itemData[0].updatedAt ?? undefined,
+      }
+    : null
+
   return {
-    item: data?.[0] ? rowToReferenceItemDto(data[0]) : null,
+    item,
     isLoading,
     error,
   }
 }
 
 /**
- * Hook to fetch all tags.
+ * Hook to fetch all tags with their reference counts.
  */
 export function useTags() {
-  const { data, isLoading, error } = usePowerSyncQuery<Record<string, unknown>>(
-    'SELECT * FROM tags ORDER BY name'
+  const { data, isLoading, error } = usePowerSyncQuery<TagRow & { referenceCount: number }>(
+    `SELECT t.*, COUNT(rt.referenceItemId) as referenceCount
+     FROM Tags t
+     LEFT JOIN ReferenceTags rt ON t.id = rt.tagId
+     GROUP BY t.id
+     ORDER BY t.name ASC`
   )
 
+  const tags: TagDto[] = (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    description: row.description ?? undefined,
+    referenceCount: row.referenceCount,
+  }))
+
   return {
-    tags: data?.map(rowToTagDto) ?? [],
+    tags,
     isLoading,
     error,
   }
@@ -95,83 +151,58 @@ export function useTags() {
  * Hook to create a new reference item.
  */
 export function useCreateReferenceItem() {
-  const queryClient = useQueryClient()
+  const mutate = async (dto: CreateReferenceItemDto) => {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dto),
+    })
+    if (!response.ok) throw new Error('Failed to create reference item')
+    return response.json()
+  }
 
-  return useMutation({
-    mutationFn: async (dto: CreateReferenceItemDto) => {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dto),
-      })
-      if (!response.ok) throw new Error('Failed to create reference item')
-      return response.json()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reference'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }
 
 /**
  * Hook to update a reference item.
  */
 export function useUpdateReferenceItem() {
-  const queryClient = useQueryClient()
+  const mutate = async (dto: UpdateReferenceItemDto) => {
+    const response = await fetch(`${API_URL}/${dto.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dto),
+    })
+    if (!response.ok) throw new Error('Failed to update reference item')
+    return response.json()
+  }
 
-  return useMutation({
-    mutationFn: async (dto: UpdateReferenceItemDto) => {
-      const response = await fetch(`${API_URL}/${dto.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dto),
-      })
-      if (!response.ok) throw new Error('Failed to update reference item')
-      return response.json()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reference'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }
 
 /**
  * Hook to delete a reference item.
  */
 export function useDeleteReferenceItem() {
-  const queryClient = useQueryClient()
+  const mutate = async (id: number) => {
+    const response = await fetch(`${API_URL}/${id}`, {
+      method: 'DELETE',
+    })
+    if (!response.ok) throw new Error('Failed to delete reference item')
+  }
 
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const response = await fetch(`${API_URL}/${id}`, {
-        method: 'DELETE',
-      })
-      if (!response.ok) throw new Error('Failed to delete reference item')
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reference'] })
-    },
-  })
-}
-
-/**
- * Hook to create a new tag.
- */
-export function useCreateTag() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (name: string) => {
-      const response = await fetch(TAGS_API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name }),
-      })
-      if (!response.ok) throw new Error('Failed to create tag')
-      return response.json()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tags'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }

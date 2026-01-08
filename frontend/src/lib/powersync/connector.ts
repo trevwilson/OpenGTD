@@ -3,12 +3,19 @@ import {
   UpdateType,
 } from '@powersync/web'
 import type { CrudEntry, PowerSyncBackendConnector } from '@powersync/web'
+import * as jose from 'jose'
 
 // Environment configuration
 const API_URL = import.meta.env.VITE_API_URL || '/api'
+const POWERSYNC_URL = import.meta.env.VITE_POWERSYNC_URL || 'http://localhost:8080'
+
+// Development JWT secret (must match powersync/config.yaml)
+// Base64url decode: "powersync-dev-secret-key-min-32-chars"
+const DEV_JWT_SECRET = 'powersync-dev-secret-key-min-32-chars'
 
 export interface ConnectorConfig {
   apiUrl?: string
+  powerSyncUrl?: string
 }
 
 /**
@@ -17,19 +24,32 @@ export interface ConnectorConfig {
  */
 export class BackendConnector implements PowerSyncBackendConnector {
   private apiUrl: string
+  private powerSyncUrl: string
 
   constructor(config: ConnectorConfig = {}) {
     this.apiUrl = config.apiUrl || API_URL
+    this.powerSyncUrl = config.powerSyncUrl || POWERSYNC_URL
   }
 
   /**
-   * Get credentials for PowerSync (for cloud sync).
-   * For local-only mode, this can return null.
+   * Get credentials for PowerSync sync service.
+   * Returns endpoint and signed JWT token for authentication.
    */
   async fetchCredentials() {
-    // For now, we're using local-only mode with REST API sync
-    // When we add PowerSync Cloud, implement proper authentication here
-    return null
+    // Generate a dev JWT signed with HS256
+    const secret = new TextEncoder().encode(DEV_JWT_SECRET)
+
+    const token = await new jose.SignJWT({ sub: 'dev-user' })
+      .setProtectedHeader({ alg: 'HS256', kid: 'powersync-dev' })
+      .setAudience(this.powerSyncUrl)
+      .setIssuedAt()
+      .setExpirationTime('24h')
+      .sign(secret)
+
+    return {
+      endpoint: this.powerSyncUrl,
+      token,
+    }
   }
 
   /**
@@ -90,18 +110,18 @@ export class BackendConnector implements PowerSyncBackendConnector {
   }
 
   private tableToEndpoint(table: string): string {
-    // Convert snake_case table names to kebab-case endpoints
+    // Map PowerSync table names to API endpoints
     const mapping: Record<string, string> = {
-      actions: 'actions',
-      projects: 'projects',
-      contexts: 'contexts',
-      inbox_items: 'inbox',
-      reference_items: 'reference',
-      someday_maybe_items: 'someday-maybe',
-      tags: 'tags',
-      reference_tags: 'reference-tags',
-      task_dependencies: 'task-dependencies',
+      ActionItems: 'actions',
+      Projects: 'projects',
+      Contexts: 'contexts',
+      InboxItems: 'inbox',
+      ReferenceItems: 'reference',
+      SomedayMaybeItems: 'someday-maybe',
+      Tags: 'tags',
+      ReferenceTags: 'reference-tags',
+      TaskDependencies: 'task-dependencies',
     }
-    return mapping[table] || table
+    return mapping[table] || table.toLowerCase()
   }
 }

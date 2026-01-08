@@ -1,49 +1,50 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useQuery as usePowerSyncQuery } from '@powersync/react'
 import type { SomedayMaybeItemDto, CreateSomedayMaybeItemDto, UpdateSomedayMaybeItemDto, CreateActionItemDto } from '@/types'
 
 const API_URL = '/api/someday-maybe'
 
-// Transform database row to SomedayMaybeItemDto
-function rowToSomedayMaybeItemDto(row: Record<string, unknown>): SomedayMaybeItemDto {
+interface SomedayMaybeRow {
+  id: number
+  title: string
+  description: string | null
+  category: string | null
+  reviewDate: string | null
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+function mapRowToDto(row: SomedayMaybeRow): SomedayMaybeItemDto {
   return {
-    id: row.id as number,
-    title: row.title as string,
-    description: row.description as string | undefined,
-    category: row.category as string | undefined,
-    reviewDate: row.reviewDate as string | undefined,
-    createdAt: row.createdAt as string,
-    modifiedAt: row.modifiedAt as string | undefined,
+    id: row.id,
+    title: row.title,
+    description: row.description ?? undefined,
+    category: row.category ?? undefined,
+    reviewDate: row.reviewDate ?? undefined,
+    createdAt: row.createdAt ?? new Date().toISOString(),
+    modifiedAt: row.updatedAt ?? undefined,
   }
 }
 
 /**
- * Hook to fetch all someday/maybe items.
+ * Hook to fetch all someday/maybe items with optional category filter.
  */
-export function useSomedayMaybeItems(category?: string, searchTerm?: string) {
-  let sql = 'SELECT * FROM someday_maybe_items'
-  const params: unknown[] = []
+export function useSomedayMaybeItems(category?: string) {
+  let query = 'SELECT * FROM SomedayMaybeItems'
+  const params: string[] = []
 
-  const conditions: string[] = []
   if (category) {
-    conditions.push('category = ?')
+    query += ' WHERE category = ?'
     params.push(category)
   }
-  if (searchTerm) {
-    conditions.push('(title LIKE ? OR description LIKE ?)')
-    params.push(`%${searchTerm}%`, `%${searchTerm}%`)
-  }
 
-  if (conditions.length > 0) {
-    sql += ' WHERE ' + conditions.join(' AND ')
-  }
+  query += ' ORDER BY createdAt DESC'
 
-  sql += ' ORDER BY modifiedAt DESC, createdAt DESC'
+  const { data, isLoading, error } = usePowerSyncQuery<SomedayMaybeRow>(query, params)
 
-  const { data, isLoading, error } = usePowerSyncQuery<Record<string, unknown>>(sql, params)
+  const items: SomedayMaybeItemDto[] = (data ?? []).map(mapRowToDto)
 
   return {
-    items: data?.map(rowToSomedayMaybeItemDto) ?? [],
+    items,
     isLoading,
     error,
   }
@@ -53,12 +54,38 @@ export function useSomedayMaybeItems(category?: string, searchTerm?: string) {
  * Hook to fetch distinct categories.
  */
 export function useSomedayMaybeCategories() {
-  const { data, isLoading, error } = usePowerSyncQuery<Record<string, unknown>>(
-    'SELECT DISTINCT category FROM someday_maybe_items WHERE category IS NOT NULL ORDER BY category'
+  const { data, isLoading, error } = usePowerSyncQuery<{ category: string }>(
+    `SELECT DISTINCT category FROM SomedayMaybeItems
+     WHERE category IS NOT NULL AND category != ''
+     ORDER BY category ASC`
   )
 
+  const categories: string[] = (data ?? []).map((row) => row.category)
+
   return {
-    categories: data?.map((row) => row.category as string).filter(Boolean) ?? [],
+    categories,
+    isLoading,
+    error,
+  }
+}
+
+/**
+ * Hook to fetch items due for review.
+ */
+export function useSomedayMaybeItemsDueForReview() {
+  const today = new Date().toISOString().split('T')[0]
+
+  const { data, isLoading, error } = usePowerSyncQuery<SomedayMaybeRow>(
+    `SELECT * FROM SomedayMaybeItems
+     WHERE reviewDate IS NOT NULL AND reviewDate <= ?
+     ORDER BY reviewDate ASC`,
+    [today]
+  )
+
+  const items: SomedayMaybeItemDto[] = (data ?? []).map(mapRowToDto)
+
+  return {
+    items,
     isLoading,
     error,
   }
@@ -68,13 +95,15 @@ export function useSomedayMaybeCategories() {
  * Hook to fetch a single someday/maybe item by ID.
  */
 export function useSomedayMaybeItem(id: number) {
-  const { data, isLoading, error } = usePowerSyncQuery<Record<string, unknown>>(
-    'SELECT * FROM someday_maybe_items WHERE id = ?',
+  const { data, isLoading, error } = usePowerSyncQuery<SomedayMaybeRow>(
+    'SELECT * FROM SomedayMaybeItems WHERE id = ?',
     [id]
   )
 
+  const item: SomedayMaybeItemDto | null = data?.[0] ? mapRowToDto(data[0]) : null
+
   return {
-    item: data?.[0] ? rowToSomedayMaybeItemDto(data[0]) : null,
+    item,
     isLoading,
     error,
   }
@@ -84,84 +113,79 @@ export function useSomedayMaybeItem(id: number) {
  * Hook to create a new someday/maybe item.
  */
 export function useCreateSomedayMaybeItem() {
-  const queryClient = useQueryClient()
+  const mutate = async (dto: CreateSomedayMaybeItemDto) => {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dto),
+    })
+    if (!response.ok) throw new Error('Failed to create someday/maybe item')
+    return response.json()
+  }
 
-  return useMutation({
-    mutationFn: async (dto: CreateSomedayMaybeItemDto) => {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dto),
-      })
-      if (!response.ok) throw new Error('Failed to create someday/maybe item')
-      return response.json()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['someday-maybe'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }
 
 /**
  * Hook to update a someday/maybe item.
  */
 export function useUpdateSomedayMaybeItem() {
-  const queryClient = useQueryClient()
+  const mutate = async (dto: UpdateSomedayMaybeItemDto) => {
+    const response = await fetch(`${API_URL}/${dto.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dto),
+    })
+    if (!response.ok) throw new Error('Failed to update someday/maybe item')
+    return response.json()
+  }
 
-  return useMutation({
-    mutationFn: async (dto: UpdateSomedayMaybeItemDto) => {
-      const response = await fetch(`${API_URL}/${dto.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dto),
-      })
-      if (!response.ok) throw new Error('Failed to update someday/maybe item')
-      return response.json()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['someday-maybe'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }
 
 /**
  * Hook to delete a someday/maybe item.
  */
 export function useDeleteSomedayMaybeItem() {
-  const queryClient = useQueryClient()
+  const mutate = async (id: number) => {
+    const response = await fetch(`${API_URL}/${id}`, {
+      method: 'DELETE',
+    })
+    if (!response.ok) throw new Error('Failed to delete someday/maybe item')
+  }
 
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const response = await fetch(`${API_URL}/${id}`, {
-        method: 'DELETE',
-      })
-      if (!response.ok) throw new Error('Failed to delete someday/maybe item')
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['someday-maybe'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }
 
 /**
  * Hook to convert a someday/maybe item to an action.
  */
 export function useConvertToAction() {
-  const queryClient = useQueryClient()
+  const mutate = async ({ id, actionData }: { id: number; actionData?: Partial<CreateActionItemDto> }) => {
+    const response = await fetch(`${API_URL}/${id}/convert-to-action`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(actionData ?? {}),
+    })
+    if (!response.ok) throw new Error('Failed to convert to action')
+    return response.json()
+  }
 
-  return useMutation({
-    mutationFn: async ({ id, actionData }: { id: number; actionData?: Partial<CreateActionItemDto> }) => {
-      const response = await fetch(`${API_URL}/${id}/convert-to-action`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(actionData ?? {}),
-      })
-      if (!response.ok) throw new Error('Failed to convert to action')
-      return response.json()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['someday-maybe'] })
-      queryClient.invalidateQueries({ queryKey: ['actions'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }

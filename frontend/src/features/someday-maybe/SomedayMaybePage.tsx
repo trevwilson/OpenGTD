@@ -31,8 +31,19 @@ export function SomedayMaybePage() {
   const [searchText, setSearchText] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
 
-  const { items, isLoading } = useSomedayMaybeItems(selectedCategory ?? undefined, searchText)
+  const { items: allItems, isLoading } = useSomedayMaybeItems(selectedCategory ?? undefined)
   const { categories } = useSomedayMaybeCategories()
+
+  const items = useMemo(() => {
+    if (!searchText) return allItems
+    const lower = searchText.toLowerCase()
+    return allItems.filter(
+      (item) =>
+        item.title.toLowerCase().includes(lower) ||
+        item.description?.toLowerCase().includes(lower) ||
+        item.category?.toLowerCase().includes(lower)
+    )
+  }, [allItems, searchText])
   const createItem = useCreateSomedayMaybeItem()
   const updateItem = useUpdateSomedayMaybeItem()
   const deleteItem = useDeleteSomedayMaybeItem()

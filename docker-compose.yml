@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: gtdapp-postgres
+    environment:
+      POSTGRES_USER: gtdapp
+      POSTGRES_PASSWORD: gtdapp_dev
+      POSTGRES_DB: gtdapp
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    command: ["postgres", "-c", "wal_level=logical"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gtdapp -d gtdapp"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mongo:
+    image: mongo:7.0
+    container_name: gtdapp-mongo
+    command: --replSet rs0 --bind_ip_all --quiet
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  mongo-rs-init:
+    image: mongo:7.0
+    depends_on:
+      - mongo
+    restart: on-failure
+    entrypoint:
+      - bash
+      - -c
+      - 'mongosh --host mongo:27017 --eval "try{rs.status().ok && quit(0)} catch {} rs.initiate({_id: \"rs0\", version: 1, members: [{ _id: 0, host : \"mongo:27017\" }]})"'
+
+  powersync:
+    image: journeyapps/powersync-service:latest
+    container_name: gtdapp-powersync
+    restart: unless-stopped
+    depends_on:
+      mongo-rs-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    command: ["start", "-r", "unified"]
+    volumes:
+      - ./powersync/config.yaml:/config/config.yaml
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/config.yaml
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
+  mongo_data:

@@ -1,56 +1,110 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useQuery as usePowerSyncQuery } from '@powersync/react'
-import type { ProjectDto, CreateProjectDto, UpdateProjectDto } from '@/types'
-import { ProjectStatus, Priority, ActionItemStatus } from '@/types'
+import type { ProjectDto, CreateProjectDto, UpdateProjectDto, ActionItemDto } from '@/types'
+import { ProjectStatus, ActionItemStatus } from '@/types'
 
 const API_URL = '/api/projects'
 
-// Transform database row to ProjectDto
-function rowToProjectDto(row: Record<string, unknown>): ProjectDto {
+interface ProjectRow {
+  id: number
+  title: string
+  description: string | null
+  desiredOutcome: string | null
+  status: number
+  priority: number
+  startDate: string | null
+  dueDate: string | null
+  deadline: string | null
+  completedAt: string | null
+  createdAt: string | null
+}
+
+interface ProjectWithCountsRow extends ProjectRow {
+  actionItemCount: number
+  completedActionItemCount: number
+  nextActionCount: number
+  activeActionCount: number
+  waitingActionCount: number
+}
+
+interface ActionItemRow {
+  id: number
+  title: string
+  description: string | null
+  status: number
+  priority: number
+  contextId: number | null
+  projectId: number | null
+  energyLevel: number | null
+  estimatedMinutes: number | null
+  startDate: string | null
+  dueDate: string | null
+  deadline: string | null
+  isNextAction: number
+  completedAt: string | null
+  createdAt: string | null
+  contextName: string | null
+}
+
+function mapProjectRowToDto(row: ProjectWithCountsRow, actionItems: ActionItemDto[] = []): ProjectDto {
+  const nextActions = actionItems.filter(
+    (a) => a.status === ActionItemStatus.Active && a.isNextAction
+  )
+
   return {
-    id: row.id as number,
-    title: row.title as string,
-    description: row.description as string | undefined,
-    desiredOutcome: row.desiredOutcome as string | undefined,
+    id: row.id,
+    title: row.title,
+    description: row.description ?? undefined,
+    desiredOutcome: row.desiredOutcome ?? undefined,
     status: row.status as ProjectStatus,
-    priority: (row.priority as Priority) ?? Priority.None,
-    startDate: row.startDate as string | undefined,
-    dueDate: row.dueDate as string | undefined,
-    deadline: row.deadline as string | undefined,
-    completedAt: row.completedAt as string | undefined,
-    createdAt: row.createdAt as string,
-    actionItems: [],
-    nextActions: [],
-    // These will be computed when we fetch with actions
-    actionItemCount: 0,
-    completedActionItemCount: 0,
-    nextActionCount: 0,
-    activeActionCount: 0,
-    waitingActionCount: 0,
-    hasNoNextActions: true,
-    hasNoIncompleteActions: true,
-    hasOnlyWaitingActions: false,
+    priority: row.priority,
+    startDate: row.startDate ?? undefined,
+    dueDate: row.dueDate ?? undefined,
+    deadline: row.deadline ?? undefined,
+    completedAt: row.completedAt ?? undefined,
+    createdAt: row.createdAt ?? new Date().toISOString(),
+    actionItems,
+    nextActions,
+    actionItemCount: row.actionItemCount,
+    completedActionItemCount: row.completedActionItemCount,
+    nextActionCount: row.nextActionCount,
+    activeActionCount: row.activeActionCount,
+    waitingActionCount: row.waitingActionCount,
+    hasNoNextActions: row.nextActionCount === 0 && row.activeActionCount > 0,
+    hasNoIncompleteActions: row.actionItemCount === row.completedActionItemCount,
+    hasOnlyWaitingActions: row.waitingActionCount > 0 && row.activeActionCount === 0,
   }
 }
 
 /**
- * Hook to fetch all projects with optional status filter.
+ * Hook to fetch all projects with computed counts.
  */
 export function useProjects(status?: ProjectStatus) {
-  let sql = 'SELECT * FROM projects'
-  const params: unknown[] = []
+  let query = `
+    SELECT
+      p.*,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id) as actionItemCount,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 2) as completedActionItemCount,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 0 AND a.isNextAction = 1) as nextActionCount,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 0) as activeActionCount,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 1) as waitingActionCount
+    FROM Projects p
+    WHERE 1=1
+  `
+  const params: (string | number)[] = []
 
   if (status !== undefined) {
-    sql += ' WHERE status = ?'
+    query += ' AND p.status = ?'
     params.push(status)
   }
 
-  sql += ' ORDER BY priority DESC, createdAt DESC'
+  query += ' ORDER BY p.priority DESC, p.createdAt DESC'
 
-  const { data, isLoading, error } = usePowerSyncQuery<Record<string, unknown>>(sql, params)
+  const { data, isLoading, error } = usePowerSyncQuery<ProjectWithCountsRow>(query, params)
+
+  const projects: ProjectDto[] = (data ?? []).map((row) => mapProjectRowToDto(row))
 
   return {
-    projects: data?.map(rowToProjectDto) ?? [],
+    projects,
     isLoading,
     error,
   }
@@ -67,64 +121,58 @@ export function useActiveProjects() {
  * Hook to fetch a single project with its actions.
  */
 export function useProject(id: number) {
-  // Fetch project
-  const { data: projectData, isLoading: projectLoading, error: projectError } = usePowerSyncQuery<Record<string, unknown>>(
-    'SELECT * FROM projects WHERE id = ?',
+  const { data: projectData, isLoading: projectLoading, error: projectError } = usePowerSyncQuery<ProjectWithCountsRow>(
+    `SELECT
+      p.*,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id) as actionItemCount,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 2) as completedActionItemCount,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 0 AND a.isNextAction = 1) as nextActionCount,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 0) as activeActionCount,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 1) as waitingActionCount
+    FROM Projects p
+    WHERE p.id = ?`,
     [id]
   )
 
-  // Fetch actions for this project
-  const { data: actionsData, isLoading: actionsLoading, error: actionsError } = usePowerSyncQuery<Record<string, unknown>>(
-    'SELECT * FROM actions WHERE projectId = ? ORDER BY priority DESC, createdAt DESC',
+  const { data: actionsData } = usePowerSyncQuery<ActionItemRow>(
+    `SELECT a.*, c.name as contextName
+     FROM ActionItems a
+     LEFT JOIN Contexts c ON a.contextId = c.id
+     WHERE a.projectId = ?
+     ORDER BY a.status ASC, a.priority DESC`,
     [id]
   )
 
-  const project = projectData?.[0] ? rowToProjectDto(projectData[0]) : null
+  const actionItems: ActionItemDto[] = (actionsData ?? []).map((row) => ({
+    id: row.id,
+    title: row.title,
+    description: row.description ?? undefined,
+    contextId: row.contextId ?? undefined,
+    contextName: row.contextName ?? undefined,
+    projectId: row.projectId ?? undefined,
+    status: row.status as ActionItemStatus,
+    priority: row.priority,
+    energyLevel: row.energyLevel ?? undefined,
+    estimatedMinutes: row.estimatedMinutes ?? undefined,
+    startDate: row.startDate ?? undefined,
+    dueDate: row.dueDate ?? undefined,
+    deadline: row.deadline ?? undefined,
+    isNextAction: row.isNextAction === 1,
+    createdAt: row.createdAt ?? new Date().toISOString(),
+    completedAt: row.completedAt ?? undefined,
+    prerequisites: [],
+    dependents: [],
+    isBlocked: false,
+  }))
 
-  // Compute action counts
-  if (project && actionsData) {
-    project.actionItems = actionsData.map((row) => ({
-      id: row.id as number,
-      title: row.title as string,
-      description: row.description as string | undefined,
-      status: row.status as ActionItemStatus,
-      priority: (row.priority as Priority) ?? Priority.None,
-      isNextAction: Boolean(row.isNextAction),
-      createdAt: row.createdAt as string,
-      prerequisites: [],
-      dependents: [],
-      isBlocked: false,
-    }))
-    project.actionItemCount = project.actionItems.length
-    project.completedActionItemCount = project.actionItems.filter(
-      (a) => a.status === ActionItemStatus.Completed
-    ).length
-    project.activeActionCount = project.actionItems.filter(
-      (a) => a.status === ActionItemStatus.Active
-    ).length
-    project.waitingActionCount = project.actionItems.filter(
-      (a) => a.status === ActionItemStatus.Waiting
-    ).length
-    project.nextActions = project.actionItems.filter((a) => a.isNextAction)
-    project.nextActionCount = project.nextActions.length
-    project.hasNoNextActions = project.nextActionCount === 0
-    project.hasNoIncompleteActions =
-      project.actionItemCount > 0 &&
-      project.actionItems.every(
-        (a) => a.status === ActionItemStatus.Completed || a.status === ActionItemStatus.Cancelled
-      )
-    const incompleteActions = project.actionItems.filter(
-      (a) => a.status !== ActionItemStatus.Completed && a.status !== ActionItemStatus.Cancelled
-    )
-    project.hasOnlyWaitingActions =
-      incompleteActions.length > 0 &&
-      incompleteActions.every((a) => a.status === ActionItemStatus.Waiting)
-  }
+  const project: ProjectDto | null = projectData?.[0]
+    ? mapProjectRowToDto(projectData[0], actionItems)
+    : null
 
   return {
     project,
-    isLoading: projectLoading || actionsLoading,
-    error: projectError || actionsError,
+    isLoading: projectLoading,
+    error: projectError,
   }
 }
 
@@ -132,61 +180,76 @@ export function useProject(id: number) {
  * Hook to create a new project.
  */
 export function useCreateProject() {
-  const queryClient = useQueryClient()
+  const mutate = async (dto: CreateProjectDto) => {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dto),
+    })
+    if (!response.ok) throw new Error('Failed to create project')
+    return response.json()
+  }
 
-  return useMutation({
-    mutationFn: async (dto: CreateProjectDto) => {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dto),
-      })
-      if (!response.ok) throw new Error('Failed to create project')
-      return response.json()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }
 
 /**
  * Hook to update an existing project.
  */
 export function useUpdateProject() {
-  const queryClient = useQueryClient()
+  const mutate = async (dto: UpdateProjectDto) => {
+    const response = await fetch(`${API_URL}/${dto.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dto),
+    })
+    if (!response.ok) throw new Error('Failed to update project')
+    return response.json()
+  }
 
-  return useMutation({
-    mutationFn: async (dto: UpdateProjectDto) => {
-      const response = await fetch(`${API_URL}/${dto.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dto),
-      })
-      if (!response.ok) throw new Error('Failed to update project')
-      return response.json()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
+}
+
+/**
+ * Hook to complete a project.
+ */
+export function useCompleteProject() {
+  const mutate = async (id: number) => {
+    const response = await fetch(`${API_URL}/${id}/complete`, {
+      method: 'POST',
+    })
+    if (!response.ok) throw new Error('Failed to complete project')
+  }
+
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }
 
 /**
  * Hook to delete a project.
  */
 export function useDeleteProject() {
-  const queryClient = useQueryClient()
+  const mutate = async (id: number) => {
+    const response = await fetch(`${API_URL}/${id}`, {
+      method: 'DELETE',
+    })
+    if (!response.ok) throw new Error('Failed to delete project')
+  }
 
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const response = await fetch(`${API_URL}/${id}`, {
-        method: 'DELETE',
-      })
-      if (!response.ok) throw new Error('Failed to delete project')
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }

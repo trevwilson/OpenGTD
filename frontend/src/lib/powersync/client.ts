@@ -21,10 +21,8 @@ export async function getPowerSync(): Promise<PowerSyncDatabase> {
     },
   })
 
-  // Create the backend connector
+  // Create the backend connector and connect
   const connector = new BackendConnector()
-
-  // Connect to the backend
   await powerSyncInstance.connect(connector)
 
   return powerSyncInstance

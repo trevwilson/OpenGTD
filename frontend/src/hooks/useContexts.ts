@@ -1,39 +1,46 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useQuery as usePowerSyncQuery } from '@powersync/react'
 import type { ContextDto, CreateContextDto, UpdateContextDto } from '@/types'
 
 const API_URL = '/api/contexts'
 
-// Transform database row to ContextDto
-function rowToContextDto(row: Record<string, unknown>): ContextDto {
+interface ContextRow {
+  id: number
+  name: string
+  displayName: string | null
+  description: string | null
+  icon: string | null
+  isActive: number
+  sortOrder: number
+}
+
+function mapRowToDto(row: ContextRow): ContextDto {
   return {
-    id: row.id as number,
-    name: row.name as string,
-    displayName: row.displayName as string,
-    description: row.description as string | undefined,
-    icon: row.icon as string | undefined,
-    isActive: Boolean(row.isActive),
-    sortOrder: row.sortOrder as number,
+    id: row.id,
+    name: row.name,
+    displayName: row.displayName ?? row.name,
+    description: row.description ?? undefined,
+    icon: row.icon ?? undefined,
+    isActive: row.isActive === 1,
+    sortOrder: row.sortOrder,
   }
 }
 
 /**
- * Hook to fetch all contexts.
+ * Hook to fetch all contexts from local PowerSync database.
  */
 export function useContexts(activeOnly = false) {
-  let sql = 'SELECT * FROM contexts'
-  const params: unknown[] = []
-
+  let query = 'SELECT * FROM Contexts'
   if (activeOnly) {
-    sql += ' WHERE isActive = 1'
+    query += ' WHERE isActive = 1'
   }
+  query += ' ORDER BY sortOrder ASC, name ASC'
 
-  sql += ' ORDER BY sortOrder, name'
+  const { data, isLoading, error } = usePowerSyncQuery<ContextRow>(query)
 
-  const { data, isLoading, error } = usePowerSyncQuery<Record<string, unknown>>(sql, params)
+  const contexts: ContextDto[] = (data ?? []).map(mapRowToDto)
 
   return {
-    contexts: data?.map(rowToContextDto) ?? [],
+    contexts,
     isLoading,
     error,
   }
@@ -50,13 +57,15 @@ export function useActiveContexts() {
  * Hook to fetch a single context by ID.
  */
 export function useContext(id: number) {
-  const { data, isLoading, error } = usePowerSyncQuery<Record<string, unknown>>(
-    'SELECT * FROM contexts WHERE id = ?',
+  const { data, isLoading, error } = usePowerSyncQuery<ContextRow>(
+    'SELECT * FROM Contexts WHERE id = ?',
     [id]
   )
 
+  const context: ContextDto | null = data?.[0] ? mapRowToDto(data[0]) : null
+
   return {
-    context: data?.[0] ? rowToContextDto(data[0]) : null,
+    context,
     isLoading,
     error,
   }
@@ -66,61 +75,58 @@ export function useContext(id: number) {
  * Hook to create a new context.
  */
 export function useCreateContext() {
-  const queryClient = useQueryClient()
+  const mutate = async (dto: CreateContextDto) => {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dto),
+    })
+    if (!response.ok) throw new Error('Failed to create context')
+    return response.json()
+  }
 
-  return useMutation({
-    mutationFn: async (dto: CreateContextDto) => {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dto),
-      })
-      if (!response.ok) throw new Error('Failed to create context')
-      return response.json()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['contexts'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }
 
 /**
  * Hook to update an existing context.
  */
 export function useUpdateContext() {
-  const queryClient = useQueryClient()
+  const mutate = async (dto: UpdateContextDto) => {
+    const response = await fetch(`${API_URL}/${dto.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dto),
+    })
+    if (!response.ok) throw new Error('Failed to update context')
+    return response.json()
+  }
 
-  return useMutation({
-    mutationFn: async (dto: UpdateContextDto) => {
-      const response = await fetch(`${API_URL}/${dto.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(dto),
-      })
-      if (!response.ok) throw new Error('Failed to update context')
-      return response.json()
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['contexts'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }
 
 /**
  * Hook to delete a context.
  */
 export function useDeleteContext() {
-  const queryClient = useQueryClient()
+  const mutate = async (id: number) => {
+    const response = await fetch(`${API_URL}/${id}`, {
+      method: 'DELETE',
+    })
+    if (!response.ok) throw new Error('Failed to delete context')
+  }
 
-  return useMutation({
-    mutationFn: async (id: number) => {
-      const response = await fetch(`${API_URL}/${id}`, {
-        method: 'DELETE',
-      })
-      if (!response.ok) throw new Error('Failed to delete context')
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['contexts'] })
-    },
-  })
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending: false,
+  }
 }

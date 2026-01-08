@@ -21,9 +21,9 @@ import type { ReferenceItemDto, CreateReferenceItemDto, UpdateReferenceItemDto }
 
 export function ReferencePage() {
   const [searchText, setSearchText] = useState('')
-  const [selectedTagId, setSelectedTagId] = useState<number | undefined>(undefined)
+  const [selectedTag, setSelectedTag] = useState<string | undefined>(undefined)
 
-  const { items, isLoading } = useReferenceItems(searchText, selectedTagId)
+  const { items, isLoading } = useReferenceItems(searchText, selectedTag)
   const { tags } = useTags()
   const createItem = useCreateReferenceItem()
   const updateItem = useUpdateReferenceItem()
@@ -122,12 +122,12 @@ export function ReferencePage() {
         <div className="ir-filter-group">
           <label className="ir-filter-label">Tag</label>
           <IrSelect
-            value={selectedTagId?.toString() ?? ''}
-            onChange={(value) => setSelectedTagId(value ? parseInt(value) : undefined)}
+            value={selectedTag ?? ''}
+            onChange={(value) => setSelectedTag(value || undefined)}
           >
             <option value="">All tags</option>
             {tags.map((tag) => (
-              <option key={tag.id} value={tag.id}>
+              <option key={tag.id} value={tag.name}>
                 {tag.name} ({tag.referenceCount})
               </option>
             ))}
@@ -141,7 +141,7 @@ export function ReferencePage() {
         <IrEmpty
           title="No Reference Items"
           description={
-            searchText || selectedTagId
+            searchText || selectedTag
               ? 'No items match your search.'
               : "Store useful information, links, and notes here for future reference."
           }

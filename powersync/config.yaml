@@ -1,0 +1,134 @@
+# PowerSync Service Configuration for GTD App
+# See: https://docs.powersync.com/self-hosting/
+
+# Settings for source database replication
+replication:
+  connections:
+    - type: postgresql
+      uri: postgresql://gtdapp:gtdapp_dev@postgres:5432/gtdapp
+      sslmode: disable
+
+# Connection settings for sync bucket storage (MongoDB)
+storage:
+  type: mongodb
+  uri: mongodb://mongo:27017/powersync_gtdapp
+
+# The port which the PowerSync API server will listen on
+port: 8080
+
+# Sync rules define what data gets synced to clients
+# Using global bucket for single-user app (all data syncs to all clients)
+sync_rules:
+  content: |
+    bucket_definitions:
+      global:
+        data:
+          # Core GTD entities - alias PascalCase to camelCase for JS
+          - SELECT
+              "Id" as id,
+              "Title" as title,
+              "Description" as description,
+              "Status" as status,
+              "Priority" as priority,
+              "ContextId" as "contextId",
+              "ProjectId" as "projectId",
+              "EnergyLevel" as "energyLevel",
+              "EstimatedMinutes" as "estimatedMinutes",
+              "StartDate" as "startDate",
+              "DueDate" as "dueDate",
+              "Deadline" as deadline,
+              "IsNextAction" as "isNextAction",
+              "CompletedAt" as "completedAt",
+              "CreatedAt" as "createdAt"
+            FROM "ActionItems"
+
+          - SELECT
+              "Id" as id,
+              "Title" as title,
+              "Description" as description,
+              "DesiredOutcome" as "desiredOutcome",
+              "Status" as status,
+              "Priority" as priority,
+              "StartDate" as "startDate",
+              "DueDate" as "dueDate",
+              "Deadline" as deadline,
+              "CompletedAt" as "completedAt",
+              "CreatedAt" as "createdAt"
+            FROM "Projects"
+
+          - SELECT
+              "Id" as id,
+              "Name" as name,
+              "DisplayName" as "displayName",
+              "Description" as description,
+              "Icon" as icon,
+              "IsActive" as "isActive",
+              "SortOrder" as "sortOrder",
+              "CreatedAt" as "createdAt"
+            FROM "Contexts"
+
+          - SELECT
+              "Id" as id,
+              "Title" as title,
+              "Description" as description,
+              "Type" as type,
+              "SourcePath" as "sourcePath",
+              "CapturedAt" as "capturedAt",
+              "CreatedAt" as "createdAt"
+            FROM "InboxItems"
+
+          - SELECT
+              "Id" as id,
+              "Title" as title,
+              "Description" as description,
+              "FilePath" as url,
+              "CreatedAt" as "createdAt"
+            FROM "ReferenceItems"
+
+          - SELECT
+              "Id" as id,
+              "Title" as title,
+              "Description" as description,
+              "Category" as category,
+              "ReviewDate" as "reviewDate",
+              "CreatedAt" as "createdAt"
+            FROM "SomedayMaybeItems"
+
+          # Supporting entities
+          - SELECT
+              "Id" as id,
+              "Name" as name,
+              "Description" as description,
+              "CreatedAt" as "createdAt"
+            FROM "Tags"
+
+          - SELECT
+              "ReferenceItemId" as id,
+              "ReferenceItemId" as "referenceItemId",
+              "TagId" as "tagId"
+            FROM "ReferenceTags"
+
+          - SELECT
+              "DependentTaskId" as id,
+              "DependentTaskId" as "dependentTaskId",
+              "PrerequisiteTaskId" as "prerequisiteTaskId",
+              "CreatedAt" as "createdAt"
+            FROM "TaskDependencies"
+
+# Client authentication settings
+# Using HS256 with static key for development
+# WARNING: Use proper JWKS in production!
+client_auth:
+  # Accept any audience for development
+  audience: ["http://localhost:8080"]
+  jwks:
+    keys:
+      - kty: oct
+        alg: HS256
+        kid: powersync-dev
+        # Base64url encoded secret: "powersync-dev-secret-key-min-32-chars"
+        k: cG93ZXJzeW5jLWRldi1zZWNyZXQta2V5LW1pbi0zMi1jaGFycw
+
+# Telemetry settings
+telemetry:
+  disable_telemetry_sharing: true

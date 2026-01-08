@@ -28,9 +28,9 @@ public static class DependencyInjection
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        // Get connection string from configuration, with fallback to local SQLite file
+        // Get connection string from configuration
         var connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? "Data Source=gtdapp.db";
+            ?? "Host=localhost;Database=gtdapp;Username=gtdapp;Password=gtdapp_dev";
 
         // Register DbContextFactory for Blazor Server (recommended pattern)
         // This ensures each operation gets a fresh, short-lived DbContext instance
@@ -44,11 +44,9 @@ public static class DependencyInjection
         // See: https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-6.0/whatsnew#dbcontext-factory-improvements
         services.AddDbContextFactory<GTDDbContext>(options =>
         {
-            // MIGRATION NOTE: To switch to SQL Server, replace UseSqlite with:
-            // options.UseSqlServer(connectionString, sqlOptions => { ... });
-            options.UseSqlite(connectionString, sqliteOptions =>
+            options.UseNpgsql(connectionString, npgsqlOptions =>
             {
-                sqliteOptions.MigrationsAssembly(typeof(GTDDbContext).Assembly.FullName);
+                npgsqlOptions.MigrationsAssembly(typeof(GTDDbContext).Assembly.FullName);
             });
 
 #if DEBUG

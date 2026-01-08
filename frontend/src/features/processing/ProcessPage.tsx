@@ -69,43 +69,47 @@ export function ProcessPage() {
   // Parse inline syntax from title
   const parsed = useInboxParser(currentItem?.title ?? '')
 
-  // Find context/project by hint name
-  const matchedContextId = parsed.contextHint
-    ? contexts.find((c) => c.name.toLowerCase().includes(parsed.contextHint!.toLowerCase()))?.id
-    : undefined
-  const matchedProjectId = parsed.projectHint
-    ? projects.find((p) => p.title.toLowerCase().includes(parsed.projectHint!.toLowerCase()))?.id
-    : undefined
-
-  // Initialize form when item changes
+  // Initialize form when item changes (by ID only to prevent infinite loops)
+  const currentItemId = currentItem?.id
   useEffect(() => {
-    if (currentItem) {
-      setActionForm((f) => ({
-        ...f,
-        title: parsed.cleanTitle || currentItem.title,
-        description: currentItem.description ?? '',
-        contextId: matchedContextId ?? currentItem.suggestedContextId,
-        projectId: matchedProjectId ?? currentItem.suggestedProjectId,
-        priority: parsed.priority ?? currentItem.suggestedPriority ?? Priority.Normal,
-        energyLevel: parsed.energyLevel,
-        estimatedMinutes: parsed.estimatedMinutes ?? currentItem.suggestedTimeMinutes,
-      }))
-      setProjectForm((f) => ({
-        ...f,
-        title: parsed.cleanTitle || currentItem.title,
-        description: currentItem.description ?? '',
-      }))
-      // Auto-select destination from inline hint or backend suggestion
-      if (parsed.destinationHint !== undefined) {
-        setDestination(parsed.destinationHint)
-      } else if (currentItem.suggestedDestination !== undefined) {
-        setDestination(currentItem.suggestedDestination)
-      } else {
-        setDestination(ProcessingDestination.Action)
-      }
-      setError(null)
+    if (!currentItem) return
+
+    // Find context/project by hint name inside effect to avoid dependency issues
+    const matchedContextId = parsed.contextHint
+      ? contexts.find((c) => c.name.toLowerCase().includes(parsed.contextHint!.toLowerCase()))?.id
+      : undefined
+    const matchedProjectId = parsed.projectHint
+      ? projects.find((p) => p.title.toLowerCase().includes(parsed.projectHint!.toLowerCase()))?.id
+      : undefined
+
+    setActionForm({
+      title: parsed.cleanTitle || currentItem.title,
+      description: currentItem.description ?? '',
+      contextId: matchedContextId ?? currentItem.suggestedContextId,
+      projectId: matchedProjectId ?? currentItem.suggestedProjectId,
+      priority: parsed.priority ?? currentItem.suggestedPriority ?? Priority.Normal,
+      energyLevel: parsed.energyLevel,
+      estimatedMinutes: parsed.estimatedMinutes ?? currentItem.suggestedTimeMinutes,
+      isNextAction: true,
+    })
+    setProjectForm({
+      title: parsed.cleanTitle || currentItem.title,
+      description: currentItem.description ?? '',
+      desiredOutcome: '',
+      priority: Priority.Normal,
+      initialActionTitle: '',
+    })
+    // Auto-select destination from inline hint or backend suggestion
+    if (parsed.destinationHint !== undefined) {
+      setDestination(parsed.destinationHint)
+    } else if (currentItem.suggestedDestination !== undefined) {
+      setDestination(currentItem.suggestedDestination)
+    } else {
+      setDestination(ProcessingDestination.Action)
     }
-  }, [currentItem, parsed.cleanTitle, matchedContextId, matchedProjectId])
+    setError(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentItemId])
 
   // Navigate to specific item ID if provided
   useEffect(() => {
