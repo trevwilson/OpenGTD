@@ -40,11 +40,40 @@ builder.Services.AddResponseCompression(options =>
 
 var app = builder.Build();
 
-// Ensure database migrations are applied
+// Ensure database migrations are applied (with retry for container startup scenarios)
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
-    dbContext.Database.Migrate();
+    const int maxRetries = 5;
+
+    for (var attempt = 1; attempt <= maxRetries; attempt++)
+    {
+        try
+        {
+            dbContext.Database.Migrate();
+            break;
+        }
+        catch (Npgsql.NpgsqlException ex) when (attempt < maxRetries &&
+            (ex.InnerException is TimeoutException or System.Net.Sockets.SocketException))
+        {
+            Log.Warning("Database not available (attempt {Attempt}/{MaxRetries}). Retrying in {Delay}s...",
+                attempt, maxRetries, attempt * 2);
+            Thread.Sleep(TimeSpan.FromSeconds(attempt * 2));
+        }
+        catch (Npgsql.PostgresException ex) when (app.Environment.IsDevelopment() && ex.SqlState == "42P07")
+        {
+            // Dev-only: Tables exist but migration history out of sync (e.g., DB restored without history)
+            Log.Warning("Database schema exists but migration history incomplete. Syncing history...");
+            foreach (var migration in dbContext.Database.GetPendingMigrations())
+            {
+                dbContext.Database.ExecuteSqlRaw(
+                    "INSERT INTO \"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") VALUES ({0}, {1}) ON CONFLICT DO NOTHING",
+                    migration, "10.0.0");
+                Log.Information("Marked migration {Migration} as applied", migration);
+            }
+            break;
+        }
+    }
 }
 
 // Configure the HTTP request pipeline.

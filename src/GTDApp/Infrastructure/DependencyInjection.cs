@@ -47,6 +47,8 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString, npgsqlOptions =>
             {
                 npgsqlOptions.MigrationsAssembly(typeof(GTDDbContext).Assembly.FullName);
+                // Retry transient failures (connection drops, timeouts) - standard for cloud deployments
+                npgsqlOptions.EnableRetryOnFailure(maxRetryCount: 3);
             });
 
 #if DEBUG
