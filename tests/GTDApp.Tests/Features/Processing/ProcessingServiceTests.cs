@@ -309,13 +309,15 @@ public class ProcessingServiceTests : ServiceTestBase
         Context.InboxItems.Add(inboxItem);
         await Context.SaveChangesAsync();
 
+        // Use unique tag names to avoid contention with parallel tests on Tags unique constraint
+        var testId = Guid.NewGuid().ToString("N")[..8];
         var dto = new ConvertToReferenceDto
         {
             InboxItemId = inboxItem.Id,
             Title = "Reference Item",
             Description = "Description",
             FilePath = "/new/path",
-            Tags = new List<string> { "tag1", "tag2" }
+            Tags = new List<string> { $"tag1-{testId}", $"tag2-{testId}" }
         };
 
         // Act
@@ -348,11 +350,15 @@ public class ProcessingServiceTests : ServiceTestBase
         Context.InboxItems.Add(inboxItem);
         await Context.SaveChangesAsync();
 
+        // Use unique tag names to avoid contention with parallel tests on Tags unique constraint
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var tag1Name = $"tag1-{testId}";
+        var tag2Name = $"tag2-{testId}";
         var dto = new ConvertToReferenceDto
         {
             InboxItemId = inboxItem.Id,
             Title = "Reference Item",
-            Tags = new List<string> { "tag1", "tag2" }
+            Tags = new List<string> { tag1Name, tag2Name }
         };
 
         // Act
@@ -363,7 +369,7 @@ public class ProcessingServiceTests : ServiceTestBase
 
         using var assertContext = ContextFactory.CreateDbContext();
         var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
-        var tags = await assertContext.Tags.Where(t => t.Name == "tag1" || t.Name == "tag2").ToListAsync();
+        var tags = await assertContext.Tags.Where(t => t.Name == tag1Name || t.Name == tag2Name).ToListAsync();
 
         tags.Should().HaveCount(2);
 

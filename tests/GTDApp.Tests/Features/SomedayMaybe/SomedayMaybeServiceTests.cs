@@ -380,7 +380,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
         Context.SomedayMaybeItems.Add(item);
         await Context.SaveChangesAsync();
 
-        var context = TestDataBuilder.CreateContext("computer");
+        var context = TestDataBuilder.CreateContext("someday_convert_ctx");
         Context.Contexts.Add(context);
         await Context.SaveChangesAsync();
 

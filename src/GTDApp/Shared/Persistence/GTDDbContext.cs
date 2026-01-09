@@ -71,7 +71,8 @@ public sealed class GTDDbContext : DbContext
             switch (entry.State)
             {
                 case EntityState.Added:
-                    entry.Entity.CreatedAt = now;
+                    if (entry.Entity.CreatedAt == default)
+                        entry.Entity.CreatedAt = now;
                     break;
                 case EntityState.Modified:
                     entry.Entity.ModifiedAt = now;

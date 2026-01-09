@@ -44,9 +44,11 @@ public class ReferenceServiceTests : ServiceTestBase
     [Test]
     public async Task GetAllAsync_FiltersByTag()
     {
-        // Arrange
-        var tag1 = new Tag { Name = "recipes" };
-        var tag2 = new Tag { Name = "documentation" };
+        // Arrange - use unique tag names to avoid conflicts with parallel tests
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var recipesTag = $"recipes-{testId}";
+        var tag1 = new Tag { Name = recipesTag };
+        var tag2 = new Tag { Name = $"documentation-{testId}" };
         Context.Tags.AddRange(tag1, tag2);
         await Context.SaveChangesAsync();
 
@@ -64,7 +66,7 @@ public class ReferenceServiceTests : ServiceTestBase
         await Context.SaveChangesAsync();
 
         // Act
-        var result = await _service.GetAllAsync(tagFilter: "recipes");
+        var result = await _service.GetAllAsync(tagFilter: recipesTag);
 
         // Assert
         result.Should().HaveCount(2);
@@ -111,8 +113,10 @@ public class ReferenceServiceTests : ServiceTestBase
     [Test]
     public async Task GetAllAsync_FiltersBySearchText_InTags()
     {
-        // Arrange
-        var tag = new Tag { Name = "italian-cuisine" };
+        // Arrange - use unique tag names to avoid conflicts with parallel tests
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var tagName = $"italian-cuisine-{testId}";
+        var tag = new Tag { Name = tagName };
         Context.Tags.Add(tag);
         await Context.SaveChangesAsync();
 
@@ -124,8 +128,8 @@ public class ReferenceServiceTests : ServiceTestBase
         Context.ReferenceTags.Add(new ReferenceTag { ReferenceItemId = item1.Id, TagId = tag.Id });
         await Context.SaveChangesAsync();
 
-        // Act
-        var result = await _service.GetAllAsync(searchText: "italian");
+        // Act - search for the unique tag name prefix
+        var result = await _service.GetAllAsync(searchText: tagName[..7]);
 
         // Assert
         result.Should().HaveCount(1);
@@ -156,9 +160,12 @@ public class ReferenceServiceTests : ServiceTestBase
     [Test]
     public async Task GetAllAsync_ReturnsTagsWithItems()
     {
-        // Arrange
-        var tag1 = new Tag { Name = "cooking" };
-        var tag2 = new Tag { Name = "italian" };
+        // Arrange - use unique tag names to avoid conflicts with parallel tests
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var cookingTag = $"cooking-{testId}";
+        var italianTag = $"italian-{testId}";
+        var tag1 = new Tag { Name = cookingTag };
+        var tag2 = new Tag { Name = italianTag };
         Context.Tags.AddRange(tag1, tag2);
         await Context.SaveChangesAsync();
 
@@ -178,8 +185,8 @@ public class ReferenceServiceTests : ServiceTestBase
         // Assert
         result.Should().HaveCount(1);
         result[0].Tags.Should().HaveCount(2);
-        result[0].Tags.Should().Contain("cooking");
-        result[0].Tags.Should().Contain("italian");
+        result[0].Tags.Should().Contain(cookingTag);
+        result[0].Tags.Should().Contain(italianTag);
     }
 
     #endregion
@@ -189,8 +196,10 @@ public class ReferenceServiceTests : ServiceTestBase
     [Test]
     public async Task GetByIdAsync_ReturnsItemWhenExists()
     {
-        // Arrange
-        var tag = new Tag { Name = "test-tag" };
+        // Arrange - use unique tag names to avoid conflicts with parallel tests
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var tagName = $"test-tag-{testId}";
+        var tag = new Tag { Name = tagName };
         Context.Tags.Add(tag);
         await Context.SaveChangesAsync();
 
@@ -216,7 +225,7 @@ public class ReferenceServiceTests : ServiceTestBase
         result.Title.Should().Be("Test Reference");
         result.Description.Should().Be("Test Description");
         result.Url.Should().Be("https://example.com/doc");
-        result.Tags.Should().Contain("test-tag");
+        result.Tags.Should().Contain(tagName);
     }
 
     [Test]
@@ -236,13 +245,16 @@ public class ReferenceServiceTests : ServiceTestBase
     [Test]
     public async Task CreateAsync_CreatesItemWithTags()
     {
-        // Arrange
+        // Arrange - use unique tag names to avoid conflicts with parallel tests
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var tag1Name = $"tag1-{testId}";
+        var tag2Name = $"tag2-{testId}";
         var dto = new UpdateReferenceItemDto
         {
             Title = "New Reference",
             Description = "A new reference item",
             Url = "https://example.com/new",
-            Tags = new List<string> { "tag1", "tag2" }
+            Tags = new List<string> { tag1Name, tag2Name }
         };
 
         // Act
@@ -255,14 +267,13 @@ public class ReferenceServiceTests : ServiceTestBase
         result.Description.Should().Be("A new reference item");
         result.Url.Should().Be("https://example.com/new");
         result.Tags.Should().HaveCount(2);
-        result.Tags.Should().Contain("tag1");
-        result.Tags.Should().Contain("tag2");
+        result.Tags.Should().Contain(tag1Name);
+        result.Tags.Should().Contain(tag2Name);
 
         // Verify tags were created
         using var assertContext = ContextFactory.CreateDbContext();
-        var tags = await assertContext.Tags.ToListAsync();
-        tags.Should().Contain(t => t.Name == "tag1");
-        tags.Should().Contain(t => t.Name == "tag2");
+        var tags = await assertContext.Tags.Where(t => t.Name == tag1Name || t.Name == tag2Name).ToListAsync();
+        tags.Should().HaveCount(2);
     }
 
     [Test]
@@ -286,15 +297,18 @@ public class ReferenceServiceTests : ServiceTestBase
     [Test]
     public async Task CreateAsync_ReusesExistingTags()
     {
-        // Arrange
-        var existingTag = new Tag { Name = "existing" };
+        // Arrange - use unique tag names to avoid conflicts with parallel tests
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var existingTagName = $"existing-{testId}";
+        var newTagName = $"new-tag-{testId}";
+        var existingTag = new Tag { Name = existingTagName };
         Context.Tags.Add(existingTag);
         await Context.SaveChangesAsync();
 
         var dto = new UpdateReferenceItemDto
         {
             Title = "Reference",
-            Tags = new List<string> { "existing", "new-tag" }
+            Tags = new List<string> { existingTagName, newTagName }
         };
 
         // Act
@@ -304,7 +318,7 @@ public class ReferenceServiceTests : ServiceTestBase
         result.Tags.Should().HaveCount(2);
 
         using var assertContext = ContextFactory.CreateDbContext();
-        var tags = await assertContext.Tags.ToListAsync();
+        var tags = await assertContext.Tags.Where(t => t.Name == existingTagName || t.Name == newTagName).ToListAsync();
         tags.Should().HaveCount(2);  // Only 2 tags total, not 3
     }
 
@@ -350,9 +364,13 @@ public class ReferenceServiceTests : ServiceTestBase
     [Test]
     public async Task UpdateAsync_SyncsTags_AddsNewRemovesOld()
     {
-        // Arrange
-        var tag1 = new Tag { Name = "old-tag" };
-        var tag2 = new Tag { Name = "keep-tag" };
+        // Arrange - use unique tag names to avoid conflicts with parallel tests
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var oldTagName = $"old-tag-{testId}";
+        var keepTagName = $"keep-tag-{testId}";
+        var newTagName = $"new-tag-{testId}";
+        var tag1 = new Tag { Name = oldTagName };
+        var tag2 = new Tag { Name = keepTagName };
         Context.Tags.AddRange(tag1, tag2);
         await Context.SaveChangesAsync();
 
@@ -369,7 +387,7 @@ public class ReferenceServiceTests : ServiceTestBase
         var dto = new UpdateReferenceItemDto
         {
             Title = "Reference",
-            Tags = new List<string> { "keep-tag", "new-tag" }  // Remove old-tag, keep keep-tag, add new-tag
+            Tags = new List<string> { keepTagName, newTagName }  // Remove old-tag, keep keep-tag, add new-tag
         };
 
         // Act
@@ -377,9 +395,9 @@ public class ReferenceServiceTests : ServiceTestBase
 
         // Assert
         result.Tags.Should().HaveCount(2);
-        result.Tags.Should().Contain("keep-tag");
-        result.Tags.Should().Contain("new-tag");
-        result.Tags.Should().NotContain("old-tag");
+        result.Tags.Should().Contain(keepTagName);
+        result.Tags.Should().Contain(newTagName);
+        result.Tags.Should().NotContain(oldTagName);
     }
 
     [Test]
@@ -402,8 +420,10 @@ public class ReferenceServiceTests : ServiceTestBase
     [Test]
     public async Task DeleteAsync_DeletesItemAndTags()
     {
-        // Arrange
-        var tag = new Tag { Name = "test-tag" };
+        // Arrange - use unique tag names to avoid conflicts with parallel tests
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var tagName = $"test-tag-{testId}";
+        var tag = new Tag { Name = tagName };
         Context.Tags.Add(tag);
         await Context.SaveChangesAsync();
 
@@ -449,10 +469,14 @@ public class ReferenceServiceTests : ServiceTestBase
     [Test]
     public async Task GetAllTagsAsync_ReturnsAllTagsWithCounts()
     {
-        // Arrange
-        var tag1 = new Tag { Name = "popular" };
-        var tag2 = new Tag { Name = "rare" };
-        var tag3 = new Tag { Name = "unused" };
+        // Arrange - use unique tag names to avoid conflicts with parallel tests
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var popularName = $"popular-{testId}";
+        var rareName = $"rare-{testId}";
+        var unusedName = $"unused-{testId}";
+        var tag1 = new Tag { Name = popularName };
+        var tag2 = new Tag { Name = rareName };
+        var tag3 = new Tag { Name = unusedName };
         Context.Tags.AddRange(tag1, tag2, tag3);
         await Context.SaveChangesAsync();
 
@@ -473,38 +497,44 @@ public class ReferenceServiceTests : ServiceTestBase
         // Act
         var result = await _service.GetAllTagsAsync();
 
-        // Assert
-        result.Should().HaveCount(3);
+        // Assert - filter to just our test's tags since other tests may have created tags
+        var ourTags = result.Where(t => t.Name.EndsWith(testId)).ToList();
+        ourTags.Should().HaveCount(3);
 
-        var popular = result.First(t => t.Name == "popular");
+        var popular = ourTags.First(t => t.Name == popularName);
         popular.ReferenceCount.Should().Be(3);
 
-        var rare = result.First(t => t.Name == "rare");
+        var rare = ourTags.First(t => t.Name == rareName);
         rare.ReferenceCount.Should().Be(1);
 
-        var unused = result.First(t => t.Name == "unused");
+        var unused = ourTags.First(t => t.Name == unusedName);
         unused.ReferenceCount.Should().Be(0);
     }
 
     [Test]
     public async Task GetAllTagsAsync_OrdersByNameAscending()
     {
-        // Arrange
+        // Arrange - use unique tag names to avoid conflicts with parallel tests
+        var testId = Guid.NewGuid().ToString("N")[..8];
+        var zebraName = $"zebra-{testId}";
+        var appleName = $"apple-{testId}";
+        var mangoName = $"mango-{testId}";
         Context.Tags.AddRange(
-            new Tag { Name = "zebra" },
-            new Tag { Name = "apple" },
-            new Tag { Name = "mango" }
+            new Tag { Name = zebraName },
+            new Tag { Name = appleName },
+            new Tag { Name = mangoName }
         );
         await Context.SaveChangesAsync();
 
         // Act
         var result = await _service.GetAllTagsAsync();
 
-        // Assert
-        result.Should().HaveCount(3);
-        result[0].Name.Should().Be("apple");
-        result[1].Name.Should().Be("mango");
-        result[2].Name.Should().Be("zebra");
+        // Assert - filter to just our test's tags and verify ordering
+        var ourTags = result.Where(t => t.Name.EndsWith(testId)).ToList();
+        ourTags.Should().HaveCount(3);
+        ourTags[0].Name.Should().Be(appleName);
+        ourTags[1].Name.Should().Be(mangoName);
+        ourTags[2].Name.Should().Be(zebraName);
     }
 
     #endregion

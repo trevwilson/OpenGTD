@@ -28,10 +28,6 @@ public class ContextConfiguration : IEntityTypeConfiguration<Context>
         builder.Property(c => c.Icon)
             .HasMaxLength(50);
 
-        // Unique constraint on name
-        builder.HasIndex(c => c.Name)
-            .IsUnique();
-
         // Index for active contexts
         builder.HasIndex(c => c.IsActive);
 

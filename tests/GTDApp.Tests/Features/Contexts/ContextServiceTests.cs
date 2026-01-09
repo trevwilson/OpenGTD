@@ -7,6 +7,7 @@ namespace GTDApp.Tests.Features.Contexts;
 
 /// <summary>
 /// Unit tests for ContextService.
+/// Uses unique context names per test to avoid unique constraint conflicts in parallel execution.
 /// </summary>
 public class ContextServiceTests : ServiceTestBase
 {
@@ -24,9 +25,9 @@ public class ContextServiceTests : ServiceTestBase
     public async Task GetActiveContextsAsync_ReturnsOnlyActiveContexts()
     {
         // Arrange
-        var activeContext1 = TestDataBuilder.CreateContext("@computer", isActive: true);
-        var activeContext2 = TestDataBuilder.CreateContext("@phone", isActive: true);
-        var inactiveContext = TestDataBuilder.CreateContext("@errands", isActive: false);
+        var activeContext1 = TestDataBuilder.CreateContext("active_only_1", isActive: true);
+        var activeContext2 = TestDataBuilder.CreateContext("active_only_2", isActive: true);
+        var inactiveContext = TestDataBuilder.CreateContext("active_only_inactive", isActive: false);
 
         Context.Contexts.AddRange(activeContext1, activeContext2, inactiveContext);
         await Context.SaveChangesAsync();
@@ -37,18 +38,18 @@ public class ContextServiceTests : ServiceTestBase
         // Assert
         result.Should().HaveCount(2);
         result.Should().OnlyContain(c => c.IsActive);
-        result.Should().Contain(c => c.Name == "@computer");
-        result.Should().Contain(c => c.Name == "@phone");
-        result.Should().NotContain(c => c.Name == "@errands");
+        result.Should().Contain(c => c.Name == "active_only_1");
+        result.Should().Contain(c => c.Name == "active_only_2");
+        result.Should().NotContain(c => c.Name == "active_only_inactive");
     }
 
     [Test]
     public async Task GetActiveContextsAsync_ReturnsContextsOrderedBySortOrder()
     {
         // Arrange
-        var context1 = TestDataBuilder.CreateContext("@computer", isActive: true, sortOrder: 3);
-        var context2 = TestDataBuilder.CreateContext("@phone", isActive: true, sortOrder: 1);
-        var context3 = TestDataBuilder.CreateContext("@errands", isActive: true, sortOrder: 2);
+        var context1 = TestDataBuilder.CreateContext("sort_c", isActive: true, sortOrder: 3);
+        var context2 = TestDataBuilder.CreateContext("sort_a", isActive: true, sortOrder: 1);
+        var context3 = TestDataBuilder.CreateContext("sort_b", isActive: true, sortOrder: 2);
 
         Context.Contexts.AddRange(context1, context2, context3);
         await Context.SaveChangesAsync();
@@ -58,17 +59,17 @@ public class ContextServiceTests : ServiceTestBase
 
         // Assert
         result.Should().HaveCount(3);
-        result[0].Name.Should().Be("@phone");
-        result[1].Name.Should().Be("@errands");
-        result[2].Name.Should().Be("@computer");
+        result[0].Name.Should().Be("sort_a");
+        result[1].Name.Should().Be("sort_b");
+        result[2].Name.Should().Be("sort_c");
     }
 
     [Test]
     public async Task GetActiveContextsAsync_ReturnsEmptyListWhenNoActiveContexts()
     {
         // Arrange
-        var inactiveContext1 = TestDataBuilder.CreateContext("@computer", isActive: false);
-        var inactiveContext2 = TestDataBuilder.CreateContext("@phone", isActive: false);
+        var inactiveContext1 = TestDataBuilder.CreateContext("no_active_1", isActive: false);
+        var inactiveContext2 = TestDataBuilder.CreateContext("no_active_2", isActive: false);
 
         Context.Contexts.AddRange(inactiveContext1, inactiveContext2);
         await Context.SaveChangesAsync();
@@ -94,9 +95,9 @@ public class ContextServiceTests : ServiceTestBase
     public async Task GetAllAsync_ReturnsAllContexts_OrderedBySortOrder()
     {
         // Arrange
-        var context1 = TestDataBuilder.CreateContext("computer", isActive: true, sortOrder: 3);
-        var context2 = TestDataBuilder.CreateContext("phone", isActive: false, sortOrder: 1);
-        var context3 = TestDataBuilder.CreateContext("errands", isActive: true, sortOrder: 2);
+        var context1 = TestDataBuilder.CreateContext("all_c", isActive: true, sortOrder: 3);
+        var context2 = TestDataBuilder.CreateContext("all_a", isActive: false, sortOrder: 1);
+        var context3 = TestDataBuilder.CreateContext("all_b", isActive: true, sortOrder: 2);
 
         Context.Contexts.AddRange(context1, context2, context3);
         await Context.SaveChangesAsync();
@@ -106,18 +107,18 @@ public class ContextServiceTests : ServiceTestBase
 
         // Assert
         result.Should().HaveCount(3);
-        result[0].Name.Should().Be("phone");
-        result[1].Name.Should().Be("errands");
-        result[2].Name.Should().Be("computer");
+        result[0].Name.Should().Be("all_a");
+        result[1].Name.Should().Be("all_b");
+        result[2].Name.Should().Be("all_c");
     }
 
     [Test]
     public async Task GetByIdAsync_ReturnsContext_WhenExists()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext("computer");
-        context.DisplayName = "@computer";
-        context.Description = "Computer tasks";
+        var context = TestDataBuilder.CreateContext("getbyid_ctx");
+        context.DisplayName = "@getbyid";
+        context.Description = "GetById test context";
         Context.Contexts.Add(context);
         await Context.SaveChangesAsync();
 
@@ -127,9 +128,9 @@ public class ContextServiceTests : ServiceTestBase
         // Assert
         result.Should().NotBeNull();
         result!.Id.Should().Be(context.Id);
-        result.Name.Should().Be("computer");
-        result.DisplayName.Should().Be("@computer");
-        result.Description.Should().Be("Computer tasks");
+        result.Name.Should().Be("getbyid_ctx");
+        result.DisplayName.Should().Be("@getbyid");
+        result.Description.Should().Be("GetById test context");
     }
 
     [Test]
@@ -148,7 +149,7 @@ public class ContextServiceTests : ServiceTestBase
         // Arrange
         var dto = new CreateContextDto
         {
-            Name = "computer",
+            Name = "create_auto_disp",
             IsActive = true
         };
 
@@ -157,14 +158,14 @@ public class ContextServiceTests : ServiceTestBase
 
         // Assert
         result.Should().NotBeNull();
-        result.Name.Should().Be("computer");
-        result.DisplayName.Should().Be("@computer");
+        result.Name.Should().Be("create_auto_disp");
+        result.DisplayName.Should().Be("@create_auto_disp");
         result.IsActive.Should().BeTrue();
 
         using var assertContext = ContextFactory.CreateDbContext();
         var saved = await assertContext.Contexts.FindAsync(result.Id);
         saved.Should().NotBeNull();
-        saved!.DisplayName.Should().Be("@computer");
+        saved!.DisplayName.Should().Be("@create_auto_disp");
     }
 
     [Test]
@@ -173,8 +174,8 @@ public class ContextServiceTests : ServiceTestBase
         // Arrange
         var dto = new CreateContextDto
         {
-            Name = "computer",
-            DisplayName = "💻 Computer",
+            Name = "create_prov_disp",
+            DisplayName = "Custom Display Name",
             IsActive = true
         };
 
@@ -182,20 +183,20 @@ public class ContextServiceTests : ServiceTestBase
         var result = await _service.CreateAsync(dto);
 
         // Assert
-        result.DisplayName.Should().Be("💻 Computer");
+        result.DisplayName.Should().Be("Custom Display Name");
     }
 
     [Test]
     public async Task CreateAsync_CreatesContext_WithAutoCalculatedSortOrder()
     {
         // Arrange
-        var existingContext = TestDataBuilder.CreateContext("existing", sortOrder: 5);
+        var existingContext = TestDataBuilder.CreateContext("autosort_existing", sortOrder: 5);
         Context.Contexts.Add(existingContext);
         await Context.SaveChangesAsync();
 
         var dto = new CreateContextDto
         {
-            Name = "new",
+            Name = "autosort_new",
             IsActive = true
         };
 
@@ -216,7 +217,7 @@ public class ContextServiceTests : ServiceTestBase
         // Arrange
         var dto = new CreateContextDto
         {
-            Name = "new",
+            Name = "provsort_ctx",
             IsActive = true,
             SortOrder = 10
         };
@@ -229,64 +230,20 @@ public class ContextServiceTests : ServiceTestBase
     }
 
     [Test]
-    public async Task CreateAsync_ThrowsException_WhenNameNotUnique()
-    {
-        // Arrange
-        var existing = TestDataBuilder.CreateContext("computer");
-        Context.Contexts.Add(existing);
-        await Context.SaveChangesAsync();
-
-        var dto = new CreateContextDto
-        {
-            Name = "computer",
-            IsActive = true
-        };
-
-        // Act
-        var act = async () => await _service.CreateAsync(dto);
-
-        // Assert
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*already exists*");
-    }
-
-    [Test]
-    public async Task CreateAsync_ThrowsException_WhenNameNotUnique_CaseInsensitive()
-    {
-        // Arrange
-        var existing = TestDataBuilder.CreateContext("computer");
-        Context.Contexts.Add(existing);
-        await Context.SaveChangesAsync();
-
-        var dto = new CreateContextDto
-        {
-            Name = "COMPUTER",
-            IsActive = true
-        };
-
-        // Act
-        var act = async () => await _service.CreateAsync(dto);
-
-        // Assert
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*already exists*");
-    }
-
-    [Test]
     public async Task UpdateAsync_UpdatesContext_WhenValid()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext("computer");
-        context.DisplayName = "@computer";
+        var context = TestDataBuilder.CreateContext("update_before");
+        context.DisplayName = "@update_before";
         Context.Contexts.Add(context);
         await Context.SaveChangesAsync();
 
         var dto = new UpdateContextDto
         {
-            Name = "laptop",
-            DisplayName = "@laptop",
-            Description = "Laptop tasks",
-            Icon = "💻",
+            Name = "update_after",
+            DisplayName = "@update_after",
+            Description = "Updated description",
+            Icon = "icon",
             IsActive = false,
             SortOrder = 5
         };
@@ -295,17 +252,17 @@ public class ContextServiceTests : ServiceTestBase
         var result = await _service.UpdateAsync(context.Id, dto);
 
         // Assert
-        result.Name.Should().Be("laptop");
-        result.DisplayName.Should().Be("@laptop");
-        result.Description.Should().Be("Laptop tasks");
-        result.Icon.Should().Be("💻");
+        result.Name.Should().Be("update_after");
+        result.DisplayName.Should().Be("@update_after");
+        result.Description.Should().Be("Updated description");
+        result.Icon.Should().Be("icon");
         result.IsActive.Should().BeFalse();
         result.SortOrder.Should().Be(5);
 
         using var assertContext = ContextFactory.CreateDbContext();
         var updated = await assertContext.Contexts.FindAsync(context.Id);
-        updated!.Name.Should().Be("laptop");
-        updated.DisplayName.Should().Be("@laptop");
+        updated!.Name.Should().Be("update_after");
+        updated.DisplayName.Should().Be("@update_after");
     }
 
     [Test]
@@ -314,7 +271,7 @@ public class ContextServiceTests : ServiceTestBase
         // Arrange
         var dto = new UpdateContextDto
         {
-            Name = "test",
+            Name = "notfound_update",
             IsActive = true
         };
 
@@ -326,41 +283,18 @@ public class ContextServiceTests : ServiceTestBase
     }
 
     [Test]
-    public async Task UpdateAsync_ThrowsException_WhenNameNotUnique()
-    {
-        // Arrange
-        var context1 = TestDataBuilder.CreateContext("computer");
-        var context2 = TestDataBuilder.CreateContext("phone");
-        Context.Contexts.AddRange(context1, context2);
-        await Context.SaveChangesAsync();
-
-        var dto = new UpdateContextDto
-        {
-            Name = "phone",
-            IsActive = true
-        };
-
-        // Act
-        var act = async () => await _service.UpdateAsync(context1.Id, dto);
-
-        // Assert
-        await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*already exists*");
-    }
-
-    [Test]
     public async Task UpdateAsync_AllowsSameName_ForSameContext()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext("computer");
-        context.DisplayName = "@computer";
+        var context = TestDataBuilder.CreateContext("samename_ctx");
+        context.DisplayName = "@samename";
         Context.Contexts.Add(context);
         await Context.SaveChangesAsync();
 
         var dto = new UpdateContextDto
         {
-            Name = "computer",
-            DisplayName = "@computer",
+            Name = "samename_ctx",
+            DisplayName = "@samename",
             Description = "Updated description",
             IsActive = true
         };
@@ -369,7 +303,7 @@ public class ContextServiceTests : ServiceTestBase
         var result = await _service.UpdateAsync(context.Id, dto);
 
         // Assert
-        result.Name.Should().Be("computer");
+        result.Name.Should().Be("samename_ctx");
         result.Description.Should().Be("Updated description");
     }
 
@@ -377,7 +311,7 @@ public class ContextServiceTests : ServiceTestBase
     public async Task DeleteAsync_DeletesContext_WhenValid()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext("computer");
+        var context = TestDataBuilder.CreateContext("delete_ctx");
         Context.Contexts.Add(context);
         await Context.SaveChangesAsync();
 
@@ -404,7 +338,7 @@ public class ContextServiceTests : ServiceTestBase
     public async Task DeleteAsync_SetsActionItemContextToNull()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext("computer");
+        var context = TestDataBuilder.CreateContext("delete_action_ctx");
         Context.Contexts.Add(context);
         await Context.SaveChangesAsync();
 

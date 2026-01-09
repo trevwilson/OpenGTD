@@ -75,8 +75,8 @@ public class ActionServiceTests : ServiceTestBase
     public async Task GetNextActionsAsync_FiltersByContext()
     {
         // Arrange
-        var context1 = TestDataBuilder.CreateContext("@computer");
-        var context2 = TestDataBuilder.CreateContext("@phone");
+        var context1 = TestDataBuilder.CreateContext("action_ctx_1");
+        var context2 = TestDataBuilder.CreateContext("action_ctx_2");
         Context.Contexts.AddRange(context1, context2);
         await Context.SaveChangesAsync();
 
@@ -226,7 +226,7 @@ public class ActionServiceTests : ServiceTestBase
     public async Task GetNextActionsAsync_IncludesContextAndProjectNames()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext("@computer");
+        var context = TestDataBuilder.CreateContext("action_incl_ctx");
         Context.Contexts.Add(context);
         await Context.SaveChangesAsync();
 
@@ -243,7 +243,7 @@ public class ActionServiceTests : ServiceTestBase
 
         // Assert
         result.Should().HaveCount(1);
-        result[0].ContextName.Should().Be("@computer");
+        result[0].ContextName.Should().Be("action_incl_ctx");
         result[0].ProjectTitle.Should().Be("Test Project");
     }
 
@@ -501,7 +501,7 @@ public class ActionServiceTests : ServiceTestBase
     public async Task CreateAsync_CreatesActionSuccessfully()
     {
         // Arrange
-        var context = TestDataBuilder.CreateContext("@computer");
+        var context = TestDataBuilder.CreateContext("action_create_ctx");
         Context.Contexts.Add(context);
         await Context.SaveChangesAsync();
 

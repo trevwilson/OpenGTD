@@ -55,7 +55,16 @@ public abstract class ServiceTestBase : IAsyncDisposable
                     .WithReuse(true)
                     .Build();
                 await _sharedContainer.StartAsync();
-                _connectionString = _sharedContainer.GetConnectionString();
+
+                // Add Include Error Detail for better diagnostics
+                var builder = new NpgsqlConnectionStringBuilder(_sharedContainer.GetConnectionString())
+                {
+                    IncludeErrorDetail = true
+                };
+                _connectionString = builder.ConnectionString;
+
+                // Clear any stale pooled connections from previous test runs
+                NpgsqlConnection.ClearAllPools();
             }
             return _connectionString!;
         }
@@ -89,10 +98,12 @@ public abstract class ServiceTestBase : IAsyncDisposable
 
                 // Clear ALL data from previous test runs (container is reused)
                 // TRUNCATE is fast and resets sequences; CASCADE handles FKs
+                // Include Tags and ReferenceTags to avoid unique constraint conflicts
                 await context.Database.ExecuteSqlRawAsync(@"
                     TRUNCATE TABLE ""Attachments"", ""ActionItems"", ""Projects"",
                                  ""SomedayMaybeItems"", ""ReferenceItems"", ""InboxItems"",
-                                 ""Contexts"", ""ReviewLogs"" CASCADE");
+                                 ""Contexts"", ""ReviewLogs"", ""Tags"", ""ReferenceTags"",
+                                 ""TaskDependencies"" CASCADE");
 
                 _databaseInitialized = true;
             }

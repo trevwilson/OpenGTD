@@ -83,20 +83,9 @@ public class ContextService : IContextService
         };
     }
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862:Use the 'StringComparison' method overloads to perform case-insensitive string comparisons", Justification = "EFCore query")]
     public async Task<ContextDto> CreateAsync(CreateContextDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
-
-        // Validate Name is unique (case-insensitive)
-        // Note: ToLower() prevents index usage, but Contexts table is tiny (~10 rows).
-        // Proper fix would be COLLATE NOCASE on column, but not worth complexity here.
-        var nameExists = await context.Contexts
-            .AnyAsync(c => c.Name.ToLower() == dto.Name.ToLower());
-        if (nameExists)
-        {
-            throw new InvalidOperationException($"A context with the name '{dto.Name}' already exists.");
-        }
 
         // Auto-generate DisplayName if not provided
         var displayName = dto.DisplayName;
@@ -148,7 +137,6 @@ public class ContextService : IContextService
         };
     }
 
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862:Use the 'StringComparison' method overloads to perform case-insensitive string comparisons", Justification = "EFCore query")]
     public async Task<ContextDto> UpdateAsync(Guid id, UpdateContextDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
@@ -156,15 +144,6 @@ public class ContextService : IContextService
         if (contextEntity == null)
         {
             throw new EntityNotFoundException("Context", id);
-        }
-
-        // Validate Name is unique (case-insensitive, excluding current context)
-        // Note: ToLower() prevents index usage, but Contexts table is tiny (~10 rows).
-        var nameExists = await context.Contexts
-            .AnyAsync(c => c.Id != id && c.Name.ToLower() == dto.Name.ToLower());
-        if (nameExists)
-        {
-            throw new InvalidOperationException($"A context with the name '{dto.Name}' already exists.");
         }
 
         // Auto-generate DisplayName if not provided

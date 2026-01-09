@@ -266,9 +266,6 @@ namespace GTDApp.Infrastructure.Migrations
 
                     b.HasIndex("IsActive");
 
-                    b.HasIndex("Name")
-                        .IsUnique();
-
                     b.ToTable("Contexts", (string)null);
 
                     b.HasData(
