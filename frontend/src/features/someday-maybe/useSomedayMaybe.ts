@@ -1,10 +1,11 @@
-import { useQuery as usePowerSyncQuery } from '@powersync/react'
+import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
+import { useState } from 'react'
 import type { SomedayMaybeItemDto, CreateSomedayMaybeItemDto, UpdateSomedayMaybeItemDto, CreateActionItemDto } from '@/types'
 
 const API_URL = '/api/someday-maybe'
 
 interface SomedayMaybeRow {
-  id: number
+  id: string
   title: string
   description: string | null
   category: string | null
@@ -94,7 +95,7 @@ export function useSomedayMaybeItemsDueForReview() {
 /**
  * Hook to fetch a single someday/maybe item by ID.
  */
-export function useSomedayMaybeItem(id: number) {
+export function useSomedayMaybeItem(id: string) {
   const { data, isLoading, error } = usePowerSyncQuery<SomedayMaybeRow>(
     'SELECT * FROM SomedayMaybeItems WHERE id = ?',
     [id]
@@ -111,69 +112,81 @@ export function useSomedayMaybeItem(id: number) {
 
 /**
  * Hook to create a new someday/maybe item.
+ * Writes directly to PowerSync, which syncs to backend.
  */
 export function useCreateSomedayMaybeItem() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: CreateSomedayMaybeItemDto) => {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to create someday/maybe item')
-    return response.json()
+    setIsPending(true)
+    try {
+      const id = crypto.randomUUID()
+      const now = new Date().toISOString()
+      await db.execute(
+        `INSERT INTO SomedayMaybeItems (id, title, description, category, reviewDate, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [id, dto.title, dto.description ?? null, dto.category ?? null, dto.reviewDate ?? null, now, now]
+      )
+      return { id }
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }
 
 /**
  * Hook to update a someday/maybe item.
+ * Writes directly to PowerSync, which syncs to backend.
  */
 export function useUpdateSomedayMaybeItem() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: UpdateSomedayMaybeItemDto) => {
-    const response = await fetch(`${API_URL}/${dto.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to update someday/maybe item')
-    return response.json()
+    setIsPending(true)
+    try {
+      const now = new Date().toISOString()
+      await db.execute(
+        `UPDATE SomedayMaybeItems SET title = ?, description = ?, category = ?, reviewDate = ?, updatedAt = ? WHERE id = ?`,
+        [dto.title, dto.description ?? null, dto.category ?? null, dto.reviewDate ?? null, now, dto.id]
+      )
+      return { id: dto.id }
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }
 
 /**
  * Hook to delete a someday/maybe item.
+ * Deletes directly from PowerSync, which syncs to backend.
  */
 export function useDeleteSomedayMaybeItem() {
-  const mutate = async (id: number) => {
-    const response = await fetch(`${API_URL}/${id}`, {
-      method: 'DELETE',
-    })
-    if (!response.ok) throw new Error('Failed to delete someday/maybe item')
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (id: string) => {
+    setIsPending(true)
+    try {
+      await db.execute(`DELETE FROM SomedayMaybeItems WHERE id = ?`, [id])
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }
 
 /**
  * Hook to convert a someday/maybe item to an action.
+ * Uses fetch() since this requires server-side logic to create the action.
  */
 export function useConvertToAction() {
-  const mutate = async ({ id, actionData }: { id: number; actionData?: Partial<CreateActionItemDto> }) => {
+  const mutate = async ({ id, actionData }: { id: string; actionData?: Partial<CreateActionItemDto> }) => {
     const response = await fetch(`${API_URL}/${id}/convert-to-action`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

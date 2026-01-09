@@ -9,13 +9,13 @@ public class TaskDependency
     /// <summary>
     /// The task that depends on another task being completed.
     /// </summary>
-    public int DependentTaskId { get; set; }
+    public Guid DependentTaskId { get; set; }
     public ActionItem DependentTask { get; set; } = null!;
 
     /// <summary>
     /// The task that must be completed first.
     /// </summary>
-    public int PrerequisiteTaskId { get; set; }
+    public Guid PrerequisiteTaskId { get; set; }
     public ActionItem PrerequisiteTask { get; set; } = null!;
 
     /// <summary>

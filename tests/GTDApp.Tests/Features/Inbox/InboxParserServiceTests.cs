@@ -14,24 +14,36 @@ public class InboxParserServiceTests
     private readonly List<ContextDto> _contexts;
     private readonly List<ProjectDto> _projects;
 
+    // Context GUIDs matching the seed data pattern
+    private static readonly Guid ContextPhoneId = Guid.Parse("10000000-0000-0000-0000-000000000001");
+    private static readonly Guid ContextComputerId = Guid.Parse("10000000-0000-0000-0000-000000000002");
+    private static readonly Guid ContextErrandsId = Guid.Parse("10000000-0000-0000-0000-000000000003");
+    private static readonly Guid ContextHomeId = Guid.Parse("10000000-0000-0000-0000-000000000004");
+    private static readonly Guid ContextOfficeId = Guid.Parse("10000000-0000-0000-0000-000000000005");
+
+    // Project GUIDs
+    private static readonly Guid ProjectFinanceId = Guid.NewGuid();
+    private static readonly Guid ProjectWebsiteRedesignId = Guid.NewGuid();
+    private static readonly Guid ProjectQ3PlanningId = Guid.NewGuid();
+
     public InboxParserServiceTests()
     {
         _parser = new InboxParserService();
 
         _contexts = new List<ContextDto>
         {
-            new() { Id = 1, Name = "phone", DisplayName = "@phone" },
-            new() { Id = 2, Name = "computer", DisplayName = "@computer" },
-            new() { Id = 3, Name = "errands", DisplayName = "@errands" },
-            new() { Id = 4, Name = "home", DisplayName = "@home" },
-            new() { Id = 5, Name = "office", DisplayName = "@office" }
+            new() { Id = ContextPhoneId, Name = "phone", DisplayName = "@phone" },
+            new() { Id = ContextComputerId, Name = "computer", DisplayName = "@computer" },
+            new() { Id = ContextErrandsId, Name = "errands", DisplayName = "@errands" },
+            new() { Id = ContextHomeId, Name = "home", DisplayName = "@home" },
+            new() { Id = ContextOfficeId, Name = "office", DisplayName = "@office" }
         };
 
         _projects = new List<ProjectDto>
         {
-            new() { Id = 10, Title = "Finance" },
-            new() { Id = 11, Title = "Website Redesign" },
-            new() { Id = 12, Title = "Q3 Planning" }
+            new() { Id = ProjectFinanceId, Title = "Finance" },
+            new() { Id = ProjectWebsiteRedesignId, Title = "Website Redesign" },
+            new() { Id = ProjectQ3PlanningId, Title = "Q3 Planning" }
         };
     }
 
@@ -75,7 +87,7 @@ public class InboxParserServiceTests
         var result = _parser.Parse("Call dentist @phone", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("Call dentist");
-        result.ContextId.Should().Be(1);
+        result.ContextId.Should().Be(ContextPhoneId);
     }
 
     [Test]
@@ -84,7 +96,7 @@ public class InboxParserServiceTests
         var result = _parser.Parse("@phone call dentist", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("call dentist");
-        result.ContextId.Should().Be(1);
+        result.ContextId.Should().Be(ContextPhoneId);
     }
 
     [Test]
@@ -93,7 +105,7 @@ public class InboxParserServiceTests
         var result = _parser.Parse("Call @phone dentist today", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("Call dentist today");
-        result.ContextId.Should().Be(1);
+        result.ContextId.Should().Be(ContextPhoneId);
     }
 
     [Test]
@@ -111,7 +123,7 @@ public class InboxParserServiceTests
         var result = _parser.Parse("Call dentist @PHONE", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("Call dentist");
-        result.ContextId.Should().Be(1);
+        result.ContextId.Should().Be(ContextPhoneId);
     }
 
     [Test]
@@ -120,7 +132,7 @@ public class InboxParserServiceTests
         var result = _parser.Parse("@phone call dentist @home", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("call dentist");
-        result.ContextId.Should().Be(4); // @home is last
+        result.ContextId.Should().Be(ContextHomeId); // @home is last
     }
 
     #endregion
@@ -133,7 +145,7 @@ public class InboxParserServiceTests
         var result = _parser.Parse("Review Q3 numbers +finance", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("Review Q3 numbers");
-        result.ProjectId.Should().Be(10);
+        result.ProjectId.Should().Be(ProjectFinanceId);
     }
 
     [Test]
@@ -142,7 +154,7 @@ public class InboxParserServiceTests
         var result = _parser.Parse("Review Q3 numbers #finance", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("Review Q3 numbers");
-        result.ProjectId.Should().Be(10);
+        result.ProjectId.Should().Be(ProjectFinanceId);
     }
 
     [Test]
@@ -152,7 +164,7 @@ public class InboxParserServiceTests
         var result = _parser.Parse("Update homepage +website-redesign", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("Update homepage");
-        result.ProjectId.Should().Be(11);
+        result.ProjectId.Should().Be(ProjectWebsiteRedesignId);
     }
 
     [Test]
@@ -325,8 +337,8 @@ public class InboxParserServiceTests
         var result = _parser.Parse("Call dentist @phone +finance 5min !high", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("Call dentist");
-        result.ContextId.Should().Be(1);
-        result.ProjectId.Should().Be(10);
+        result.ContextId.Should().Be(ContextPhoneId);
+        result.ProjectId.Should().Be(ProjectFinanceId);
         result.TimeMinutes.Should().Be(5);
         result.Priority.Should().Be(Priority.High);
     }
@@ -337,8 +349,8 @@ public class InboxParserServiceTests
         var result = _parser.Parse("Task @phone +finance 30min !high due:tomorrow", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("Task");
-        result.ContextId.Should().Be(1);
-        result.ProjectId.Should().Be(10);
+        result.ContextId.Should().Be(ContextPhoneId);
+        result.ProjectId.Should().Be(ProjectFinanceId);
         result.TimeMinutes.Should().Be(30);
         result.Priority.Should().Be(Priority.High);
         result.DueDate.Should().Be(DateOnly.FromDateTime(DateTime.Today.AddDays(1)));
@@ -350,7 +362,7 @@ public class InboxParserServiceTests
         var result = _parser.Parse("  Call   @phone   dentist   5min  ", _contexts, _projects);
 
         result.CleanedTitle.Should().Be("Call dentist");
-        result.ContextId.Should().Be(1);
+        result.ContextId.Should().Be(ContextPhoneId);
         result.TimeMinutes.Should().Be(5);
     }
 

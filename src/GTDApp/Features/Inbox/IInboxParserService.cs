@@ -16,12 +16,12 @@ public record ParseResult(
     /// <summary>
     /// Matched context ID from @contextname syntax.
     /// </summary>
-    int? ContextId,
+    Guid? ContextId,
 
     /// <summary>
     /// Matched project ID from +projectname syntax.
     /// </summary>
-    int? ProjectId,
+    Guid? ProjectId,
 
     /// <summary>
     /// New project name from +new:name syntax.

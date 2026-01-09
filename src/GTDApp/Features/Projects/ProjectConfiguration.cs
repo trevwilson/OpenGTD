@@ -11,6 +11,9 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
 
         builder.HasKey(p => p.Id);
 
+        builder.Property(p => p.Id)
+            .HasDefaultValueSql("gen_random_uuid()");
+
         builder.Property(p => p.Title)
             .IsRequired()
             .HasMaxLength(500);

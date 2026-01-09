@@ -5,7 +5,7 @@ namespace GTDApp.Features.Processing;
 /// </summary>
 public class ConvertToSomedayMaybeDto
 {
-    public int InboxItemId { get; set; }
+    public Guid InboxItemId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string? Category { get; set; }

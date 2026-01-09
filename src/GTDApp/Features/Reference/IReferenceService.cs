@@ -15,7 +15,7 @@ public interface IReferenceService
     /// <summary>
     /// Gets a specific reference item by ID.
     /// </summary>
-    Task<ReferenceItemDto?> GetByIdAsync(int id);
+    Task<ReferenceItemDto?> GetByIdAsync(Guid id);
 
     /// <summary>
     /// Creates a new reference item.
@@ -25,12 +25,12 @@ public interface IReferenceService
     /// <summary>
     /// Updates an existing reference item.
     /// </summary>
-    Task<ReferenceItemDto> UpdateAsync(int id, UpdateReferenceItemDto dto);
+    Task<ReferenceItemDto> UpdateAsync(Guid id, UpdateReferenceItemDto dto);
 
     /// <summary>
     /// Deletes a reference item.
     /// </summary>
-    Task DeleteAsync(int id);
+    Task DeleteAsync(Guid id);
 
     /// <summary>
     /// Gets all tags with their reference counts.

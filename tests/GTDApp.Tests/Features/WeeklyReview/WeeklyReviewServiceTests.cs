@@ -39,7 +39,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     }
 
     private static ActionItemDto CreateTestAction(bool isNextAction = false, ActionItemStatus status = ActionItemStatus.Active) =>
-        new() { Id = 1, Title = "Test Action", Status = status, IsNextAction = isNextAction };
+        new() { Id = Guid.NewGuid(), Title = "Test Action", Status = status, IsNextAction = isNextAction };
 
     [Test]
     public async Task GetReviewSummaryAsync_ReturnsCorrectInboxCount()
@@ -76,9 +76,10 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesProjectsWithoutNextActions()
     {
         // Arrange
+        var projectWithoutNextActionId = Guid.NewGuid();
         var projectWithoutNextAction = new ProjectDto
         {
-            Id = 1,
+            Id = projectWithoutNextActionId,
             Title = "Project Without Next Action",
             Status = ProjectStatus.Active,
             ActionItems = [],
@@ -88,7 +89,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
         var nextAction = CreateTestAction(isNextAction: true);
         var projectWithNextAction = new ProjectDto
         {
-            Id = 2,
+            Id = Guid.NewGuid(),
             Title = "Project With Next Action",
             Status = ProjectStatus.Active,
             ActionItems = [nextAction],
@@ -120,7 +121,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         // Assert
         result.ProjectsNeedingAttention.Should().HaveCount(1);
-        result.ProjectsNeedingAttention[0].Id.Should().Be(1);
+        result.ProjectsNeedingAttention[0].Id.Should().Be(projectWithoutNextActionId);
         result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("No next actions");
         result.ActiveProjectsWithoutNextActions.Should().Be(1);
     }
@@ -129,9 +130,10 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesProjectsOnHold()
     {
         // Arrange
+        var onHoldProjectId = Guid.NewGuid();
         var onHoldProject = new ProjectDto
         {
-            Id = 1,
+            Id = onHoldProjectId,
             Title = "On Hold Project",
             Status = ProjectStatus.OnHold,
             ActionItems = [],
@@ -163,7 +165,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         // Assert
         result.ProjectsNeedingAttention.Should().HaveCount(1);
-        result.ProjectsNeedingAttention[0].Id.Should().Be(1);
+        result.ProjectsNeedingAttention[0].Id.Should().Be(onHoldProjectId);
         result.ProjectsNeedingAttention[0].Status.Should().Be(ProjectStatus.OnHold);
         result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("on hold");
     }
@@ -172,10 +174,11 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesProjectsWithAllTasksCompleted()
     {
         // Arrange
+        var projectId = Guid.NewGuid();
         var completedAction = CreateTestAction(status: ActionItemStatus.Completed);
         var projectWithAllCompleted = new ProjectDto
         {
-            Id = 1,
+            Id = projectId,
             Title = "All Done Project",
             Status = ProjectStatus.Active,
             ActionItems = [completedAction],
@@ -207,7 +210,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         // Assert
         result.ProjectsNeedingAttention.Should().HaveCount(1);
-        result.ProjectsNeedingAttention[0].Id.Should().Be(1);
+        result.ProjectsNeedingAttention[0].Id.Should().Be(projectId);
         result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("All tasks completed");
         result.ProjectsNeedingAttention[0].HasAllTasksCompleted.Should().BeTrue();
     }
@@ -216,10 +219,11 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesProjectsWithAllTasksWaiting()
     {
         // Arrange
+        var projectId = Guid.NewGuid();
         var waitingAction = CreateTestAction(status: ActionItemStatus.Waiting);
         var projectWithAllWaiting = new ProjectDto
         {
-            Id = 1,
+            Id = projectId,
             Title = "All Waiting Project",
             Status = ProjectStatus.Active,
             ActionItems = [waitingAction],
@@ -251,7 +255,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         // Assert
         result.ProjectsNeedingAttention.Should().HaveCount(1);
-        result.ProjectsNeedingAttention[0].Id.Should().Be(1);
+        result.ProjectsNeedingAttention[0].Id.Should().Be(projectId);
         result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("All tasks waiting");
         result.ProjectsNeedingAttention[0].HasOnlyWaitingTasks.Should().BeTrue();
     }
@@ -263,7 +267,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
         var nextAction = CreateTestAction(isNextAction: true);
         var projectApproachingDeadline = new ProjectDto
         {
-            Id = 1,
+            Id = Guid.NewGuid(),
             Title = "Project Approaching Deadline",
             Status = ProjectStatus.Active,
             ActionItems = [nextAction],
@@ -304,9 +308,10 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesOverdueActions()
     {
         // Arrange
+        var overdueActionId = Guid.NewGuid();
         var overdueAction = new ActionItemDto
         {
-            Id = 1,
+            Id = overdueActionId,
             Title = "Overdue Action",
             Status = ActionItemStatus.Active,
             Deadline = DateTime.UtcNow.AddDays(-5) // Past deadline
@@ -314,7 +319,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         var futureAction = new ActionItemDto
         {
-            Id = 2,
+            Id = Guid.NewGuid(),
             Title = "Future Action",
             Status = ActionItemStatus.Active,
             Deadline = DateTime.UtcNow.AddDays(5) // Future deadline
@@ -345,7 +350,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         // Assert
         result.OverdueActions.Should().HaveCount(1);
-        result.OverdueActions[0].Id.Should().Be(1);
+        result.OverdueActions[0].Id.Should().Be(overdueActionId);
         result.OverdueActions[0].Title.Should().Be("Overdue Action");
     }
 
@@ -353,9 +358,10 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesBlockedActions()
     {
         // Arrange
+        var blockedActionId = Guid.NewGuid();
         var blockedAction = new ActionItemDto
         {
-            Id = 1,
+            Id = blockedActionId,
             Title = "Blocked Action",
             Status = ActionItemStatus.Active,
             IsBlocked = true
@@ -363,7 +369,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         var unblockedAction = new ActionItemDto
         {
-            Id = 2,
+            Id = Guid.NewGuid(),
             Title = "Unblocked Action",
             Status = ActionItemStatus.Active,
             IsBlocked = false
@@ -394,7 +400,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         // Assert
         result.BlockedActions.Should().HaveCount(1);
-        result.BlockedActions[0].Id.Should().Be(1);
+        result.BlockedActions[0].Id.Should().Be(blockedActionId);
         result.BlockedActions[0].Title.Should().Be("Blocked Action");
     }
 
@@ -402,9 +408,10 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_ReturnsSomedayMaybeItemsDueForReview()
     {
         // Arrange
+        var itemId = Guid.NewGuid();
         var itemDueForReview = new SomedayMaybeItemDto
         {
-            Id = 1,
+            Id = itemId,
             Title = "Item Due for Review",
             ReviewDate = DateTime.UtcNow.AddDays(-1)
         };
@@ -434,7 +441,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         // Assert
         result.ItemsDueForReview.Should().HaveCount(1);
-        result.ItemsDueForReview[0].Id.Should().Be(1);
+        result.ItemsDueForReview[0].Id.Should().Be(itemId);
         result.ItemsDueForReview[0].Title.Should().Be("Item Due for Review");
     }
 
@@ -444,14 +451,14 @@ public class WeeklyReviewServiceTests : ServiceTestBase
         // Arrange
         var reviewLog1 = new ReviewLog
         {
-            Id = 1,
+            Id = Guid.NewGuid(),
             ReviewDate = DateTime.UtcNow.AddDays(-14),
             CreatedAt = DateTime.UtcNow.AddDays(-14)
         };
 
         var reviewLog2 = new ReviewLog
         {
-            Id = 2,
+            Id = Guid.NewGuid(),
             ReviewDate = DateTime.UtcNow.AddDays(-7),
             CreatedAt = DateTime.UtcNow.AddDays(-7)
         };
@@ -522,28 +529,31 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetProjectsNeedingAttentionAsync_ReturnsOnlyProjectsNeedingAttention()
     {
         // Arrange
+        var projectId1 = Guid.NewGuid();
         var projectWithoutNextAction = new ProjectDto
         {
-            Id = 1,
+            Id = projectId1,
             Title = "No Next Action",
             Status = ProjectStatus.Active,
             ActionItems = [],
             NextActions = []
         };
 
+        var projectId2 = Guid.NewGuid();
         var nextAction = CreateTestAction(isNextAction: true);
         var projectWithNextAction = new ProjectDto
         {
-            Id = 2,
+            Id = projectId2,
             Title = "Has Next Action",
             Status = ProjectStatus.Active,
             ActionItems = [nextAction],
             NextActions = [nextAction]
         };
 
+        var projectId3 = Guid.NewGuid();
         var onHoldProject = new ProjectDto
         {
-            Id = 3,
+            Id = projectId3,
             Title = "On Hold",
             Status = ProjectStatus.OnHold,
             ActionItems = [],
@@ -563,9 +573,9 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         // Assert
         result.Should().HaveCount(2);
-        result.Should().Contain(p => p.Id == 1);
-        result.Should().Contain(p => p.Id == 3);
-        result.Should().NotContain(p => p.Id == 2);
+        result.Should().Contain(p => p.Id == projectId1);
+        result.Should().Contain(p => p.Id == projectId3);
+        result.Should().NotContain(p => p.Id == projectId2);
     }
 
     [Test]

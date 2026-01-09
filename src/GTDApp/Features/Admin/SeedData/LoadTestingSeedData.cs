@@ -54,7 +54,7 @@ public static class LoadTestingSeedData
             var subject = TaskSubjects[random.Next(TaskSubjects.Length)];
             inboxItems.Add(new InboxItem
             {
-                Id = 9000 + i,
+                Id = Guid.NewGuid(),
                 Title = $"{prefix} {subject} #{i + 1}",
                 Description = i % 3 == 0 ? $"Details for task #{i + 1} - captured from various sources" : null,
                 Type = (InboxItemType)(i % 3),
@@ -70,7 +70,7 @@ public static class LoadTestingSeedData
             var status = i < 35 ? ProjectStatus.Active : (i < 45 ? ProjectStatus.OnHold : ProjectStatus.Completed);
             projects.Add(new Project
             {
-                Id = 9500 + i,
+                Id = Guid.NewGuid(),
                 Title = $"Project {i + 1}: {TaskSubjects[i % TaskSubjects.Length]}",
                 Description = $"This is project #{i + 1} for load testing purposes",
                 Status = status,
@@ -85,7 +85,8 @@ public static class LoadTestingSeedData
         // ===== ACTION ITEMS (1000) =====
         var actions = new List<ActionItem>();
         var projectIds = projects.Select(p => p.Id).ToArray();
-        var contextIds = new int[] { 1, 2, 3, 4, 5 }; // Assumes default contexts exist
+        // Query existing contexts from database for FK references
+        var contextIds = context.Contexts.Select(c => c.Id).ToArray();
 
         for (int i = 0; i < 1000; i++)
         {
@@ -97,13 +98,13 @@ public static class LoadTestingSeedData
 
             actions.Add(new ActionItem
             {
-                Id = 10000 + i,
+                Id = Guid.NewGuid(),
                 Title = $"{prefix} {subject} #{i + 1}",
                 Description = i % 2 == 0 ? $"Description for action #{i + 1}" : null,
                 Status = status,
                 Priority = (Priority)((i % 3) + 1),  // 1=Low, 2=Normal, 3=High
                 ProjectId = hasProject ? projectIds[i % projectIds.Length] : null,
-                ContextId = contextIds[i % contextIds.Length],
+                ContextId = contextIds.Length > 0 ? contextIds[i % contextIds.Length] : null,
                 EnergyLevel = i % 4 == 0 ? (EnergyLevel)(i % 3) : null,
                 EstimatedMinutes = i % 3 == 0 ? (i % 4 + 1) * 15 : null,
                 IsNextAction = status == ActionItemStatus.Active && i % 4 == 0,
@@ -124,7 +125,7 @@ public static class LoadTestingSeedData
             var hasReviewDate = i % 3 == 0;
             somedayItems.Add(new SomedayMaybeItem
             {
-                Id = 11000 + i,
+                Id = Guid.NewGuid(),
                 Title = $"Someday idea #{i + 1}: {TaskSubjects[i % TaskSubjects.Length]}",
                 Description = i % 2 == 0 ? $"Maybe explore this later - idea #{i + 1}" : null,
                 Category = i % 4 == 0 ? Categories[i % Categories.Length] : null,
@@ -143,7 +144,7 @@ public static class LoadTestingSeedData
         {
             tags.Add(new Tag
             {
-                Id = 9100 + i,
+                Id = Guid.NewGuid(),
                 Name = tagNames[i],
                 Description = $"Tag for {tagNames[i].ToLower()} items"
             });
@@ -156,7 +157,7 @@ public static class LoadTestingSeedData
         {
             referenceItems.Add(new ReferenceItem
             {
-                Id = 12000 + i,
+                Id = Guid.NewGuid(),
                 Title = $"Reference #{i + 1}: {TaskSubjects[i % TaskSubjects.Length]}",
                 Description = i % 2 == 0 ? $"Reference material for item #{i + 1}" : null,
                 FilePath = i % 3 == 0 ? $"/documents/ref-{i + 1}.pdf" : null,
@@ -176,7 +177,7 @@ public static class LoadTestingSeedData
             {
                 referenceTags.Add(new ReferenceTag
                 {
-                    ReferenceItemId = 12000 + i,
+                    ReferenceItemId = referenceItems[i].Id,
                     TagId = tagIds[(i + j) % tagIds.Length]
                 });
             }

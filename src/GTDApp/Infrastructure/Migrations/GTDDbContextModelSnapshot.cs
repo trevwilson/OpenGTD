@@ -25,17 +25,16 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.Actions.ActionItem", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int?>("ContextId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("ContextId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -65,8 +64,8 @@ namespace GTDApp.Infrastructure.Migrations
                     b.Property<int>("Priority")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("ProjectId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime?>("StartDate")
                         .HasColumnType("timestamp with time zone");
@@ -131,11 +130,11 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.Actions.Dependencies.TaskDependency", b =>
                 {
-                    b.Property<int>("DependentTaskId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("DependentTaskId")
+                        .HasColumnType("uuid");
 
-                    b.Property<int>("PrerequisiteTaskId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("PrerequisiteTaskId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -151,14 +150,13 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.Attachments.Attachment", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<int?>("ActionItemId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("ActionItemId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -180,8 +178,8 @@ namespace GTDApp.Infrastructure.Migrations
                     b.Property<long?>("FileSize")
                         .HasColumnType("bigint");
 
-                    b.Property<int?>("InboxItemId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("InboxItemId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("MimeType")
                         .HasMaxLength(100)
@@ -194,14 +192,14 @@ namespace GTDApp.Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
-                    b.Property<int?>("ProjectId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid");
 
-                    b.Property<int?>("ReferenceItemId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("ReferenceItemId")
+                        .HasColumnType("uuid");
 
-                    b.Property<int?>("SomedayMaybeItemId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("SomedayMaybeItemId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("Type")
                         .HasColumnType("integer");
@@ -226,11 +224,10 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.Contexts.Context", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -277,7 +274,7 @@ namespace GTDApp.Infrastructure.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1,
+                            Id = new Guid("10000000-0000-0000-0000-000000000001"),
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             DisplayName = "@computer",
                             Icon = "💻",
@@ -287,7 +284,7 @@ namespace GTDApp.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = 2,
+                            Id = new Guid("10000000-0000-0000-0000-000000000002"),
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             DisplayName = "@phone",
                             Icon = "📱",
@@ -297,7 +294,7 @@ namespace GTDApp.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = 3,
+                            Id = new Guid("10000000-0000-0000-0000-000000000003"),
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             DisplayName = "@errands",
                             Icon = "🚗",
@@ -307,7 +304,7 @@ namespace GTDApp.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = 4,
+                            Id = new Guid("10000000-0000-0000-0000-000000000004"),
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             DisplayName = "@home",
                             Icon = "🏠",
@@ -317,7 +314,7 @@ namespace GTDApp.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = 5,
+                            Id = new Guid("10000000-0000-0000-0000-000000000005"),
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             DisplayName = "@office",
                             Icon = "🏢",
@@ -327,7 +324,7 @@ namespace GTDApp.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = 6,
+                            Id = new Guid("10000000-0000-0000-0000-000000000006"),
                             CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             DisplayName = "@anywhere",
                             Icon = "🌍",
@@ -339,11 +336,10 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.Inbox.InboxItem", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("CapturedAt")
                         .HasColumnType("timestamp with time zone");
@@ -378,8 +374,8 @@ namespace GTDApp.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<int?>("SuggestedContextId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("SuggestedContextId")
+                        .HasColumnType("uuid");
 
                     b.Property<int?>("SuggestedDestination")
                         .HasColumnType("integer");
@@ -390,8 +386,8 @@ namespace GTDApp.Infrastructure.Migrations
                     b.Property<int?>("SuggestedPriority")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("SuggestedProjectId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("SuggestedProjectId")
+                        .HasColumnType("uuid");
 
                     b.Property<int?>("SuggestedTimeMinutes")
                         .HasColumnType("integer");
@@ -420,11 +416,10 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.Projects.Project", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
@@ -496,11 +491,10 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.Reference.ReferenceItem", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -548,11 +542,11 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.Reference.ReferenceTag", b =>
                 {
-                    b.Property<int>("ReferenceItemId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("ReferenceItemId")
+                        .HasColumnType("uuid");
 
-                    b.Property<int>("TagId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("ReferenceItemId", "TagId");
 
@@ -563,11 +557,10 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.Reference.Tag", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -597,11 +590,10 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.SomedayMaybe.SomedayMaybeItem", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<string>("Category")
                         .HasMaxLength(100)
@@ -656,11 +648,10 @@ namespace GTDApp.Infrastructure.Migrations
 
             modelBuilder.Entity("GTDApp.Features.WeeklyReview.ReviewLog", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");

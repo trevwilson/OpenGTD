@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, useCallback, useEffect } from 'react'
 
 const API_URL = '/api/admin'
 
@@ -22,17 +22,30 @@ export type SeedOption = 'minimal' | 'comprehensive' | 'uitesting' | 'loadtestin
  * Hook to fetch database statistics.
  */
 export function useDatabaseStats() {
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['admin', 'stats'],
-    queryFn: async () => {
+  const [stats, setStats] = useState<DatabaseStats | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<Error | null>(null)
+
+  const refetch = useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+    try {
       const response = await fetch(`${API_URL}/stats`)
       if (!response.ok) throw new Error('Failed to fetch database stats')
-      return response.json() as Promise<DatabaseStats>
-    },
-  })
+      setStats(await response.json())
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error('Unknown error'))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    refetch()
+  }, [refetch])
 
   return {
-    stats: data ?? null,
+    stats,
     isLoading,
     error,
     refetch,
@@ -43,68 +56,112 @@ export function useDatabaseStats() {
  * Hook to seed the database with test data.
  */
 export function useSeedDatabase() {
-  const queryClient = useQueryClient()
+  const [isPending, setIsPending] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
 
-  return useMutation({
-    mutationFn: async (option: SeedOption) => {
+  const mutate = async (option: SeedOption) => {
+    setIsPending(true)
+    setError(null)
+    try {
       const response = await fetch(`${API_URL}/seed/${option}`, {
         method: 'POST',
       })
       if (!response.ok) throw new Error(`Failed to seed database with ${option} data`)
       return response.json() as Promise<{ message: string }>
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries()
-    },
-  })
+    } catch (e) {
+      const err = e instanceof Error ? e : new Error('Unknown error')
+      setError(err)
+      throw err
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending,
+    error,
+  }
 }
 
 /**
  * Hook to clear all database data.
  */
 export function useClearDatabase() {
-  const queryClient = useQueryClient()
+  const [isPending, setIsPending] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
 
-  return useMutation({
-    mutationFn: async () => {
+  const mutate = async () => {
+    setIsPending(true)
+    setError(null)
+    try {
       const response = await fetch(`${API_URL}/clear`, {
         method: 'POST',
       })
       if (!response.ok) throw new Error('Failed to clear database')
       return response.json() as Promise<{ message: string }>
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries()
-    },
-  })
+    } catch (e) {
+      const err = e instanceof Error ? e : new Error('Unknown error')
+      setError(err)
+      throw err
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending,
+    error,
+  }
 }
 
 /**
  * Hook to reset the database and seed with new data.
  */
 export function useResetAndSeed() {
-  const queryClient = useQueryClient()
+  const [isPending, setIsPending] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
 
-  return useMutation({
-    mutationFn: async (option: SeedOption) => {
+  const mutate = async (option: SeedOption) => {
+    setIsPending(true)
+    setError(null)
+    try {
       const response = await fetch(`${API_URL}/reset/${option}`, {
         method: 'POST',
       })
       if (!response.ok) throw new Error(`Failed to reset and seed with ${option} data`)
       return response.json() as Promise<{ message: string }>
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries()
-    },
-  })
+    } catch (e) {
+      const err = e instanceof Error ? e : new Error('Unknown error')
+      setError(err)
+      throw err
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending,
+    error,
+  }
 }
 
 /**
  * Hook to export the database to JSON.
  */
 export function useExportDatabase() {
-  return useMutation({
-    mutationFn: async () => {
+  const [isPending, setIsPending] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
+
+  const mutate = async () => {
+    setIsPending(true)
+    setError(null)
+    try {
       const response = await fetch(`${API_URL}/export`)
       if (!response.ok) throw new Error('Failed to export database')
       const json = await response.text()
@@ -121,18 +178,34 @@ export function useExportDatabase() {
       URL.revokeObjectURL(url)
 
       return { message: 'Database exported successfully' }
-    },
-  })
+    } catch (e) {
+      const err = e instanceof Error ? e : new Error('Unknown error')
+      setError(err)
+      throw err
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending,
+    error,
+  }
 }
 
 /**
  * Hook to import database from JSON.
  */
 export function useImportDatabase() {
-  const queryClient = useQueryClient()
+  const [isPending, setIsPending] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
 
-  return useMutation({
-    mutationFn: async (jsonData: string) => {
+  const mutate = async (jsonData: string) => {
+    setIsPending(true)
+    setError(null)
+    try {
       const response = await fetch(`${API_URL}/import`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -140,9 +213,19 @@ export function useImportDatabase() {
       })
       if (!response.ok) throw new Error('Failed to import database')
       return response.json() as Promise<{ message: string }>
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries()
-    },
-  })
+    } catch (e) {
+      const err = e instanceof Error ? e : new Error('Unknown error')
+      setError(err)
+      throw err
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  return {
+    mutate,
+    mutateAsync: mutate,
+    isPending,
+    error,
+  }
 }

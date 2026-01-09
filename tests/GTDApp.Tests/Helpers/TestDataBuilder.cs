@@ -36,9 +36,9 @@ public static class TestDataBuilder
     /// Creates a test ConvertToActionDto.
     /// </summary>
     public static ConvertToActionDto CreateConvertToActionDto(
-        int inboxItemId = 1,
+        Guid inboxItemId,
         string title = "Test Action",
-        int? contextId = null)
+        Guid? contextId = null)
     {
         return new ConvertToActionDto
         {
@@ -55,7 +55,7 @@ public static class TestDataBuilder
     /// Creates a test ConvertToProjectDto.
     /// </summary>
     public static ConvertToProjectDto CreateConvertToProjectDto(
-        int inboxItemId = 1,
+        Guid inboxItemId,
         string projectTitle = "Test Project")
     {
         return new ConvertToProjectDto
@@ -88,7 +88,7 @@ public static class TestDataBuilder
     /// Creates a test ConvertToSomedayMaybeDto.
     /// </summary>
     public static ConvertToSomedayMaybeDto CreateConvertToSomedayMaybeDto(
-        int inboxItemId = 1,
+        Guid inboxItemId,
         string title = "Someday Item",
         string? category = null)
     {
@@ -105,7 +105,7 @@ public static class TestDataBuilder
     /// Creates a test ConvertToReferenceDto.
     /// </summary>
     public static ConvertToReferenceDto CreateConvertToReferenceDto(
-        int inboxItemId = 1,
+        Guid inboxItemId,
         string title = "Reference Item",
         List<string>? tags = null)
     {
@@ -126,8 +126,8 @@ public static class TestDataBuilder
     public static ActionItem CreateActionItem(
         string title = "Test Action",
         ActionItemStatus status = ActionItemStatus.Active,
-        int? contextId = null,
-        int? projectId = null,
+        Guid? contextId = null,
+        Guid? projectId = null,
         bool isNextAction = false)
     {
         return new ActionItem
@@ -208,11 +208,11 @@ public static class TestDataBuilder
         AttachmentType type = AttachmentType.File,
         string? mimeType = "text/plain",
         long? fileSize = 1024,
-        int? inboxItemId = null,
-        int? actionItemId = null,
-        int? projectId = null,
-        int? referenceItemId = null,
-        int? somedayMaybeItemId = null)
+        Guid? inboxItemId = null,
+        Guid? actionItemId = null,
+        Guid? projectId = null,
+        Guid? referenceItemId = null,
+        Guid? somedayMaybeItemId = null)
     {
         return new Attachment
         {
@@ -238,11 +238,11 @@ public static class TestDataBuilder
         AttachmentType type = AttachmentType.File,
         string? mimeType = "text/plain",
         long? fileSize = 1024,
-        int? inboxItemId = null,
-        int? actionItemId = null,
-        int? projectId = null,
-        int? referenceItemId = null,
-        int? somedayMaybeItemId = null)
+        Guid? inboxItemId = null,
+        Guid? actionItemId = null,
+        Guid? projectId = null,
+        Guid? referenceItemId = null,
+        Guid? somedayMaybeItemId = null)
     {
         return new CreateAttachmentDto
         {

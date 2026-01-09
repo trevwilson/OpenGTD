@@ -139,7 +139,7 @@ public class InboxServiceTests : ServiceTestBase
     public async Task GetByIdAsync_ReturnsNullWhenNotExists()
     {
         // Act
-        var result = await _service.GetByIdAsync(999);
+        var result = await _service.GetByIdAsync(Guid.NewGuid());
 
         // Assert
         result.Should().BeNull();
@@ -211,7 +211,7 @@ public class InboxServiceTests : ServiceTestBase
     public async Task DeleteAsync_ThrowsWhenItemNotFound()
     {
         // Act
-        var act = async () => await _service.DeleteAsync(999);
+        var act = async () => await _service.DeleteAsync(Guid.NewGuid());
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();
@@ -223,7 +223,7 @@ public class InboxServiceTests : ServiceTestBase
         // Act
         try
         {
-            await _service.DeleteAsync(999);
+            await _service.DeleteAsync(Guid.NewGuid());
         }
         catch (EntityNotFoundException)
         {

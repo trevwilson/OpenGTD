@@ -1,10 +1,9 @@
-import { useQuery as usePowerSyncQuery } from '@powersync/react'
+import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
+import { useState } from 'react'
 import type { ReferenceItemDto, CreateReferenceItemDto, UpdateReferenceItemDto, TagDto } from '@/types'
 
-const API_URL = '/api/reference'
-
 interface ReferenceItemRow {
-  id: number
+  id: string
   title: string
   description: string | null
   url: string | null
@@ -14,14 +13,14 @@ interface ReferenceItemRow {
 }
 
 interface TagRow {
-  id: number
+  id: string
   name: string
   description: string | null
 }
 
 interface ReferenceTagRow {
-  referenceItemId: number
-  tagId: number
+  referenceItemId: string
+  tagId: string
   tagName: string
 }
 
@@ -50,7 +49,7 @@ export function useReferenceItems(searchTerm?: string, tag?: string) {
   )
 
   // Build a map of item ID to tag names
-  const tagsByItem = new Map<number, string[]>()
+  const tagsByItem = new Map<string, string[]>()
   for (const row of tagsData ?? []) {
     const existing = tagsByItem.get(row.referenceItemId) ?? []
     existing.push(row.tagName)
@@ -87,7 +86,7 @@ export function useReferenceItems(searchTerm?: string, tag?: string) {
 /**
  * Hook to fetch a single reference item by ID.
  */
-export function useReferenceItem(id: number) {
+export function useReferenceItem(id: string) {
   const { data: itemData, isLoading, error } = usePowerSyncQuery<ReferenceItemRow>(
     'SELECT * FROM ReferenceItems WHERE id = ?',
     [id]
@@ -149,60 +148,71 @@ export function useTags() {
 
 /**
  * Hook to create a new reference item.
+ * Writes directly to PowerSync, which syncs to backend.
  */
 export function useCreateReferenceItem() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: CreateReferenceItemDto) => {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to create reference item')
-    return response.json()
+    setIsPending(true)
+    try {
+      const id = crypto.randomUUID()
+      const now = new Date().toISOString()
+      await db.execute(
+        `INSERT INTO ReferenceItems (id, title, description, url, sourceDescription, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [id, dto.title, dto.description ?? null, dto.url ?? null, null, now, now]
+      )
+      return { id }
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }
 
 /**
  * Hook to update a reference item.
+ * Writes directly to PowerSync, which syncs to backend.
  */
 export function useUpdateReferenceItem() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: UpdateReferenceItemDto) => {
-    const response = await fetch(`${API_URL}/${dto.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to update reference item')
-    return response.json()
+    setIsPending(true)
+    try {
+      const now = new Date().toISOString()
+      await db.execute(
+        `UPDATE ReferenceItems SET title = ?, description = ?, url = ?, updatedAt = ? WHERE id = ?`,
+        [dto.title ?? '', dto.description ?? null, dto.url ?? null, now, dto.id]
+      )
+      return { id: dto.id }
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }
 
 /**
  * Hook to delete a reference item.
+ * Deletes directly from PowerSync, which syncs to backend.
  */
 export function useDeleteReferenceItem() {
-  const mutate = async (id: number) => {
-    const response = await fetch(`${API_URL}/${id}`, {
-      method: 'DELETE',
-    })
-    if (!response.ok) throw new Error('Failed to delete reference item')
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (id: string) => {
+    setIsPending(true)
+    try {
+      await db.execute(`DELETE FROM ReferenceItems WHERE id = ?`, [id])
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }

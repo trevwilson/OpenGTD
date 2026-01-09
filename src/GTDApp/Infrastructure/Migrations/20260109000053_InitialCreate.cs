@@ -1,5 +1,5 @@
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -8,7 +8,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace GTDApp.Infrastructure.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate_PostgreSQL : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -17,8 +17,7 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "Contexts",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     Name = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     DisplayName = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     Description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
@@ -38,8 +37,7 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "Projects",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     Title = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
                     Description = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true),
                     DesiredOutcome = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
@@ -65,8 +63,7 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "ReferenceItems",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     Title = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
                     Description = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true),
                     FilePath = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
@@ -86,8 +83,7 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "ReviewLogs",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     ReviewDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     ModifiedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
@@ -102,8 +98,7 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "SomedayMaybeItems",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     Title = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
                     Description = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true),
                     ReviewDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
@@ -124,8 +119,7 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "Tags",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     Name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     Description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -141,8 +135,7 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "ActionItems",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     Title = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
                     Description = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true),
                     Status = table.Column<int>(type: "integer", nullable: false),
@@ -154,8 +147,8 @@ namespace GTDApp.Infrastructure.Migrations
                     DueDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     Deadline = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     CompletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    ContextId = table.Column<int>(type: "integer", nullable: true),
-                    ProjectId = table.Column<int>(type: "integer", nullable: true),
+                    ContextId = table.Column<Guid>(type: "uuid", nullable: true),
+                    ProjectId = table.Column<Guid>(type: "uuid", nullable: true),
                     WaitingFor = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     WaitingStartedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     Source_ExternalId = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
@@ -186,8 +179,7 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "InboxItems",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     Title = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
                     Description = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: true),
                     Type = table.Column<int>(type: "integer", nullable: false),
@@ -196,8 +188,8 @@ namespace GTDApp.Infrastructure.Migrations
                     ExternalId = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     ExternalSource = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     RawTitle = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    SuggestedContextId = table.Column<int>(type: "integer", nullable: true),
-                    SuggestedProjectId = table.Column<int>(type: "integer", nullable: true),
+                    SuggestedContextId = table.Column<Guid>(type: "uuid", nullable: true),
+                    SuggestedProjectId = table.Column<Guid>(type: "uuid", nullable: true),
                     PendingProjectName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     SuggestedPriority = table.Column<int>(type: "integer", nullable: true),
                     SuggestedTimeMinutes = table.Column<int>(type: "integer", nullable: true),
@@ -228,8 +220,8 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "ReferenceTags",
                 columns: table => new
                 {
-                    ReferenceItemId = table.Column<int>(type: "integer", nullable: false),
-                    TagId = table.Column<int>(type: "integer", nullable: false)
+                    ReferenceItemId = table.Column<Guid>(type: "uuid", nullable: false),
+                    TagId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -252,8 +244,8 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "TaskDependencies",
                 columns: table => new
                 {
-                    DependentTaskId = table.Column<int>(type: "integer", nullable: false),
-                    PrerequisiteTaskId = table.Column<int>(type: "integer", nullable: false),
+                    DependentTaskId = table.Column<Guid>(type: "uuid", nullable: false),
+                    PrerequisiteTaskId = table.Column<Guid>(type: "uuid", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
@@ -277,8 +269,7 @@ namespace GTDApp.Infrastructure.Migrations
                 name: "Attachments",
                 columns: table => new
                 {
-                    Id = table.Column<int>(type: "integer", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     FileName = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
                     FilePath = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false),
                     Type = table.Column<int>(type: "integer", nullable: false),
@@ -286,11 +277,11 @@ namespace GTDApp.Infrastructure.Migrations
                     FileSize = table.Column<long>(type: "bigint", nullable: true),
                     Notes = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
                     ExternalId = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    ActionItemId = table.Column<int>(type: "integer", nullable: true),
-                    ProjectId = table.Column<int>(type: "integer", nullable: true),
-                    InboxItemId = table.Column<int>(type: "integer", nullable: true),
-                    ReferenceItemId = table.Column<int>(type: "integer", nullable: true),
-                    SomedayMaybeItemId = table.Column<int>(type: "integer", nullable: true),
+                    ActionItemId = table.Column<Guid>(type: "uuid", nullable: true),
+                    ProjectId = table.Column<Guid>(type: "uuid", nullable: true),
+                    InboxItemId = table.Column<Guid>(type: "uuid", nullable: true),
+                    ReferenceItemId = table.Column<Guid>(type: "uuid", nullable: true),
+                    SomedayMaybeItemId = table.Column<Guid>(type: "uuid", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     ModifiedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     UserId = table.Column<int>(type: "integer", nullable: true)
@@ -335,12 +326,12 @@ namespace GTDApp.Infrastructure.Migrations
                 columns: new[] { "Id", "CreatedAt", "Description", "DisplayName", "Icon", "IsActive", "ModifiedAt", "Name", "SortOrder", "UserId" },
                 values: new object[,]
                 {
-                    { 1, new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@computer", "💻", true, null, "computer", 1, null },
-                    { 2, new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@phone", "📱", true, null, "phone", 2, null },
-                    { 3, new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@errands", "🚗", true, null, "errands", 3, null },
-                    { 4, new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@home", "🏠", true, null, "home", 4, null },
-                    { 5, new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@office", "🏢", true, null, "office", 5, null },
-                    { 6, new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@anywhere", "🌍", true, null, "anywhere", 6, null }
+                    { new Guid("10000000-0000-0000-0000-000000000001"), new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@computer", "💻", true, null, "computer", 1, null },
+                    { new Guid("10000000-0000-0000-0000-000000000002"), new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@phone", "📱", true, null, "phone", 2, null },
+                    { new Guid("10000000-0000-0000-0000-000000000003"), new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@errands", "🚗", true, null, "errands", 3, null },
+                    { new Guid("10000000-0000-0000-0000-000000000004"), new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@home", "🏠", true, null, "home", 4, null },
+                    { new Guid("10000000-0000-0000-0000-000000000005"), new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@office", "🏢", true, null, "office", 5, null },
+                    { new Guid("10000000-0000-0000-0000-000000000006"), new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc), null, "@anywhere", "🌍", true, null, "anywhere", 6, null }
                 });
 
             migrationBuilder.CreateIndex(

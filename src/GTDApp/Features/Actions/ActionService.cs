@@ -160,7 +160,7 @@ public class ActionService : IActionService
         return results;
     }
 
-    public async Task<ActionItemDto?> GetByIdAsync(int id)
+    public async Task<ActionItemDto?> GetByIdAsync(Guid id)
     {
         using var context = _contextFactory.CreateDbContext();
         var action = await context.ActionItems
@@ -217,7 +217,7 @@ public class ActionService : IActionService
         return MapToDto(action);
     }
 
-    public async Task<ActionItemDto> UpdateAsync(int id, ActionItemDto dto)
+    public async Task<ActionItemDto> UpdateAsync(Guid id, ActionItemDto dto)
     {
         _logger.LogInformation("Updating action item {Id}", id);
 
@@ -251,7 +251,7 @@ public class ActionService : IActionService
         return MapToDto(action);
     }
 
-    public async Task CompleteAsync(int id)
+    public async Task CompleteAsync(Guid id)
     {
         _logger.LogInformation("Completing action item {Id}", id);
 
@@ -321,7 +321,7 @@ public class ActionService : IActionService
 
     // Dependency management methods
 
-    public async Task<TaskDependencyDto> AddDependencyAsync(int dependentTaskId, int prerequisiteTaskId)
+    public async Task<TaskDependencyDto> AddDependencyAsync(Guid dependentTaskId, Guid prerequisiteTaskId)
     {
         _logger.LogInformation("Adding dependency: Task {DependentId} depends on Task {PrerequisiteId}",
             dependentTaskId, prerequisiteTaskId);
@@ -391,7 +391,7 @@ public class ActionService : IActionService
         };
     }
 
-    public async Task RemoveDependencyAsync(int dependentTaskId, int prerequisiteTaskId)
+    public async Task RemoveDependencyAsync(Guid dependentTaskId, Guid prerequisiteTaskId)
     {
         _logger.LogInformation("Removing dependency: Task {DependentId} -> Task {PrerequisiteId}",
             dependentTaskId, prerequisiteTaskId);
@@ -416,7 +416,7 @@ public class ActionService : IActionService
         await NotifyChangeAsync();
     }
 
-    public async Task<List<TaskDependencyDto>> GetDependenciesAsync(int taskId)
+    public async Task<List<TaskDependencyDto>> GetDependenciesAsync(Guid taskId)
     {
         using var context = _contextFactory.CreateDbContext();
 
@@ -437,7 +437,7 @@ public class ActionService : IActionService
         }).ToList();
     }
 
-    public async Task<bool> DetectCircularDependencyAsync(int taskId1, int taskId2)
+    public async Task<bool> DetectCircularDependencyAsync(Guid taskId1, Guid taskId2)
     {
         // Check if adding taskId1 -> taskId2 would create a cycle
         // This means checking if there's already a path from taskId2 to taskId1
@@ -460,8 +460,8 @@ public class ActionService : IActionService
 
         // Use BFS to check if taskId2 can reach taskId1 through existing dependencies
         // Start from taskId2 and traverse backwards through prerequisites
-        var visited = new HashSet<int>();
-        var queue = new Queue<int>();
+        var visited = new HashSet<Guid>();
+        var queue = new Queue<Guid>();
         queue.Enqueue(taskId2);
 
         while (queue.Count > 0)

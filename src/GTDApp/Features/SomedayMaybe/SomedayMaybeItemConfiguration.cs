@@ -11,6 +11,9 @@ public class SomedayMaybeItemConfiguration : IEntityTypeConfiguration<SomedayMay
 
         builder.HasKey(s => s.Id);
 
+        builder.Property(s => s.Id)
+            .HasDefaultValueSql("gen_random_uuid()");
+
         builder.Property(s => s.Title)
             .IsRequired()
             .HasMaxLength(500);

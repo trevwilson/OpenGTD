@@ -26,7 +26,7 @@ public interface ISomedayMaybeService
     /// <summary>
     /// Gets a specific someday/maybe item by ID.
     /// </summary>
-    Task<SomedayMaybeItemDto?> GetByIdAsync(int id);
+    Task<SomedayMaybeItemDto?> GetByIdAsync(Guid id);
 
     /// <summary>
     /// Creates a new someday/maybe item.
@@ -36,15 +36,15 @@ public interface ISomedayMaybeService
     /// <summary>
     /// Updates an existing someday/maybe item.
     /// </summary>
-    Task<SomedayMaybeItemDto> UpdateAsync(int id, UpdateSomedayMaybeDto dto);
+    Task<SomedayMaybeItemDto> UpdateAsync(Guid id, UpdateSomedayMaybeDto dto);
 
     /// <summary>
     /// Deletes a someday/maybe item.
     /// </summary>
-    Task DeleteAsync(int id);
+    Task DeleteAsync(Guid id);
 
     /// <summary>
     /// Converts a someday/maybe item to an action item and deletes the original item.
     /// </summary>
-    Task<ActionItemDto> ConvertToActionAsync(int id, ConvertSomedayMaybeToActionDto dto);
+    Task<ActionItemDto> ConvertToActionAsync(Guid id, ConvertSomedayMaybeToActionDto dto);
 }

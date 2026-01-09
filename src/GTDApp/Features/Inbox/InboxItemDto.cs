@@ -4,7 +4,7 @@ namespace GTDApp.Features.Inbox;
 
 public class InboxItemDto
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
     public string Type { get; set; } = string.Empty;
@@ -13,9 +13,9 @@ public class InboxItemDto
 
     // Parsed suggestions
     public string? RawTitle { get; set; }
-    public int? SuggestedContextId { get; set; }
+    public Guid? SuggestedContextId { get; set; }
     public string? SuggestedContextName { get; set; }
-    public int? SuggestedProjectId { get; set; }
+    public Guid? SuggestedProjectId { get; set; }
     public string? SuggestedProjectTitle { get; set; }
     public string? PendingProjectName { get; set; }
     public Priority? SuggestedPriority { get; set; }

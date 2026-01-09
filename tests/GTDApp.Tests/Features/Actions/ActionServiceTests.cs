@@ -379,7 +379,7 @@ public class ActionServiceTests : ServiceTestBase
     public async Task GetByIdAsync_ReturnsNullWhenNotExists()
     {
         // Act
-        var result = await _service.GetByIdAsync(999);
+        var result = await _service.GetByIdAsync(Guid.NewGuid());
 
         // Assert
         result.Should().BeNull();
@@ -423,10 +423,10 @@ public class ActionServiceTests : ServiceTestBase
     public async Task UpdateAsync_ThrowsWhenActionNotFound()
     {
         // Arrange
-        var updateDto = new ActionItemDto { Id = 999, Title = "Test" };
+        var updateDto = new ActionItemDto { Id = Guid.NewGuid(), Title = "Test" };
 
         // Act
-        var act = async () => await _service.UpdateAsync(999, updateDto);
+        var act = async () => await _service.UpdateAsync(Guid.NewGuid(), updateDto);
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();
@@ -454,7 +454,7 @@ public class ActionServiceTests : ServiceTestBase
     public async Task CompleteAsync_ThrowsWhenActionNotFound()
     {
         // Act
-        var act = async () => await _service.CompleteAsync(999);
+        var act = async () => await _service.CompleteAsync(Guid.NewGuid());
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();
@@ -464,7 +464,7 @@ public class ActionServiceTests : ServiceTestBase
     public async Task CompleteAsync_LogsWarningWhenActionNotFound()
     {
         // Act
-        var act = async () => await _service.CompleteAsync(999);
+        var act = async () => await _service.CompleteAsync(Guid.NewGuid());
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();
@@ -522,7 +522,7 @@ public class ActionServiceTests : ServiceTestBase
 
         // Assert
         result.Should().NotBeNull();
-        result.Id.Should().BeGreaterThan(0);
+        result.Id.Should().NotBe(Guid.Empty);
         result.Title.Should().Be("New Action");
         result.Description.Should().Be("Action Description");
         result.ContextId.Should().Be(context.Id);
@@ -744,7 +744,7 @@ public class ActionServiceTests : ServiceTestBase
     public async Task RemoveDependencyAsync_ThrowsWhenDependencyNotFound()
     {
         // Act
-        var act = async () => await _service.RemoveDependencyAsync(2, 1);
+        var act = async () => await _service.RemoveDependencyAsync(Guid.NewGuid(), Guid.NewGuid());
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();

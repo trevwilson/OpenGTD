@@ -88,7 +88,7 @@ public class ProcessingServiceTests : ServiceTestBase
     public async Task ConvertToActionAsync_ReturnsErrorWhenInboxItemNotFound()
     {
         // Arrange
-        var dto = TestDataBuilder.CreateConvertToActionDto(999, "New Action");
+        var dto = TestDataBuilder.CreateConvertToActionDto(Guid.NewGuid(), "New Action");
 
         // Act
         var result = await _service.ConvertToActionAsync(dto);
@@ -204,7 +204,7 @@ public class ProcessingServiceTests : ServiceTestBase
     public async Task ConvertToProjectAsync_ReturnsErrorWhenInboxItemNotFound()
     {
         // Arrange
-        var dto = TestDataBuilder.CreateConvertToProjectDto(999, "New Project");
+        var dto = TestDataBuilder.CreateConvertToProjectDto(Guid.NewGuid(), "New Project");
 
         // Act
         var result = await _service.ConvertToProjectAsync(dto);
@@ -471,7 +471,7 @@ public class ProcessingServiceTests : ServiceTestBase
     public async Task DeleteInboxItemAsync_ReturnsErrorWhenInboxItemNotFound()
     {
         // Act
-        var result = await _service.DeleteInboxItemAsync(999);
+        var result = await _service.DeleteInboxItemAsync(Guid.NewGuid());
 
         // Assert
         result.Success.Should().BeFalse();
@@ -570,7 +570,7 @@ public class ProcessingServiceTests : ServiceTestBase
 
         var originalInboxDto = new InboxItemDto
         {
-            Id = 1,
+            Id = Guid.NewGuid(),
             Title = "Original Inbox Item",
             Description = "Original description",
             Type = "Note",
@@ -621,7 +621,7 @@ public class ProcessingServiceTests : ServiceTestBase
 
         var originalInboxDto = new InboxItemDto
         {
-            Id = 2,
+            Id = Guid.NewGuid(),
             Title = "Original Project Inbox",
             Type = "Note",
             CapturedAt = DateTime.UtcNow.AddDays(-1)
@@ -666,7 +666,7 @@ public class ProcessingServiceTests : ServiceTestBase
 
         var originalInboxDto = new InboxItemDto
         {
-            Id = 3,
+            Id = Guid.NewGuid(),
             Title = "Original Someday Inbox",
             Type = "Note",
             CapturedAt = DateTime.UtcNow.AddDays(-1)
@@ -718,7 +718,7 @@ public class ProcessingServiceTests : ServiceTestBase
 
         var originalInboxDto = new InboxItemDto
         {
-            Id = 4,
+            Id = Guid.NewGuid(),
             Title = "Original Reference Inbox",
             Type = "Note",
             CapturedAt = DateTime.UtcNow.AddDays(-1)
@@ -771,7 +771,7 @@ public class ProcessingServiceTests : ServiceTestBase
 
         var originalInboxDto = new InboxItemDto
         {
-            Id = 999,
+            Id = Guid.NewGuid(),
             Title = "Original Inbox with Attachments",
             Type = "Note",
             CapturedAt = DateTime.UtcNow.AddDays(-1)
@@ -831,7 +831,7 @@ public class ProcessingServiceTests : ServiceTestBase
 
         var originalInboxDto = new InboxItemDto
         {
-            Id = 999,
+            Id = Guid.NewGuid(),
             Title = "Original Inbox with Attachments",
             Type = "Note",
             CapturedAt = DateTime.UtcNow.AddDays(-1)
@@ -877,7 +877,7 @@ public class ProcessingServiceTests : ServiceTestBase
         // Arrange - No entity was created when deleting
         var originalInboxDto = new InboxItemDto
         {
-            Id = 5,
+            Id = Guid.NewGuid(),
             Title = "Deleted Inbox Item",
             Description = "Was deleted",
             Type = "Note",
@@ -918,7 +918,7 @@ public class ProcessingServiceTests : ServiceTestBase
 
         var originalInboxDto = new InboxItemDto
         {
-            Id = 6,
+            Id = Guid.NewGuid(),
             Title = "Delegated Inbox Item",
             Type = "Note",
             CapturedAt = DateTime.UtcNow.AddDays(-1)
@@ -950,7 +950,7 @@ public class ProcessingServiceTests : ServiceTestBase
         // Note: Don't set SuggestedContextId/SuggestedProjectId to avoid FK constraint issues
         var originalInboxDto = new InboxItemDto
         {
-            Id = 7,
+            Id = Guid.NewGuid(),
             Title = "Full Fields Item",
             Description = "Test description",
             Type = "Note", // Use valid InboxItemType
@@ -995,7 +995,7 @@ public class ProcessingServiceTests : ServiceTestBase
         // Arrange - Entity was already deleted (e.g., by user)
         var originalInboxDto = new InboxItemDto
         {
-            Id = 8,
+            Id = Guid.NewGuid(),
             Title = "Already Deleted Entity",
             Type = "Note",
             CapturedAt = DateTime.UtcNow.AddDays(-1)
@@ -1004,7 +1004,7 @@ public class ProcessingServiceTests : ServiceTestBase
         var record = new ProcessedItemRecord(
             originalInboxDto,
             ProcessingOutcome.ConvertedToAction,
-            9999, // Non-existent entity
+            Guid.NewGuid(), // Non-existent entity
             DateTime.UtcNow
         );
 

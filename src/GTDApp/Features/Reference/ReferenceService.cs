@@ -72,7 +72,7 @@ public class ReferenceService : IReferenceService
             .ToListAsync();
     }
 
-    public async Task<ReferenceItemDto?> GetByIdAsync(int id)
+    public async Task<ReferenceItemDto?> GetByIdAsync(Guid id)
     {
         using var context = _contextFactory.CreateDbContext();
 
@@ -123,7 +123,7 @@ public class ReferenceService : IReferenceService
         return (await GetByIdAsync(item.Id))!;
     }
 
-    public async Task<ReferenceItemDto> UpdateAsync(int id, UpdateReferenceItemDto dto)
+    public async Task<ReferenceItemDto> UpdateAsync(Guid id, UpdateReferenceItemDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
         var item = await context.ReferenceItems.FindAsync(id);
@@ -148,7 +148,7 @@ public class ReferenceService : IReferenceService
         return (await GetByIdAsync(id))!;
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(Guid id)
     {
         using var context = _contextFactory.CreateDbContext();
         var item = await context.ReferenceItems.FindAsync(id);
@@ -191,7 +191,7 @@ public class ReferenceService : IReferenceService
     /// Syncs tags for a reference item - creates new tags as needed, removes old associations.
     /// Uses same pattern as ProcessingService for consistency.
     /// </summary>
-    private static async Task SyncTagsAsync(GTDDbContext context, int referenceItemId, List<string> tagNames)
+    private static async Task SyncTagsAsync(GTDDbContext context, Guid referenceItemId, List<string> tagNames)
     {
         // Remove existing tag associations
         var existingReferenceTags = await context.ReferenceTags

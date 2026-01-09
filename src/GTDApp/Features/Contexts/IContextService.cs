@@ -5,8 +5,8 @@ public interface IContextService
     event Func<Task>? OnChange;
     Task<List<ContextDto>> GetActiveContextsAsync();
     Task<List<ContextDto>> GetAllAsync();
-    Task<ContextDto?> GetByIdAsync(int id);
+    Task<ContextDto?> GetByIdAsync(Guid id);
     Task<ContextDto> CreateAsync(CreateContextDto dto);
-    Task<ContextDto> UpdateAsync(int id, UpdateContextDto dto);
-    Task DeleteAsync(int id);
+    Task<ContextDto> UpdateAsync(Guid id, UpdateContextDto dto);
+    Task DeleteAsync(Guid id);
 }

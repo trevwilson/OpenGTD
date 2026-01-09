@@ -11,6 +11,22 @@ namespace GTDApp.Features.Admin.SeedData;
 /// </summary>
 public static class MinimalSeedData
 {
+    // Context GUIDs (from ContextConfiguration)
+    private static readonly Guid ContextErrands = Guid.Parse("10000000-0000-0000-0000-000000000003");
+    private static readonly Guid ContextHome = Guid.Parse("10000000-0000-0000-0000-000000000004");
+
+    // Inbox Item GUIDs (30000000-0000-0000-0001-XXXXXXXXXXXX)
+    private static readonly Guid Inbox001 = Guid.Parse("30000000-0000-0000-0001-000000000001");
+    private static readonly Guid Inbox002 = Guid.Parse("30000000-0000-0000-0001-000000000002");
+    private static readonly Guid Inbox003 = Guid.Parse("30000000-0000-0000-0001-000000000003");
+
+    // Project GUIDs (30000000-0000-0000-0002-XXXXXXXXXXXX)
+    private static readonly Guid Project001 = Guid.Parse("30000000-0000-0000-0002-000000000001");
+
+    // Action Item GUIDs (30000000-0000-0000-0003-XXXXXXXXXXXX)
+    private static readonly Guid Action001 = Guid.Parse("30000000-0000-0000-0003-000000000001");
+    private static readonly Guid Action002 = Guid.Parse("30000000-0000-0000-0003-000000000002");
+
     public static void Seed(GTDDbContext context)
     {
         var now = DateTime.UtcNow;
@@ -21,7 +37,7 @@ public static class MinimalSeedData
         {
             new InboxItem
             {
-                Id = 1001,
+                Id = Inbox001,
                 Title = "Review quarterly budget",
                 Description = "Need to check the Q1 budget numbers",
                 Type = InboxItemType.Note,
@@ -29,14 +45,14 @@ public static class MinimalSeedData
             },
             new InboxItem
             {
-                Id = 1002,
+                Id = Inbox002,
                 Title = "Call dentist to schedule cleaning",
                 Type = InboxItemType.Note,
                 CapturedAt = baseDate.AddHours(-1)
             },
             new InboxItem
             {
-                Id = 1003,
+                Id = Inbox003,
                 Title = "Research vacation destinations",
                 Description = "Looking for ideas for summer trip",
                 Type = InboxItemType.Note,
@@ -49,7 +65,7 @@ public static class MinimalSeedData
         // Add one simple project with a couple actions
         var project = new Project
         {
-            Id = 2001,
+            Id = Project001,
             Title = "Organize Home Office",
             Description = "Clean up and organize the home office space",
             Status = ProjectStatus.Active,
@@ -63,13 +79,13 @@ public static class MinimalSeedData
         {
             new ActionItem
             {
-                Id = 3001,
+                Id = Action001,
                 Title = "Sort through desk drawers",
                 Description = "Remove old papers and organize supplies",
                 Status = ActionItemStatus.Active,
                 Priority = Priority.Normal,
-                ProjectId = 2001,
-                ContextId = 4, // @home
+                ProjectId = Project001,
+                ContextId = ContextHome,
                 EnergyLevel = EnergyLevel.Low,
                 EstimatedMinutes = 30,
                 IsNextAction = true,
@@ -77,13 +93,13 @@ public static class MinimalSeedData
             },
             new ActionItem
             {
-                Id = 3002,
+                Id = Action002,
                 Title = "Buy desk organizer",
                 Description = "Get a new organizer for pens and supplies",
                 Status = ActionItemStatus.Active,
                 Priority = Priority.Normal,
-                ProjectId = 2001,
-                ContextId = 3, // @errands
+                ProjectId = Project001,
+                ContextId = ContextErrands,
                 EnergyLevel = EnergyLevel.Low,
                 EstimatedMinutes = 15,
                 IsNextAction = false,

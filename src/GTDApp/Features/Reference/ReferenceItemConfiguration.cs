@@ -11,6 +11,9 @@ public class ReferenceItemConfiguration : IEntityTypeConfiguration<ReferenceItem
 
         builder.HasKey(r => r.Id);
 
+        builder.Property(r => r.Id)
+            .HasDefaultValueSql("gen_random_uuid()");
+
         builder.Property(r => r.Title)
             .IsRequired()
             .HasMaxLength(500);

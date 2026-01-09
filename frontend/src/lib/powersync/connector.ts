@@ -77,32 +77,25 @@ export class BackendConnector implements PowerSyncBackendConnector {
 
     switch (op) {
       case UpdateType.PUT:
-        // Create or update
-        if (opData?.id) {
-          await fetch(`${endpoint}/${opData.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(opData),
-          })
-        } else {
-          await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(opData),
-          })
-        }
+        // Client generates UUIDs, so we always have an id via entry.id
+        // Use POST for new records (PowerSync tracks this internally)
+        await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...opData, id: entry.id }),
+        })
         break
 
       case UpdateType.PATCH:
-        await fetch(`${endpoint}/${opData?.id}`, {
-          method: 'PATCH',
+        await fetch(`${endpoint}/${entry.id}`, {
+          method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(opData),
+          body: JSON.stringify({ ...opData, id: entry.id }),
         })
         break
 
       case UpdateType.DELETE:
-        await fetch(`${endpoint}/${opData?.id}`, {
+        await fetch(`${endpoint}/${entry.id}`, {
           method: 'DELETE',
         })
         break

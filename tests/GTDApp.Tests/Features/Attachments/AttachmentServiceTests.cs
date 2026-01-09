@@ -161,7 +161,7 @@ public class AttachmentServiceTests : ServiceTestBase
     public async Task GetByInboxItemIdAsync_ReturnsEmptyListWhenNoAttachments()
     {
         // Act
-        var result = await _service.GetByInboxItemIdAsync(999);
+        var result = await _service.GetByInboxItemIdAsync(Guid.NewGuid());
 
         // Assert
         result.Should().BeEmpty();
@@ -223,7 +223,7 @@ public class AttachmentServiceTests : ServiceTestBase
     public async Task GetByIdAsync_NonExistentAttachment_ReturnsNull()
     {
         // Act
-        var result = await _service.GetByIdAsync(999);
+        var result = await _service.GetByIdAsync(Guid.NewGuid());
 
         // Assert
         result.Should().BeNull();
@@ -259,7 +259,7 @@ public class AttachmentServiceTests : ServiceTestBase
     public async Task GetByActionItemIdAsync_ReturnsEmptyListWhenNoAttachments()
     {
         // Act
-        var result = await _service.GetByActionItemIdAsync(999);
+        var result = await _service.GetByActionItemIdAsync(Guid.NewGuid());
 
         // Assert
         result.Should().BeEmpty();
@@ -322,7 +322,7 @@ public class AttachmentServiceTests : ServiceTestBase
     public async Task GetByProjectIdAsync_ReturnsEmptyListWhenNoAttachments()
     {
         // Act
-        var result = await _service.GetByProjectIdAsync(999);
+        var result = await _service.GetByProjectIdAsync(Guid.NewGuid());
 
         // Assert
         result.Should().BeEmpty();
@@ -358,7 +358,7 @@ public class AttachmentServiceTests : ServiceTestBase
     public async Task GetByReferenceItemIdAsync_ReturnsEmptyListWhenNoAttachments()
     {
         // Act
-        var result = await _service.GetByReferenceItemIdAsync(999);
+        var result = await _service.GetByReferenceItemIdAsync(Guid.NewGuid());
 
         // Assert
         result.Should().BeEmpty();
@@ -427,7 +427,7 @@ public class AttachmentServiceTests : ServiceTestBase
     public async Task DeleteAsync_DoesNotThrowWhenAttachmentNotFound()
     {
         // Act
-        var act = async () => await _service.DeleteAsync(999);
+        var act = async () => await _service.DeleteAsync(Guid.NewGuid());
 
         // Assert
         await act.Should().NotThrowAsync();
@@ -437,7 +437,7 @@ public class AttachmentServiceTests : ServiceTestBase
     public async Task DeleteAsync_LogsWarningWhenAttachmentNotFound()
     {
         // Act
-        await _service.DeleteAsync(999);
+        await _service.DeleteAsync(Guid.NewGuid());
 
         // Assert
         _loggerMock.Verify(

@@ -22,7 +22,7 @@ public record ProcessedItemRecord(
     /// The ID of the created entity (action, project, etc.).
     /// Null for Deleted outcome.
     /// </summary>
-    int? CreatedEntityId,
+    Guid? CreatedEntityId,
 
     /// <summary>
     /// When the item was processed. Used for undo timeout.

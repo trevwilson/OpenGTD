@@ -8,8 +8,8 @@ namespace GTDApp.Features.SomedayMaybe;
 /// </summary>
 public class ConvertSomedayMaybeToActionDto
 {
-    public int? ContextId { get; set; }
-    public int? ProjectId { get; set; }
+    public Guid? ContextId { get; set; }
+    public Guid? ProjectId { get; set; }
     public bool IsNextAction { get; set; } = true;
     public Priority Priority { get; set; } = Priority.None;
     public EnergyLevel? EnergyLevel { get; set; }

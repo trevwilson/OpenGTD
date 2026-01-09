@@ -69,13 +69,13 @@ public class ActionItem : BaseEntity
     /// <summary>
     /// The context in which this task can be performed.
     /// </summary>
-    public int? ContextId { get; set; }
+    public Guid? ContextId { get; set; }
     public Context? Context { get; set; }
 
     /// <summary>
     /// The project this task belongs to (if any).
     /// </summary>
-    public int? ProjectId { get; set; }
+    public Guid? ProjectId { get; set; }
     public Project? Project { get; set; }
 
     /// <summary>

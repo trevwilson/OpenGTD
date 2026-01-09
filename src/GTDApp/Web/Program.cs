@@ -75,7 +75,7 @@ app.MapHealthChecks("/health");
 app.MapApiEndpoints();
 
 // Minimal API endpoint for attachment downloads
-app.MapGet("/attachments/{id:int}", async (int id,
+app.MapGet("/attachments/{id:guid}", async (Guid id,
     GTDApp.Features.Attachments.IAttachmentService attachmentService,
     GTDApp.Features.Attachments.IFileStorageService fileStorage) =>
 {

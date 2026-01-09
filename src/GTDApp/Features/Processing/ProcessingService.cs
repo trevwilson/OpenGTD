@@ -441,7 +441,7 @@ public class ProcessingService : IProcessingService
         }
     }
 
-    public async Task<ProcessingResultDto> DeleteInboxItemAsync(int inboxItemId)
+    public async Task<ProcessingResultDto> DeleteInboxItemAsync(Guid inboxItemId)
     {
         try
         {

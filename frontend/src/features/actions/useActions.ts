@@ -1,4 +1,5 @@
-import { useQuery as usePowerSyncQuery } from '@powersync/react'
+import { useQuery as usePowerSyncQuery, usePowerSync } from '@powersync/react'
+import { useState } from 'react'
 import type {
   ActionItemDto,
   CreateActionItemDto,
@@ -10,13 +11,13 @@ import type {
 const API_URL = '/api/actions'
 
 interface ActionItemRow {
-  id: number
+  id: string
   title: string
   description: string | null
   status: number
   priority: number
-  contextId: number | null
-  projectId: number | null
+  contextId: string | null
+  projectId: string | null
   energyLevel: number | null
   estimatedMinutes: number | null
   startDate: string | null
@@ -31,8 +32,8 @@ interface ActionItemRow {
 }
 
 interface TaskDependencyRow {
-  dependentTaskId: number
-  prerequisiteTaskId: number
+  dependentTaskId: string
+  prerequisiteTaskId: string
   prerequisiteTitle: string | null
   dependentTitle: string | null
 }
@@ -167,7 +168,7 @@ export function useNextActions() {
 /**
  * Hook to fetch a single action by ID with full dependencies.
  */
-export function useAction(id: number) {
+export function useAction(id: string) {
   const { data: actionData, isLoading: actionLoading, error: actionError } = usePowerSyncQuery<ActionItemRow>(
     `SELECT
       a.*,
@@ -214,76 +215,107 @@ export function useAction(id: number) {
  * Hook to create a new action.
  */
 export function useCreateAction() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: CreateActionItemDto) => {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to create action')
-    return response.json()
+    setIsPending(true)
+    try {
+      const id = crypto.randomUUID()
+      const now = new Date().toISOString()
+      await db.execute(
+        `INSERT INTO ActionItems (id, title, description, status, priority, contextId, projectId, energyLevel, estimatedMinutes, startDate, dueDate, deadline, isNextAction, createdAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, dto.title, dto.description ?? null, 0, dto.priority ?? 2, dto.contextId ?? null, dto.projectId ?? null,
+         dto.energyLevel ?? null, dto.estimatedMinutes ?? null, dto.startDate ?? null, dto.dueDate ?? null,
+         dto.deadline ?? null, dto.isNextAction ? 1 : 0, now]
+      )
+      return { id }
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }
 
 /**
  * Hook to update an existing action.
  */
 export function useUpdateAction() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: UpdateActionItemDto) => {
-    const response = await fetch(`${API_URL}/${dto.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to update action')
-    return response.json()
+    setIsPending(true)
+    try {
+      await db.execute(
+        `UPDATE ActionItems SET
+           title = ?,
+           description = ?,
+           status = ?,
+           priority = ?,
+           contextId = ?,
+           projectId = ?,
+           energyLevel = ?,
+           estimatedMinutes = ?,
+           startDate = ?,
+           dueDate = ?,
+           deadline = ?,
+           isNextAction = ?
+         WHERE id = ?`,
+        [dto.title, dto.description ?? null, dto.status ?? 0, dto.priority ?? 2,
+         dto.contextId ?? null, dto.projectId ?? null, dto.energyLevel ?? null,
+         dto.estimatedMinutes ?? null, dto.startDate ?? null, dto.dueDate ?? null,
+         dto.deadline ?? null, dto.isNextAction ? 1 : 0, dto.id]
+      )
+      return { id: dto.id }
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }
 
 /**
  * Hook to complete an action.
  */
 export function useCompleteAction() {
-  const mutate = async (id: number) => {
-    const response = await fetch(`${API_URL}/${id}/complete`, {
-      method: 'POST',
-    })
-    if (!response.ok) throw new Error('Failed to complete action')
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (id: string) => {
+    setIsPending(true)
+    try {
+      const now = new Date().toISOString()
+      await db.execute(
+        `UPDATE ActionItems SET status = 2, completedAt = ? WHERE id = ?`,
+        [now, id]
+      )
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }
 
 /**
  * Hook to delete an action.
  */
 export function useDeleteAction() {
-  const mutate = async (id: number) => {
-    const response = await fetch(`${API_URL}/${id}`, {
-      method: 'DELETE',
-    })
-    if (!response.ok) throw new Error('Failed to delete action')
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (id: string) => {
+    setIsPending(true)
+    try {
+      await db.execute(`DELETE FROM ActionItems WHERE id = ?`, [id])
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }

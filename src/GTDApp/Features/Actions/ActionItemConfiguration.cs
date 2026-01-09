@@ -11,6 +11,9 @@ public class ActionItemConfiguration : IEntityTypeConfiguration<ActionItem>
 
         builder.HasKey(a => a.Id);
 
+        builder.Property(a => a.Id)
+            .HasDefaultValueSql("gen_random_uuid()");
+
         builder.Property(a => a.Title)
             .IsRequired()
             .HasMaxLength(500);

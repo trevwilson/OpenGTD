@@ -136,7 +136,7 @@ public class ContextServiceTests : ServiceTestBase
     public async Task GetByIdAsync_ReturnsNull_WhenNotFound()
     {
         // Act
-        var result = await _service.GetByIdAsync(999);
+        var result = await _service.GetByIdAsync(Guid.NewGuid());
 
         // Assert
         result.Should().BeNull();
@@ -319,7 +319,7 @@ public class ContextServiceTests : ServiceTestBase
         };
 
         // Act
-        var act = async () => await _service.UpdateAsync(999, dto);
+        var act = async () => await _service.UpdateAsync(Guid.NewGuid(), dto);
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();
@@ -394,7 +394,7 @@ public class ContextServiceTests : ServiceTestBase
     public async Task DeleteAsync_ThrowsException_WhenNotFound()
     {
         // Act
-        var act = async () => await _service.DeleteAsync(999);
+        var act = async () => await _service.DeleteAsync(Guid.NewGuid());
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();

@@ -8,11 +8,11 @@ namespace GTDApp.Features.Processing;
 /// </summary>
 public class ConvertToActionDto
 {
-    public int InboxItemId { get; set; }
+    public Guid InboxItemId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public int? ContextId { get; set; }
-    public int? ProjectId { get; set; }
+    public Guid? ContextId { get; set; }
+    public Guid? ProjectId { get; set; }
     public bool IsNextAction { get; set; } = true;
     public Priority Priority { get; set; } = Priority.None;
     public EnergyLevel? EnergyLevel { get; set; }

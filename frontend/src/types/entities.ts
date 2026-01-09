@@ -10,21 +10,21 @@ import type {
 
 // Task Dependencies
 export interface TaskDependencyDto {
-  dependentTaskId: number
+  dependentTaskId: string
   dependentTaskTitle: string
-  prerequisiteTaskId: number
+  prerequisiteTaskId: string
   prerequisiteTaskTitle: string
   createdAt: string // ISO date string
 }
 
 // Action Items
 export interface ActionItemDto {
-  id: number
+  id: string
   title: string
   description?: string
-  contextId?: number
+  contextId?: string
   contextName?: string
-  projectId?: number
+  projectId?: string
   projectTitle?: string
   status: ActionItemStatus
   priority: Priority
@@ -44,8 +44,8 @@ export interface ActionItemDto {
 export interface CreateActionItemDto {
   title: string
   description?: string
-  contextId?: number
-  projectId?: number
+  contextId?: string
+  projectId?: string
   priority?: Priority
   energyLevel?: EnergyLevel
   estimatedMinutes?: number
@@ -56,13 +56,13 @@ export interface CreateActionItemDto {
 }
 
 export interface UpdateActionItemDto extends Partial<CreateActionItemDto> {
-  id: number
+  id: string
   status?: ActionItemStatus
 }
 
 // Contexts
 export interface ContextDto {
-  id: number
+  id: string
   name: string
   displayName: string
   description?: string
@@ -79,14 +79,14 @@ export interface CreateContextDto {
 }
 
 export interface UpdateContextDto extends Partial<CreateContextDto> {
-  id: number
+  id: string
   isActive?: boolean
   sortOrder?: number
 }
 
 // Projects
 export interface ProjectDto {
-  id: number
+  id: string
   title: string
   description?: string
   desiredOutcome?: string
@@ -123,13 +123,13 @@ export interface CreateProjectDto {
 }
 
 export interface UpdateProjectDto extends Partial<CreateProjectDto> {
-  id: number
+  id: string
   status?: ProjectStatus
 }
 
 // Inbox Items
 export interface InboxItemDto {
-  id: number
+  id: string
   title: string
   description?: string
   type: string
@@ -137,9 +137,9 @@ export interface InboxItemDto {
   sourcePath?: string
   // Parsed suggestions
   rawTitle?: string
-  suggestedContextId?: number
+  suggestedContextId?: string
   suggestedContextName?: string
-  suggestedProjectId?: number
+  suggestedProjectId?: string
   suggestedProjectTitle?: string
   pendingProjectName?: string
   suggestedPriority?: Priority
@@ -157,7 +157,7 @@ export interface CreateInboxItemDto {
 
 // Reference Items
 export interface ReferenceItemDto {
-  id: number
+  id: string
   title: string
   description?: string
   url?: string
@@ -175,12 +175,12 @@ export interface CreateReferenceItemDto {
 }
 
 export interface UpdateReferenceItemDto extends Partial<CreateReferenceItemDto> {
-  id: number
+  id: string
 }
 
 // Tags
 export interface TagDto {
-  id: number
+  id: string
   name: string
   description?: string
   referenceCount: number
@@ -188,7 +188,7 @@ export interface TagDto {
 
 // Someday/Maybe Items
 export interface SomedayMaybeItemDto {
-  id: number
+  id: string
   title: string
   description?: string
   category?: string
@@ -205,14 +205,14 @@ export interface CreateSomedayMaybeItemDto {
 }
 
 export interface UpdateSomedayMaybeItemDto extends Partial<CreateSomedayMaybeItemDto> {
-  id: number
+  id: string
 }
 
 // Action Filters
 export interface ActionFilterDto {
   status?: ActionItemStatus
-  contextId?: number
-  projectId?: number
+  contextId?: string
+  projectId?: string
   priority?: Priority
   energyLevel?: EnergyLevel
   maxMinutes?: number

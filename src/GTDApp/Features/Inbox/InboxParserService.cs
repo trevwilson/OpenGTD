@@ -96,15 +96,15 @@ public partial class InboxParserService : IInboxParserService
         return (null, text);
     }
 
-    private static (int? ContextId, string RemainingText) ExtractContext(
+    private static (Guid? ContextId, string RemainingText) ExtractContext(
         string text,
-        Dictionary<string, int> contextLookup)
+        Dictionary<string, Guid> contextLookup)
     {
         var matches = ContextPattern().Matches(text);
 
         // Process in reverse order so we can remove by index without affecting earlier indices
         // Last match wins for the actual value
-        int? foundId = null;
+        Guid? foundId = null;
         var workingText = text;
 
         foreach (Match match in matches.Cast<Match>().Reverse())
@@ -121,13 +121,13 @@ public partial class InboxParserService : IInboxParserService
         return (foundId, workingText);
     }
 
-    private static (int? ProjectId, string RemainingText) ExtractProject(
+    private static (Guid? ProjectId, string RemainingText) ExtractProject(
         string text,
-        Dictionary<string, int> projectLookup)
+        Dictionary<string, Guid> projectLookup)
     {
         var matches = ProjectPattern().Matches(text);
 
-        int? foundId = null;
+        Guid? foundId = null;
         var workingText = text;
 
         foreach (Match match in matches.Cast<Match>().Reverse())

@@ -48,7 +48,7 @@ public class AttachmentService : IAttachmentService
         return MapToDto(attachment);
     }
 
-    public async Task<List<AttachmentDto>> GetByInboxItemIdAsync(int inboxItemId)
+    public async Task<List<AttachmentDto>> GetByInboxItemIdAsync(Guid inboxItemId)
     {
         using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
@@ -58,7 +58,7 @@ public class AttachmentService : IAttachmentService
             .ToListAsync();
     }
 
-    public async Task<List<AttachmentDto>> GetByActionItemIdAsync(int actionItemId)
+    public async Task<List<AttachmentDto>> GetByActionItemIdAsync(Guid actionItemId)
     {
         using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
@@ -68,7 +68,7 @@ public class AttachmentService : IAttachmentService
             .ToListAsync();
     }
 
-    public async Task<List<AttachmentDto>> GetByProjectIdAsync(int projectId)
+    public async Task<List<AttachmentDto>> GetByProjectIdAsync(Guid projectId)
     {
         using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
@@ -78,7 +78,7 @@ public class AttachmentService : IAttachmentService
             .ToListAsync();
     }
 
-    public async Task<List<AttachmentDto>> GetByReferenceItemIdAsync(int referenceItemId)
+    public async Task<List<AttachmentDto>> GetByReferenceItemIdAsync(Guid referenceItemId)
     {
         using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
@@ -88,7 +88,7 @@ public class AttachmentService : IAttachmentService
             .ToListAsync();
     }
 
-    public async Task<List<AttachmentDto>> GetBySomedayMaybeItemIdAsync(int somedayMaybeItemId)
+    public async Task<List<AttachmentDto>> GetBySomedayMaybeItemIdAsync(Guid somedayMaybeItemId)
     {
         using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
@@ -98,14 +98,14 @@ public class AttachmentService : IAttachmentService
             .ToListAsync();
     }
 
-    public async Task<AttachmentDto?> GetByIdAsync(int id)
+    public async Task<AttachmentDto?> GetByIdAsync(Guid id)
     {
         using var context = _contextFactory.CreateDbContext();
         var attachment = await context.Attachments.FindAsync(id);
         return attachment is null ? null : MapToDto(attachment);
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(Guid id)
     {
         _logger.LogInformation("Deleting attachment with ID: {AttachmentId}", id);
 

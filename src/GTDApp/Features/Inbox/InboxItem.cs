@@ -54,12 +54,12 @@ public class InboxItem : BaseEntity
     /// <summary>
     /// Suggested context extracted from inline syntax (e.g., @phone).
     /// </summary>
-    public int? SuggestedContextId { get; set; }
+    public Guid? SuggestedContextId { get; set; }
 
     /// <summary>
     /// Suggested project extracted from inline syntax (e.g., +finance).
     /// </summary>
-    public int? SuggestedProjectId { get; set; }
+    public Guid? SuggestedProjectId { get; set; }
 
     /// <summary>
     /// Name of project to create during processing (from +new:name syntax).

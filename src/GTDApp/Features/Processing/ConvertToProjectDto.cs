@@ -8,7 +8,7 @@ namespace GTDApp.Features.Processing;
 /// </summary>
 public class ConvertToProjectDto
 {
-    public int InboxItemId { get; set; }
+    public Guid InboxItemId { get; set; }
 
     // Project details
     public string ProjectTitle { get; set; } = string.Empty;
@@ -20,7 +20,7 @@ public class ConvertToProjectDto
 
     // Initial next action (optional but recommended per GTD)
     public string? InitialActionTitle { get; set; }
-    public int? InitialActionContextId { get; set; }
+    public Guid? InitialActionContextId { get; set; }
     public EnergyLevel? InitialActionEnergyLevel { get; set; }
     public int? InitialActionEstimatedMinutes { get; set; }
     public Priority? InitialActionPriority { get; set; }

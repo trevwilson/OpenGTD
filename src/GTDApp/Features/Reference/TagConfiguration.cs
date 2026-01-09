@@ -11,6 +11,9 @@ public class TagConfiguration : IEntityTypeConfiguration<Tag>
 
         builder.HasKey(t => t.Id);
 
+        builder.Property(t => t.Id)
+            .HasDefaultValueSql("gen_random_uuid()");
+
         builder.Property(t => t.Name)
             .IsRequired()
             .HasMaxLength(100);

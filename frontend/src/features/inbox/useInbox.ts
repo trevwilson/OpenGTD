@@ -1,10 +1,9 @@
-import { useQuery as usePowerSyncQuery } from '@powersync/react'
+import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
+import { useState } from 'react'
 import type { InboxItemDto, CreateInboxItemDto } from '@/types'
 
-const API_URL = '/api/inbox'
-
 interface InboxItemRow {
-  id: number
+  id: string
   title: string
   description: string | null
   type: string | null
@@ -57,7 +56,7 @@ export function useInboxCount() {
 /**
  * Hook to fetch a single inbox item by ID.
  */
-export function useInboxItem(id: number) {
+export function useInboxItem(id: string) {
   const { data, isLoading, error } = usePowerSyncQuery<InboxItemRow>(
     'SELECT * FROM InboxItems WHERE id = ?',
     [id]
@@ -84,40 +83,46 @@ export function useInboxItem(id: number) {
 
 /**
  * Hook to create a new inbox item.
- * Calls the backend API, which then syncs via PowerSync.
+ * Writes directly to PowerSync, which syncs to backend.
  */
 export function useCreateInboxItem() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: CreateInboxItemDto) => {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to create inbox item')
-    return response.json()
+    setIsPending(true)
+    try {
+      const id = crypto.randomUUID()
+      const now = new Date().toISOString()
+      await db.execute(
+        `INSERT INTO InboxItems (id, title, description, type, capturedAt, createdAt) VALUES (?, ?, ?, ?, ?, ?)`,
+        [id, dto.title, dto.description ?? null, 'Note', now, now]
+      )
+      return { id }
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }
 
 /**
  * Hook to delete an inbox item.
+ * Deletes directly from PowerSync, which syncs to backend.
  */
 export function useDeleteInboxItem() {
-  const mutate = async (id: number) => {
-    const response = await fetch(`${API_URL}/${id}`, {
-      method: 'DELETE',
-    })
-    if (!response.ok) throw new Error('Failed to delete inbox item')
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (id: string) => {
+    setIsPending(true)
+    try {
+      await db.execute(`DELETE FROM InboxItems WHERE id = ?`, [id])
+    } finally {
+      setIsPending(false)
+    }
   }
 
-  return {
-    mutate,
-    mutateAsync: mutate,
-    isPending: false,
-  }
+  return { mutate, mutateAsync: mutate, isPending }
 }

@@ -66,7 +66,7 @@ public class InboxService : IInboxService
         return item == null ? null : MapToDto(item);
     }
 
-    public async Task<InboxItemDto?> GetByIdAsync(int id)
+    public async Task<InboxItemDto?> GetByIdAsync(Guid id)
     {
         using var context = _contextFactory.CreateDbContext();
         var item = await context.InboxItems
@@ -139,7 +139,7 @@ public class InboxService : IInboxService
         return MapToDto(item);
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(Guid id)
     {
         _logger.LogInformation("Deleting inbox item with ID: {InboxItemId}", id);
 

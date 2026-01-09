@@ -32,7 +32,7 @@ public static class ComprehensiveSeedData
         {
             new InboxItem
             {
-                Id = 1001,
+                Id = Guid.NewGuid(),
                 Title = "Review quarterly budget report",
                 Description = "Q1 financials need review before board meeting",
                 Type = InboxItemType.Note,
@@ -40,7 +40,7 @@ public static class ComprehensiveSeedData
             },
             new InboxItem
             {
-                Id = 1002,
+                Id = Guid.NewGuid(),
                 Title = "Call dentist office",
                 Description = "Schedule annual cleaning appointment",
                 Type = InboxItemType.Note,
@@ -48,7 +48,7 @@ public static class ComprehensiveSeedData
             },
             new InboxItem
             {
-                Id = 1003,
+                Id = Guid.NewGuid(),
                 Title = "Research vacation destinations",
                 Description = "Looking for ideas for summer trip - maybe Europe?",
                 Type = InboxItemType.Note,
@@ -56,7 +56,7 @@ public static class ComprehensiveSeedData
             },
             new InboxItem
             {
-                Id = 1004,
+                Id = Guid.NewGuid(),
                 Title = "https://learn.microsoft.com/aspnet/core/blazor",
                 Description = "Blazor Server best practices article",
                 Type = InboxItemType.Link,
@@ -65,7 +65,7 @@ public static class ComprehensiveSeedData
             },
             new InboxItem
             {
-                Id = 1005,
+                Id = Guid.NewGuid(),
                 Title = "Meeting notes from yesterday",
                 Description = "Action items from team standup",
                 Type = InboxItemType.FileReference,
@@ -77,95 +77,181 @@ public static class ComprehensiveSeedData
         context.InboxItems.AddRange(inboxItems);
 
         // ===== PROJECTS =====
+        // Define projects individually so we can reference their IDs in actions
+        var projectHomeOffice = new Project
+        {
+            Id = Guid.NewGuid(),
+            Title = "Home Office Organization",
+            Description = "Complete overhaul of home office space",
+            DesiredOutcome = "Clean, organized office with everything in its place",
+            Status = ProjectStatus.Active,
+            Priority = Priority.Normal,
+            StartDate = baseDate.AddDays(-7),
+            DueDate = baseDate.AddDays(14),
+            CreatedAt = baseDate.AddDays(-10)
+        };
+
+        var projectWebsiteRedesign = new Project
+        {
+            Id = Guid.NewGuid(),
+            Title = "Website Redesign",
+            Description = "Modernize company website with new design system",
+            DesiredOutcome = "Live website with new design, improved UX, and mobile responsiveness",
+            Status = ProjectStatus.Active,
+            Priority = Priority.High,
+            StartDate = baseDate.AddDays(-5),
+            Deadline = baseDate.AddDays(30),
+            CreatedAt = baseDate.AddDays(-8)
+        };
+
+        var projectLearnSpanish = new Project
+        {
+            Id = Guid.NewGuid(),
+            Title = "Learn Spanish",
+            Description = "Personal goal to become conversational in Spanish",
+            DesiredOutcome = "Can hold basic conversations and read simple texts",
+            Status = ProjectStatus.Active,
+            Priority = Priority.Low,
+            CreatedAt = baseDate.AddDays(-20)
+        };
+
+        var projectKitchenRenovation = new Project
+        {
+            Id = Guid.NewGuid(),
+            Title = "Kitchen Renovation",
+            Description = "Major kitchen remodel - planning phase",
+            DesiredOutcome = "New kitchen with updated appliances and layout",
+            Status = ProjectStatus.OnHold,
+            Priority = Priority.Normal,
+            CreatedAt = baseDate.AddDays(-60)
+        };
+
+        var projectQ4Marketing = new Project
+        {
+            Id = Guid.NewGuid(),
+            Title = "Q4 Marketing Campaign",
+            Description = "Launch holiday marketing campaign",
+            DesiredOutcome = "Campaign launched with all materials ready",
+            Status = ProjectStatus.Completed,
+            Priority = Priority.High,
+            CompletedAt = baseDate.AddDays(-5),
+            CreatedAt = baseDate.AddDays(-45)
+        };
+
         var projects = new List<Project>
         {
-            new Project
-            {
-                Id = 2001,
-                Title = "Home Office Organization",
-                Description = "Complete overhaul of home office space",
-                DesiredOutcome = "Clean, organized office with everything in its place",
-                Status = ProjectStatus.Active,
-                Priority = Priority.Normal,
-                StartDate = baseDate.AddDays(-7),
-                DueDate = baseDate.AddDays(14),
-                CreatedAt = baseDate.AddDays(-10)
-            },
-            new Project
-            {
-                Id = 2002,
-                Title = "Website Redesign",
-                Description = "Modernize company website with new design system",
-                DesiredOutcome = "Live website with new design, improved UX, and mobile responsiveness",
-                Status = ProjectStatus.Active,
-                Priority = Priority.High,
-                StartDate = baseDate.AddDays(-5),
-                Deadline = baseDate.AddDays(30),
-                CreatedAt = baseDate.AddDays(-8)
-            },
-            new Project
-            {
-                Id = 2003,
-                Title = "Learn Spanish",
-                Description = "Personal goal to become conversational in Spanish",
-                DesiredOutcome = "Can hold basic conversations and read simple texts",
-                Status = ProjectStatus.Active,
-                Priority = Priority.Low,
-                CreatedAt = baseDate.AddDays(-20)
-            },
-            new Project
-            {
-                Id = 2004,
-                Title = "Kitchen Renovation",
-                Description = "Major kitchen remodel - planning phase",
-                DesiredOutcome = "New kitchen with updated appliances and layout",
-                Status = ProjectStatus.OnHold,
-                Priority = Priority.Normal,
-                CreatedAt = baseDate.AddDays(-60)
-            },
-            new Project
-            {
-                Id = 2005,
-                Title = "Q4 Marketing Campaign",
-                Description = "Launch holiday marketing campaign",
-                DesiredOutcome = "Campaign launched with all materials ready",
-                Status = ProjectStatus.Completed,
-                Priority = Priority.High,
-                CompletedAt = baseDate.AddDays(-5),
-                CreatedAt = baseDate.AddDays(-45)
-            }
+            projectHomeOffice,
+            projectWebsiteRedesign,
+            projectLearnSpanish,
+            projectKitchenRenovation,
+            projectQ4Marketing
         };
 
         context.Projects.AddRange(projects);
 
         // ===== ACTION ITEMS =====
+        // Define context GUIDs from seed data
+        var contextComputer = Guid.Parse("10000000-0000-0000-0000-000000000001");
+        var contextPhone = Guid.Parse("10000000-0000-0000-0000-000000000002");
+        var contextErrands = Guid.Parse("10000000-0000-0000-0000-000000000003");
+        var contextHome = Guid.Parse("10000000-0000-0000-0000-000000000004");
+        var contextOffice = Guid.Parse("10000000-0000-0000-0000-000000000005");
+
+        // Define actions that are involved in dependencies as named variables
+        // Home Office Organization project actions
+        var actionFixGarageDoor = new ActionItem
+        {
+            Id = Guid.NewGuid(),
+            Title = "Fix broken garage door",
+            Description = "Garage door won't close properly - needs repair",
+            Status = ActionItemStatus.Active,
+            Priority = Priority.High,
+            ProjectId = projectHomeOffice.Id,
+            ContextId = contextHome,
+            EnergyLevel = EnergyLevel.Medium,
+            EstimatedMinutes = 60,
+            IsNextAction = true,
+            DueDate = baseDate.AddDays(3),
+            CreatedAt = baseDate.AddDays(-9)
+        };
+
+        var actionInstallLighting = new ActionItem
+        {
+            Id = Guid.NewGuid(),
+            Title = "Install new lighting",
+            Description = "Replace old desk lamp with LED panel",
+            Status = ActionItemStatus.Active,
+            Priority = Priority.Low,
+            ProjectId = projectHomeOffice.Id,
+            ContextId = contextHome,
+            EnergyLevel = EnergyLevel.Medium,
+            EstimatedMinutes = 45,
+            IsNextAction = false,
+            StartDate = baseDate.AddDays(2), // Can't start until garage door is fixed
+            CreatedAt = baseDate.AddDays(-5)
+        };
+
+        // Website Redesign project actions with dependencies
+        var actionCreateMockups = new ActionItem
+        {
+            Id = Guid.NewGuid(),
+            Title = "Create design mockups",
+            Description = "Design new homepage and key pages in Figma",
+            Status = ActionItemStatus.Active,
+            Priority = Priority.High,
+            ProjectId = projectWebsiteRedesign.Id,
+            ContextId = contextComputer,
+            EnergyLevel = EnergyLevel.High,
+            EstimatedMinutes = 240,
+            IsNextAction = true,
+            Deadline = baseDate.AddDays(5),
+            CreatedAt = baseDate.AddDays(-5)
+        };
+
+        var actionReviewMockups = new ActionItem
+        {
+            Id = Guid.NewGuid(),
+            Title = "Review mockups with team",
+            Description = "Get feedback on design direction",
+            Status = ActionItemStatus.Active,
+            Priority = Priority.High,
+            ProjectId = projectWebsiteRedesign.Id,
+            ContextId = contextOffice,
+            EnergyLevel = EnergyLevel.Medium,
+            EstimatedMinutes = 60,
+            IsNextAction = false,
+            StartDate = baseDate.AddDays(6), // After mockups are done
+            CreatedAt = baseDate.AddDays(-4)
+        };
+
+        var actionImplementNav = new ActionItem
+        {
+            Id = Guid.NewGuid(),
+            Title = "Implement responsive navigation",
+            Description = "Build mobile-friendly navigation component",
+            Status = ActionItemStatus.Active,
+            Priority = Priority.High,
+            ProjectId = projectWebsiteRedesign.Id,
+            ContextId = contextComputer,
+            EnergyLevel = EnergyLevel.High,
+            EstimatedMinutes = 180,
+            IsNextAction = false,
+            StartDate = baseDate.AddDays(7), // After review
+            CreatedAt = baseDate.AddDays(-3)
+        };
+
         var actions = new List<ActionItem>
         {
-            // Home Office Organization project actions
+            actionFixGarageDoor,
             new ActionItem
             {
-                Id = 3001,
-                Title = "Fix broken garage door",
-                Description = "Garage door won't close properly - needs repair",
-                Status = ActionItemStatus.Active,
-                Priority = Priority.High,
-                ProjectId = 2001,
-                ContextId = 4, // @home
-                EnergyLevel = EnergyLevel.Medium,
-                EstimatedMinutes = 60,
-                IsNextAction = true,
-                DueDate = baseDate.AddDays(3),
-                CreatedAt = baseDate.AddDays(-9)
-            },
-            new ActionItem
-            {
-                Id = 3002,
+                Id = Guid.NewGuid(),
                 Title = "Sort through desk drawers",
                 Description = "Remove old papers and organize supplies",
                 Status = ActionItemStatus.Active,
                 Priority = Priority.Normal,
-                ProjectId = 2001,
-                ContextId = 4, // @home
+                ProjectId = projectHomeOffice.Id,
+                ContextId = contextHome,
                 EnergyLevel = EnergyLevel.Low,
                 EstimatedMinutes = 30,
                 IsNextAction = false,
@@ -173,89 +259,32 @@ public static class ComprehensiveSeedData
             },
             new ActionItem
             {
-                Id = 3003,
+                Id = Guid.NewGuid(),
                 Title = "Buy desk organizer",
                 Description = "Get a new organizer for pens and supplies",
                 Status = ActionItemStatus.Active,
                 Priority = Priority.Normal,
-                ProjectId = 2001,
-                ContextId = 3, // @errands
+                ProjectId = projectHomeOffice.Id,
+                ContextId = contextErrands,
                 EnergyLevel = EnergyLevel.Low,
                 EstimatedMinutes = 15,
                 IsNextAction = false,
                 CreatedAt = baseDate.AddDays(-6)
             },
-            new ActionItem
-            {
-                Id = 3004,
-                Title = "Install new lighting",
-                Description = "Replace old desk lamp with LED panel",
-                Status = ActionItemStatus.Active,
-                Priority = Priority.Low,
-                ProjectId = 2001,
-                ContextId = 4, // @home
-                EnergyLevel = EnergyLevel.Medium,
-                EstimatedMinutes = 45,
-                IsNextAction = false,
-                StartDate = baseDate.AddDays(2), // Can't start until garage door is fixed
-                CreatedAt = baseDate.AddDays(-5)
-            },
-            // Website Redesign project actions
-            new ActionItem
-            {
-                Id = 3005,
-                Title = "Create design mockups",
-                Description = "Design new homepage and key pages in Figma",
-                Status = ActionItemStatus.Active,
-                Priority = Priority.High,
-                ProjectId = 2002,
-                ContextId = 1, // @computer
-                EnergyLevel = EnergyLevel.High,
-                EstimatedMinutes = 240,
-                IsNextAction = true,
-                Deadline = baseDate.AddDays(5),
-                CreatedAt = baseDate.AddDays(-5)
-            },
-            new ActionItem
-            {
-                Id = 3006,
-                Title = "Review mockups with team",
-                Description = "Get feedback on design direction",
-                Status = ActionItemStatus.Active,
-                Priority = Priority.High,
-                ProjectId = 2002,
-                ContextId = 5, // @office
-                EnergyLevel = EnergyLevel.Medium,
-                EstimatedMinutes = 60,
-                IsNextAction = false,
-                StartDate = baseDate.AddDays(6), // After mockups are done
-                CreatedAt = baseDate.AddDays(-4)
-            },
-            new ActionItem
-            {
-                Id = 3007,
-                Title = "Implement responsive navigation",
-                Description = "Build mobile-friendly navigation component",
-                Status = ActionItemStatus.Active,
-                Priority = Priority.High,
-                ProjectId = 2002,
-                ContextId = 1, // @computer
-                EnergyLevel = EnergyLevel.High,
-                EstimatedMinutes = 180,
-                IsNextAction = false,
-                StartDate = baseDate.AddDays(7), // After review
-                CreatedAt = baseDate.AddDays(-3)
-            },
+            actionInstallLighting,
+            actionCreateMockups,
+            actionReviewMockups,
+            actionImplementNav,
             // Learn Spanish project actions
             new ActionItem
             {
-                Id = 3008,
+                Id = Guid.NewGuid(),
                 Title = "Complete Duolingo lesson",
                 Description = "Daily Spanish practice - 15 minutes",
                 Status = ActionItemStatus.Active,
                 Priority = Priority.Low,
-                ProjectId = 2003,
-                ContextId = 1, // @computer
+                ProjectId = projectLearnSpanish.Id,
+                ContextId = contextComputer,
                 EnergyLevel = EnergyLevel.Low,
                 EstimatedMinutes = 15,
                 IsNextAction = true,
@@ -263,13 +292,13 @@ public static class ComprehensiveSeedData
             },
             new ActionItem
             {
-                Id = 3009,
+                Id = Guid.NewGuid(),
                 Title = "Watch Spanish TV show",
                 Description = "Watch one episode with Spanish subtitles",
                 Status = ActionItemStatus.Active,
                 Priority = Priority.Low,
-                ProjectId = 2003,
-                ContextId = 4, // @home
+                ProjectId = projectLearnSpanish.Id,
+                ContextId = contextHome,
                 EnergyLevel = EnergyLevel.Low,
                 EstimatedMinutes = 45,
                 IsNextAction = false,
@@ -278,12 +307,12 @@ public static class ComprehensiveSeedData
             // Standalone actions (no project)
             new ActionItem
             {
-                Id = 3010,
+                Id = Guid.NewGuid(),
                 Title = "Schedule dentist appointment",
                 Description = "Call to book annual cleaning",
                 Status = ActionItemStatus.Active,
                 Priority = Priority.Normal,
-                ContextId = 2, // @phone
+                ContextId = contextPhone,
                 EnergyLevel = EnergyLevel.Low,
                 EstimatedMinutes = 10,
                 IsNextAction = true,
@@ -291,12 +320,12 @@ public static class ComprehensiveSeedData
             },
             new ActionItem
             {
-                Id = 3011,
+                Id = Guid.NewGuid(),
                 Title = "Review quarterly budget",
                 Description = "Check Q1 financials before board meeting",
                 Status = ActionItemStatus.Active,
                 Priority = Priority.High,
-                ContextId = 1, // @computer
+                ContextId = contextComputer,
                 EnergyLevel = EnergyLevel.Medium,
                 EstimatedMinutes = 90,
                 IsNextAction = true,
@@ -305,12 +334,12 @@ public static class ComprehensiveSeedData
             },
             new ActionItem
             {
-                Id = 3012,
+                Id = Guid.NewGuid(),
                 Title = "Buy groceries",
                 Description = "Weekly grocery shopping",
                 Status = ActionItemStatus.Active,
                 Priority = Priority.Normal,
-                ContextId = 3, // @errands
+                ContextId = contextErrands,
                 EnergyLevel = EnergyLevel.Low,
                 EstimatedMinutes = 45,
                 IsNextAction = true,
@@ -319,12 +348,12 @@ public static class ComprehensiveSeedData
             // Actions with different statuses
             new ActionItem
             {
-                Id = 3013,
+                Id = Guid.NewGuid(),
                 Title = "Write blog post about GTD",
                 Description = "Share experience using Getting Things Done methodology",
                 Status = ActionItemStatus.Waiting,
                 Priority = Priority.Normal,
-                ContextId = 1, // @computer
+                ContextId = contextComputer,
                 EnergyLevel = EnergyLevel.Medium,
                 EstimatedMinutes = 120,
                 IsNextAction = false,
@@ -334,12 +363,12 @@ public static class ComprehensiveSeedData
             },
             new ActionItem
             {
-                Id = 3014,
+                Id = Guid.NewGuid(),
                 Title = "Update resume",
                 Description = "Add recent projects and skills",
                 Status = ActionItemStatus.Completed,
                 Priority = Priority.Normal,
-                ContextId = 1, // @computer
+                ContextId = contextComputer,
                 EnergyLevel = EnergyLevel.Medium,
                 EstimatedMinutes = 60,
                 IsNextAction = false,
@@ -348,12 +377,12 @@ public static class ComprehensiveSeedData
             },
             new ActionItem
             {
-                Id = 3015,
+                Id = Guid.NewGuid(),
                 Title = "Research vacation destinations",
                 Description = "Look into European destinations for summer trip",
                 Status = ActionItemStatus.Active,
                 Priority = Priority.Low,
-                ContextId = 1, // @computer
+                ContextId = contextComputer,
                 EnergyLevel = EnergyLevel.Low,
                 EstimatedMinutes = 60,
                 IsNextAction = true,
@@ -370,21 +399,21 @@ public static class ComprehensiveSeedData
         {
             new TaskDependency
             {
-                DependentTaskId = 3004, // Install new lighting
-                PrerequisiteTaskId = 3001, // Fix broken garage door
+                DependentTaskId = actionInstallLighting.Id,
+                PrerequisiteTaskId = actionFixGarageDoor.Id,
                 CreatedAt = baseDate.AddDays(-5)
             },
             // Website redesign dependencies
             new TaskDependency
             {
-                DependentTaskId = 3006, // Review mockups
-                PrerequisiteTaskId = 3005, // Create design mockups
+                DependentTaskId = actionReviewMockups.Id,
+                PrerequisiteTaskId = actionCreateMockups.Id,
                 CreatedAt = baseDate.AddDays(-4)
             },
             new TaskDependency
             {
-                DependentTaskId = 3007, // Implement responsive navigation
-                PrerequisiteTaskId = 3006, // Review mockups
+                DependentTaskId = actionImplementNav.Id,
+                PrerequisiteTaskId = actionReviewMockups.Id,
                 CreatedAt = baseDate.AddDays(-3)
             }
         };
@@ -396,7 +425,7 @@ public static class ComprehensiveSeedData
         {
             new SomedayMaybeItem
             {
-                Id = 4001,
+                Id = Guid.NewGuid(),
                 Title = "Learn to play guitar",
                 Description = "Always wanted to learn - maybe take lessons?",
                 Category = "Personal Development",
@@ -405,7 +434,7 @@ public static class ComprehensiveSeedData
             },
             new SomedayMaybeItem
             {
-                Id = 4002,
+                Id = Guid.NewGuid(),
                 Title = "Start a blog",
                 Description = "Share thoughts on productivity and software development",
                 Category = "Creative Projects",
@@ -414,7 +443,7 @@ public static class ComprehensiveSeedData
             },
             new SomedayMaybeItem
             {
-                Id = 4003,
+                Id = Guid.NewGuid(),
                 Title = "Visit Japan",
                 Description = "Dream vacation destination - need to save up",
                 Category = "Travel",
@@ -426,45 +455,44 @@ public static class ComprehensiveSeedData
         context.SomedayMaybeItems.AddRange(somedayItems);
 
         // ===== REFERENCE ITEMS =====
-        var tags = new List<Tag>
-        {
-            new Tag { Id = 5001, Name = "work", CreatedAt = baseDate.AddDays(-10) },
-            new Tag { Id = 5002, Name = "research", CreatedAt = baseDate.AddDays(-10) },
-            new Tag { Id = 5003, Name = "design", CreatedAt = baseDate.AddDays(-8) },
-            new Tag { Id = 5004, Name = "productivity", CreatedAt = baseDate.AddDays(-5) }
-        };
+        // Define tags as named variables since they're referenced by ReferenceTags
+        var tagWork = new Tag { Id = Guid.NewGuid(), Name = "work", CreatedAt = baseDate.AddDays(-10) };
+        var tagResearch = new Tag { Id = Guid.NewGuid(), Name = "research", CreatedAt = baseDate.AddDays(-10) };
+        var tagDesign = new Tag { Id = Guid.NewGuid(), Name = "design", CreatedAt = baseDate.AddDays(-8) };
+        var tagProductivity = new Tag { Id = Guid.NewGuid(), Name = "productivity", CreatedAt = baseDate.AddDays(-5) };
 
+        var tags = new List<Tag> { tagWork, tagResearch, tagDesign, tagProductivity };
         context.Tags.AddRange(tags);
 
-        var referenceItems = new List<ReferenceItem>
+        // Define reference items as named variables since they're referenced by ReferenceTags
+        var refBlazor = new ReferenceItem
         {
-            new ReferenceItem
-            {
-                Id = 6001,
-                Title = "Blazor Server Best Practices",
-                Description = "Microsoft documentation on Blazor Server patterns",
-                FilePath = "https://learn.microsoft.com/aspnet/core/blazor",
-                CreatedAt = baseDate.AddDays(-5)
-            },
-            new ReferenceItem
-            {
-                Id = 6002,
-                Title = "GTD Methodology Overview",
-                Description = "Getting Things Done system explained",
-                FilePath = "/documents/gtd-overview.pdf",
-                CreatedAt = baseDate.AddDays(-10)
-            }
+            Id = Guid.NewGuid(),
+            Title = "Blazor Server Best Practices",
+            Description = "Microsoft documentation on Blazor Server patterns",
+            FilePath = "https://learn.microsoft.com/aspnet/core/blazor",
+            CreatedAt = baseDate.AddDays(-5)
         };
 
+        var refGtd = new ReferenceItem
+        {
+            Id = Guid.NewGuid(),
+            Title = "GTD Methodology Overview",
+            Description = "Getting Things Done system explained",
+            FilePath = "/documents/gtd-overview.pdf",
+            CreatedAt = baseDate.AddDays(-10)
+        };
+
+        var referenceItems = new List<ReferenceItem> { refBlazor, refGtd };
         context.ReferenceItems.AddRange(referenceItems);
 
         // Link tags to reference items
         var referenceTags = new List<ReferenceTag>
         {
-            new ReferenceTag { ReferenceItemId = 6001, TagId = 5001 }, // work
-            new ReferenceTag { ReferenceItemId = 6001, TagId = 5002 }, // research
-            new ReferenceTag { ReferenceItemId = 6001, TagId = 5003 }, // design
-            new ReferenceTag { ReferenceItemId = 6002, TagId = 5004 } // productivity
+            new ReferenceTag { ReferenceItemId = refBlazor.Id, TagId = tagWork.Id },
+            new ReferenceTag { ReferenceItemId = refBlazor.Id, TagId = tagResearch.Id },
+            new ReferenceTag { ReferenceItemId = refBlazor.Id, TagId = tagDesign.Id },
+            new ReferenceTag { ReferenceItemId = refGtd.Id, TagId = tagProductivity.Id }
         };
 
         context.ReferenceTags.AddRange(referenceTags);

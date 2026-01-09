@@ -5,9 +5,9 @@ namespace GTDApp.Features.Actions;
 /// </summary>
 public class TaskDependencyDto
 {
-    public int DependentTaskId { get; set; }
+    public Guid DependentTaskId { get; set; }
     public string DependentTaskTitle { get; set; } = string.Empty;
-    public int PrerequisiteTaskId { get; set; }
+    public Guid PrerequisiteTaskId { get; set; }
     public string PrerequisiteTaskTitle { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
 }

@@ -58,7 +58,7 @@ public class ProjectService : IProjectService
         return result;
     }
 
-    public async Task<ProjectDto?> GetByIdAsync(int id)
+    public async Task<ProjectDto?> GetByIdAsync(Guid id)
     {
         using var context = _contextFactory.CreateDbContext();
         var project = await context.Projects
@@ -122,7 +122,7 @@ public class ProjectService : IProjectService
         return MapToDto(project);
     }
 
-    public async Task<ProjectDto> UpdateAsync(int id, UpdateProjectDto dto)
+    public async Task<ProjectDto> UpdateAsync(Guid id, UpdateProjectDto dto)
     {
         _logger.LogInformation("Updating project {Id}", id);
 
@@ -153,7 +153,7 @@ public class ProjectService : IProjectService
         return MapToDto(project);
     }
 
-    public async Task CompleteAsync(int id)
+    public async Task CompleteAsync(Guid id)
     {
         _logger.LogInformation("Completing project {Id}", id);
 
@@ -174,7 +174,7 @@ public class ProjectService : IProjectService
         await NotifyChangeAsync();
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(Guid id)
     {
         _logger.LogInformation("Deleting project {Id}", id);
 

@@ -4,12 +4,12 @@ namespace GTDApp.Features.Actions;
 
 public class ActionItemDto
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public int? ContextId { get; set; }
+    public Guid? ContextId { get; set; }
     public string? ContextName { get; set; }
-    public int? ProjectId { get; set; }
+    public Guid? ProjectId { get; set; }
     public string? ProjectTitle { get; set; }
     public ActionItemStatus Status { get; set; }
     public Priority Priority { get; set; }

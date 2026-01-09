@@ -3,13 +3,13 @@ import { column, Schema, Table } from '@powersync/web'
 // Define tables matching our C# entities
 
 const actions = new Table({
-  id: column.integer,
+  id: column.text,
   title: column.text,
   description: column.text,
   status: column.integer, // ActionItemStatus enum
   priority: column.integer, // Priority enum
-  contextId: column.integer,
-  projectId: column.integer,
+  contextId: column.text,
+  projectId: column.text,
   energyLevel: column.integer,
   estimatedMinutes: column.integer,
   startDate: column.text, // ISO date string
@@ -22,7 +22,7 @@ const actions = new Table({
 })
 
 const projects = new Table({
-  id: column.integer,
+  id: column.text,
   title: column.text,
   description: column.text,
   desiredOutcome: column.text,
@@ -37,7 +37,7 @@ const projects = new Table({
 })
 
 const contexts = new Table({
-  id: column.integer,
+  id: column.text,
   name: column.text,
   displayName: column.text,
   description: column.text,
@@ -49,7 +49,7 @@ const contexts = new Table({
 })
 
 const inboxItems = new Table({
-  id: column.integer,
+  id: column.text,
   title: column.text,
   description: column.text,
   type: column.text,
@@ -60,7 +60,7 @@ const inboxItems = new Table({
 })
 
 const referenceItems = new Table({
-  id: column.integer,
+  id: column.text,
   title: column.text,
   description: column.text,
   url: column.text,
@@ -70,7 +70,7 @@ const referenceItems = new Table({
 })
 
 const somedayMaybeItems = new Table({
-  id: column.integer,
+  id: column.text,
   title: column.text,
   description: column.text,
   category: column.text,
@@ -80,7 +80,7 @@ const somedayMaybeItems = new Table({
 })
 
 const tags = new Table({
-  id: column.integer,
+  id: column.text,
   name: column.text,
   description: column.text,
   createdAt: column.text,
@@ -88,15 +88,15 @@ const tags = new Table({
 })
 
 const referenceTags = new Table({
-  id: column.integer,
-  referenceItemId: column.integer,
-  tagId: column.integer,
+  id: column.text,
+  referenceItemId: column.text,
+  tagId: column.text,
 })
 
 const taskDependencies = new Table({
-  id: column.integer,
-  dependentTaskId: column.integer,
-  prerequisiteTaskId: column.integer,
+  id: column.text,
+  dependentTaskId: column.text,
+  prerequisiteTaskId: column.text,
   createdAt: column.text,
 })
 

@@ -52,19 +52,19 @@ public class Attachment : BaseEntity
 
     // An attachment belongs to exactly one of these entities
 
-    public int? ActionItemId { get; set; }
+    public Guid? ActionItemId { get; set; }
     public ActionItem? ActionItem { get; set; }
 
-    public int? ProjectId { get; set; }
+    public Guid? ProjectId { get; set; }
     public Project? Project { get; set; }
 
-    public int? InboxItemId { get; set; }
+    public Guid? InboxItemId { get; set; }
     public InboxItem? InboxItem { get; set; }
 
-    public int? ReferenceItemId { get; set; }
+    public Guid? ReferenceItemId { get; set; }
     public ReferenceItem? ReferenceItem { get; set; }
 
-    public int? SomedayMaybeItemId { get; set; }
+    public Guid? SomedayMaybeItemId { get; set; }
     public SomedayMaybeItem? SomedayMaybeItem { get; set; }
 
     #endregion

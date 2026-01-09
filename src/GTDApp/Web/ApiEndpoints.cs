@@ -56,7 +56,7 @@ public static class ApiEndpoints
             return Results.Ok(await service.GetNextActionsAsync());
         });
 
-        actions.MapGet("/{id:int}", async (int id, IActionService service) =>
+        actions.MapGet("/{id:guid}", async (Guid id, IActionService service) =>
         {
             var action = await service.GetByIdAsync(id);
             return action is null ? Results.NotFound() : Results.Ok(action);
@@ -68,13 +68,13 @@ public static class ApiEndpoints
             return Results.Created($"/api/actions/{action.Id}", action);
         });
 
-        actions.MapPut("/{id:int}", async (int id, [FromBody] ActionItemDto dto, IActionService service) =>
+        actions.MapPut("/{id:guid}", async (Guid id, [FromBody] ActionItemDto dto, IActionService service) =>
         {
             var action = await service.UpdateAsync(id, dto);
             return Results.Ok(action);
         });
 
-        actions.MapPost("/{id:int}/complete", async (int id, IActionService service) =>
+        actions.MapPost("/{id:guid}/complete", async (Guid id, IActionService service) =>
         {
             await service.CompleteAsync(id);
             return Results.NoContent();
@@ -95,7 +95,7 @@ public static class ApiEndpoints
             return Results.Ok(await service.GetActiveProjectsAsync());
         });
 
-        projects.MapGet("/{id:int}", async (int id, IProjectService service) =>
+        projects.MapGet("/{id:guid}", async (Guid id, IProjectService service) =>
         {
             var project = await service.GetByIdAsync(id);
             return project is null ? Results.NotFound() : Results.Ok(project);
@@ -107,19 +107,19 @@ public static class ApiEndpoints
             return Results.Created($"/api/projects/{project.Id}", project);
         });
 
-        projects.MapPut("/{id:int}", async (int id, [FromBody] UpdateProjectDto dto, IProjectService service) =>
+        projects.MapPut("/{id:guid}", async (Guid id, [FromBody] UpdateProjectDto dto, IProjectService service) =>
         {
             var project = await service.UpdateAsync(id, dto);
             return Results.Ok(project);
         });
 
-        projects.MapPost("/{id:int}/complete", async (int id, IProjectService service) =>
+        projects.MapPost("/{id:guid}/complete", async (Guid id, IProjectService service) =>
         {
             await service.CompleteAsync(id);
             return Results.NoContent();
         });
 
-        projects.MapDelete("/{id:int}", async (int id, IProjectService service) =>
+        projects.MapDelete("/{id:guid}", async (Guid id, IProjectService service) =>
         {
             await service.DeleteAsync(id);
             return Results.NoContent();
@@ -140,7 +140,7 @@ public static class ApiEndpoints
             return Results.Ok(await service.GetActiveContextsAsync());
         });
 
-        contexts.MapGet("/{id:int}", async (int id, IContextService service) =>
+        contexts.MapGet("/{id:guid}", async (Guid id, IContextService service) =>
         {
             var context = await service.GetByIdAsync(id);
             return context is null ? Results.NotFound() : Results.Ok(context);
@@ -152,13 +152,13 @@ public static class ApiEndpoints
             return Results.Created($"/api/contexts/{context.Id}", context);
         });
 
-        contexts.MapPut("/{id:int}", async (int id, [FromBody] UpdateContextDto dto, IContextService service) =>
+        contexts.MapPut("/{id:guid}", async (Guid id, [FromBody] UpdateContextDto dto, IContextService service) =>
         {
             var context = await service.UpdateAsync(id, dto);
             return Results.Ok(context);
         });
 
-        contexts.MapDelete("/{id:int}", async (int id, IContextService service) =>
+        contexts.MapDelete("/{id:guid}", async (Guid id, IContextService service) =>
         {
             await service.DeleteAsync(id);
             return Results.NoContent();
@@ -185,7 +185,7 @@ public static class ApiEndpoints
             return item is null ? Results.NotFound() : Results.Ok(item);
         });
 
-        inbox.MapGet("/{id:int}", async (int id, IInboxService service) =>
+        inbox.MapGet("/{id:guid}", async (Guid id, IInboxService service) =>
         {
             var item = await service.GetByIdAsync(id);
             return item is null ? Results.NotFound() : Results.Ok(item);
@@ -197,7 +197,7 @@ public static class ApiEndpoints
             return Results.Created($"/api/inbox/{item.Id}", item);
         });
 
-        inbox.MapDelete("/{id:int}", async (int id, IInboxService service) =>
+        inbox.MapDelete("/{id:guid}", async (Guid id, IInboxService service) =>
         {
             await service.DeleteAsync(id);
             return Results.NoContent();
@@ -218,7 +218,7 @@ public static class ApiEndpoints
             return Results.Ok(await service.GetAllTagsAsync());
         });
 
-        reference.MapGet("/{id:int}", async (int id, IReferenceService service) =>
+        reference.MapGet("/{id:guid}", async (Guid id, IReferenceService service) =>
         {
             var item = await service.GetByIdAsync(id);
             return item is null ? Results.NotFound() : Results.Ok(item);
@@ -230,13 +230,13 @@ public static class ApiEndpoints
             return Results.Created($"/api/reference/{item.Id}", item);
         });
 
-        reference.MapPut("/{id:int}", async (int id, [FromBody] UpdateReferenceItemDto dto, IReferenceService service) =>
+        reference.MapPut("/{id:guid}", async (Guid id, [FromBody] UpdateReferenceItemDto dto, IReferenceService service) =>
         {
             var item = await service.UpdateAsync(id, dto);
             return Results.Ok(item);
         });
 
-        reference.MapDelete("/{id:int}", async (int id, IReferenceService service) =>
+        reference.MapDelete("/{id:guid}", async (Guid id, IReferenceService service) =>
         {
             await service.DeleteAsync(id);
             return Results.NoContent();
@@ -262,7 +262,7 @@ public static class ApiEndpoints
             return Results.Ok(await service.GetItemsDueForReviewAsync());
         });
 
-        somedayMaybe.MapGet("/{id:int}", async (int id, ISomedayMaybeService service) =>
+        somedayMaybe.MapGet("/{id:guid}", async (Guid id, ISomedayMaybeService service) =>
         {
             var item = await service.GetByIdAsync(id);
             return item is null ? Results.NotFound() : Results.Ok(item);
@@ -274,19 +274,19 @@ public static class ApiEndpoints
             return Results.Created($"/api/someday-maybe/{item.Id}", item);
         });
 
-        somedayMaybe.MapPut("/{id:int}", async (int id, [FromBody] UpdateSomedayMaybeDto dto, ISomedayMaybeService service) =>
+        somedayMaybe.MapPut("/{id:guid}", async (Guid id, [FromBody] UpdateSomedayMaybeDto dto, ISomedayMaybeService service) =>
         {
             var item = await service.UpdateAsync(id, dto);
             return Results.Ok(item);
         });
 
-        somedayMaybe.MapPost("/{id:int}/convert-to-action", async (int id, [FromBody] ConvertSomedayMaybeToActionDto dto, ISomedayMaybeService service) =>
+        somedayMaybe.MapPost("/{id:guid}/convert-to-action", async (Guid id, [FromBody] ConvertSomedayMaybeToActionDto dto, ISomedayMaybeService service) =>
         {
             var action = await service.ConvertToActionAsync(id, dto);
             return Results.Ok(action);
         });
 
-        somedayMaybe.MapDelete("/{id:int}", async (int id, ISomedayMaybeService service) =>
+        somedayMaybe.MapDelete("/{id:guid}", async (Guid id, ISomedayMaybeService service) =>
         {
             await service.DeleteAsync(id);
             return Results.NoContent();

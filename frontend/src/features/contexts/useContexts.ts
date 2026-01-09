@@ -1,10 +1,9 @@
-import { useQuery as usePowerSyncQuery } from '@powersync/react'
+import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
+import { useState } from 'react'
 import type { ContextDto, CreateContextDto, UpdateContextDto } from '@/types'
 
-const API_URL = '/api/contexts'
-
 interface ContextRow {
-  id: number
+  id: string
   name: string
   displayName: string | null
   description: string | null
@@ -56,7 +55,7 @@ export function useActiveContexts() {
 /**
  * Hook to fetch a single context by ID.
  */
-export function useContext(id: number) {
+export function useContext(id: string) {
   const { data, isLoading, error } = usePowerSyncQuery<ContextRow>(
     'SELECT * FROM Contexts WHERE id = ?',
     [id]
@@ -75,20 +74,36 @@ export function useContext(id: number) {
  * Hook to create a new context.
  */
 export function useCreateContext() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: CreateContextDto) => {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to create context')
-    return response.json()
+    setIsPending(true)
+    try {
+      const id = crypto.randomUUID()
+      await db.execute(
+        `INSERT INTO Contexts (id, name, displayName, description, icon, isActive, sortOrder)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          dto.name,
+          dto.displayName ?? null,
+          dto.description ?? null,
+          dto.icon ?? null,
+          dto.isActive ? 1 : 0,
+          dto.sortOrder ?? 0,
+        ]
+      )
+      return { id, ...dto }
+    } finally {
+      setIsPending(false)
+    }
   }
 
   return {
     mutate,
     mutateAsync: mutate,
-    isPending: false,
+    isPending,
   }
 }
 
@@ -96,20 +111,36 @@ export function useCreateContext() {
  * Hook to update an existing context.
  */
 export function useUpdateContext() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: UpdateContextDto) => {
-    const response = await fetch(`${API_URL}/${dto.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to update context')
-    return response.json()
+    setIsPending(true)
+    try {
+      await db.execute(
+        `UPDATE Contexts
+         SET name = ?, displayName = ?, description = ?, icon = ?, isActive = ?, sortOrder = ?
+         WHERE id = ?`,
+        [
+          dto.name,
+          dto.displayName ?? null,
+          dto.description ?? null,
+          dto.icon ?? null,
+          dto.isActive ? 1 : 0,
+          dto.sortOrder ?? 0,
+          dto.id,
+        ]
+      )
+      return dto
+    } finally {
+      setIsPending(false)
+    }
   }
 
   return {
     mutate,
     mutateAsync: mutate,
-    isPending: false,
+    isPending,
   }
 }
 
@@ -117,16 +148,21 @@ export function useUpdateContext() {
  * Hook to delete a context.
  */
 export function useDeleteContext() {
-  const mutate = async (id: number) => {
-    const response = await fetch(`${API_URL}/${id}`, {
-      method: 'DELETE',
-    })
-    if (!response.ok) throw new Error('Failed to delete context')
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (id: string) => {
+    setIsPending(true)
+    try {
+      await db.execute('DELETE FROM Contexts WHERE id = ?', [id])
+    } finally {
+      setIsPending(false)
+    }
   }
 
   return {
     mutate,
     mutateAsync: mutate,
-    isPending: false,
+    isPending,
   }
 }

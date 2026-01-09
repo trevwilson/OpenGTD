@@ -62,7 +62,7 @@ public class ContextService : IContextService
             .ToListAsync();
     }
 
-    public async Task<ContextDto?> GetByIdAsync(int id)
+    public async Task<ContextDto?> GetByIdAsync(Guid id)
     {
         using var context = _contextFactory.CreateDbContext();
         var contextEntity = await context.Contexts.FindAsync(id);
@@ -149,7 +149,7 @@ public class ContextService : IContextService
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862:Use the 'StringComparison' method overloads to perform case-insensitive string comparisons", Justification = "EFCore query")]
-    public async Task<ContextDto> UpdateAsync(int id, UpdateContextDto dto)
+    public async Task<ContextDto> UpdateAsync(Guid id, UpdateContextDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
         var contextEntity = await context.Contexts.FindAsync(id);
@@ -202,7 +202,7 @@ public class ContextService : IContextService
         };
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(Guid id)
     {
         using var context = _contextFactory.CreateDbContext();
         var contextEntity = await context.Contexts.FindAsync(id);

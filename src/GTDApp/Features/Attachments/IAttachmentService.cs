@@ -10,42 +10,42 @@ public interface IAttachmentService
     /// <summary>
     /// Gets attachments for a specific inbox item.
     /// </summary>
-    Task<List<AttachmentDto>> GetByInboxItemIdAsync(int inboxItemId);
+    Task<List<AttachmentDto>> GetByInboxItemIdAsync(Guid inboxItemId);
 
     /// <summary>
     /// Gets attachments for a specific action item.
     /// </summary>
-    Task<List<AttachmentDto>> GetByActionItemIdAsync(int actionItemId);
+    Task<List<AttachmentDto>> GetByActionItemIdAsync(Guid actionItemId);
 
     /// <summary>
     /// Gets attachments for a specific project.
     /// </summary>
-    Task<List<AttachmentDto>> GetByProjectIdAsync(int projectId);
+    Task<List<AttachmentDto>> GetByProjectIdAsync(Guid projectId);
 
     /// <summary>
     /// Gets attachments for a specific reference item.
     /// </summary>
-    Task<List<AttachmentDto>> GetByReferenceItemIdAsync(int referenceItemId);
+    Task<List<AttachmentDto>> GetByReferenceItemIdAsync(Guid referenceItemId);
 
     /// <summary>
     /// Gets attachments for a specific someday/maybe item.
     /// </summary>
-    Task<List<AttachmentDto>> GetBySomedayMaybeItemIdAsync(int somedayMaybeItemId);
+    Task<List<AttachmentDto>> GetBySomedayMaybeItemIdAsync(Guid somedayMaybeItemId);
 
     /// <summary>
     /// Gets an attachment by ID.
     /// </summary>
-    Task<AttachmentDto?> GetByIdAsync(int id);
+    Task<AttachmentDto?> GetByIdAsync(Guid id);
 
     /// <summary>
     /// Deletes an attachment and its associated file.
     /// </summary>
-    Task DeleteAsync(int id);
+    Task DeleteAsync(Guid id);
 }
 
 public class AttachmentDto
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string FileName { get; set; } = string.Empty;
     public string FilePath { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;
@@ -65,9 +65,9 @@ public class CreateAttachmentDto
     public string? Notes { get; set; }
 
     // One of these must be set
-    public int? InboxItemId { get; set; }
-    public int? ActionItemId { get; set; }
-    public int? ProjectId { get; set; }
-    public int? ReferenceItemId { get; set; }
-    public int? SomedayMaybeItemId { get; set; }
+    public Guid? InboxItemId { get; set; }
+    public Guid? ActionItemId { get; set; }
+    public Guid? ProjectId { get; set; }
+    public Guid? ReferenceItemId { get; set; }
+    public Guid? SomedayMaybeItemId { get; set; }
 }

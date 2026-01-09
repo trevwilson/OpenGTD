@@ -93,7 +93,7 @@ public class SomedayMaybeService : ISomedayMaybeService
             .ToListAsync();
     }
 
-    public async Task<SomedayMaybeItemDto?> GetByIdAsync(int id)
+    public async Task<SomedayMaybeItemDto?> GetByIdAsync(Guid id)
     {
         using var context = _contextFactory.CreateDbContext();
 
@@ -146,7 +146,7 @@ public class SomedayMaybeService : ISomedayMaybeService
         };
     }
 
-    public async Task<SomedayMaybeItemDto> UpdateAsync(int id, UpdateSomedayMaybeDto dto)
+    public async Task<SomedayMaybeItemDto> UpdateAsync(Guid id, UpdateSomedayMaybeDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
         var item = await context.SomedayMaybeItems.FindAsync(id);
@@ -179,7 +179,7 @@ public class SomedayMaybeService : ISomedayMaybeService
         };
     }
 
-    public async Task DeleteAsync(int id)
+    public async Task DeleteAsync(Guid id)
     {
         using var context = _contextFactory.CreateDbContext();
         var item = await context.SomedayMaybeItems.FindAsync(id);
@@ -196,7 +196,7 @@ public class SomedayMaybeService : ISomedayMaybeService
         await NotifyChangeAsync();
     }
 
-    public async Task<ActionItemDto> ConvertToActionAsync(int id, ConvertSomedayMaybeToActionDto dto)
+    public async Task<ActionItemDto> ConvertToActionAsync(Guid id, ConvertSomedayMaybeToActionDto dto)
     {
         using var context = _contextFactory.CreateDbContext();
         var item = await context.SomedayMaybeItems.FindAsync(id);

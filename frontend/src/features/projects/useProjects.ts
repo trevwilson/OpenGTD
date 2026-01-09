@@ -1,11 +1,10 @@
-import { useQuery as usePowerSyncQuery } from '@powersync/react'
+import { useQuery as usePowerSyncQuery, usePowerSync } from '@powersync/react'
+import { useState } from 'react'
 import type { ProjectDto, CreateProjectDto, UpdateProjectDto, ActionItemDto } from '@/types'
 import { ProjectStatus, ActionItemStatus } from '@/types'
 
-const API_URL = '/api/projects'
-
 interface ProjectRow {
-  id: number
+  id: string
   title: string
   description: string | null
   desiredOutcome: string | null
@@ -27,13 +26,13 @@ interface ProjectWithCountsRow extends ProjectRow {
 }
 
 interface ActionItemRow {
-  id: number
+  id: string
   title: string
   description: string | null
   status: number
   priority: number
-  contextId: number | null
-  projectId: number | null
+  contextId: string | null
+  projectId: string | null
   energyLevel: number | null
   estimatedMinutes: number | null
   startDate: string | null
@@ -120,7 +119,7 @@ export function useActiveProjects() {
 /**
  * Hook to fetch a single project with its actions.
  */
-export function useProject(id: number) {
+export function useProject(id: string) {
   const { data: projectData, isLoading: projectLoading, error: projectError } = usePowerSyncQuery<ProjectWithCountsRow>(
     `SELECT
       p.*,
@@ -180,20 +179,40 @@ export function useProject(id: number) {
  * Hook to create a new project.
  */
 export function useCreateProject() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: CreateProjectDto) => {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to create project')
-    return response.json()
+    setIsPending(true)
+    try {
+      const id = crypto.randomUUID()
+      const now = new Date().toISOString()
+      await db.execute(
+        `INSERT INTO Projects (id, title, description, desiredOutcome, status, priority, startDate, dueDate, deadline, createdAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          dto.title,
+          dto.description ?? null,
+          dto.desiredOutcome ?? null,
+          ProjectStatus.Active,
+          dto.priority ?? 0,
+          dto.startDate ?? null,
+          dto.dueDate ?? null,
+          dto.deadline ?? null,
+          now,
+        ]
+      )
+      return { id }
+    } finally {
+      setIsPending(false)
+    }
   }
 
   return {
     mutate,
     mutateAsync: mutate,
-    isPending: false,
+    isPending,
   }
 }
 
@@ -201,20 +220,44 @@ export function useCreateProject() {
  * Hook to update an existing project.
  */
 export function useUpdateProject() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async (dto: UpdateProjectDto) => {
-    const response = await fetch(`${API_URL}/${dto.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(dto),
-    })
-    if (!response.ok) throw new Error('Failed to update project')
-    return response.json()
+    setIsPending(true)
+    try {
+      await db.execute(
+        `UPDATE Projects SET
+          title = ?,
+          description = ?,
+          desiredOutcome = ?,
+          status = ?,
+          priority = ?,
+          startDate = ?,
+          dueDate = ?,
+          deadline = ?
+         WHERE id = ?`,
+        [
+          dto.title,
+          dto.description ?? null,
+          dto.desiredOutcome ?? null,
+          dto.status ?? ProjectStatus.Active,
+          dto.priority ?? 0,
+          dto.startDate ?? null,
+          dto.dueDate ?? null,
+          dto.deadline ?? null,
+          dto.id,
+        ]
+      )
+    } finally {
+      setIsPending(false)
+    }
   }
 
   return {
     mutate,
     mutateAsync: mutate,
-    isPending: false,
+    isPending,
   }
 }
 
@@ -222,17 +265,26 @@ export function useUpdateProject() {
  * Hook to complete a project.
  */
 export function useCompleteProject() {
-  const mutate = async (id: number) => {
-    const response = await fetch(`${API_URL}/${id}/complete`, {
-      method: 'POST',
-    })
-    if (!response.ok) throw new Error('Failed to complete project')
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (id: string) => {
+    setIsPending(true)
+    try {
+      const now = new Date().toISOString()
+      await db.execute(
+        `UPDATE Projects SET status = ?, completedAt = ? WHERE id = ?`,
+        [ProjectStatus.Completed, now, id]
+      )
+    } finally {
+      setIsPending(false)
+    }
   }
 
   return {
     mutate,
     mutateAsync: mutate,
-    isPending: false,
+    isPending,
   }
 }
 
@@ -240,16 +292,21 @@ export function useCompleteProject() {
  * Hook to delete a project.
  */
 export function useDeleteProject() {
-  const mutate = async (id: number) => {
-    const response = await fetch(`${API_URL}/${id}`, {
-      method: 'DELETE',
-    })
-    if (!response.ok) throw new Error('Failed to delete project')
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (id: string) => {
+    setIsPending(true)
+    try {
+      await db.execute(`DELETE FROM Projects WHERE id = ?`, [id])
+    } finally {
+      setIsPending(false)
+    }
   }
 
   return {
     mutate,
     mutateAsync: mutate,
-    isPending: false,
+    isPending,
   }
 }

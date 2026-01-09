@@ -101,7 +101,7 @@ public class ProjectServiceTests : ServiceTestBase
     public async Task GetByIdAsync_ReturnsNullWhenNotExists()
     {
         // Act
-        var result = await _service.GetByIdAsync(999);
+        var result = await _service.GetByIdAsync(Guid.NewGuid());
 
         // Assert
         result.Should().BeNull();
@@ -277,7 +277,7 @@ public class ProjectServiceTests : ServiceTestBase
         var updateDto = new UpdateProjectDto { Title = "Test" };
 
         // Act
-        var act = async () => await _service.UpdateAsync(999, updateDto);
+        var act = async () => await _service.UpdateAsync(Guid.NewGuid(), updateDto);
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();
@@ -305,7 +305,7 @@ public class ProjectServiceTests : ServiceTestBase
     public async Task CompleteAsync_ThrowsWhenProjectNotFound()
     {
         // Act
-        var act = async () => await _service.CompleteAsync(999);
+        var act = async () => await _service.CompleteAsync(Guid.NewGuid());
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();
@@ -333,7 +333,7 @@ public class ProjectServiceTests : ServiceTestBase
     public async Task DeleteAsync_ThrowsWhenProjectNotFound()
     {
         // Act
-        var act = async () => await _service.DeleteAsync(999);
+        var act = async () => await _service.DeleteAsync(Guid.NewGuid());
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();
@@ -370,7 +370,7 @@ public class ProjectServiceTests : ServiceTestBase
     public async Task GetByIdAsync_ReturnsNullWhenProjectNotFound()
     {
         // Act
-        var result = await _service.GetByIdAsync(999);
+        var result = await _service.GetByIdAsync(Guid.NewGuid());
 
         // Assert
         result.Should().BeNull();
