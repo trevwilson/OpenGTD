@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { clsx } from 'clsx'
 import {
@@ -8,6 +8,7 @@ import {
   IrBadge,
   IrButton,
   IrLoading,
+  IrAlert,
 } from '@/components/ir'
 import { useInboxItems } from '@/features/inbox'
 import { useActions } from '@/features/actions'
@@ -24,11 +25,29 @@ interface ReviewSection {
   linkLabel?: string
 }
 
+const LAST_REVIEW_KEY = 'gtd-last-weekly-review'
+
 export function WeeklyReviewPage() {
   const { items: inboxItems, isLoading: inboxLoading } = useInboxItems()
   const { actions, isLoading: actionsLoading } = useActions()
   const { projects, isLoading: projectsLoading } = useProjects()
   const { items: somedayItems, isLoading: somedayLoading } = useSomedayMaybeItems()
+
+  const [lastReviewDate, setLastReviewDate] = useState<string | null>(null)
+  const [showCompleted, setShowCompleted] = useState(false)
+
+  useEffect(() => {
+    const stored = localStorage.getItem(LAST_REVIEW_KEY)
+    if (stored) setLastReviewDate(stored)
+  }, [])
+
+  const handleMarkComplete = () => {
+    const now = new Date().toISOString()
+    localStorage.setItem(LAST_REVIEW_KEY, now)
+    setLastReviewDate(now)
+    setShowCompleted(true)
+    setTimeout(() => setShowCompleted(false), 3000)
+  }
 
   const isLoading = inboxLoading || actionsLoading || projectsLoading || somedayLoading
 
@@ -155,12 +174,24 @@ export function WeeklyReviewPage() {
     }
   }
 
+  const lastReviewText = lastReviewDate
+    ? `Last review: ${new Date(lastReviewDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}`
+    : 'No review recorded'
+
   return (
     <IrPageWrapper>
       <IrHeader
         title="Weekly Review"
-        subtitle="Review your system and get organized"
-      />
+        subtitle={lastReviewText}
+      >
+        <IrButton onClick={handleMarkComplete}>Mark Review Complete</IrButton>
+      </IrHeader>
+
+      {showCompleted && (
+        <IrAlert variant="success" style={{ marginBottom: '1rem' }}>
+          Weekly review marked complete!
+        </IrAlert>
+      )}
 
       {isLoading ? (
         <IrLoading text="Loading review data..." />

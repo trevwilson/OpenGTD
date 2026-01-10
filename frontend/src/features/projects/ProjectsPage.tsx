@@ -20,7 +20,7 @@ import {
   IrEmpty,
   IrLoading,
 } from '@/components/ir'
-import { useProjects, useCreateProject } from './useProjects'
+import { useProjects, useCreateProject, useCompleteProject } from './useProjects'
 import { ProjectStatus, Priority } from '@/types'
 import type { ProjectDto, CreateProjectDto } from '@/types'
 
@@ -41,6 +41,7 @@ export function ProjectsPage() {
   const navigate = useNavigate()
   const { projects: allProjects, isLoading } = useProjects()
   const createProject = useCreateProject()
+  const completeProject = useCompleteProject()
 
   const [selectedStatus, setSelectedStatus] = useState<ProjectStatus | null>(ProjectStatus.Active)
   const [searchText, setSearchText] = useState('')
@@ -149,6 +150,10 @@ export function ProjectsPage() {
               key={project.id}
               project={project}
               onClick={() => navigate(`/projects/${project.id}`)}
+              onComplete={project.status === ProjectStatus.Active && project.hasNoIncompleteActions
+                ? () => completeProject.mutateAsync(project.id)
+                : undefined
+              }
             />
           ))}
         </IrCardGrid>
@@ -232,9 +237,10 @@ export function ProjectsPage() {
 interface ProjectCardProps {
   project: ProjectDto
   onClick: () => void
+  onComplete?: () => void
 }
 
-function ProjectCard({ project, onClick }: ProjectCardProps) {
+function ProjectCard({ project, onClick, onComplete }: ProjectCardProps) {
   const progressPercentage =
     project.actionItemCount > 0
       ? Math.round((project.completedActionItemCount / project.actionItemCount) * 100)
@@ -273,6 +279,31 @@ function ProjectCard({ project, onClick }: ProjectCardProps) {
     </>
   )
 
+  const actions = onComplete ? (
+    <button
+      type="button"
+      className="ir-complete"
+      onClick={(e) => {
+        e.stopPropagation()
+        onComplete()
+      }}
+      title="Mark as complete"
+    >
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    </button>
+  ) : undefined
+
   return (
     <IrCard
       title={project.title}
@@ -281,6 +312,7 @@ function ProjectCard({ project, onClick }: ProjectCardProps) {
       onClick={onClick}
       headerBadges={headerBadges}
       tags={tags}
+      actions={actions}
     />
   )
 }

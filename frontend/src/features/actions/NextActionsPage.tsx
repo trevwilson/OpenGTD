@@ -6,6 +6,7 @@ import {
   IrFilterGroup,
   IrSelect,
   IrSearchInput,
+  IrCheckbox,
   IrCardGrid,
   IrCard,
   IrBadge,
@@ -17,7 +18,7 @@ import {
 import { EditActionModal } from './EditActionModal'
 import { useNextActions, useCompleteAction } from './useActions'
 import { useContexts } from '@/features/contexts'
-import { EnergyLevel } from '@/types'
+import { EnergyLevel, Priority } from '@/types'
 import type { ActionItemDto } from '@/types'
 
 function formatDuration(minutes: number): string {
@@ -42,6 +43,10 @@ export function NextActionsPage() {
   const completeAction = useCompleteAction()
 
   const [contextFilter, setContextFilter] = useState<string>('')
+  const [priorityFilter, setPriorityFilter] = useState<string>('')
+  const [energyFilter, setEnergyFilter] = useState<string>('')
+  const [maxTimeFilter, setMaxTimeFilter] = useState<string>('')
+  const [hasDeadlineFilter, setHasDeadlineFilter] = useState(false)
   const [searchText, setSearchText] = useState('')
   const [showEditModal, setShowEditModal] = useState(false)
   const [editingActionId, setEditingActionId] = useState<string | null>(null)
@@ -51,6 +56,25 @@ export function NextActionsPage() {
 
     if (contextFilter) {
       result = result.filter((a) => a.contextId?.toString() === contextFilter)
+    }
+
+    if (priorityFilter) {
+      const priority = parseInt(priorityFilter)
+      result = result.filter((a) => a.priority >= priority)
+    }
+
+    if (energyFilter) {
+      const energy = parseInt(energyFilter) as EnergyLevel
+      result = result.filter((a) => a.energyLevel !== undefined && a.energyLevel <= energy)
+    }
+
+    if (maxTimeFilter) {
+      const maxMinutes = parseInt(maxTimeFilter)
+      result = result.filter((a) => a.estimatedMinutes !== undefined && a.estimatedMinutes <= maxMinutes)
+    }
+
+    if (hasDeadlineFilter) {
+      result = result.filter((a) => a.deadline)
     }
 
     if (searchText) {
@@ -68,7 +92,7 @@ export function NextActionsPage() {
       const bDeadline = b.deadline ? new Date(b.deadline).getTime() : Infinity
       return aDeadline - bDeadline
     })
-  }, [actions, contextFilter, searchText])
+  }, [actions, contextFilter, priorityFilter, energyFilter, maxTimeFilter, hasDeadlineFilter, searchText])
 
   const handleComplete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -102,6 +126,37 @@ export function NextActionsPage() {
             ))}
           </IrSelect>
         </IrFilterGroup>
+        <IrFilterGroup label="Priority">
+          <IrSelect value={priorityFilter} onChange={setPriorityFilter}>
+            <option value="">Any</option>
+            <option value={Priority.Low.toString()}>Low+</option>
+            <option value={Priority.Normal.toString()}>Normal+</option>
+            <option value={Priority.High.toString()}>High+</option>
+            <option value={Priority.Urgent.toString()}>Urgent</option>
+          </IrSelect>
+        </IrFilterGroup>
+        <IrFilterGroup label="Energy">
+          <IrSelect value={energyFilter} onChange={setEnergyFilter}>
+            <option value="">Any</option>
+            <option value={EnergyLevel.Low.toString()}>Low</option>
+            <option value={EnergyLevel.Medium.toString()}>Medium or less</option>
+            <option value={EnergyLevel.High.toString()}>High or less</option>
+          </IrSelect>
+        </IrFilterGroup>
+        <IrFilterGroup label="Max Time">
+          <IrSelect value={maxTimeFilter} onChange={setMaxTimeFilter}>
+            <option value="">Any</option>
+            <option value="5">5 min</option>
+            <option value="15">15 min</option>
+            <option value="30">30 min</option>
+            <option value="60">1 hour</option>
+          </IrSelect>
+        </IrFilterGroup>
+        <IrCheckbox
+          checked={hasDeadlineFilter}
+          onChange={setHasDeadlineFilter}
+          label="Has deadline"
+        />
         <IrSearchInput value={searchText} onChange={setSearchText} placeholder="Search actions..." />
       </IrFilters>
 

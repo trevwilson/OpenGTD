@@ -317,3 +317,25 @@ export function useDeleteAction() {
 
   return { mutate, mutateAsync: mutate, isPending }
 }
+
+/**
+ * Hook to toggle an action's isNextAction flag.
+ */
+export function useToggleNextAction() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (id: string, isNextAction: boolean) => {
+    setIsPending(true)
+    try {
+      await db.execute(
+        `UPDATE ActionItems SET isNextAction = ? WHERE id = ?`,
+        [isNextAction ? 1 : 0, id]
+      )
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  return { mutate, mutateAsync: mutate, isPending }
+}
