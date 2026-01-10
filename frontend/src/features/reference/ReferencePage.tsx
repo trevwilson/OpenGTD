@@ -4,6 +4,7 @@ import {
   IrHeader,
   IrSearchInput,
   IrFilters,
+  IrFilterGroup,
   IrSelect,
   IrCardGrid,
   IrCard,
@@ -120,9 +121,7 @@ export function ReferencePage() {
       </IrHeader>
 
       <IrFilters>
-        <IrSearchInput value={searchText} onChange={setSearchText} placeholder="Search reference..." />
-        <div className="ir-filter-group">
-          <label className="ir-filter-label">Tag</label>
+        <IrFilterGroup label="Tag">
           <IrSelect
             value={selectedTag ?? ''}
             onChange={(value) => setSelectedTag(value || undefined)}
@@ -134,7 +133,8 @@ export function ReferencePage() {
               </option>
             ))}
           </IrSelect>
-        </div>
+        </IrFilterGroup>
+        <IrSearchInput value={searchText} onChange={setSearchText} placeholder="Search reference..." />
       </IrFilters>
 
       {isLoading ? (
