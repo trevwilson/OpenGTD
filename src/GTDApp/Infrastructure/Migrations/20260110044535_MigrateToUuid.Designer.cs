@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace GTDApp.Infrastructure.Migrations
 {
     [DbContext(typeof(GTDDbContext))]
-    [Migration("20260109000053_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20260110044535_MigrateToUuid")]
+    partial class MigrateToUuid
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -268,9 +268,6 @@ namespace GTDApp.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("IsActive");
-
-                    b.HasIndex("Name")
-                        .IsUnique();
 
                     b.ToTable("Contexts", (string)null);
 

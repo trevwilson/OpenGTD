@@ -1,4 +1,6 @@
 using System.Data.Common;
+using System.Security.Cryptography;
+using System.Text;
 using GTDApp.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -75,9 +77,49 @@ public abstract class ServiceTestBase : IAsyncDisposable
     }
 
     /// <summary>
+    /// Computes a hash of all migration files to detect schema changes.
+    /// When checking out different commits, this ensures the test database
+    /// matches the current code's expected schema.
+    /// </summary>
+    private static string ComputeMigrationsHash()
+    {
+        var migrationsPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "..", "..", "..", "..", "..",
+            "src", "GTDApp", "Infrastructure", "Migrations");
+
+        // Normalize path for cross-platform
+        migrationsPath = Path.GetFullPath(migrationsPath);
+
+        if (!Directory.Exists(migrationsPath))
+        {
+            // Fallback: use assembly version as proxy for schema version
+            return typeof(GTDDbContext).Assembly.GetName().Version?.ToString() ?? "unknown";
+        }
+
+        // Hash all migration .cs files (not Designer.cs - they're generated)
+        var migrationFiles = Directory.GetFiles(migrationsPath, "*.cs")
+            .Where(f => !f.EndsWith(".Designer.cs"))
+            .OrderBy(f => f)
+            .ToList();
+
+        using var sha256 = SHA256.Create();
+        var combinedContent = new StringBuilder();
+
+        foreach (var file in migrationFiles)
+        {
+            combinedContent.Append(File.ReadAllText(file));
+        }
+
+        var hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(combinedContent.ToString()));
+        return Convert.ToHexString(hashBytes)[..16]; // First 16 chars is enough
+    }
+
+    /// <summary>
     /// Applies migrations once per test run and clears all data.
-    /// This ensures tests start with a clean database regardless of what
-    /// previous test runs (which may have committed data) left behind.
+    /// Uses a hash of migration files to detect schema changes across commits.
+    /// This ensures tests always run against the correct schema, even when
+    /// checking out older commits to bisect test failures.
     /// </summary>
     private static async Task EnsureDatabaseInitializedAsync(string connectionString)
     {
@@ -94,11 +136,33 @@ public abstract class ServiceTestBase : IAsyncDisposable
                     .Options;
 
                 await using var context = new GTDDbContext(options);
-                await context.Database.MigrateAsync();
+                var currentHash = ComputeMigrationsHash();
+
+                // Check if schema hash matches (proactive detection of any schema drift)
+                var needsRebuild = await SchemaNeedsRebuildAsync(context, currentHash);
+
+                if (needsRebuild)
+                {
+                    // Drop all tables and recreate with current migrations
+                    await DropAllTablesAsync(context);
+                }
+
+                try
+                {
+                    await context.Database.MigrateAsync();
+                }
+                catch (Npgsql.PostgresException ex) when (ex.SqlState == "42P07")
+                {
+                    // Fallback: table exists conflict - drop and recreate
+                    await DropAllTablesAsync(context);
+                    await context.Database.MigrateAsync();
+                }
+
+                // Store current hash for future runs
+                await StoreSchemaHashAsync(context, currentHash);
 
                 // Clear ALL data from previous test runs (container is reused)
                 // TRUNCATE is fast and resets sequences; CASCADE handles FKs
-                // Include Tags and ReferenceTags to avoid unique constraint conflicts
                 await context.Database.ExecuteSqlRawAsync(@"
                     TRUNCATE TABLE ""Attachments"", ""ActionItems"", ""Projects"",
                                  ""SomedayMaybeItems"", ""ReferenceItems"", ""InboxItems"",
@@ -112,6 +176,44 @@ public abstract class ServiceTestBase : IAsyncDisposable
         {
             _containerLock.Release();
         }
+    }
+
+    private static async Task<bool> SchemaNeedsRebuildAsync(GTDDbContext context, string currentHash)
+    {
+        try
+        {
+            // Check if our schema hash table exists and has the current hash
+            var storedHash = await context.Database
+                .SqlQuery<string>($"SELECT hash AS \"Value\" FROM _schema_hash LIMIT 1")
+                .FirstOrDefaultAsync();
+
+            return storedHash != currentHash;
+        }
+        catch
+        {
+            // Table doesn't exist or query failed - needs rebuild
+            return true;
+        }
+    }
+
+    private static async Task StoreSchemaHashAsync(GTDDbContext context, string hash)
+    {
+        await context.Database.ExecuteSqlRawAsync(
+            "CREATE TABLE IF NOT EXISTS _schema_hash (hash TEXT PRIMARY KEY)");
+        await context.Database.ExecuteSqlRawAsync("DELETE FROM _schema_hash");
+        await context.Database.ExecuteSqlAsync($"INSERT INTO _schema_hash (hash) VALUES ({hash})");
+    }
+
+    private static async Task DropAllTablesAsync(GTDDbContext context)
+    {
+        await context.Database.ExecuteSqlRawAsync(@"
+            DO $$ DECLARE
+                r RECORD;
+            BEGIN
+                FOR r IN (SELECT tablename FROM pg_tables WHERE schemaname = 'public') LOOP
+                    EXECUTE 'DROP TABLE IF EXISTS ""' || r.tablename || '"" CASCADE';
+                END LOOP;
+            END $$;");
     }
 
     [Before(Test)]
