@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   IrPageWrapper,
@@ -6,13 +6,16 @@ import {
   IrBadge,
   IrButton,
   IrInput,
-  IrSelect,
+  IrRichSelect,
   IrCheckbox,
   IrEmpty,
   IrLoading,
   IrModal,
   IrAlert,
+  IrDatePicker,
+  DatePresets,
 } from '@/components/ir'
+import type { IrRichSelectOption } from '@/components/ir/IrRichSelect'
 import { useInboxItems, useDeleteInboxItem } from '@/features/inbox'
 import { useCreateAction } from '@/features/actions'
 import { useCreateProject, useActiveProjects } from '@/features/projects'
@@ -22,12 +25,26 @@ import { ProcessingDestination, Priority, EnergyLevel } from '@/types'
 import type { CreateActionItemDto, CreateProjectDto } from '@/types'
 import { useInboxParser } from '@/features/inbox'
 
-const TIME_OPTIONS = [
+const TIME_OPTIONS: IrRichSelectOption<number>[] = [
   { value: 5, label: '5 min' },
   { value: 15, label: '15 min' },
   { value: 30, label: '30 min' },
   { value: 60, label: '1 hour' },
   { value: 120, label: '2 hours' },
+]
+
+const ENERGY_OPTIONS: IrRichSelectOption<EnergyLevel>[] = [
+  { value: EnergyLevel.Low, label: '🔋 Low', description: 'Simple, routine tasks' },
+  { value: EnergyLevel.Medium, label: '⚡ Medium', description: 'Normal focus required' },
+  { value: EnergyLevel.High, label: '🔥 High', description: 'Complex, demanding work' },
+]
+
+const PRIORITY_OPTIONS: IrRichSelectOption<Priority>[] = [
+  { value: Priority.None, label: 'None' },
+  { value: Priority.Low, label: 'Low' },
+  { value: Priority.Normal, label: 'Normal' },
+  { value: Priority.High, label: 'High' },
+  { value: Priority.Urgent, label: 'Urgent' },
 ]
 
 export function ProcessPage() {
@@ -36,6 +53,16 @@ export function ProcessPage() {
   const { items, isLoading } = useInboxItems()
   const { contexts } = useContexts(true)
   const { projects } = useActiveProjects()
+
+  // Convert contexts and projects to rich select options
+  const contextOptions = useMemo<IrRichSelectOption<string>[]>(
+    () => contexts.map((ctx) => ({ value: ctx.id, label: `@${ctx.name}` })),
+    [contexts]
+  )
+  const projectOptions = useMemo<IrRichSelectOption<string>[]>(
+    () => projects.map((proj) => ({ value: proj.id, label: proj.title })),
+    [projects]
+  )
   const deleteInbox = useDeleteInboxItem()
   const createAction = useCreateAction()
   const createProject = useCreateProject()
@@ -56,6 +83,9 @@ export function ProcessPage() {
     energyLevel: undefined as EnergyLevel | undefined,
     estimatedMinutes: undefined as number | undefined,
     isNextAction: true,
+    startDate: null as Date | null,
+    dueDate: null as Date | null,
+    deadline: null as Date | null,
   })
 
   // Project form state
@@ -65,6 +95,7 @@ export function ProcessPage() {
     desiredOutcome: '',
     priority: Priority.Normal,
     initialActionTitle: '',
+    deadline: null as Date | null,
   })
 
   // Get current item
@@ -98,10 +129,14 @@ export function ProcessPage() {
       energyLevel: parsed.energyLevel,
       estimatedMinutes: parsed.timeMinutes ?? currentItem.suggestedTimeMinutes,
       isNextAction: true,
+      startDate: null,
+      dueDate: null,
+      deadline: null,
     })
     setProjectForm({
       title: parsed.cleanedTitle || currentItem.title,
       description: currentItem.description ?? '',
+      deadline: null,
       desiredOutcome: '',
       priority: Priority.Normal,
       initialActionTitle: '',
@@ -209,6 +244,9 @@ export function ProcessPage() {
             energyLevel: actionForm.energyLevel,
             estimatedMinutes: actionForm.estimatedMinutes,
             isNextAction: actionForm.isNextAction,
+            startDate: actionForm.startDate?.toISOString(),
+            dueDate: actionForm.dueDate?.toISOString(),
+            deadline: actionForm.deadline?.toISOString(),
           }
           await createAction.mutateAsync(dto)
           break
@@ -220,6 +258,7 @@ export function ProcessPage() {
             desiredOutcome: projectForm.desiredOutcome || undefined,
             priority: projectForm.priority,
             initialActionTitle: projectForm.initialActionTitle || undefined,
+            deadline: projectForm.deadline?.toISOString(),
           }
           await createProject.mutateAsync(dto)
           break
@@ -395,69 +434,98 @@ export function ProcessPage() {
               </div>
 
               <div className="ir-process-field">
-                <label className="ir-filter-label">Context</label>
-                <IrSelect
-                  value={actionForm.contextId ?? ''}
-                  onChange={(value) => setActionForm((f) => ({ ...f, contextId: value || undefined }))}
-                >
-                  <option value="">None</option>
-                  {contexts.map((ctx) => (
-                    <option key={ctx.id} value={ctx.id}>@{ctx.name}</option>
-                  ))}
-                </IrSelect>
+                <label className="ir-filter-label">
+                  Context <span className="ir-kbd-sm">Alt+C</span>
+                </label>
+                <IrRichSelect
+                  options={contextOptions}
+                  value={actionForm.contextId ?? null}
+                  onChange={(value) => setActionForm((f) => ({ ...f, contextId: value ?? undefined }))}
+                  placeholder="Select..."
+                  nullOptionText="(No context)"
+                />
               </div>
 
               <div className="ir-process-field">
-                <label className="ir-filter-label">Project</label>
-                <IrSelect
-                  value={actionForm.projectId ?? ''}
-                  onChange={(value) => setActionForm((f) => ({ ...f, projectId: value || undefined }))}
-                >
-                  <option value="">None</option>
-                  {projects.map((proj) => (
-                    <option key={proj.id} value={proj.id}>{proj.title}</option>
-                  ))}
-                </IrSelect>
+                <label className="ir-filter-label">
+                  Project <span className="ir-kbd-sm">Alt+P</span>
+                </label>
+                <IrRichSelect
+                  options={projectOptions}
+                  value={actionForm.projectId ?? null}
+                  onChange={(value) => setActionForm((f) => ({ ...f, projectId: value ?? undefined }))}
+                  placeholder="Select..."
+                  nullOptionText="(No project)"
+                />
               </div>
 
               <div className="ir-process-field">
-                <label className="ir-filter-label">Time</label>
-                <IrSelect
-                  value={actionForm.estimatedMinutes?.toString() ?? ''}
-                  onChange={(value) => setActionForm((f) => ({ ...f, estimatedMinutes: value ? parseInt(value) : undefined }))}
-                >
-                  <option value="">No estimate</option>
-                  {TIME_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
-                </IrSelect>
+                <label className="ir-filter-label">
+                  Time <span className="ir-kbd-sm">Alt+T</span>
+                </label>
+                <IrRichSelect
+                  options={TIME_OPTIONS}
+                  value={actionForm.estimatedMinutes ?? null}
+                  onChange={(value) => setActionForm((f) => ({ ...f, estimatedMinutes: value ?? undefined }))}
+                  placeholder="Select..."
+                  nullOptionText="(No estimate)"
+                />
               </div>
 
               <div className="ir-process-field">
-                <label className="ir-filter-label">Priority</label>
-                <IrSelect
-                  value={actionForm.priority.toString()}
-                  onChange={(value) => setActionForm((f) => ({ ...f, priority: parseInt(value) as Priority }))}
-                >
-                  <option value={Priority.None}>None</option>
-                  <option value={Priority.Low}>Low</option>
-                  <option value={Priority.Normal}>Normal</option>
-                  <option value={Priority.High}>High</option>
-                  <option value={Priority.Urgent}>Urgent</option>
-                </IrSelect>
+                <label className="ir-filter-label">
+                  Priority <span className="ir-kbd-sm">Alt+I</span>
+                </label>
+                <IrRichSelect
+                  options={PRIORITY_OPTIONS}
+                  value={actionForm.priority}
+                  onChange={(value) => setActionForm((f) => ({ ...f, priority: value ?? Priority.Normal }))}
+                  placeholder="Select..."
+                  allowNull={false}
+                />
               </div>
 
               <div className="ir-process-field">
-                <label className="ir-filter-label">Energy</label>
-                <IrSelect
-                  value={actionForm.energyLevel?.toString() ?? ''}
-                  onChange={(value) => setActionForm((f) => ({ ...f, energyLevel: value ? parseInt(value) as EnergyLevel : undefined }))}
-                >
-                  <option value="">Any</option>
-                  <option value={EnergyLevel.Low}>Low</option>
-                  <option value={EnergyLevel.Medium}>Medium</option>
-                  <option value={EnergyLevel.High}>High</option>
-                </IrSelect>
+                <label className="ir-filter-label">
+                  Energy <span className="ir-kbd-sm">Alt+E</span>
+                </label>
+                <IrRichSelect
+                  options={ENERGY_OPTIONS}
+                  value={actionForm.energyLevel ?? null}
+                  onChange={(value) => setActionForm((f) => ({ ...f, energyLevel: value ?? undefined }))}
+                  placeholder="Select..."
+                  nullOptionText="(No preference)"
+                />
+              </div>
+
+              <div className="ir-process-field">
+                <label className="ir-filter-label">Due</label>
+                <IrDatePicker
+                  value={actionForm.dueDate}
+                  onChange={(date) => setActionForm((f) => ({ ...f, dueDate: date }))}
+                />
+              </div>
+
+              <div className="ir-process-field">
+                <label className="ir-filter-label">Start</label>
+                <IrDatePicker
+                  value={actionForm.startDate}
+                  onChange={(date) => setActionForm((f) => ({ ...f, startDate: date }))}
+                />
+              </div>
+
+              <div className="ir-process-field">
+                <label className="ir-filter-label">Deadline</label>
+                <IrDatePicker
+                  value={actionForm.deadline}
+                  onChange={(date) => setActionForm((f) => ({ ...f, deadline: date }))}
+                  presets={[
+                    DatePresets.weeksFromNow(1),
+                    DatePresets.monthsFromNow(1),
+                    DatePresets.monthsFromNow(3),
+                    DatePresets.monthsFromNow(6),
+                  ]}
+                />
               </div>
             </div>
           </div>
@@ -492,6 +560,20 @@ export function ProcessPage() {
                   value={projectForm.initialActionTitle}
                   onChange={(value) => setProjectForm((f) => ({ ...f, initialActionTitle: value }))}
                   placeholder="What's the very first physical action?"
+                />
+              </div>
+
+              <div className="ir-process-field">
+                <label className="ir-filter-label">Deadline</label>
+                <IrDatePicker
+                  value={projectForm.deadline}
+                  onChange={(date) => setProjectForm((f) => ({ ...f, deadline: date }))}
+                  presets={[
+                    DatePresets.weeksFromNow(1),
+                    DatePresets.monthsFromNow(1),
+                    DatePresets.monthsFromNow(3),
+                    DatePresets.monthsFromNow(6),
+                  ]}
                 />
               </div>
             </div>

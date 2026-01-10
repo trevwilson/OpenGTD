@@ -16,6 +16,7 @@ import {
   IrTextarea,
   IrEmpty,
   IrLoading,
+  IrDatePicker,
 } from '@/components/ir'
 import {
   useSomedayMaybeItems,
@@ -55,11 +56,11 @@ export function SomedayMaybePage() {
   const { attachments } = useSomedayMaybeAttachments(editingItem?.id)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<SomedayMaybeItemDto | null>(null)
   const [showConvertConfirm, setShowConvertConfirm] = useState<SomedayMaybeItemDto | null>(null)
-  const [form, setForm] = useState<CreateSomedayMaybeItemDto>({
+  const [form, setForm] = useState({
     title: '',
     description: '',
     category: '',
-    reviewDate: '',
+    reviewDate: null as Date | null,
   })
 
   const categoryCounts = useMemo(() => {
@@ -73,7 +74,7 @@ export function SomedayMaybePage() {
 
   const handleOpenCreate = () => {
     setEditingItem(null)
-    setForm({ title: '', description: '', category: selectedCategory ?? '', reviewDate: '' })
+    setForm({ title: '', description: '', category: selectedCategory ?? '', reviewDate: null })
     setShowModal(true)
   }
 
@@ -83,7 +84,7 @@ export function SomedayMaybePage() {
       title: item.title,
       description: item.description ?? '',
       category: item.category ?? '',
-      reviewDate: item.reviewDate ? new Date(item.reviewDate).toISOString().split('T')[0] : '',
+      reviewDate: item.reviewDate ? new Date(item.reviewDate) : null,
     })
     setShowModal(true)
   }
@@ -97,11 +98,17 @@ export function SomedayMaybePage() {
         title: form.title,
         description: form.description || undefined,
         category: form.category || undefined,
-        reviewDate: form.reviewDate || undefined,
+        reviewDate: form.reviewDate?.toISOString(),
       }
       await updateItem.mutateAsync(dto)
     } else {
-      await createItem.mutateAsync(form)
+      const dto: CreateSomedayMaybeItemDto = {
+        title: form.title,
+        description: form.description || undefined,
+        category: form.category || undefined,
+        reviewDate: form.reviewDate?.toISOString(),
+      }
+      await createItem.mutateAsync(dto)
     }
     setShowModal(false)
   }
@@ -229,10 +236,9 @@ export function SomedayMaybePage() {
           </IrFormGroup>
 
           <IrFormGroup label="Review Date" hint="When to reconsider this idea">
-            <IrInput
-              type="date"
-              value={form.reviewDate ?? ''}
-              onChange={(value) => setForm((f) => ({ ...f, reviewDate: value }))}
+            <IrDatePicker
+              value={form.reviewDate}
+              onChange={(date) => setForm((f) => ({ ...f, reviewDate: date }))}
             />
           </IrFormGroup>
 

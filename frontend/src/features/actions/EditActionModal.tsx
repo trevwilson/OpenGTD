@@ -1,19 +1,44 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   IrModal,
   IrFormGroup,
   IrInput,
   IrTextarea,
+  IrRichSelect,
   IrSelect,
   IrCheckbox,
   IrButton,
+  IrDatePicker,
 } from '@/components/ir'
+import type { IrRichSelectOption } from '@/components/ir/IrRichSelect'
 import { useAction, useCreateAction, useUpdateAction } from './useActions'
 import { useContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
 import { AttachmentList, useActionAttachments } from '@/features/attachments'
 import { Priority, EnergyLevel, ActionItemStatus } from '@/types'
 import type { CreateActionItemDto, UpdateActionItemDto } from '@/types'
+
+const TIME_OPTIONS: IrRichSelectOption<number>[] = [
+  { value: 5, label: '5 min' },
+  { value: 15, label: '15 min' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '1 hour' },
+  { value: 120, label: '2 hours' },
+]
+
+const ENERGY_OPTIONS: IrRichSelectOption<EnergyLevel>[] = [
+  { value: EnergyLevel.Low, label: '🔋 Low', description: 'Simple, routine tasks' },
+  { value: EnergyLevel.Medium, label: '⚡ Medium', description: 'Normal focus required' },
+  { value: EnergyLevel.High, label: '🔥 High', description: 'Complex, demanding work' },
+]
+
+const PRIORITY_OPTIONS: IrRichSelectOption<Priority>[] = [
+  { value: Priority.None, label: 'None' },
+  { value: Priority.Low, label: 'Low' },
+  { value: Priority.Normal, label: 'Normal' },
+  { value: Priority.High, label: 'High' },
+  { value: Priority.Urgent, label: 'Urgent' },
+]
 
 interface EditActionModalProps {
   show: boolean
@@ -40,6 +65,16 @@ export function EditActionModal({
   const createAction = useCreateAction()
   const updateAction = useUpdateAction()
 
+  // Convert contexts and projects to rich select options
+  const contextOptions = useMemo<IrRichSelectOption<string>[]>(
+    () => contexts.map((ctx) => ({ value: ctx.id, label: `@${ctx.name}` })),
+    [contexts]
+  )
+  const projectOptions = useMemo<IrRichSelectOption<string>[]>(
+    () => projects.map((proj) => ({ value: proj.id, label: proj.title })),
+    [projects]
+  )
+
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -49,8 +84,9 @@ export function EditActionModal({
     energyLevel: undefined as EnergyLevel | undefined,
     estimatedMinutes: undefined as number | undefined,
     isNextAction: defaultIsNextAction,
-    dueDate: '',
-    deadline: '',
+    startDate: null as Date | null,
+    dueDate: null as Date | null,
+    deadline: null as Date | null,
     status: ActionItemStatus.Active,
   })
 
@@ -65,8 +101,9 @@ export function EditActionModal({
         energyLevel: action.energyLevel,
         estimatedMinutes: action.estimatedMinutes,
         isNextAction: action.isNextAction,
-        dueDate: action.dueDate ? new Date(action.dueDate).toISOString().split('T')[0] : '',
-        deadline: action.deadline ? new Date(action.deadline).toISOString().split('T')[0] : '',
+        startDate: action.startDate ? new Date(action.startDate) : null,
+        dueDate: action.dueDate ? new Date(action.dueDate) : null,
+        deadline: action.deadline ? new Date(action.deadline) : null,
         status: action.status,
       })
     } else if (isCreate) {
@@ -79,8 +116,9 @@ export function EditActionModal({
         energyLevel: undefined,
         estimatedMinutes: undefined,
         isNextAction: defaultIsNextAction,
-        dueDate: '',
-        deadline: '',
+        startDate: null,
+        dueDate: null,
+        deadline: null,
         status: ActionItemStatus.Active,
       })
     }
@@ -99,8 +137,9 @@ export function EditActionModal({
         energyLevel: form.energyLevel,
         estimatedMinutes: form.estimatedMinutes,
         isNextAction: form.isNextAction,
-        dueDate: form.dueDate || undefined,
-        deadline: form.deadline || undefined,
+        startDate: form.startDate?.toISOString(),
+        dueDate: form.dueDate?.toISOString(),
+        deadline: form.deadline?.toISOString(),
       }
       await createAction.mutateAsync(dto)
     } else {
@@ -114,8 +153,9 @@ export function EditActionModal({
         energyLevel: form.energyLevel,
         estimatedMinutes: form.estimatedMinutes,
         isNextAction: form.isNextAction,
-        dueDate: form.dueDate || undefined,
-        deadline: form.deadline || undefined,
+        startDate: form.startDate?.toISOString(),
+        dueDate: form.dueDate?.toISOString(),
+        deadline: form.deadline?.toISOString(),
         status: form.status,
       }
       await updateAction.mutateAsync(dto)
@@ -159,79 +199,70 @@ export function EditActionModal({
 
         <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
           <div className="ir-filter-group">
-            <label className="ir-filter-label">Context</label>
-            <IrSelect
-              value={form.contextId ?? ''}
-              onChange={(value) => setForm((f) => ({ ...f, contextId: value || undefined }))}
-            >
-              <option value="">None</option>
-              {contexts.map((ctx) => (
-                <option key={ctx.id} value={ctx.id}>
-                  @{ctx.name}
-                </option>
-              ))}
-            </IrSelect>
+            <label className="ir-filter-label">
+              Context <span className="ir-kbd-sm">Alt+C</span>
+            </label>
+            <IrRichSelect
+              options={contextOptions}
+              value={form.contextId ?? null}
+              onChange={(value) => setForm((f) => ({ ...f, contextId: value ?? undefined }))}
+              placeholder="Select..."
+              nullOptionText="(No context)"
+            />
           </div>
 
           <div className="ir-filter-group">
-            <label className="ir-filter-label">Priority</label>
-            <IrSelect
-              value={form.priority.toString()}
-              onChange={(value) => setForm((f) => ({ ...f, priority: parseInt(value) as Priority }))}
-            >
-              <option value={Priority.None}>None</option>
-              <option value={Priority.Low}>Low</option>
-              <option value={Priority.Normal}>Normal</option>
-              <option value={Priority.High}>High</option>
-              <option value={Priority.Urgent}>Urgent</option>
-            </IrSelect>
+            <label className="ir-filter-label">
+              Priority <span className="ir-kbd-sm">Alt+I</span>
+            </label>
+            <IrRichSelect
+              options={PRIORITY_OPTIONS}
+              value={form.priority}
+              onChange={(value) => setForm((f) => ({ ...f, priority: value ?? Priority.Normal }))}
+              placeholder="Select..."
+              allowNull={false}
+            />
           </div>
         </div>
 
         <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
           <div className="ir-filter-group">
             <label className="ir-filter-label">Project</label>
-            <IrSelect
-              value={form.projectId ?? ''}
-              onChange={(value) => setForm((f) => ({ ...f, projectId: value || undefined }))}
-            >
-              <option value="">None</option>
-              {projects.map((proj) => (
-                <option key={proj.id} value={proj.id}>
-                  {proj.title}
-                </option>
-              ))}
-            </IrSelect>
+            <IrRichSelect
+              options={projectOptions}
+              value={form.projectId ?? null}
+              onChange={(value) => setForm((f) => ({ ...f, projectId: value ?? undefined }))}
+              placeholder="Select..."
+              nullOptionText="(No project)"
+            />
           </div>
 
           <div className="ir-filter-group">
-            <label className="ir-filter-label">Energy</label>
-            <IrSelect
-              value={form.energyLevel?.toString() ?? ''}
-              onChange={(value) => setForm((f) => ({ ...f, energyLevel: value ? parseInt(value) as EnergyLevel : undefined }))}
-            >
-              <option value="">Any</option>
-              <option value={EnergyLevel.Low}>Low</option>
-              <option value={EnergyLevel.Medium}>Medium</option>
-              <option value={EnergyLevel.High}>High</option>
-            </IrSelect>
+            <label className="ir-filter-label">
+              Energy <span className="ir-kbd-sm">Alt+E</span>
+            </label>
+            <IrRichSelect
+              options={ENERGY_OPTIONS}
+              value={form.energyLevel ?? null}
+              onChange={(value) => setForm((f) => ({ ...f, energyLevel: value ?? undefined }))}
+              placeholder="Select..."
+              nullOptionText="(No preference)"
+            />
           </div>
         </div>
 
         <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
           <div className="ir-filter-group">
-            <label className="ir-filter-label">Time</label>
-            <IrSelect
-              value={form.estimatedMinutes?.toString() ?? ''}
-              onChange={(value) => setForm((f) => ({ ...f, estimatedMinutes: value ? parseInt(value) : undefined }))}
-            >
-              <option value="">No estimate</option>
-              <option value="5">5 min</option>
-              <option value="15">15 min</option>
-              <option value="30">30 min</option>
-              <option value="60">1 hour</option>
-              <option value="120">2 hours</option>
-            </IrSelect>
+            <label className="ir-filter-label">
+              Time <span className="ir-kbd-sm">Alt+T</span>
+            </label>
+            <IrRichSelect
+              options={TIME_OPTIONS}
+              value={form.estimatedMinutes ?? null}
+              onChange={(value) => setForm((f) => ({ ...f, estimatedMinutes: value ?? undefined }))}
+              placeholder="Select..."
+              nullOptionText="(No estimate)"
+            />
           </div>
 
           {!isCreate && (
@@ -252,20 +283,26 @@ export function EditActionModal({
 
         <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
           <div className="ir-filter-group">
+            <label className="ir-filter-label">Start</label>
+            <IrDatePicker
+              value={form.startDate}
+              onChange={(date) => setForm((f) => ({ ...f, startDate: date }))}
+            />
+          </div>
+
+          <div className="ir-filter-group">
             <label className="ir-filter-label">Due</label>
-            <IrInput
-              type="date"
+            <IrDatePicker
               value={form.dueDate}
-              onChange={(value) => setForm((f) => ({ ...f, dueDate: value }))}
+              onChange={(date) => setForm((f) => ({ ...f, dueDate: date }))}
             />
           </div>
 
           <div className="ir-filter-group">
             <label className="ir-filter-label">Deadline</label>
-            <IrInput
-              type="date"
+            <IrDatePicker
               value={form.deadline}
-              onChange={(value) => setForm((f) => ({ ...f, deadline: value }))}
+              onChange={(date) => setForm((f) => ({ ...f, deadline: date }))}
             />
           </div>
         </div>
