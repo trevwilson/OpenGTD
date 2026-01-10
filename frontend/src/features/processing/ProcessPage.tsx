@@ -49,8 +49,8 @@ export function ProcessPage() {
   const [actionForm, setActionForm] = useState({
     title: '',
     description: '',
-    contextId: undefined as number | undefined,
-    projectId: undefined as number | undefined,
+    contextId: undefined as string | undefined,
+    projectId: undefined as string | undefined,
     priority: Priority.Normal,
     energyLevel: undefined as EnergyLevel | undefined,
     estimatedMinutes: undefined as number | undefined,
@@ -117,7 +117,7 @@ export function ProcessPage() {
   // Navigate to specific item ID if provided
   useEffect(() => {
     if (id && items.length > 0) {
-      const index = items.findIndex((item) => item.id === parseInt(id))
+      const index = items.findIndex((item) => item.id === id)
       if (index >= 0) {
         setCurrentIndex(index)
       }
@@ -386,8 +386,8 @@ export function ProcessPage() {
               <div className="ir-process-field">
                 <label className="ir-filter-label">Context</label>
                 <IrSelect
-                  value={actionForm.contextId?.toString() ?? ''}
-                  onChange={(value) => setActionForm((f) => ({ ...f, contextId: value ? parseInt(value) : undefined }))}
+                  value={actionForm.contextId ?? ''}
+                  onChange={(value) => setActionForm((f) => ({ ...f, contextId: value || undefined }))}
                 >
                   <option value="">None</option>
                   {contexts.map((ctx) => (
@@ -399,8 +399,8 @@ export function ProcessPage() {
               <div className="ir-process-field">
                 <label className="ir-filter-label">Project</label>
                 <IrSelect
-                  value={actionForm.projectId?.toString() ?? ''}
-                  onChange={(value) => setActionForm((f) => ({ ...f, projectId: value ? parseInt(value) : undefined }))}
+                  value={actionForm.projectId ?? ''}
+                  onChange={(value) => setActionForm((f) => ({ ...f, projectId: value || undefined }))}
                 >
                   <option value="">None</option>
                   {projects.map((proj) => (

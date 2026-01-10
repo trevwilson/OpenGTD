@@ -90,8 +90,8 @@ export function useCreateContext() {
           dto.displayName ?? null,
           dto.description ?? null,
           dto.icon ?? null,
-          dto.isActive ? 1 : 0,
-          dto.sortOrder ?? 0,
+          1, // isActive defaults to true for new contexts
+          0, // sortOrder defaults to 0
         ]
       )
       return { id, ...dto }

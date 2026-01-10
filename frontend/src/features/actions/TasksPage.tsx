@@ -50,7 +50,7 @@ export function TasksPage() {
   const [sortBy, setSortBy] = useState('priority')
   
   const [showEditModal, setShowEditModal] = useState(false)
-  const [editingActionId, setEditingActionId] = useState<number | null>(null)
+  const [editingActionId, setEditingActionId] = useState<string | null>(null)
 
   const { actions: allActions, isLoading } = useActions(filters)
   const { actions: activeActions } = useActions({ status: ActionItemStatus.Active })
@@ -116,7 +116,7 @@ export function TasksPage() {
   }
 
   const handleContextChange = (value: string) => {
-    setFilters((f) => ({ ...f, contextId: value ? parseInt(value) : undefined }))
+    setFilters((f) => ({ ...f, contextId: value || undefined }))
   }
 
   const handlePriorityChange = (value: string) => {
@@ -142,12 +142,12 @@ export function TasksPage() {
     setSearchText('')
   }
 
-  const handleComplete = async (id: number, e: React.MouseEvent) => {
+  const handleComplete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
     await completeAction.mutateAsync(id)
   }
 
-  const handleEdit = (id: number) => {
+  const handleEdit = (id: string) => {
     setEditingActionId(id)
     setShowEditModal(true)
   }
@@ -278,8 +278,8 @@ export function TasksPage() {
 
 interface ActionCardProps {
   action: ActionItemDto
-  onEdit: (id: number) => void
-  onComplete: (id: number, e: React.MouseEvent) => void
+  onEdit: (id: string) => void
+  onComplete: (id: string, e: React.MouseEvent) => void
 }
 
 function ActionCard({ action, onEdit, onComplete }: ActionCardProps) {

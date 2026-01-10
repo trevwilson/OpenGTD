@@ -44,7 +44,7 @@ export function NextActionsPage() {
   const [contextFilter, setContextFilter] = useState<string>('')
   const [searchText, setSearchText] = useState('')
   const [showEditModal, setShowEditModal] = useState(false)
-  const [editingActionId, setEditingActionId] = useState<number | null>(null)
+  const [editingActionId, setEditingActionId] = useState<string | null>(null)
 
   const filteredActions = useMemo(() => {
     let result = actions.filter((a) => a.isNextAction && !a.isBlocked)
@@ -70,12 +70,12 @@ export function NextActionsPage() {
     })
   }, [actions, contextFilter, searchText])
 
-  const handleComplete = async (id: number, e: React.MouseEvent) => {
+  const handleComplete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
     await completeAction.mutateAsync(id)
   }
 
-  const handleEdit = (id: number) => {
+  const handleEdit = (id: string) => {
     setEditingActionId(id)
     setShowEditModal(true)
   }
@@ -145,8 +145,8 @@ export function NextActionsPage() {
 
 interface NextActionCardProps {
   action: ActionItemDto
-  onEdit: (id: number) => void
-  onComplete: (id: number, e: React.MouseEvent) => void
+  onEdit: (id: string) => void
+  onComplete: (id: string, e: React.MouseEvent) => void
 }
 
 function NextActionCard({ action, onEdit, onComplete }: NextActionCardProps) {

@@ -72,11 +72,11 @@ export function InboxPage() {
     )
   }, [items, searchText])
 
-  const handleProcess = (id: number) => {
+  const handleProcess = (id: string) => {
     navigate(`/process/${id}`)
   }
 
-  const handleDelete = async (id: number, e: React.MouseEvent) => {
+  const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
     if (confirm('Delete this inbox item?')) {
       await deleteItem.mutateAsync(id)
@@ -152,8 +152,8 @@ export function InboxPage() {
 
 interface InboxCardProps {
   item: InboxItemDto
-  onProcess: (id: number) => void
-  onDelete: (id: number, e: React.MouseEvent) => void
+  onProcess: (id: string) => void
+  onDelete: (id: string, e: React.MouseEvent) => void
 }
 
 function InboxCard({ item, onProcess, onDelete }: InboxCardProps) {

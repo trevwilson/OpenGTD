@@ -50,7 +50,7 @@ export function QuickCaptureInput({
 
   // Get display name for context
   const getContextDisplayName = useCallback(
-    (contextId: number) => {
+    (contextId: string) => {
       const context = contexts.find((c) => c.id === contextId)
       return context?.displayName?.replace(/^@/, '') ?? 'Unknown'
     },
@@ -59,7 +59,7 @@ export function QuickCaptureInput({
 
   // Get project name
   const getProjectName = useCallback(
-    (projectId: number) => {
+    (projectId: string) => {
       const project = projects.find((p) => p.id === projectId)
       return project?.title ?? 'Unknown'
     },

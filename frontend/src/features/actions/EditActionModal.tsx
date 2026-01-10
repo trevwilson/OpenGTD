@@ -17,10 +17,10 @@ import type { CreateActionItemDto, UpdateActionItemDto } from '@/types'
 interface EditActionModalProps {
   show: boolean
   onClose: () => void
-  actionId: number | null
+  actionId: string | null
   defaultIsNextAction?: boolean
-  defaultProjectId?: number
-  defaultContextId?: number
+  defaultProjectId?: string
+  defaultContextId?: string
 }
 
 export function EditActionModal({
@@ -32,7 +32,7 @@ export function EditActionModal({
   defaultContextId,
 }: EditActionModalProps) {
   const isCreate = actionId === null
-  const { action } = useAction(actionId ?? 0)
+  const { action } = useAction(actionId ?? '')
   const { contexts } = useContexts(true)
   const { projects } = useActiveProjects()
   const createAction = useCreateAction()
@@ -159,8 +159,8 @@ export function EditActionModal({
           <div className="ir-filter-group">
             <label className="ir-filter-label">Context</label>
             <IrSelect
-              value={form.contextId?.toString() ?? ''}
-              onChange={(value) => setForm((f) => ({ ...f, contextId: value ? parseInt(value) : undefined }))}
+              value={form.contextId ?? ''}
+              onChange={(value) => setForm((f) => ({ ...f, contextId: value || undefined }))}
             >
               <option value="">None</option>
               {contexts.map((ctx) => (
@@ -174,8 +174,8 @@ export function EditActionModal({
           <div className="ir-filter-group">
             <label className="ir-filter-label">Project</label>
             <IrSelect
-              value={form.projectId?.toString() ?? ''}
-              onChange={(value) => setForm((f) => ({ ...f, projectId: value ? parseInt(value) : undefined }))}
+              value={form.projectId ?? ''}
+              onChange={(value) => setForm((f) => ({ ...f, projectId: value || undefined }))}
             >
               <option value="">None</option>
               {projects.map((proj) => (

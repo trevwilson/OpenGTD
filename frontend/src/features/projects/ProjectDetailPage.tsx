@@ -41,19 +41,19 @@ function getStatusVariant(status: ProjectStatus): 'success' | 'warning' | 'neutr
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const projectId = parseInt(id ?? '0')
+  const projectId = id ?? ''
   const { project, isLoading } = useProject(projectId)
   const completeAction = useCompleteAction()
 
   const [showEditModal, setShowEditModal] = useState(false)
-  const [editingActionId, setEditingActionId] = useState<number | null>(null)
+  const [editingActionId, setEditingActionId] = useState<string | null>(null)
 
-  const handleComplete = async (actionId: number, e: React.MouseEvent) => {
+  const handleComplete = async (actionId: string, e: React.MouseEvent) => {
     e.stopPropagation()
     await completeAction.mutateAsync(actionId)
   }
 
-  const handleEdit = (actionId: number) => {
+  const handleEdit = (actionId: string) => {
     setEditingActionId(actionId)
     setShowEditModal(true)
   }
@@ -215,8 +215,8 @@ export function ProjectDetailPage() {
 
 interface ActionCardProps {
   action: ActionItemDto
-  onEdit: (id: number) => void
-  onComplete: (id: number, e: React.MouseEvent) => void
+  onEdit: (id: string) => void
+  onComplete: (id: string, e: React.MouseEvent) => void
 }
 
 function ActionCard({ action, onEdit, onComplete }: ActionCardProps) {

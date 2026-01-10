@@ -8,8 +8,6 @@ import type {
   ActionItemStatus,
 } from '@/types'
 
-const API_URL = '/api/actions'
-
 interface ActionItemRow {
   id: string
   title: string

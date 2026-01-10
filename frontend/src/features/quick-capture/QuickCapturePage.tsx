@@ -42,12 +42,12 @@ export function QuickCapturePage() {
     )
   }, [parseResult])
 
-  const getContextDisplayName = (contextId: number) => {
+  const getContextDisplayName = (contextId: string) => {
     const context = contexts.find((c) => c.id === contextId)
     return context?.displayName?.replace(/^@/, '') ?? 'Unknown'
   }
 
-  const getProjectName = (projectId: number) => {
+  const getProjectName = (projectId: string) => {
     const project = projects.find((p) => p.id === projectId)
     return project?.title ?? 'Unknown'
   }

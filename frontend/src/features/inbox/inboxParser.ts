@@ -12,8 +12,8 @@ export interface ParseResult {
   contextHint?: string
   projectHint?: string
   // Resolved IDs - only when contexts/projects provided for lookup
-  contextId?: number
-  projectId?: number
+  contextId?: string
+  projectId?: string
   pendingProjectName?: string
   priority?: Priority
   energyLevel?: EnergyLevel
@@ -136,10 +136,10 @@ function extractNewProject(text: string): [string | undefined, string] {
 
 function extractContext(
   text: string,
-  contextLookup?: Map<string, number>
-): [string | undefined, number | undefined, string] {
+  contextLookup?: Map<string, string>
+): [string | undefined, string | undefined, string] {
   let foundHint: string | undefined
-  let foundId: number | undefined
+  let foundId: string | undefined
   let workingText = text
 
   // Find all matches, process in reverse to maintain indices
@@ -172,10 +172,10 @@ function extractContext(
 
 function extractProject(
   text: string,
-  projectLookup?: Map<string, number>
-): [string | undefined, number | undefined, string] {
+  projectLookup?: Map<string, string>
+): [string | undefined, string | undefined, string] {
   let foundHint: string | undefined
-  let foundId: number | undefined
+  let foundId: string | undefined
   let workingText = text
 
   const matches = [...text.matchAll(PROJECT_PATTERN)].reverse()

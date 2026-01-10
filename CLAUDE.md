@@ -15,23 +15,19 @@ This GTD app aims to be a **universal inbox** - a frictionless capture point for
 
 ### External Library Documentation
 
-When implementing features using external libraries (React components, NuGet packages, npm packages, etc.), use Context7 MCP to check current documentation before writing code. Training data may be outdated.
+Use the Context7 MCP to check current library documentation before writing code. Training data may be outdated.
 
 ### Bead Workflow
 
-Don't close a bead (used for task tracking) until just before you commit the changes that complete it. This ensures user approval that the required work is actually done.
+Use beads (bd) for task tracking. Don't close a bead (used for task tracking) until after you commit the changes that complete it. This ensures user approval that the required work is actually done.
 
 ### "Owner vs Consumer" Principle
 
 When deciding where code lives, identify the owner (the authority that produces, manages, or is the source of truth) versus consumers. Code always lives with its owner. Consumers import/reference/subscribe to it.
 
-### Hot Reload
+### LSP Usage
 
-Both frontend and backend support hot reload:
-- **Backend**: `dotnet watch run` recompiles on C# changes
-- **Frontend**: Vite HMR updates React components instantly
-
-Use F5 in VS Code to start both with hot reload enabled.
+Prefer LSP tools over searching/grepping or reading large chunks of files when they offer the functionality you need.
 
 ### Local Development
 
