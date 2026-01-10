@@ -2,6 +2,8 @@ import { useState, useRef, type ChangeEvent } from 'react'
 import { IrPageWrapper, IrHeader, IrButton, IrAlert, IrSpinner } from '@/components/ir'
 import {
   useDatabaseStats,
+  useLocalDatabaseStats,
+  useSyncStatus,
   useSeedDatabase,
   useClearDatabase,
   useResetAndSeed,
@@ -11,7 +13,9 @@ import {
 } from './useAdmin'
 
 export function AdminPage() {
-  const { stats, isLoading, refetch } = useDatabaseStats()
+  const { stats: backendStats, isLoading: backendLoading, refetch } = useDatabaseStats()
+  const { stats: localStats, isLoading: localLoading } = useLocalDatabaseStats()
+  const syncStatus = useSyncStatus()
   const seedMutation = useSeedDatabase()
   const clearMutation = useClearDatabase()
   const resetMutation = useResetAndSeed()
@@ -97,7 +101,7 @@ export function AdminPage() {
     <IrPageWrapper>
       <IrHeader title="Seed Data Management" subtitle="Manage test data for development and manual testing" />
 
-      {isLoading ? (
+      {backendLoading && localLoading ? (
         <div className="ir-loading">
           <IrSpinner />
           <span className="ir-loading-text">Loading database statistics...</span>
@@ -115,6 +119,76 @@ export function AdminPage() {
             </div>
           )}
 
+          {/* Sync Status */}
+          <div className="ir-section">
+            <h2 className="ir-section-title">Sync Status</h2>
+            <div className="ir-admin-stats">
+              <div className="ir-admin-stat">
+                <div className="ir-admin-stat-label">Connection</div>
+                <div
+                  className="ir-admin-stat-value"
+                  style={{
+                    color: syncStatus.connected
+                      ? 'var(--ir-success)'
+                      : syncStatus.connecting
+                        ? 'var(--ir-warning)'
+                        : 'var(--ir-danger)',
+                  }}
+                >
+                  {syncStatus.connected ? 'Connected' : syncStatus.connecting ? 'Connecting...' : 'Disconnected'}
+                </div>
+              </div>
+              <div className="ir-admin-stat">
+                <div className="ir-admin-stat-label">Sync State</div>
+                <div className="ir-admin-stat-value">
+                  {syncStatus.downloading ? 'Downloading' : syncStatus.uploading ? 'Uploading' : 'Idle'}
+                </div>
+                <div className="ir-admin-stat-sub">
+                  {syncStatus.hasSynced === undefined
+                    ? 'Loading...'
+                    : syncStatus.hasSynced
+                      ? 'Initial sync complete'
+                      : 'Never synced'}
+                </div>
+              </div>
+              <div className="ir-admin-stat">
+                <div className="ir-admin-stat-label">Last Sync</div>
+                <div className="ir-admin-stat-value">
+                  {syncStatus.lastSyncedAt ? syncStatus.lastSyncedAt.toLocaleTimeString() : 'Never'}
+                </div>
+                <div className="ir-admin-stat-sub">
+                  {syncStatus.lastSyncedAt ? syncStatus.lastSyncedAt.toLocaleDateString() : '-'}
+                </div>
+              </div>
+              <div className="ir-admin-stat">
+                <div className="ir-admin-stat-label">Pending Uploads</div>
+                <div
+                  className="ir-admin-stat-value"
+                  style={{ color: syncStatus.pendingUploads > 0 ? 'var(--ir-warning)' : undefined }}
+                >
+                  {syncStatus.pendingUploads}
+                </div>
+                <div className="ir-admin-stat-sub">local changes to push</div>
+              </div>
+            </div>
+
+            {/* Sync Errors */}
+            {(syncStatus.downloadError || syncStatus.uploadError) && (
+              <div style={{ marginTop: '1rem' }}>
+                {syncStatus.downloadError && (
+                  <IrAlert variant="danger" title="Download Error">
+                    {syncStatus.downloadError}
+                  </IrAlert>
+                )}
+                {syncStatus.uploadError && (
+                  <IrAlert variant="danger" title="Upload Error">
+                    {syncStatus.uploadError}
+                  </IrAlert>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Database Statistics */}
           <div className="ir-section">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
@@ -122,38 +196,79 @@ export function AdminPage() {
                 Current Database Statistics
               </h2>
               <IrButton variant="ghost" size="small" onClick={() => refetch()}>
-                Refresh
+                Refresh Backend
               </IrButton>
             </div>
-            <div className="ir-admin-stats">
+
+            {/* Local (PowerSync) Stats */}
+            <h3 style={{ color: 'var(--ir-text)', fontSize: '0.875rem', marginBottom: '0.5rem', fontWeight: 500 }}>
+              Local (PowerSync SQLite)
+            </h3>
+            <div className="ir-admin-stats" style={{ marginBottom: '1.5rem' }}>
               <div className="ir-admin-stat">
                 <div className="ir-admin-stat-label">Inbox Items</div>
-                <div className="ir-admin-stat-value">{stats?.inboxItems ?? 0}</div>
-                <div className="ir-admin-stat-sub">{stats?.unprocessedInboxItems ?? 0} unprocessed</div>
+                <div className="ir-admin-stat-value">{localStats?.inboxItems ?? 0}</div>
+                <div className="ir-admin-stat-sub">{localStats?.unprocessedInboxItems ?? 0} unprocessed</div>
               </div>
               <div className="ir-admin-stat">
                 <div className="ir-admin-stat-label">Projects</div>
-                <div className="ir-admin-stat-value">{stats?.projects ?? 0}</div>
-                <div className="ir-admin-stat-sub">{stats?.activeProjects ?? 0} active</div>
+                <div className="ir-admin-stat-value">{localStats?.projects ?? 0}</div>
+                <div className="ir-admin-stat-sub">{localStats?.activeProjects ?? 0} active</div>
               </div>
               <div className="ir-admin-stat">
                 <div className="ir-admin-stat-label">Action Items</div>
-                <div className="ir-admin-stat-value">{stats?.actionItems ?? 0}</div>
+                <div className="ir-admin-stat-value">{localStats?.actionItems ?? 0}</div>
                 <div className="ir-admin-stat-sub">
-                  {stats?.activeActions ?? 0} active, {stats?.nextActions ?? 0} next
+                  {localStats?.activeActions ?? 0} active, {localStats?.nextActions ?? 0} next
                 </div>
               </div>
               <div className="ir-admin-stat">
                 <div className="ir-admin-stat-label">Someday/Maybe</div>
-                <div className="ir-admin-stat-value">{stats?.somedayMaybeItems ?? 0}</div>
+                <div className="ir-admin-stat-value">{localStats?.somedayMaybeItems ?? 0}</div>
               </div>
               <div className="ir-admin-stat">
                 <div className="ir-admin-stat-label">References</div>
-                <div className="ir-admin-stat-value">{stats?.referenceItems ?? 0}</div>
+                <div className="ir-admin-stat-value">{localStats?.referenceItems ?? 0}</div>
               </div>
               <div className="ir-admin-stat">
                 <div className="ir-admin-stat-label">Tags</div>
-                <div className="ir-admin-stat-value">{stats?.tags ?? 0}</div>
+                <div className="ir-admin-stat-value">{localStats?.tags ?? 0}</div>
+              </div>
+            </div>
+
+            {/* Backend (PostgreSQL) Stats */}
+            <h3 style={{ color: 'var(--ir-muted)', fontSize: '0.875rem', marginBottom: '0.5rem', fontWeight: 500 }}>
+              Backend (PostgreSQL)
+            </h3>
+            <div className="ir-admin-stats">
+              <div className="ir-admin-stat">
+                <div className="ir-admin-stat-label">Inbox Items</div>
+                <div className="ir-admin-stat-value">{backendStats?.inboxItems ?? 0}</div>
+                <div className="ir-admin-stat-sub">{backendStats?.unprocessedInboxItems ?? 0} unprocessed</div>
+              </div>
+              <div className="ir-admin-stat">
+                <div className="ir-admin-stat-label">Projects</div>
+                <div className="ir-admin-stat-value">{backendStats?.projects ?? 0}</div>
+                <div className="ir-admin-stat-sub">{backendStats?.activeProjects ?? 0} active</div>
+              </div>
+              <div className="ir-admin-stat">
+                <div className="ir-admin-stat-label">Action Items</div>
+                <div className="ir-admin-stat-value">{backendStats?.actionItems ?? 0}</div>
+                <div className="ir-admin-stat-sub">
+                  {backendStats?.activeActions ?? 0} active, {backendStats?.nextActions ?? 0} next
+                </div>
+              </div>
+              <div className="ir-admin-stat">
+                <div className="ir-admin-stat-label">Someday/Maybe</div>
+                <div className="ir-admin-stat-value">{backendStats?.somedayMaybeItems ?? 0}</div>
+              </div>
+              <div className="ir-admin-stat">
+                <div className="ir-admin-stat-label">References</div>
+                <div className="ir-admin-stat-value">{backendStats?.referenceItems ?? 0}</div>
+              </div>
+              <div className="ir-admin-stat">
+                <div className="ir-admin-stat-label">Tags</div>
+                <div className="ir-admin-stat-value">{backendStats?.tags ?? 0}</div>
               </div>
             </div>
           </div>

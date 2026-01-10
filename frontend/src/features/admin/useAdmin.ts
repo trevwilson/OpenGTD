@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
+import { useQuery as usePowerSyncQuery, useStatus, usePowerSync } from '@powersync/react'
 
 const API_URL = '/api/admin'
 
@@ -49,6 +50,122 @@ export function useDatabaseStats() {
     isLoading,
     error,
     refetch,
+  }
+}
+
+// Status enum values from backend
+const PROJECT_STATUS_ACTIVE = 0
+const ACTION_STATUS_ACTIVE = 0
+
+/**
+ * Hook to fetch database statistics from local PowerSync database.
+ * Returns reactive counts that update when sync occurs.
+ */
+export function useLocalDatabaseStats() {
+  const { data, isLoading, error } = usePowerSyncQuery<{
+    inboxItems: number
+    projects: number
+    activeProjects: number
+    actionItems: number
+    activeActions: number
+    nextActions: number
+    somedayMaybeItems: number
+    referenceItems: number
+    tags: number
+    taskDependencies: number
+  }>(`
+    SELECT
+      (SELECT COUNT(*) FROM InboxItems) as inboxItems,
+      (SELECT COUNT(*) FROM Projects) as projects,
+      (SELECT COUNT(*) FROM Projects WHERE status = ${PROJECT_STATUS_ACTIVE}) as activeProjects,
+      (SELECT COUNT(*) FROM ActionItems) as actionItems,
+      (SELECT COUNT(*) FROM ActionItems WHERE status = ${ACTION_STATUS_ACTIVE}) as activeActions,
+      (SELECT COUNT(*) FROM ActionItems WHERE isNextAction = 1 AND status = ${ACTION_STATUS_ACTIVE}) as nextActions,
+      (SELECT COUNT(*) FROM SomedayMaybeItems) as somedayMaybeItems,
+      (SELECT COUNT(*) FROM ReferenceItems) as referenceItems,
+      (SELECT COUNT(*) FROM Tags) as tags,
+      (SELECT COUNT(*) FROM TaskDependencies) as taskDependencies
+  `)
+
+  const row = data?.[0]
+  const stats: DatabaseStats | null = row
+    ? {
+        inboxItems: row.inboxItems,
+        unprocessedInboxItems: row.inboxItems, // All inbox items are unprocessed
+        projects: row.projects,
+        activeProjects: row.activeProjects,
+        actionItems: row.actionItems,
+        activeActions: row.activeActions,
+        nextActions: row.nextActions,
+        somedayMaybeItems: row.somedayMaybeItems,
+        referenceItems: row.referenceItems,
+        tags: row.tags,
+        taskDependencies: row.taskDependencies,
+      }
+    : null
+
+  return {
+    stats,
+    isLoading,
+    error: error ? new Error(String(error)) : null,
+  }
+}
+
+export interface SyncStatusInfo {
+  connected: boolean
+  connecting: boolean
+  hasSynced: boolean | undefined
+  lastSyncedAt: Date | undefined
+  downloading: boolean
+  uploading: boolean
+  downloadError: string | undefined
+  uploadError: string | undefined
+  pendingUploads: number
+}
+
+/**
+ * Hook to get PowerSync sync status information.
+ * Provides connection status, sync state, errors, and pending upload count.
+ */
+export function useSyncStatus(): SyncStatusInfo {
+  const status = useStatus()
+  const db = usePowerSync()
+  const [pendingUploads, setPendingUploads] = useState(0)
+
+  // Check for pending uploads periodically
+  useEffect(() => {
+    let mounted = true
+
+    async function checkPending() {
+      try {
+        const batch = await db.getCrudBatch(1000)
+        if (mounted) {
+          setPendingUploads(batch?.crud?.length ?? 0)
+        }
+      } catch {
+        // Ignore errors - just means we can't check pending count
+      }
+    }
+
+    checkPending()
+    const interval = setInterval(checkPending, 2000)
+
+    return () => {
+      mounted = false
+      clearInterval(interval)
+    }
+  }, [db])
+
+  return {
+    connected: status.connected,
+    connecting: status.connecting,
+    hasSynced: status.hasSynced,
+    lastSyncedAt: status.lastSyncedAt,
+    downloading: status.dataFlowStatus.downloading ?? false,
+    uploading: status.dataFlowStatus.uploading ?? false,
+    downloadError: status.dataFlowStatus.downloadError?.message,
+    uploadError: status.dataFlowStatus.uploadError?.message,
+    pendingUploads,
   }
 }
 
