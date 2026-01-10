@@ -17,6 +17,7 @@ import { useInboxItems, useDeleteInboxItem } from '@/features/inbox'
 import { useCreateAction } from '@/features/actions'
 import { useCreateProject, useActiveProjects } from '@/features/projects'
 import { useContexts } from '@/features/contexts'
+import { AttachmentList, useInboxAttachments } from '@/features/attachments'
 import { ProcessingDestination, Priority, EnergyLevel } from '@/types'
 import type { CreateActionItemDto, CreateProjectDto } from '@/types'
 import { useInboxParser } from '@/features/inbox'
@@ -68,6 +69,9 @@ export function ProcessPage() {
 
   // Get current item
   const currentItem = items[currentIndex]
+
+  // Get attachments for current item
+  const { attachments } = useInboxAttachments(currentItem?.id)
 
   // Parse inline syntax from title
   const parsed = useInboxParser(currentItem?.title ?? '')
@@ -316,6 +320,13 @@ export function ProcessPage() {
         {currentItem.description && (
           <p className="ir-process-item-description">{currentItem.description}</p>
         )}
+
+        <AttachmentList
+          attachments={attachments}
+          label="Attachments"
+          inboxItemId={currentItem.id}
+          showEmpty={false}
+        />
       </div>
 
       {/* Destination Selection */}

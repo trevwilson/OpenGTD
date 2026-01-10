@@ -1,5 +1,6 @@
 using GTDApp.Features.Actions;
 using GTDApp.Features.Admin;
+using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
@@ -42,5 +43,8 @@ public static class ApiEndpoints
 
         // Admin (seed data)
         api.MapAdminEndpoints();
+
+        // Attachments
+        api.MapAttachmentEndpoints();
     }
 }

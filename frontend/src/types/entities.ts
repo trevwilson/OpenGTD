@@ -220,3 +220,15 @@ export interface ActionFilterDto {
   showBlocked?: boolean
   searchTerm?: string
 }
+
+// Attachments
+export interface AttachmentDto {
+  id: string
+  fileName: string
+  filePath: string
+  type: string
+  mimeType?: string
+  fileSize?: number
+  notes?: string
+  createdAt: string
+}
