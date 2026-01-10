@@ -22,8 +22,10 @@ import { useCreateAction } from '@/features/actions'
 import { useCreateProject, useActiveProjects } from '@/features/projects'
 import { useContexts } from '@/features/contexts'
 import { AttachmentList, useInboxAttachments } from '@/features/attachments'
+import { useCreateReferenceItem } from '@/features/reference'
+import { useCreateSomedayMaybeItem } from '@/features/someday-maybe'
 import { ProcessingDestination, Priority, EnergyLevel, InboxItemType } from '@/types'
-import type { CreateActionItemDto, CreateProjectDto } from '@/types'
+import type { CreateActionItemDto, CreateProjectDto, CreateReferenceItemDto, CreateSomedayMaybeItemDto } from '@/types'
 import { useInboxParser } from '@/features/inbox'
 
 const TIME_OPTIONS: IrRichSelectOption<number>[] = [
@@ -74,6 +76,8 @@ export function ProcessPage() {
   const deleteInbox = useDeleteInboxItem()
   const createAction = useCreateAction()
   const createProject = useCreateProject()
+  const createReference = useCreateReferenceItem()
+  const createSomedayMaybe = useCreateSomedayMaybeItem()
 
   const [currentIndex, setCurrentIndex] = useState(0)
   const [destination, setDestination] = useState<ProcessingDestination | null>(ProcessingDestination.Action)
@@ -106,6 +110,22 @@ export function ProcessPage() {
     deadline: null as Date | null,
   })
 
+  // Reference form state
+  const [referenceForm, setReferenceForm] = useState({
+    title: '',
+    description: '',
+    filePath: '',
+    tags: [] as string[],
+  })
+
+  // Someday/Maybe form state
+  const [somedayForm, setSomedayForm] = useState({
+    title: '',
+    description: '',
+    category: '',
+    reviewDate: null as Date | null,
+  })
+
   // Component refs for keyboard shortcuts
   const contextRef = useRef<IrRichSelectHandle>(null)
   const projectRef = useRef<IrRichSelectHandle>(null)
@@ -118,6 +138,10 @@ export function ProcessPage() {
   const projectDeadlineRef = useRef<IrDatePickerHandle>(null)
   const titleRef = useRef<IrInlineTextHandle>(null)
   const descriptionRef = useRef<HTMLTextAreaElement>(null)
+  const filePathRef = useRef<HTMLInputElement>(null)
+  const tagsRef = useRef<HTMLInputElement>(null)
+  const desiredOutcomeRef = useRef<HTMLInputElement>(null)
+  const initialActionRef = useRef<HTMLInputElement>(null)
 
   // Editing state
   const [isEditingDescription, setIsEditingDescription] = useState(false)
@@ -177,6 +201,18 @@ export function ProcessPage() {
       desiredOutcome: '',
       priority: Priority.Normal,
       initialActionTitle: '',
+    })
+    setReferenceForm({
+      title: parsed.cleanedTitle || currentItem.title,
+      description: currentItem.description ?? '',
+      filePath: currentItem.sourcePath ?? '',
+      tags: [],
+    })
+    setSomedayForm({
+      title: parsed.cleanedTitle || currentItem.title,
+      description: currentItem.description ?? '',
+      category: '',
+      reviewDate: null,
     })
     // Auto-select destination from inline hint or backend suggestion
     if (parsed.destination !== undefined) {
@@ -351,6 +387,42 @@ export function ProcessPage() {
               projectDeadlineRef.current?.open()
             }
             break
+
+          // Alt+R: File Path (Reference)
+          case 'r':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Reference) {
+              closeAllDropdowns()
+              filePathRef.current?.focus()
+            }
+            break
+
+          // Alt+G: Tags (Reference)
+          case 'g':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Reference) {
+              closeAllDropdowns()
+              tagsRef.current?.focus()
+            }
+            break
+
+          // Alt+W: What (Desired Outcome for Project)
+          case 'w':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Project) {
+              closeAllDropdowns()
+              desiredOutcomeRef.current?.focus()
+            }
+            break
+
+          // Alt+F: First Action (Project)
+          case 'f':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Project) {
+              closeAllDropdowns()
+              initialActionRef.current?.focus()
+            }
+            break
         }
       }
     }
@@ -398,10 +470,26 @@ export function ProcessPage() {
           await createProject.mutateAsync(dto)
           break
         }
-        case ProcessingDestination.Reference:
-        case ProcessingDestination.SomedayMaybe:
-          // TODO: Implement in Phase 6
+        case ProcessingDestination.Reference: {
+          const dto: CreateReferenceItemDto = {
+            title: referenceForm.title,
+            description: referenceForm.description || undefined,
+            filePath: referenceForm.filePath || undefined,
+            tags: referenceForm.tags.length > 0 ? referenceForm.tags : undefined,
+          }
+          await createReference.mutateAsync(dto)
           break
+        }
+        case ProcessingDestination.SomedayMaybe: {
+          const dto: CreateSomedayMaybeItemDto = {
+            title: somedayForm.title,
+            description: somedayForm.description || undefined,
+            category: somedayForm.category || undefined,
+            reviewDate: somedayForm.reviewDate?.toISOString(),
+          }
+          await createSomedayMaybe.mutateAsync(dto)
+          break
+        }
         case ProcessingDestination.Trash:
           // Just delete
           break
@@ -495,10 +583,13 @@ export function ProcessPage() {
           value={actionForm.title}
           size="title"
           placeholder="Enter title..."
+          keyboardHint="Alt+H"
           onChange={(value) => {
-            // Sync title to both action and project forms
+            // Sync title to all destination forms
             setActionForm((f) => ({ ...f, title: value }))
             setProjectForm((f) => ({ ...f, title: value }))
+            setReferenceForm((f) => ({ ...f, title: value }))
+            setSomedayForm((f) => ({ ...f, title: value }))
           }}
         />
 
@@ -731,8 +822,11 @@ export function ProcessPage() {
               </div>
 
               <div className="ir-process-field ir-process-field-full">
-                <label className="ir-filter-label">Desired Outcome</label>
+                <label className="ir-filter-label">
+                  Desired Outcome <span className="ir-kbd-sm">Alt+W</span>
+                </label>
                 <IrInput
+                  ref={desiredOutcomeRef}
                   value={projectForm.desiredOutcome}
                   onChange={(value) => setProjectForm((f) => ({ ...f, desiredOutcome: value }))}
                   placeholder="What does done look like?"
@@ -740,8 +834,11 @@ export function ProcessPage() {
               </div>
 
               <div className="ir-process-field ir-process-field-full">
-                <label className="ir-filter-label">First Next Action</label>
+                <label className="ir-filter-label">
+                  First Next Action <span className="ir-kbd-sm">Alt+F</span>
+                </label>
                 <IrInput
+                  ref={initialActionRef}
                   value={projectForm.initialActionTitle}
                   onChange={(value) => setProjectForm((f) => ({ ...f, initialActionTitle: value }))}
                   placeholder="What's the very first physical action?"
@@ -768,6 +865,55 @@ export function ProcessPage() {
           </div>
         )}
 
+        {/* Reference Details */}
+        {destination === ProcessingDestination.Reference && (
+          <div className="ir-process-section">
+            <div className="ir-process-section-label">REFERENCE DETAILS</div>
+            {/* Description (full width, editable) */}
+            <div className="ir-process-field ir-process-field-full" style={{ marginBottom: '1rem' }}>
+              <label className="ir-filter-label">
+                Description <span className="ir-kbd-sm">Alt+D</span>
+              </label>
+              <textarea
+                className="ir-input ir-input-sm"
+                rows={3}
+                placeholder="Add notes or details..."
+                value={referenceForm.description}
+                onChange={(e) => setReferenceForm((f) => ({ ...f, description: e.target.value }))}
+              />
+            </div>
+
+            <div className="ir-process-fields ir-process-fields-wide">
+              <div className="ir-process-field ir-process-field-full">
+                <label className="ir-filter-label">
+                  File Path / URL <span className="ir-kbd-sm">Alt+R</span>
+                </label>
+                <IrInput
+                  ref={filePathRef}
+                  value={referenceForm.filePath}
+                  onChange={(value) => setReferenceForm((f) => ({ ...f, filePath: value }))}
+                  placeholder="Path to file or URL..."
+                />
+              </div>
+
+              <div className="ir-process-field ir-process-field-full">
+                <label className="ir-filter-label">
+                  Tags <span className="ir-kbd-sm">Alt+G</span>
+                </label>
+                <IrInput
+                  ref={tagsRef}
+                  value={referenceForm.tags.join(', ')}
+                  onChange={(value) => setReferenceForm((f) => ({
+                    ...f,
+                    tags: value ? value.split(',').map(t => t.trim()).filter(Boolean) : []
+                  }))}
+                  placeholder="Add tags (comma-separated)..."
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Footer */}
         <div className="ir-process-footer">
           <div className="ir-process-footer-left">
@@ -775,7 +921,7 @@ export function ProcessPage() {
               <IrCheckbox
                 checked={actionForm.isNextAction}
                 onChange={(checked) => setActionForm((f) => ({ ...f, isNextAction: checked }))}
-                label="Next Action (Alt+N)"
+                label={<>Next Action <span className="ir-kbd-sm">Alt+N</span></>}
               />
             )}
           </div>
@@ -827,6 +973,10 @@ export function ProcessPage() {
             <div className="ir-help-row"><span className="ir-kbd">Alt+U</span> Due date</div>
             <div className="ir-help-row"><span className="ir-kbd">Alt+S</span> Start date</div>
             <div className="ir-help-row"><span className="ir-kbd">Alt+L</span> Deadline</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+R</span> File Path / URL</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+G</span> Tags</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+W</span> Desired Outcome</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+F</span> First Action</div>
           </div>
           <div className="ir-help-section">
             <h4>Actions</h4>

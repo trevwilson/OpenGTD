@@ -37,6 +37,10 @@ export const router = createHashRouter([
         element: <ProcessPage />,
       },
       {
+        path: 'process/:id',
+        element: <ProcessPage />,
+      },
+      {
         path: 'next-actions',
         element: <NextActionsPage />,
       },

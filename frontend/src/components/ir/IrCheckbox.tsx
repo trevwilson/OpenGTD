@@ -1,10 +1,10 @@
-import { type InputHTMLAttributes, forwardRef, useCallback } from 'react'
+import { type InputHTMLAttributes, type ReactNode, forwardRef, useCallback } from 'react'
 import { clsx } from 'clsx'
 
 interface IrCheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'type'> {
   checked?: boolean
   onChange?: (checked: boolean) => void
-  label?: string
+  label?: ReactNode
 }
 
 export const IrCheckbox = forwardRef<HTMLInputElement, IrCheckboxProps>(

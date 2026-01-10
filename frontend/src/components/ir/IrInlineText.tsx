@@ -22,6 +22,7 @@ interface IrInlineTextProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChan
   value?: string
   placeholder?: string
   size?: IrInlineTextSize
+  keyboardHint?: string
   onChange?: (value: string) => void
   onBlur?: () => void
 }
@@ -31,6 +32,7 @@ export const IrInlineText = forwardRef(function IrInlineText(
     value = '',
     placeholder = 'Click to edit...',
     size = 'default',
+    keyboardHint,
     className,
     onChange,
     onBlur,
@@ -126,6 +128,7 @@ export const IrInlineText = forwardRef(function IrInlineText(
         <span className="ir-inline-text-placeholder">{placeholder}</span>
       )}
       <span className="ir-inline-text-hints">
+        {keyboardHint && <span className="ir-kbd-sm">{keyboardHint}</span>}
         <Pencil className="ir-inline-text-pencil" width={14} height={14} />
       </span>
     </div>
