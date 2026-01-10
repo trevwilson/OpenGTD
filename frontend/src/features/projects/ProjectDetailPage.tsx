@@ -15,6 +15,7 @@ import {
 import { EditActionModal } from '@/features/actions/EditActionModal'
 import { useProject, useUpdateProject } from './useProjects'
 import { useCompleteAction, useToggleNextAction } from '@/features/actions'
+import { AttachmentList, useProjectAttachments } from '@/features/attachments'
 import { ProjectStatus, ActionItemStatus, EnergyLevel } from '@/types'
 import type { ActionItemDto } from '@/types'
 
@@ -31,6 +32,7 @@ export function ProjectDetailPage() {
   const navigate = useNavigate()
   const projectId = id ?? ''
   const { project, isLoading } = useProject(projectId)
+  const { attachments } = useProjectAttachments(projectId || undefined)
   const completeAction = useCompleteAction()
   const toggleNextAction = useToggleNextAction()
   const updateProject = useUpdateProject()
@@ -151,6 +153,13 @@ export function ProjectDetailPage() {
           </div>
           <span className="ir-text-muted">{progressPercentage}%</span>
         </div>
+
+        <AttachmentList
+          attachments={attachments}
+          label="Attachments"
+          projectId={projectId}
+          showEmpty={false}
+        />
       </div>
 
       {activeActions.length > 0 && (

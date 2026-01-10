@@ -11,6 +11,7 @@ import {
 import { useAction, useCreateAction, useUpdateAction } from './useActions'
 import { useContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
+import { AttachmentList, useActionAttachments } from '@/features/attachments'
 import { Priority, EnergyLevel, ActionItemStatus } from '@/types'
 import type { CreateActionItemDto, UpdateActionItemDto } from '@/types'
 
@@ -33,6 +34,7 @@ export function EditActionModal({
 }: EditActionModalProps) {
   const isCreate = actionId === null
   const { action } = useAction(actionId ?? '')
+  const { attachments } = useActionAttachments(isCreate ? undefined : actionId ?? undefined)
   const { contexts } = useContexts(true)
   const { projects } = useActiveProjects()
   const createAction = useCreateAction()
@@ -266,6 +268,17 @@ export function EditActionModal({
           onChange={(checked) => setForm((f) => ({ ...f, isNextAction: checked }))}
           label="Mark as Next Action"
         />
+
+        {!isCreate && (
+          <div style={{ marginTop: '1.25rem' }}>
+            <AttachmentList
+              attachments={attachments}
+              label="Attachments"
+              actionItemId={actionId!}
+              showEmpty={false}
+            />
+          </div>
+        )}
       </div>
 
       <div slot="footer" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>

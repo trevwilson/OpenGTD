@@ -82,6 +82,42 @@ export function useProjectAttachments(projectId: string | undefined) {
   }
 }
 
+/**
+ * Hook to fetch attachments for a reference item from local PowerSync database.
+ */
+export function useReferenceAttachments(referenceItemId: string | undefined) {
+  const { data, isLoading, error } = usePowerSyncQuery<AttachmentRow>(
+    referenceItemId
+      ? `SELECT * FROM Attachments WHERE referenceItemId = ? ORDER BY createdAt DESC`
+      : `SELECT * FROM Attachments WHERE 1 = 0`,
+    referenceItemId ? [referenceItemId] : []
+  )
+
+  return {
+    attachments: (data ?? []).map(mapRowToDto),
+    isLoading,
+    error,
+  }
+}
+
+/**
+ * Hook to fetch attachments for a someday/maybe item from local PowerSync database.
+ */
+export function useSomedayMaybeAttachments(somedayMaybeItemId: string | undefined) {
+  const { data, isLoading, error } = usePowerSyncQuery<AttachmentRow>(
+    somedayMaybeItemId
+      ? `SELECT * FROM Attachments WHERE somedayMaybeItemId = ? ORDER BY createdAt DESC`
+      : `SELECT * FROM Attachments WHERE 1 = 0`,
+    somedayMaybeItemId ? [somedayMaybeItemId] : []
+  )
+
+  return {
+    attachments: (data ?? []).map(mapRowToDto),
+    isLoading,
+    error,
+  }
+}
+
 export interface UploadAttachmentParams {
   file: File
   inboxItemId?: string

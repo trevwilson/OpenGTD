@@ -17,6 +17,7 @@ import {
   IrLoading,
 } from '@/components/ir'
 import { useReferenceItems, useTags, useCreateReferenceItem, useUpdateReferenceItem, useDeleteReferenceItem } from './useReference'
+import { AttachmentList, useReferenceAttachments } from '@/features/attachments'
 import type { ReferenceItemDto, CreateReferenceItemDto, UpdateReferenceItemDto } from '@/types'
 
 export function ReferencePage() {
@@ -31,6 +32,7 @@ export function ReferencePage() {
 
   const [showModal, setShowModal] = useState(false)
   const [editingItem, setEditingItem] = useState<ReferenceItemDto | null>(null)
+  const { attachments } = useReferenceAttachments(editingItem?.id)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<ReferenceItemDto | null>(null)
   const [form, setForm] = useState<CreateReferenceItemDto>({
     title: '',
@@ -230,6 +232,15 @@ export function ReferencePage() {
               </IrButton>
             </div>
           </IrFormGroup>
+
+          {editingItem && (
+            <AttachmentList
+              attachments={attachments}
+              label="Attachments"
+              referenceItemId={editingItem.id}
+              showEmpty={false}
+            />
+          )}
         </div>
 
         <div slot="footer" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>

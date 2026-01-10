@@ -25,6 +25,7 @@ import {
   useDeleteSomedayMaybeItem,
   useConvertToAction,
 } from './useSomedayMaybe'
+import { AttachmentList, useSomedayMaybeAttachments } from '@/features/attachments'
 import type { SomedayMaybeItemDto, CreateSomedayMaybeItemDto, UpdateSomedayMaybeItemDto } from '@/types'
 
 export function SomedayMaybePage() {
@@ -51,6 +52,7 @@ export function SomedayMaybePage() {
 
   const [showModal, setShowModal] = useState(false)
   const [editingItem, setEditingItem] = useState<SomedayMaybeItemDto | null>(null)
+  const { attachments } = useSomedayMaybeAttachments(editingItem?.id)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<SomedayMaybeItemDto | null>(null)
   const [showConvertConfirm, setShowConvertConfirm] = useState<SomedayMaybeItemDto | null>(null)
   const [form, setForm] = useState<CreateSomedayMaybeItemDto>({
@@ -233,6 +235,15 @@ export function SomedayMaybePage() {
               onChange={(value) => setForm((f) => ({ ...f, reviewDate: value }))}
             />
           </IrFormGroup>
+
+          {editingItem && (
+            <AttachmentList
+              attachments={attachments}
+              label="Attachments"
+              somedayMaybeItemId={editingItem.id}
+              showEmpty={false}
+            />
+          )}
         </div>
 
         <div slot="footer" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
