@@ -4,12 +4,19 @@ import {
   useRef,
   useCallback,
   useEffect,
+  useImperativeHandle,
+  forwardRef,
   type KeyboardEvent,
+  type Ref,
 } from 'react'
 import { clsx } from 'clsx'
 import { Pencil } from 'lucide-react'
 
 export type IrInlineTextSize = 'small' | 'default' | 'large' | 'title'
+
+export interface IrInlineTextHandle {
+  focus: () => void
+}
 
 interface IrInlineTextProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
   value?: string
@@ -19,15 +26,18 @@ interface IrInlineTextProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChan
   onBlur?: () => void
 }
 
-export function IrInlineText({
-  value = '',
-  placeholder = 'Click to edit...',
-  size = 'default',
-  className,
-  onChange,
-  onBlur,
-  ...props
-}: IrInlineTextProps) {
+export const IrInlineText = forwardRef(function IrInlineText(
+  {
+    value = '',
+    placeholder = 'Click to edit...',
+    size = 'default',
+    className,
+    onChange,
+    onBlur,
+    ...props
+  }: IrInlineTextProps,
+  ref: Ref<IrInlineTextHandle>
+) {
   const [isEditing, setIsEditing] = useState(false)
   const [editValue, setEditValue] = useState(value)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -73,6 +83,11 @@ export function IrInlineText({
     [handleSave, handleCancel]
   )
 
+  // Expose focus method via ref for keyboard shortcuts
+  useImperativeHandle(ref, () => ({
+    focus: handleStartEdit,
+  }), [handleStartEdit])
+
   const sizeClass = {
     small: 'ir-inline-text-small',
     default: 'ir-inline-text-default',
@@ -115,4 +130,4 @@ export function IrInlineText({
       </span>
     </div>
   )
-}
+})

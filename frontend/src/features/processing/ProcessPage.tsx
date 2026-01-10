@@ -14,15 +14,15 @@ import {
   IrAlert,
   IrDatePicker,
   DatePresets,
+  IrInlineText,
 } from '@/components/ir'
-import type { IrRichSelectOption, IrRichSelectHandle } from '@/components/ir'
-import type { IrDatePickerHandle } from '@/components/ir'
+import type { IrRichSelectOption, IrRichSelectHandle, IrDatePickerHandle, IrInlineTextHandle } from '@/components/ir'
 import { useInboxItems, useDeleteInboxItem } from '@/features/inbox'
 import { useCreateAction } from '@/features/actions'
 import { useCreateProject, useActiveProjects } from '@/features/projects'
 import { useContexts } from '@/features/contexts'
 import { AttachmentList, useInboxAttachments } from '@/features/attachments'
-import { ProcessingDestination, Priority, EnergyLevel } from '@/types'
+import { ProcessingDestination, Priority, EnergyLevel, InboxItemType } from '@/types'
 import type { CreateActionItemDto, CreateProjectDto } from '@/types'
 import { useInboxParser } from '@/features/inbox'
 
@@ -47,6 +47,13 @@ const PRIORITY_OPTIONS: IrRichSelectOption<Priority>[] = [
   { value: Priority.High, label: 'High' },
   { value: Priority.Urgent, label: 'Urgent' },
 ]
+
+const INBOX_TYPE_LABELS: Record<number, string> = {
+  [InboxItemType.Note]: 'Note',
+  [InboxItemType.FileReference]: 'File',
+  [InboxItemType.Link]: 'Link',
+  [InboxItemType.Email]: 'Email',
+}
 
 export function ProcessPage() {
   const navigate = useNavigate()
@@ -109,6 +116,24 @@ export function ProcessPage() {
   const startDateRef = useRef<IrDatePickerHandle>(null)
   const deadlineRef = useRef<IrDatePickerHandle>(null)
   const projectDeadlineRef = useRef<IrDatePickerHandle>(null)
+  const titleRef = useRef<IrInlineTextHandle>(null)
+  const descriptionRef = useRef<HTMLTextAreaElement>(null)
+
+  // Editing state
+  const [isEditingDescription, setIsEditingDescription] = useState(false)
+
+  // Close all dropdowns before opening a specific one
+  const closeAllDropdowns = useCallback(() => {
+    contextRef.current?.close()
+    projectRef.current?.close()
+    timeRef.current?.close()
+    priorityRef.current?.close()
+    energyRef.current?.close()
+    dueDateRef.current?.close()
+    startDateRef.current?.close()
+    deadlineRef.current?.close()
+    projectDeadlineRef.current?.close()
+  }, [])
 
   // Get current item
   const currentItem = items[currentIndex]
@@ -236,11 +261,29 @@ export function ProcessPage() {
             }
             break
 
+          // Alt+H: Focus title
+          case 'h':
+            e.preventDefault()
+            closeAllDropdowns()
+            titleRef.current?.focus()
+            break
+
+          // Alt+D: Description
+          case 'd':
+            e.preventDefault()
+            closeAllDropdowns()
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
+              setIsEditingDescription(true)
+              setTimeout(() => descriptionRef.current?.focus(), 0)
+            }
+            break
+
           // Alt+C: Context
           case 'c':
             e.preventDefault()
             if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
-              contextRef.current?.toggle()
+              closeAllDropdowns()
+              contextRef.current?.open()
             }
             break
 
@@ -248,7 +291,8 @@ export function ProcessPage() {
           case 'p':
             e.preventDefault()
             if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
-              projectRef.current?.toggle()
+              closeAllDropdowns()
+              projectRef.current?.open()
             }
             break
 
@@ -256,7 +300,8 @@ export function ProcessPage() {
           case 't':
             e.preventDefault()
             if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
-              timeRef.current?.toggle()
+              closeAllDropdowns()
+              timeRef.current?.open()
             }
             break
 
@@ -264,7 +309,8 @@ export function ProcessPage() {
           case 'i':
             e.preventDefault()
             if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
-              priorityRef.current?.toggle()
+              closeAllDropdowns()
+              priorityRef.current?.open()
             }
             break
 
@@ -272,7 +318,8 @@ export function ProcessPage() {
           case 'e':
             e.preventDefault()
             if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
-              energyRef.current?.toggle()
+              closeAllDropdowns()
+              energyRef.current?.open()
             }
             break
 
@@ -280,7 +327,8 @@ export function ProcessPage() {
           case 'u':
             e.preventDefault()
             if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
-              dueDateRef.current?.toggle()
+              closeAllDropdowns()
+              dueDateRef.current?.open()
             }
             break
 
@@ -288,17 +336,19 @@ export function ProcessPage() {
           case 's':
             e.preventDefault()
             if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
-              startDateRef.current?.toggle()
+              closeAllDropdowns()
+              startDateRef.current?.open()
             }
             break
 
           // Alt+L: Deadline
           case 'l':
             e.preventDefault()
+            closeAllDropdowns()
             if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
-              deadlineRef.current?.toggle()
+              deadlineRef.current?.open()
             } else if (destination === ProcessingDestination.Project) {
-              projectDeadlineRef.current?.toggle()
+              projectDeadlineRef.current?.open()
             }
             break
         }
@@ -308,7 +358,7 @@ export function ProcessPage() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showHelp, destination])
+  }, [showHelp, destination, closeAllDropdowns])
 
   const handleConfirm = useCallback(async () => {
     if (!currentItem || !destination || processing) return
@@ -433,17 +483,24 @@ export function ProcessPage() {
       </div>
 
       {/* Current Item */}
-      <div className="ir-process-item">
+      <div className="ir-process-item" onClick={closeAllDropdowns}>
         <div className="ir-process-item-header">
-          <IrBadge variant="neutral">{currentItem.type}</IrBadge>
+          <IrBadge variant="neutral">{INBOX_TYPE_LABELS[Number(currentItem.type)] ?? currentItem.type}</IrBadge>
           {currentItem.sourcePath && (
             <span className="ir-text-muted">via {currentItem.sourcePath}</span>
           )}
         </div>
-        <h2 className="ir-process-item-title">{currentItem.title}</h2>
-        {currentItem.description && (
-          <p className="ir-process-item-description">{currentItem.description}</p>
-        )}
+        <IrInlineText
+          ref={titleRef}
+          value={actionForm.title}
+          size="title"
+          placeholder="Enter title..."
+          onChange={(value) => {
+            // Sync title to both action and project forms
+            setActionForm((f) => ({ ...f, title: value }))
+            setProjectForm((f) => ({ ...f, title: value }))
+          }}
+        />
 
         <AttachmentList
           attachments={attachments}
@@ -508,16 +565,45 @@ export function ProcessPage() {
         {(destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) && (
           <div className="ir-process-section">
             <div className="ir-process-section-label">ACTION DETAILS</div>
-            <div className="ir-process-fields">
-              <div className="ir-process-field ir-process-field-full">
-                <label className="ir-filter-label">Title</label>
-                <IrInput
-                  value={actionForm.title}
-                  onChange={(value) => setActionForm((f) => ({ ...f, title: value }))}
-                  placeholder="Action title..."
+            {/* Description (full width, editable) */}
+            <div className="ir-process-field ir-process-field-full" style={{ marginBottom: '1rem' }}>
+              <label className="ir-filter-label">
+                Description <span className="ir-kbd-sm">Alt+D</span>
+              </label>
+              {isEditingDescription ? (
+                <textarea
+                  ref={descriptionRef}
+                  className="ir-input ir-input-sm"
+                  rows={3}
+                  placeholder="Add notes or details... (Esc to close)"
+                  value={actionForm.description}
+                  onChange={(e) => setActionForm((f) => ({ ...f, description: e.target.value }))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setIsEditingDescription(false)
+                    }
+                  }}
+                  onBlur={() => setIsEditingDescription(false)}
                 />
-              </div>
+              ) : (
+                <button
+                  type="button"
+                  className="ir-process-field-value"
+                  onClick={() => {
+                    setIsEditingDescription(true)
+                    setTimeout(() => descriptionRef.current?.focus(), 0)
+                  }}
+                >
+                  {actionForm.description ? (
+                    <span className="ir-text-truncate">{actionForm.description}</span>
+                  ) : (
+                    <span className="ir-text-muted">Add description...</span>
+                  )}
+                </button>
+              )}
+            </div>
 
+            <div className="ir-process-fields">
               <div className="ir-process-field">
                 <label className="ir-filter-label">
                   Context <span className="ir-kbd-sm">Alt+C</span>
@@ -715,6 +801,9 @@ export function ProcessPage() {
 
       {/* Help Modal */}
       <IrModal title="Keyboard Shortcuts" show={showHelp} onClose={() => setShowHelp(false)} size="large">
+        <div className="ir-help-intro">
+          <p>All commands use <span className="ir-kbd">Alt</span> + key. Plain typing goes to focused inputs.</p>
+        </div>
         <div className="ir-help-grid">
           <div className="ir-help-section">
             <h4>Destinations</h4>
@@ -726,11 +815,30 @@ export function ProcessPage() {
             <div className="ir-help-row"><span className="ir-kbd">Alt+6</span> Trash</div>
           </div>
           <div className="ir-help-section">
+            <h4>Fields</h4>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+H</span> Headline (title)</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+D</span> Description</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+C</span> Context</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+P</span> Project</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+T</span> Time</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+E</span> Energy</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+N</span> Next Action</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+I</span> Priority</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+U</span> Due date</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+S</span> Start date</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+L</span> Deadline</div>
+          </div>
+          <div className="ir-help-section">
             <h4>Actions</h4>
             <div className="ir-help-row"><span className="ir-kbd">Alt+Enter</span> Confirm</div>
-            <div className="ir-help-row"><span className="ir-kbd">Alt+N</span> Toggle Next Action</div>
+            <div className="ir-help-row"><span className="ir-kbd">Esc</span> Close / Cancel</div>
             <div className="ir-help-row"><span className="ir-kbd">?</span> Toggle help</div>
-            <div className="ir-help-row"><span className="ir-kbd">Esc</span> Close</div>
+          </div>
+          <div className="ir-help-section">
+            <h4>In Dropdowns</h4>
+            <div className="ir-help-row"><span className="ir-kbd">↑↓</span> Navigate</div>
+            <div className="ir-help-row"><span className="ir-kbd">Enter</span> Select</div>
+            <div className="ir-help-row"><span className="ir-kbd">Type</span> Filter options</div>
           </div>
         </div>
       </IrModal>
