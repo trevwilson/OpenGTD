@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, type HTMLAttributes, type KeyboardEvent } from 'react'
+import { useState, useCallback, useRef, useEffect, useImperativeHandle, forwardRef, type HTMLAttributes, type KeyboardEvent, type Ref } from 'react'
 import { clsx } from 'clsx'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 
@@ -46,6 +46,12 @@ function getNextWeekday(dayOfWeek: number): Date {
   const result = new Date()
   result.setDate(today.getDate() + daysUntil)
   return result
+}
+
+export interface IrDatePickerHandle {
+  toggle: () => void
+  open: () => void
+  close: () => void
 }
 
 interface IrDatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
@@ -198,18 +204,21 @@ function isSameDay(a: Date, b: Date): boolean {
   )
 }
 
-export function IrDatePicker({
-  value,
-  mode = 'input',
-  label,
-  placeholder = 'Select date...',
-  disabled,
-  readOnly,
-  presets = defaultPresets,
-  className,
-  onChange,
-  ...props
-}: IrDatePickerProps) {
+export const IrDatePicker = forwardRef(function IrDatePicker(
+  {
+    value,
+    mode = 'input',
+    label,
+    placeholder = 'Select date...',
+    disabled,
+    readOnly,
+    presets = defaultPresets,
+    className,
+    onChange,
+    ...props
+  }: IrDatePickerProps,
+  ref: Ref<IrDatePickerHandle>
+) {
   const [isOpen, setIsOpen] = useState(false)
   const [viewDate, setViewDate] = useState(value || new Date())
   const [showMonthSelector, setShowMonthSelector] = useState(false)
@@ -272,6 +281,21 @@ export function IrDatePicker({
     setSearchText('')
     setShowMonthSelector(false)
   }, [])
+
+  const togglePicker = useCallback(() => {
+    if (isOpen) {
+      closePicker()
+    } else {
+      openPicker()
+    }
+  }, [isOpen, openPicker, closePicker])
+
+  // Expose methods via ref for keyboard shortcuts
+  useImperativeHandle(ref, () => ({
+    toggle: togglePicker,
+    open: openPicker,
+    close: closePicker,
+  }), [togglePicker, openPicker, closePicker])
 
   const handleSelectDate = useCallback(
     (date: Date | null) => {
@@ -585,4 +609,4 @@ export function IrDatePicker({
       )}
     </div>
   )
-}
+})

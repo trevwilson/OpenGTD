@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   IrPageWrapper,
@@ -15,7 +15,8 @@ import {
   IrDatePicker,
   DatePresets,
 } from '@/components/ir'
-import type { IrRichSelectOption } from '@/components/ir/IrRichSelect'
+import type { IrRichSelectOption, IrRichSelectHandle } from '@/components/ir'
+import type { IrDatePickerHandle } from '@/components/ir'
 import { useInboxItems, useDeleteInboxItem } from '@/features/inbox'
 import { useCreateAction } from '@/features/actions'
 import { useCreateProject, useActiveProjects } from '@/features/projects'
@@ -97,6 +98,17 @@ export function ProcessPage() {
     initialActionTitle: '',
     deadline: null as Date | null,
   })
+
+  // Component refs for keyboard shortcuts
+  const contextRef = useRef<IrRichSelectHandle>(null)
+  const projectRef = useRef<IrRichSelectHandle>(null)
+  const timeRef = useRef<IrRichSelectHandle>(null)
+  const priorityRef = useRef<IrRichSelectHandle>(null)
+  const energyRef = useRef<IrRichSelectHandle>(null)
+  const dueDateRef = useRef<IrDatePickerHandle>(null)
+  const startDateRef = useRef<IrDatePickerHandle>(null)
+  const deadlineRef = useRef<IrDatePickerHandle>(null)
+  const projectDeadlineRef = useRef<IrDatePickerHandle>(null)
 
   // Get current item
   const currentItem = items[currentIndex]
@@ -181,8 +193,10 @@ export function ProcessPage() {
       }
 
       // Alt+key shortcuts
-      if (e.altKey) {
-        switch (e.key) {
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const key = e.key.toLowerCase()
+        switch (key) {
+          // Destinations: Alt+1-6
           case '1':
             e.preventDefault()
             setDestination(ProcessingDestination.Action)
@@ -207,14 +221,84 @@ export function ProcessPage() {
             e.preventDefault()
             setDestination(ProcessingDestination.Trash)
             break
-          case 'Enter':
+
+          // Alt+Enter: Confirm
+          case 'enter':
             e.preventDefault()
             handleConfirm()
             break
+
+          // Alt+N: Toggle next action
           case 'n':
             e.preventDefault()
-            if (destination === ProcessingDestination.Action) {
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
               setActionForm((f) => ({ ...f, isNextAction: !f.isNextAction }))
+            }
+            break
+
+          // Alt+C: Context
+          case 'c':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
+              contextRef.current?.toggle()
+            }
+            break
+
+          // Alt+P: Project
+          case 'p':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
+              projectRef.current?.toggle()
+            }
+            break
+
+          // Alt+T: Time estimate
+          case 't':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
+              timeRef.current?.toggle()
+            }
+            break
+
+          // Alt+I: Priority
+          case 'i':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
+              priorityRef.current?.toggle()
+            }
+            break
+
+          // Alt+E: Energy
+          case 'e':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
+              energyRef.current?.toggle()
+            }
+            break
+
+          // Alt+U: Due date
+          case 'u':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
+              dueDateRef.current?.toggle()
+            }
+            break
+
+          // Alt+S: Start date
+          case 's':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
+              startDateRef.current?.toggle()
+            }
+            break
+
+          // Alt+L: Deadline
+          case 'l':
+            e.preventDefault()
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
+              deadlineRef.current?.toggle()
+            } else if (destination === ProcessingDestination.Project) {
+              projectDeadlineRef.current?.toggle()
             }
             break
         }
@@ -223,6 +307,7 @@ export function ProcessPage() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showHelp, destination])
 
   const handleConfirm = useCallback(async () => {
@@ -438,6 +523,7 @@ export function ProcessPage() {
                   Context <span className="ir-kbd-sm">Alt+C</span>
                 </label>
                 <IrRichSelect
+                  ref={contextRef}
                   options={contextOptions}
                   value={actionForm.contextId ?? null}
                   onChange={(value) => setActionForm((f) => ({ ...f, contextId: value ?? undefined }))}
@@ -451,6 +537,7 @@ export function ProcessPage() {
                   Project <span className="ir-kbd-sm">Alt+P</span>
                 </label>
                 <IrRichSelect
+                  ref={projectRef}
                   options={projectOptions}
                   value={actionForm.projectId ?? null}
                   onChange={(value) => setActionForm((f) => ({ ...f, projectId: value ?? undefined }))}
@@ -464,6 +551,7 @@ export function ProcessPage() {
                   Time <span className="ir-kbd-sm">Alt+T</span>
                 </label>
                 <IrRichSelect
+                  ref={timeRef}
                   options={TIME_OPTIONS}
                   value={actionForm.estimatedMinutes ?? null}
                   onChange={(value) => setActionForm((f) => ({ ...f, estimatedMinutes: value ?? undefined }))}
@@ -477,6 +565,7 @@ export function ProcessPage() {
                   Priority <span className="ir-kbd-sm">Alt+I</span>
                 </label>
                 <IrRichSelect
+                  ref={priorityRef}
                   options={PRIORITY_OPTIONS}
                   value={actionForm.priority}
                   onChange={(value) => setActionForm((f) => ({ ...f, priority: value ?? Priority.Normal }))}
@@ -490,6 +579,7 @@ export function ProcessPage() {
                   Energy <span className="ir-kbd-sm">Alt+E</span>
                 </label>
                 <IrRichSelect
+                  ref={energyRef}
                   options={ENERGY_OPTIONS}
                   value={actionForm.energyLevel ?? null}
                   onChange={(value) => setActionForm((f) => ({ ...f, energyLevel: value ?? undefined }))}
@@ -499,24 +589,33 @@ export function ProcessPage() {
               </div>
 
               <div className="ir-process-field">
-                <label className="ir-filter-label">Due</label>
+                <label className="ir-filter-label">
+                  Due <span className="ir-kbd-sm">Alt+U</span>
+                </label>
                 <IrDatePicker
+                  ref={dueDateRef}
                   value={actionForm.dueDate}
                   onChange={(date) => setActionForm((f) => ({ ...f, dueDate: date }))}
                 />
               </div>
 
               <div className="ir-process-field">
-                <label className="ir-filter-label">Start</label>
+                <label className="ir-filter-label">
+                  Start <span className="ir-kbd-sm">Alt+S</span>
+                </label>
                 <IrDatePicker
+                  ref={startDateRef}
                   value={actionForm.startDate}
                   onChange={(date) => setActionForm((f) => ({ ...f, startDate: date }))}
                 />
               </div>
 
               <div className="ir-process-field">
-                <label className="ir-filter-label">Deadline</label>
+                <label className="ir-filter-label">
+                  Deadline <span className="ir-kbd-sm">Alt+L</span>
+                </label>
                 <IrDatePicker
+                  ref={deadlineRef}
                   value={actionForm.deadline}
                   onChange={(date) => setActionForm((f) => ({ ...f, deadline: date }))}
                   presets={[
@@ -564,8 +663,11 @@ export function ProcessPage() {
               </div>
 
               <div className="ir-process-field">
-                <label className="ir-filter-label">Deadline</label>
+                <label className="ir-filter-label">
+                  Deadline <span className="ir-kbd-sm">Alt+L</span>
+                </label>
                 <IrDatePicker
+                  ref={projectDeadlineRef}
                   value={projectForm.deadline}
                   onChange={(date) => setProjectForm((f) => ({ ...f, deadline: date }))}
                   presets={[

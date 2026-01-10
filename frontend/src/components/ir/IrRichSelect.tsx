@@ -4,8 +4,11 @@ import {
   useRef,
   useEffect,
   useMemo,
+  useImperativeHandle,
+  forwardRef,
   type HTMLAttributes,
   type ReactNode,
+  type Ref,
 } from 'react'
 import { clsx } from 'clsx'
 import { ChevronDown, Search, Check } from 'lucide-react'
@@ -15,6 +18,12 @@ export interface IrRichSelectOption<T = string> {
   label: string
   description?: string
   icon?: ReactNode
+}
+
+export interface IrRichSelectHandle {
+  toggle: () => void
+  open: () => void
+  close: () => void
 }
 
 interface IrRichSelectProps<T = string> extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
@@ -38,22 +47,25 @@ interface IrRichSelectProps<T = string> extends Omit<HTMLAttributes<HTMLDivEleme
   onClose?: () => void
 }
 
-export function IrRichSelect<T = string>({
-  value,
-  options,
-  placeholder = 'Select...',
-  searchable = true,
-  disabled,
-  allowNull = true,
-  nullOptionText = '(None)',
-  className,
-  onChange,
-  renderOption,
-  renderSelected,
-  onOpen,
-  onClose,
-  ...props
-}: IrRichSelectProps<T>) {
+function IrRichSelectInner<T = string>(
+  {
+    value,
+    options,
+    placeholder = 'Select...',
+    searchable = true,
+    disabled,
+    allowNull = true,
+    nullOptionText = '(None)',
+    className,
+    onChange,
+    renderOption,
+    renderSelected,
+    onOpen,
+    onClose,
+    ...props
+  }: IrRichSelectProps<T>,
+  ref: Ref<IrRichSelectHandle>
+) {
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1)
@@ -119,6 +131,13 @@ export function IrRichSelect<T = string>({
       openDropdown()
     }
   }, [isOpen, openDropdown, closeDropdown])
+
+  // Expose methods via ref for keyboard shortcuts
+  useImperativeHandle(ref, () => ({
+    toggle: toggleDropdown,
+    open: openDropdown,
+    close: closeDropdown,
+  }), [toggleDropdown, openDropdown, closeDropdown])
 
   // Close on click outside
   useEffect(() => {
@@ -331,3 +350,8 @@ export function IrRichSelect<T = string>({
     </div>
   )
 }
+
+// Export with forwardRef - use type assertion to preserve generic type parameter
+export const IrRichSelect = forwardRef(IrRichSelectInner) as <T = string>(
+  props: IrRichSelectProps<T> & { ref?: Ref<IrRichSelectHandle> }
+) => ReturnType<typeof IrRichSelectInner>
