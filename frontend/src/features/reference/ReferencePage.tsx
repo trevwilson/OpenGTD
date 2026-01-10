@@ -288,7 +288,14 @@ function ReferenceCard({ item, onClick, onDelete }: ReferenceCardProps) {
             onClick={(e) => e.stopPropagation()}
             style={{ color: 'inherit', textDecoration: 'none' }}
           >
-            🔗 Link
+            🔗 {(() => {
+              try {
+                const url = new URL(item.filePath)
+                return url.hostname.replace(/^www\./, '')
+              } catch {
+                return item.filePath.length > 30 ? item.filePath.slice(0, 30) + '...' : item.filePath
+              }
+            })()}
           </a>
         </IrTag>
       )}

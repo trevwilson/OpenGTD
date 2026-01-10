@@ -278,6 +278,9 @@ function ContextCard({ context, onClick, onDelete }: ContextCardProps) {
       ) : (
         <IrBadge variant="neutral">Inactive</IrBadge>
       )}
+      {context.activeActionCount > 0 && (
+        <IrBadge variant="info">{context.activeActionCount} actions</IrBadge>
+      )}
     </>
   )
 
@@ -301,7 +304,7 @@ function ContextCard({ context, onClick, onDelete }: ContextCardProps) {
 
   return (
     <IrCard
-      title={context.displayName}
+      title={context.icon ? `${context.icon} ${context.displayName}` : context.displayName}
       description={context.description}
       onClick={onClick}
       headerBadges={headerBadges}

@@ -69,6 +69,7 @@ export interface ContextDto {
   icon?: string
   isActive: boolean
   sortOrder: number
+  activeActionCount: number
 }
 
 export interface CreateContextDto {

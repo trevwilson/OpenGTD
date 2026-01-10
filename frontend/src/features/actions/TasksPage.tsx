@@ -160,7 +160,7 @@ export function TasksPage() {
   return (
     <IrPageWrapper>
       <IrHeader title="All Tasks" subtitle={`${filteredActions.length} tasks`}>
-        <IrButton onClick={handleCreate}>New Task</IrButton>
+        <IrButton onClick={handleCreate}>New Action</IrButton>
       </IrHeader>
 
       <IrTabs>

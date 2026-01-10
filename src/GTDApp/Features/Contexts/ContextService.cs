@@ -29,7 +29,8 @@ public class ContextService : IContextService
                 Description = c.Description,
                 Icon = c.Icon,
                 IsActive = c.IsActive,
-                SortOrder = c.SortOrder
+                SortOrder = c.SortOrder,
+                ActiveActionCount = context.ActionItems.Count(a => a.ContextId == c.Id && a.Status == Actions.ActionItemStatus.Active)
             })
             .ToListAsync();
     }
@@ -47,7 +48,8 @@ public class ContextService : IContextService
                 Description = c.Description,
                 Icon = c.Icon,
                 IsActive = c.IsActive,
-                SortOrder = c.SortOrder
+                SortOrder = c.SortOrder,
+                ActiveActionCount = context.ActionItems.Count(a => a.ContextId == c.Id && a.Status == Actions.ActionItemStatus.Active)
             })
             .ToListAsync();
     }
@@ -61,6 +63,9 @@ public class ContextService : IContextService
             return null;
         }
 
+        var actionCount = await context.ActionItems
+            .CountAsync(a => a.ContextId == id && a.Status == Actions.ActionItemStatus.Active);
+
         return new ContextDto
         {
             Id = contextEntity.Id,
@@ -69,7 +74,8 @@ public class ContextService : IContextService
             Description = contextEntity.Description,
             Icon = contextEntity.Icon,
             IsActive = contextEntity.IsActive,
-            SortOrder = contextEntity.SortOrder
+            SortOrder = contextEntity.SortOrder,
+            ActiveActionCount = actionCount
         };
     }
 
@@ -122,7 +128,8 @@ public class ContextService : IContextService
             Description = contextEntity.Description,
             Icon = contextEntity.Icon,
             IsActive = contextEntity.IsActive,
-            SortOrder = contextEntity.SortOrder
+            SortOrder = contextEntity.SortOrder,
+            ActiveActionCount = 0 // New contexts have no actions yet
         };
     }
 
@@ -156,7 +163,9 @@ public class ContextService : IContextService
 
         _logger.LogInformation("Updated context with ID {ContextId}", id);
 
-        
+        var actionCount = await context.ActionItems
+            .CountAsync(a => a.ContextId == id && a.Status == Actions.ActionItemStatus.Active);
+
         return new ContextDto
         {
             Id = contextEntity.Id,
@@ -165,7 +174,8 @@ public class ContextService : IContextService
             Description = contextEntity.Description,
             Icon = contextEntity.Icon,
             IsActive = contextEntity.IsActive,
-            SortOrder = contextEntity.SortOrder
+            SortOrder = contextEntity.SortOrder,
+            ActiveActionCount = actionCount
         };
     }
 

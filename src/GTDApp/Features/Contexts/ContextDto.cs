@@ -9,4 +9,5 @@ public class ContextDto
     public string? Icon { get; set; }
     public bool IsActive { get; set; }
     public int SortOrder { get; set; }
+    public int ActiveActionCount { get; set; }
 }

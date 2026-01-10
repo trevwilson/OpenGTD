@@ -301,14 +301,19 @@ interface SomedayMaybeCardProps {
 }
 
 function SomedayMaybeCard({ item, onClick, onConvert, onDelete }: SomedayMaybeCardProps) {
+  const isOverdue = item.reviewDate && new Date(item.reviewDate) < new Date()
+
   const tags = (
     <>
       {item.category && <IrTag>{item.category}</IrTag>}
       {item.reviewDate && (
         <IrTag type="deadline">
-          Review: {new Date(item.reviewDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+          {isOverdue ? '⚠️ ' : ''}Review: {new Date(item.reviewDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
         </IrTag>
       )}
+      <IrTag>
+        Added: {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+      </IrTag>
     </>
   )
 

@@ -10,6 +10,7 @@ interface ContextRow {
   icon: string | null
   isActive: number
   sortOrder: number
+  activeActionCount: number
 }
 
 function mapRowToDto(row: ContextRow): ContextDto {
@@ -21,6 +22,7 @@ function mapRowToDto(row: ContextRow): ContextDto {
     icon: row.icon ?? undefined,
     isActive: row.isActive === 1,
     sortOrder: row.sortOrder,
+    activeActionCount: row.activeActionCount ?? 0,
   }
 }
 
@@ -28,11 +30,15 @@ function mapRowToDto(row: ContextRow): ContextDto {
  * Hook to fetch all contexts from local PowerSync database.
  */
 export function useContexts(activeOnly = false) {
-  let query = 'SELECT * FROM Contexts'
+  let query = `
+    SELECT c.*,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.contextId = c.id AND a.status = 0) as activeActionCount
+    FROM Contexts c
+  `
   if (activeOnly) {
-    query += ' WHERE isActive = 1'
+    query += ' WHERE c.isActive = 1'
   }
-  query += ' ORDER BY sortOrder ASC, name ASC'
+  query += ' ORDER BY c.sortOrder ASC, c.name ASC'
 
   const { data, isLoading, error } = usePowerSyncQuery<ContextRow>(query)
 
@@ -57,7 +63,9 @@ export function useActiveContexts() {
  */
 export function useContext(id: string) {
   const { data, isLoading, error } = usePowerSyncQuery<ContextRow>(
-    'SELECT * FROM Contexts WHERE id = ?',
+    `SELECT c.*,
+      (SELECT COUNT(*) FROM ActionItems a WHERE a.contextId = c.id AND a.status = 0) as activeActionCount
+    FROM Contexts c WHERE c.id = ?`,
     [id]
   )
 
