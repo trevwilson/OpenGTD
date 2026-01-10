@@ -54,8 +54,14 @@ dotnet run --project src/GTDApp
 # Run frontend only
 cd frontend && npm run dev
 
-# Run all tests (~4s for 359 tests) - uses TUnit, not xUnit
+# Run unit tests (~3.5s for 345 tests) - uses TUnit, not xUnit
 dotnet test --project tests/GTDApp.Tests
+
+# Run integration tests (~5s for 15 tests) - requires Docker for Testcontainers
+dotnet test --project tests/GTDApp.IntegrationTests
+
+# Run all tests
+dotnet test
 
 # Run single test class
 dotnet test --project tests/GTDApp.Tests --treenode-filter "/*/*/InboxServiceTests/*"

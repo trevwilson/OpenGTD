@@ -23,7 +23,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<List<SomedayMaybeItemDto>> GetAllAsync(string? category = null)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         var query = context.SomedayMaybeItems.AsQueryable();
 
@@ -51,7 +51,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<List<string>> GetCategoriesAsync()
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         return await context.SomedayMaybeItems
             .Where(s => s.Category != null && s.Category != string.Empty)
@@ -63,7 +63,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<List<SomedayMaybeItemDto>> GetItemsDueForReviewAsync()
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var today = DateTime.UtcNow.Date;
 
         return await context.SomedayMaybeItems
@@ -85,7 +85,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<SomedayMaybeItemDto?> GetByIdAsync(Guid id)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         var item = await context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
@@ -107,7 +107,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<SomedayMaybeItemDto> CreateAsync(UpdateSomedayMaybeDto dto)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         var item = new SomedayMaybeItem
         {
@@ -137,7 +137,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<SomedayMaybeItemDto> UpdateAsync(Guid id, UpdateSomedayMaybeDto dto)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var item = await context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
         {
@@ -169,7 +169,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task DeleteAsync(Guid id)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var item = await context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
         {
@@ -185,7 +185,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<ActionItemDto> ConvertToActionAsync(Guid id, ConvertSomedayMaybeToActionDto dto)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var item = await context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
         {

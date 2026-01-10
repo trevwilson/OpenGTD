@@ -122,7 +122,7 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var inboxItem = await context.InboxItems
             .Include(i => i.Attachments)
             .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
@@ -198,7 +198,7 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> ConvertToProjectAsync(ConvertToProjectDto dto)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var inboxItem = await context.InboxItems
             .Include(i => i.Attachments)
             .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
@@ -283,7 +283,7 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> ConvertToSomedayMaybeAsync(ConvertToSomedayMaybeDto dto)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var inboxItem = await context.InboxItems
             .Include(i => i.Attachments)
             .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
@@ -347,7 +347,7 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> ConvertToReferenceAsync(ConvertToReferenceDto dto)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var inboxItem = await context.InboxItems
             .Include(i => i.Attachments)
             .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
@@ -470,7 +470,7 @@ public class ProcessingService : IProcessingService
         _logger.LogInformation("Undoing processing: {Outcome} for item '{Title}'",
             record.Outcome, record.OriginalItem.Title);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         try
         {

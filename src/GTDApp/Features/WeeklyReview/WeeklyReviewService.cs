@@ -69,7 +69,7 @@ public class WeeklyReviewService : IWeeklyReviewService
             .ToList();
 
         // Get last review date
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var lastReview = await context.ReviewLogs
             .OrderByDescending(r => r.ReviewDate)
             .FirstOrDefaultAsync();
@@ -164,7 +164,7 @@ public class WeeklyReviewService : IWeeklyReviewService
     {
         _logger.LogInformation("Marking weekly review as complete");
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var reviewLog = new ReviewLog
         {
             ReviewDate = DateTime.UtcNow

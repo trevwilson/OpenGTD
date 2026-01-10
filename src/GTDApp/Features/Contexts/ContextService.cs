@@ -17,7 +17,7 @@ public class ContextService : IContextService
 
     public async Task<List<ContextDto>> GetActiveContextsAsync()
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         return await context.Contexts
             .Where(c => c.IsActive)
             .OrderBy(c => c.SortOrder)
@@ -37,7 +37,7 @@ public class ContextService : IContextService
 
     public async Task<List<ContextDto>> GetAllAsync()
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         return await context.Contexts
             .OrderBy(c => c.SortOrder)
             .Select(c => new ContextDto
@@ -56,7 +56,7 @@ public class ContextService : IContextService
 
     public async Task<ContextDto?> GetByIdAsync(Guid id)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var contextEntity = await context.Contexts.FindAsync(id);
         if (contextEntity == null)
         {
@@ -81,7 +81,7 @@ public class ContextService : IContextService
 
     public async Task<ContextDto> CreateAsync(CreateContextDto dto)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         // Auto-generate DisplayName if not provided
         var displayName = dto.DisplayName;
@@ -135,7 +135,7 @@ public class ContextService : IContextService
 
     public async Task<ContextDto> UpdateAsync(Guid id, UpdateContextDto dto)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var contextEntity = await context.Contexts.FindAsync(id);
         if (contextEntity == null)
         {
@@ -181,7 +181,7 @@ public class ContextService : IContextService
 
     public async Task DeleteAsync(Guid id)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var contextEntity = await context.Contexts.FindAsync(id);
         if (contextEntity == null)
         {

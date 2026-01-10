@@ -20,7 +20,7 @@ public class ReferenceService : IReferenceService
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862:Use the 'StringComparison' method overloads to perform case-insensitive string comparisons", Justification = "EFCore query")]
     public async Task<List<ReferenceItemDto>> GetAllAsync(string? tagFilter = null, string? searchText = null)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         var query = context.ReferenceItems
             .Include(r => r.ReferenceTags)
@@ -64,7 +64,7 @@ public class ReferenceService : IReferenceService
 
     public async Task<ReferenceItemDto?> GetByIdAsync(Guid id)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         var item = await context.ReferenceItems
             .Include(r => r.ReferenceTags)
@@ -91,7 +91,7 @@ public class ReferenceService : IReferenceService
 
     public async Task<ReferenceItemDto> CreateAsync(UpdateReferenceItemDto dto)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         var item = new ReferenceItem
         {
@@ -114,7 +114,7 @@ public class ReferenceService : IReferenceService
 
     public async Task<ReferenceItemDto> UpdateAsync(Guid id, UpdateReferenceItemDto dto)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var item = await context.ReferenceItems.FindAsync(id);
         if (item == null)
         {
@@ -138,7 +138,7 @@ public class ReferenceService : IReferenceService
 
     public async Task DeleteAsync(Guid id)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var item = await context.ReferenceItems.FindAsync(id);
         if (item == null)
         {
@@ -160,7 +160,7 @@ public class ReferenceService : IReferenceService
 
     public async Task<List<TagDto>> GetAllTagsAsync()
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         return await context.Tags
             .Select(t => new TagDto

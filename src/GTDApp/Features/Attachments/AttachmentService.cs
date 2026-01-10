@@ -23,7 +23,7 @@ public class AttachmentService : IAttachmentService
     {
         _logger.LogInformation("Creating attachment: {FileName}", dto.FileName);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         var attachment = new Attachment
         {
@@ -50,7 +50,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByInboxItemIdAsync(Guid inboxItemId)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
             .Where(a => a.InboxItemId == inboxItemId)
             .OrderBy(a => a.CreatedAt)
@@ -60,7 +60,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByActionItemIdAsync(Guid actionItemId)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
             .Where(a => a.ActionItemId == actionItemId)
             .OrderBy(a => a.CreatedAt)
@@ -70,7 +70,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByProjectIdAsync(Guid projectId)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
             .Where(a => a.ProjectId == projectId)
             .OrderBy(a => a.CreatedAt)
@@ -80,7 +80,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByReferenceItemIdAsync(Guid referenceItemId)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
             .Where(a => a.ReferenceItemId == referenceItemId)
             .OrderBy(a => a.CreatedAt)
@@ -90,7 +90,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetBySomedayMaybeItemIdAsync(Guid somedayMaybeItemId)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         return await context.Attachments
             .Where(a => a.SomedayMaybeItemId == somedayMaybeItemId)
             .OrderBy(a => a.CreatedAt)
@@ -100,7 +100,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<AttachmentDto?> GetByIdAsync(Guid id)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var attachment = await context.Attachments.FindAsync(id);
         return attachment is null ? null : MapToDto(attachment);
     }
@@ -109,7 +109,7 @@ public class AttachmentService : IAttachmentService
     {
         _logger.LogInformation("Deleting attachment with ID: {AttachmentId}", id);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var attachment = await context.Attachments.FindAsync(id);
 
         if (attachment == null)

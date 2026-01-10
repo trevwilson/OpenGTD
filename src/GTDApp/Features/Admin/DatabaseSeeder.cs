@@ -35,7 +35,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Clearing all data from database...");
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         // Delete in order to respect foreign key constraints
         context.ReferenceTags.RemoveRange(context.ReferenceTags);
@@ -60,7 +60,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with minimal test data...");
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         MinimalSeedData.Seed(context);
         await context.SaveChangesAsync();
@@ -75,7 +75,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with comprehensive test data...");
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         ComprehensiveSeedData.Seed(context);
         await context.SaveChangesAsync();
@@ -90,7 +90,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with UI testing data...");
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         UITestingSeedData.Seed(context);
         await context.SaveChangesAsync();
@@ -105,7 +105,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with load testing data...");
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         LoadTestingSeedData.Seed(context);
         await context.SaveChangesAsync();
@@ -151,7 +151,7 @@ public class DatabaseSeeder
     /// </summary>
     public async Task<DatabaseStats> GetStatsAsync()
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         return new DatabaseStats
         {
@@ -177,7 +177,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Exporting database state to JSON...");
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         var exportData = new DatabaseExport
         {
@@ -226,7 +226,7 @@ public class DatabaseSeeder
         // Clear existing data
         await ClearAllDataAsync();
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         // Import in order to respect foreign key constraints
         // 1. Tags (no dependencies)

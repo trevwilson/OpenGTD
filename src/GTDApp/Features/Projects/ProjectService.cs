@@ -25,7 +25,7 @@ public class ProjectService : IProjectService
     {
         _logger.LogInformation("Getting all projects with status filter: {Status}", status);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var query = context.Projects
             .Include(p => p.ActionItems)
                 .ThenInclude(a => a.Context)
@@ -50,7 +50,7 @@ public class ProjectService : IProjectService
 
     public async Task<ProjectDto?> GetByIdAsync(Guid id)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var project = await context.Projects
             .Include(p => p.ActionItems)
                 .ThenInclude(a => a.Context)
@@ -63,7 +63,7 @@ public class ProjectService : IProjectService
     {
         _logger.LogInformation("Creating new project: {Title}", dto.Title);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var project = new Project
         {
             Title = dto.Title,
@@ -115,7 +115,7 @@ public class ProjectService : IProjectService
     {
         _logger.LogInformation("Updating project {Id}", id);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var project = await context.Projects
             .Include(p => p.ActionItems)
                 .ThenInclude(a => a.Context)
@@ -145,7 +145,7 @@ public class ProjectService : IProjectService
     {
         _logger.LogInformation("Completing project {Id}", id);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var project = await context.Projects.FindAsync(id);
         if (project == null)
         {
@@ -165,7 +165,7 @@ public class ProjectService : IProjectService
     {
         _logger.LogInformation("Deleting project {Id}", id);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var project = await context.Projects.FindAsync(id);
         if (project == null)
         {

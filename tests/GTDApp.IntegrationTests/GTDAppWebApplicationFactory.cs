@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace GTDApp.Tests.Integration;
+namespace GTDApp.IntegrationTests;
 
 /// <summary>
 /// Custom WebApplicationFactory that uses the real application bootstrap

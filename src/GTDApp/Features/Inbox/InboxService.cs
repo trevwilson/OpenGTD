@@ -30,7 +30,7 @@ public class InboxService : IInboxService
 
     public async Task<List<InboxItemDto>> GetUnprocessedItemsAsync()
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         // All items in inbox are unprocessed - processed items are deleted
         var items = await context.InboxItems
             .Include(i => i.SuggestedContext)
@@ -44,7 +44,7 @@ public class InboxService : IInboxService
 
     public async Task<InboxItemDto?> GetNextUnprocessedItemAsync()
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         // All items in inbox are unprocessed - processed items are deleted
         var item = await context.InboxItems
             .Include(i => i.SuggestedContext)
@@ -58,7 +58,7 @@ public class InboxService : IInboxService
 
     public async Task<InboxItemDto?> GetByIdAsync(Guid id)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var item = await context.InboxItems
             .Include(i => i.SuggestedContext)
             .Include(i => i.SuggestedProject)
@@ -94,7 +94,7 @@ public class InboxService : IInboxService
             parseResult.ProjectId,
             parseResult.PendingProjectName);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var item = new InboxItem
         {
             Title = parseResult.CleanedTitle,
@@ -131,7 +131,7 @@ public class InboxService : IInboxService
     {
         _logger.LogInformation("Deleting inbox item with ID: {InboxItemId}", id);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var item = await context.InboxItems.FindAsync(id);
         if (item == null)
         {
@@ -146,7 +146,7 @@ public class InboxService : IInboxService
 
     public async Task<int> GetUnprocessedCountAsync()
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         // All items in inbox are unprocessed - processed items are deleted
         return await context.InboxItems.CountAsync();
     }

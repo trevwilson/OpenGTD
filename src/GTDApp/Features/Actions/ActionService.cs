@@ -55,7 +55,7 @@ public class ActionService : IActionService
     {
         _logger.LogInformation("Getting actions with filter: {@Filter}", filter);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var query = context.ActionItems
             .Include(a => a.Context)
             .Include(a => a.Project)
@@ -152,7 +152,7 @@ public class ActionService : IActionService
 
     public async Task<ActionItemDto?> GetByIdAsync(Guid id)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var action = await context.ActionItems
             .Include(a => a.Context)
             .Include(a => a.Project)
@@ -172,7 +172,7 @@ public class ActionService : IActionService
         // Validate before persisting
         await _validator.ValidateAndThrowAsync(dto);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var action = new ActionItem
         {
             Title = dto.Title,
@@ -213,7 +213,7 @@ public class ActionService : IActionService
         // Validate before persisting
         await _validator.ValidateAndThrowAsync(dto);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var action = await context.ActionItems.FindAsync(id);
         if (action == null)
         {
@@ -243,7 +243,7 @@ public class ActionService : IActionService
     {
         _logger.LogInformation("Completing action item {Id}", id);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var action = await context.ActionItems.FindAsync(id);
         if (action == null)
         {
@@ -319,7 +319,7 @@ public class ActionService : IActionService
             throw new DependencyValidationException("A task cannot depend on itself.");
         }
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         // Check if tasks exist
         var dependentTask = await context.ActionItems.FindAsync(dependentTaskId);
@@ -382,7 +382,7 @@ public class ActionService : IActionService
         _logger.LogInformation("Removing dependency: Task {DependentId} -> Task {PrerequisiteId}",
             dependentTaskId, prerequisiteTaskId);
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
         var dependency = await context.TaskDependencies
             .FirstOrDefaultAsync(td => td.DependentTaskId == dependentTaskId &&
                                        td.PrerequisiteTaskId == prerequisiteTaskId);
@@ -403,7 +403,7 @@ public class ActionService : IActionService
 
     public async Task<List<TaskDependencyDto>> GetDependenciesAsync(Guid taskId)
     {
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         // Get all dependencies where this task is either the dependent or prerequisite
         var dependencies = await context.TaskDependencies
@@ -428,7 +428,7 @@ public class ActionService : IActionService
         // This means checking if there's already a path from taskId2 to taskId1
         // If taskId2 can reach taskId1, then adding taskId1 -> taskId2 would create: taskId1 -> taskId2 -> ... -> taskId1 (cycle)
 
-        using var context = _contextFactory.CreateDbContext();
+        await using var context = _contextFactory.CreateDbContext();
 
         // Load all dependencies upfront for efficiency
         var allDependencies = await context.TaskDependencies

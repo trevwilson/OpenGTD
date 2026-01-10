@@ -9,7 +9,7 @@ using GTDApp.Features.SomedayMaybe;
 using GTDApp.Features.WeeklyReview;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace GTDApp.Tests.Integration;
+namespace GTDApp.IntegrationTests;
 
 /// <summary>
 /// Integration tests for the GTD processing workflow.
