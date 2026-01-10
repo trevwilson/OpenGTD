@@ -335,6 +335,8 @@ public class ProcessingService : IProcessingService
         }
         catch (DbUpdateConcurrencyException)
         {
+            await transaction.RollbackAsync();
+            _logger.LogWarning("Inbox item {InboxItemId} was already processed by another operation", dto.InboxItemId);
             return new ProcessingResultDto
             {
                 Success = false,

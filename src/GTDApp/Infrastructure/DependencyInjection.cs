@@ -87,9 +87,6 @@ public static class DependencyInjection
         // Register database seeder (scoped for use in admin pages)
         services.AddScoped<DatabaseSeeder>();
 
-        // Register page header service (scoped per request)
-        services.AddScoped<IPageHeaderService, PageHeaderService>();
-
         return services;
     }
 }
