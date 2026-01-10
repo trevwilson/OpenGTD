@@ -1,3 +1,7 @@
+## Project Status
+
+The project is currently undergoing a migration from a Blazor server setup to .NET Minimal APIs with a React frontend. As long as you are on the react-rewrite branch this migration isn't complete, and tasks related to implementing functionality that existed in the Blazor should query code on the master branch (which is also checked out in a git worktree) to see the existing implementation and reuse it as much as possible rather than creating one from scratch.
+
 ## Product Vision
 
 This GTD app aims to be a **universal inbox** - a frictionless capture point for thoughts, tasks, and information from any source. The guiding principle: if a user thinks "I wish I could add items via X", it should already be possible.
