@@ -10,20 +10,10 @@ public class ProjectService : IProjectService
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly ILogger<ProjectService> _logger;
 
-    public event Func<Task>? OnChange;
-
     public ProjectService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<ProjectService> logger)
     {
         _contextFactory = contextFactory;
         _logger = logger;
-    }
-
-    private async Task NotifyChangeAsync()
-    {
-        if (OnChange != null)
-        {
-            await OnChange.Invoke();
-        }
     }
 
     public async Task<List<ProjectDto>> GetActiveProjectsAsync()
@@ -118,8 +108,7 @@ public class ProjectService : IProjectService
                 .ThenInclude(a => a.Context)
             .FirstAsync(p => p.Id == project.Id);
 
-        await NotifyChangeAsync();
-        return MapToDto(project);
+                return MapToDto(project);
     }
 
     public async Task<ProjectDto> UpdateAsync(Guid id, UpdateProjectDto dto)
@@ -149,8 +138,7 @@ public class ProjectService : IProjectService
         await context.SaveChangesAsync();
 
         _logger.LogInformation("Project {Id} updated successfully", id);
-        await NotifyChangeAsync();
-        return MapToDto(project);
+                return MapToDto(project);
     }
 
     public async Task CompleteAsync(Guid id)
@@ -171,8 +159,7 @@ public class ProjectService : IProjectService
         await context.SaveChangesAsync();
 
         _logger.LogInformation("Project {Id} marked as completed", id);
-        await NotifyChangeAsync();
-    }
+            }
 
     public async Task DeleteAsync(Guid id)
     {
@@ -190,8 +177,7 @@ public class ProjectService : IProjectService
         await context.SaveChangesAsync();
 
         _logger.LogInformation("Project {Id} deleted successfully", id);
-        await NotifyChangeAsync();
-    }
+            }
 
     private static ProjectDto MapToDto(Project project)
     {

@@ -35,14 +35,14 @@ export function ReferencePage() {
   const [form, setForm] = useState<CreateReferenceItemDto>({
     title: '',
     description: '',
-    url: '',
+    filePath: '',
     tags: [],
   })
   const [tagInput, setTagInput] = useState('')
 
   const handleOpenCreate = () => {
     setEditingItem(null)
-    setForm({ title: '', description: '', url: '', tags: [] })
+    setForm({ title: '', description: '', filePath: '', tags: [] })
     setTagInput('')
     setShowModal(true)
   }
@@ -52,7 +52,7 @@ export function ReferencePage() {
     setForm({
       title: item.title,
       description: item.description ?? '',
-      url: item.url ?? '',
+      filePath: item.filePath ?? '',
       tags: item.tags,
     })
     setTagInput('')
@@ -67,7 +67,7 @@ export function ReferencePage() {
         id: editingItem.id,
         title: form.title,
         description: form.description || undefined,
-        url: form.url || undefined,
+        filePath: form.filePath || undefined,
         tags: form.tags,
       }
       await updateItem.mutateAsync(dto)
@@ -197,8 +197,8 @@ export function ReferencePage() {
 
           <IrFormGroup label="URL">
             <IrInput
-              value={form.url ?? ''}
-              onChange={(value) => setForm((f) => ({ ...f, url: value }))}
+              value={form.filePath ?? ''}
+              onChange={(value) => setForm((f) => ({ ...f, filePath: value }))}
               placeholder="https://..."
             />
           </IrFormGroup>
@@ -279,10 +279,10 @@ interface ReferenceCardProps {
 function ReferenceCard({ item, onClick, onDelete }: ReferenceCardProps) {
   const tags = (
     <>
-      {item.url && (
+      {item.filePath && (
         <IrTag>
           <a
-            href={item.url}
+            href={item.filePath}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}

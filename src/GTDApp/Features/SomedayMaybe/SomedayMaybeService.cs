@@ -11,8 +11,6 @@ public class SomedayMaybeService : ISomedayMaybeService
     private readonly ILogger<SomedayMaybeService> _logger;
     private readonly IActionService _actionService;
 
-    public event Func<Task>? OnChange;
-
     public SomedayMaybeService(
         IDbContextFactory<GTDDbContext> contextFactory,
         ILogger<SomedayMaybeService> logger,
@@ -21,14 +19,6 @@ public class SomedayMaybeService : ISomedayMaybeService
         _contextFactory = contextFactory;
         _logger = logger;
         _actionService = actionService;
-    }
-
-    private async Task NotifyChangeAsync()
-    {
-        if (OnChange != null)
-        {
-            await OnChange.Invoke();
-        }
     }
 
     public async Task<List<SomedayMaybeItemDto>> GetAllAsync(string? category = null)
@@ -132,8 +122,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
         _logger.LogInformation("Created someday/maybe item with ID {ItemId}", item.Id);
 
-        await NotifyChangeAsync();
-
+        
         return new SomedayMaybeItemDto
         {
             Id = item.Id,
@@ -165,8 +154,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
         _logger.LogInformation("Updated someday/maybe item with ID {ItemId}", id);
 
-        await NotifyChangeAsync();
-
+        
         return new SomedayMaybeItemDto
         {
             Id = item.Id,
@@ -193,8 +181,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
         _logger.LogInformation("Deleted someday/maybe item with ID {ItemId} and title {Title}", id, item.Title);
 
-        await NotifyChangeAsync();
-    }
+            }
 
     public async Task<ActionItemDto> ConvertToActionAsync(Guid id, ConvertSomedayMaybeToActionDto dto)
     {
@@ -232,8 +219,7 @@ public class SomedayMaybeService : ISomedayMaybeService
             "Converted someday/maybe item {ItemId} ({Title}) to action item {ActionId}",
             id, item.Title, createdAction.Id);
 
-        await NotifyChangeAsync();
-
+        
         return createdAction;
     }
 }

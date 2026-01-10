@@ -6,8 +6,7 @@ interface ReferenceItemRow {
   id: string
   title: string
   description: string | null
-  url: string | null
-  sourceDescription: string | null
+  filePath: string | null
   createdAt: string | null
   updatedAt: string | null
 }
@@ -69,9 +68,8 @@ export function useReferenceItems(searchTerm?: string, tag?: string) {
     id: row.id,
     title: row.title,
     description: row.description ?? undefined,
-    url: row.url ?? undefined,
+    filePath: row.filePath ?? undefined,
     tags: tagsByItem.get(row.id) ?? [],
-    sourceDescription: row.sourceDescription ?? undefined,
     createdAt: row.createdAt ?? new Date().toISOString(),
     modifiedAt: row.updatedAt ?? undefined,
   }))
@@ -105,9 +103,8 @@ export function useReferenceItem(id: string) {
         id: itemData[0].id,
         title: itemData[0].title,
         description: itemData[0].description ?? undefined,
-        url: itemData[0].url ?? undefined,
+        filePath: itemData[0].filePath ?? undefined,
         tags: (tagsData ?? []).map((t) => t.tagName),
-        sourceDescription: itemData[0].sourceDescription ?? undefined,
         createdAt: itemData[0].createdAt ?? new Date().toISOString(),
         modifiedAt: itemData[0].updatedAt ?? undefined,
       }
@@ -160,8 +157,8 @@ export function useCreateReferenceItem() {
       const id = crypto.randomUUID()
       const now = new Date().toISOString()
       await db.execute(
-        `INSERT INTO ReferenceItems (id, title, description, url, sourceDescription, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [id, dto.title, dto.description ?? null, dto.url ?? null, null, now, now]
+        `INSERT INTO ReferenceItems (id, title, description, filePath, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)`,
+        [id, dto.title, dto.description ?? null, dto.filePath ?? null, now, now]
       )
       return { id }
     } finally {
@@ -185,8 +182,8 @@ export function useUpdateReferenceItem() {
     try {
       const now = new Date().toISOString()
       await db.execute(
-        `UPDATE ReferenceItems SET title = ?, description = ?, url = ?, updatedAt = ? WHERE id = ?`,
-        [dto.title ?? '', dto.description ?? null, dto.url ?? null, now, dto.id]
+        `UPDATE ReferenceItems SET title = ?, description = ?, filePath = ?, updatedAt = ? WHERE id = ?`,
+        [dto.title ?? '', dto.description ?? null, dto.filePath ?? null, now, dto.id]
       )
       return { id: dto.id }
     } finally {

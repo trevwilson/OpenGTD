@@ -224,7 +224,7 @@ public class ReferenceServiceTests : ServiceTestBase
         result!.Id.Should().Be(item.Id);
         result.Title.Should().Be("Test Reference");
         result.Description.Should().Be("Test Description");
-        result.Url.Should().Be("https://example.com/doc");
+        result.FilePath.Should().Be("https://example.com/doc");
         result.Tags.Should().Contain(tagName);
     }
 
@@ -253,7 +253,7 @@ public class ReferenceServiceTests : ServiceTestBase
         {
             Title = "New Reference",
             Description = "A new reference item",
-            Url = "https://example.com/new",
+            FilePath = "https://example.com/new",
             Tags = new List<string> { tag1Name, tag2Name }
         };
 
@@ -265,7 +265,7 @@ public class ReferenceServiceTests : ServiceTestBase
         result.Id.Should().NotBe(Guid.Empty);
         result.Title.Should().Be("New Reference");
         result.Description.Should().Be("A new reference item");
-        result.Url.Should().Be("https://example.com/new");
+        result.FilePath.Should().Be("https://example.com/new");
         result.Tags.Should().HaveCount(2);
         result.Tags.Should().Contain(tag1Name);
         result.Tags.Should().Contain(tag2Name);
@@ -344,7 +344,7 @@ public class ReferenceServiceTests : ServiceTestBase
         {
             Title = "Updated",
             Description = "Updated Description",
-            Url = "https://example.com/new"
+            FilePath = "https://example.com/new"
         };
 
         // Act
@@ -354,7 +354,7 @@ public class ReferenceServiceTests : ServiceTestBase
         result.Should().NotBeNull();
         result.Title.Should().Be("Updated");
         result.Description.Should().Be("Updated Description");
-        result.Url.Should().Be("https://example.com/new");
+        result.FilePath.Should().Be("https://example.com/new");
 
         using var assertContext = ContextFactory.CreateDbContext();
         var updated = await assertContext.ReferenceItems.FindAsync(item.Id);

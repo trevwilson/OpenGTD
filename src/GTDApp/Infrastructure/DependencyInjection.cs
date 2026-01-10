@@ -32,9 +32,9 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? "Host=localhost;Database=gtdapp;Username=gtdapp;Password=gtdapp_dev";
 
-        // Register DbContextFactory for Blazor Server (recommended pattern)
-        // This ensures each operation gets a fresh, short-lived DbContext instance
-        // See: https://learn.microsoft.com/en-us/aspnet/core/blazor/blazor-ef-core
+        // Register DbContextFactory for API services (recommended pattern)
+        // This ensures each operation gets a fresh, short-lived DbContext instance.
+        // This pattern is critical for proper connection management and enables transaction-based test isolation.
         //
         // IMPORTANT: AddDbContextFactory automatically registers DbContext as scoped service
         // "for convenience" (per Microsoft docs). This means:
@@ -87,7 +87,7 @@ public static class DependencyInjection
         // Register database seeder (scoped for use in admin pages)
         services.AddScoped<DatabaseSeeder>();
 
-        // Register page header service (scoped per SignalR circuit)
+        // Register page header service (scoped per request)
         services.AddScoped<IPageHeaderService, PageHeaderService>();
 
         return services;

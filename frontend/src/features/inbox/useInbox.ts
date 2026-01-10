@@ -10,6 +10,7 @@ interface InboxItemRow {
   sourcePath: string | null
   capturedAt: string | null
   createdAt: string | null
+  attachmentCount?: number
 }
 
 /**
@@ -18,7 +19,10 @@ interface InboxItemRow {
  */
 export function useInboxItems() {
   const { data, isLoading, error } = usePowerSyncQuery<InboxItemRow>(
-    'SELECT * FROM InboxItems ORDER BY capturedAt DESC'
+    `SELECT i.*,
+      COALESCE((SELECT COUNT(*) FROM Attachments a WHERE a.inboxItemId = i.id), 0) as attachmentCount
+    FROM InboxItems i
+    ORDER BY i.capturedAt DESC`
   )
 
   const items: InboxItemDto[] = (data ?? []).map((row) => ({
@@ -28,7 +32,7 @@ export function useInboxItems() {
     type: row.type ?? 'Note',
     capturedAt: row.capturedAt ?? row.createdAt ?? new Date().toISOString(),
     sourcePath: row.sourcePath ?? undefined,
-    attachmentCount: 0, // TODO: Join with attachments table
+    attachmentCount: row.attachmentCount ?? 0,
   }))
 
   return {
@@ -58,7 +62,10 @@ export function useInboxCount() {
  */
 export function useInboxItem(id: string) {
   const { data, isLoading, error } = usePowerSyncQuery<InboxItemRow>(
-    'SELECT * FROM InboxItems WHERE id = ?',
+    `SELECT i.*,
+      COALESCE((SELECT COUNT(*) FROM Attachments a WHERE a.inboxItemId = i.id), 0) as attachmentCount
+    FROM InboxItems i
+    WHERE i.id = ?`,
     [id]
   )
 
@@ -70,7 +77,7 @@ export function useInboxItem(id: string) {
         type: data[0].type ?? 'Note',
         capturedAt: data[0].capturedAt ?? data[0].createdAt ?? new Date().toISOString(),
         sourcePath: data[0].sourcePath ?? undefined,
-        attachmentCount: 0,
+        attachmentCount: data[0].attachmentCount ?? 0,
       }
     : null
 

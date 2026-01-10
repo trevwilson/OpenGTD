@@ -9,20 +9,10 @@ public class ContextService : IContextService
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly ILogger<ContextService> _logger;
 
-    public event Func<Task>? OnChange;
-
     public ContextService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<ContextService> logger)
     {
         _contextFactory = contextFactory;
         _logger = logger;
-    }
-
-    private async Task NotifyChangeAsync()
-    {
-        if (OnChange != null)
-        {
-            await OnChange.Invoke();
-        }
     }
 
     public async Task<List<ContextDto>> GetActiveContextsAsync()
@@ -123,8 +113,7 @@ public class ContextService : IContextService
 
         _logger.LogInformation("Created context with ID {ContextId} and name {Name}", contextEntity.Id, contextEntity.Name);
 
-        await NotifyChangeAsync();
-
+        
         return new ContextDto
         {
             Id = contextEntity.Id,
@@ -167,8 +156,7 @@ public class ContextService : IContextService
 
         _logger.LogInformation("Updated context with ID {ContextId}", id);
 
-        await NotifyChangeAsync();
-
+        
         return new ContextDto
         {
             Id = contextEntity.Id,
@@ -214,6 +202,5 @@ public class ContextService : IContextService
 
         _logger.LogInformation("Deleted context with ID {ContextId} and name {Name}", id, contextEntity.Name);
 
-        await NotifyChangeAsync();
-    }
+            }
 }

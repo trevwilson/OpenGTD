@@ -160,7 +160,7 @@ export interface ReferenceItemDto {
   id: string
   title: string
   description?: string
-  url?: string
+  filePath?: string
   tags: string[]
   sourceDescription?: string
   createdAt: string
@@ -170,7 +170,7 @@ export interface ReferenceItemDto {
 export interface CreateReferenceItemDto {
   title: string
   description?: string
-  url?: string
+  filePath?: string
   tags?: string[]
 }
 

@@ -14,8 +14,6 @@ public class InboxService : IInboxService
     private readonly IProjectService _projectService;
     private readonly ILogger<InboxService> _logger;
 
-    public event Func<Task>? OnChange;
-
     public InboxService(
         IDbContextFactory<GTDDbContext> contextFactory,
         IInboxParserService parser,
@@ -28,14 +26,6 @@ public class InboxService : IInboxService
         _contextService = contextService;
         _projectService = projectService;
         _logger = logger;
-    }
-
-    public async Task NotifyChangeAsync()
-    {
-        if (OnChange != null)
-        {
-            await OnChange.Invoke();
-        }
     }
 
     public async Task<List<InboxItemDto>> GetUnprocessedItemsAsync()
@@ -134,8 +124,6 @@ public class InboxService : IInboxService
         await context.Entry(item).Reference(i => i.SuggestedContext).LoadAsync();
         await context.Entry(item).Reference(i => i.SuggestedProject).LoadAsync();
 
-        await NotifyChangeAsync();
-
         return MapToDto(item);
     }
 
@@ -154,8 +142,6 @@ public class InboxService : IInboxService
         context.InboxItems.Remove(item);
         await context.SaveChangesAsync();
         _logger.LogInformation("Deleted inbox item with ID: {InboxItemId}", id);
-
-        await NotifyChangeAsync();
     }
 
     public async Task<int> GetUnprocessedCountAsync()

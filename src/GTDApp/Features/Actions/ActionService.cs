@@ -12,8 +12,6 @@ public class ActionService : IActionService
     private readonly IValidator<ActionItemDto> _validator;
     private readonly ILogger<ActionService> _logger;
 
-    public event Func<Task>? OnChange;
-
     public ActionService(
         IDbContextFactory<GTDDbContext> contextFactory,
         IValidator<ActionItemDto> validator,
@@ -22,14 +20,6 @@ public class ActionService : IActionService
         _contextFactory = contextFactory;
         _validator = validator;
         _logger = logger;
-    }
-
-    private async Task NotifyChangeAsync()
-    {
-        if (OnChange != null)
-        {
-            await OnChange.Invoke();
-        }
     }
 
     public async Task<List<ActionItemDto>> GetNextActionsAsync()
@@ -213,8 +203,7 @@ public class ActionService : IActionService
             .FirstOrDefaultAsync(a => a.Id == action.Id);
 
         _logger.LogInformation("Action item {Id} created successfully", action!.Id);
-        await NotifyChangeAsync();
-        return MapToDto(action);
+                return MapToDto(action);
     }
 
     public async Task<ActionItemDto> UpdateAsync(Guid id, ActionItemDto dto)
@@ -247,8 +236,7 @@ public class ActionService : IActionService
         await context.SaveChangesAsync();
 
         _logger.LogInformation("Action item {Id} updated successfully", id);
-        await NotifyChangeAsync();
-        return MapToDto(action);
+                return MapToDto(action);
     }
 
     public async Task CompleteAsync(Guid id)
@@ -270,8 +258,7 @@ public class ActionService : IActionService
         await context.SaveChangesAsync();
 
         _logger.LogInformation("Action item {Id} marked as completed", id);
-        await NotifyChangeAsync();
-    }
+            }
 
     private static ActionItemDto MapToDto(ActionItem action)
     {
@@ -379,8 +366,7 @@ public class ActionService : IActionService
         _logger.LogInformation("Dependency added successfully: Task {DependentId} -> Task {PrerequisiteId}",
             dependentTaskId, prerequisiteTaskId);
 
-        await NotifyChangeAsync();
-
+        
         return new TaskDependencyDto
         {
             DependentTaskId = dependentTaskId,
@@ -413,8 +399,7 @@ public class ActionService : IActionService
         _logger.LogInformation("Dependency removed successfully: Task {DependentId} -> Task {PrerequisiteId}",
             dependentTaskId, prerequisiteTaskId);
 
-        await NotifyChangeAsync();
-    }
+            }
 
     public async Task<List<TaskDependencyDto>> GetDependenciesAsync(Guid taskId)
     {

@@ -39,7 +39,8 @@ sync_rules:
               "Deadline" as deadline,
               "IsNextAction" as "isNextAction",
               "CompletedAt" as "completedAt",
-              "CreatedAt" as "createdAt"
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "updatedAt"
             FROM "ActionItems"
 
           - SELECT
@@ -53,7 +54,8 @@ sync_rules:
               "DueDate" as "dueDate",
               "Deadline" as deadline,
               "CompletedAt" as "completedAt",
-              "CreatedAt" as "createdAt"
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "updatedAt"
             FROM "Projects"
 
           - SELECT
@@ -64,7 +66,8 @@ sync_rules:
               "Icon" as icon,
               "IsActive" as "isActive",
               "SortOrder" as "sortOrder",
-              "CreatedAt" as "createdAt"
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "updatedAt"
             FROM "Contexts"
 
           - SELECT
@@ -74,15 +77,17 @@ sync_rules:
               "Type" as type,
               "SourcePath" as "sourcePath",
               "CapturedAt" as "capturedAt",
-              "CreatedAt" as "createdAt"
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "updatedAt"
             FROM "InboxItems"
 
           - SELECT
               "Id" as id,
               "Title" as title,
               "Description" as description,
-              "FilePath" as url,
-              "CreatedAt" as "createdAt"
+              "FilePath" as "filePath",
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "updatedAt"
             FROM "ReferenceItems"
 
           - SELECT
@@ -91,7 +96,8 @@ sync_rules:
               "Description" as description,
               "Category" as category,
               "ReviewDate" as "reviewDate",
-              "CreatedAt" as "createdAt"
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "updatedAt"
             FROM "SomedayMaybeItems"
 
           # Supporting entities
@@ -99,21 +105,40 @@ sync_rules:
               "Id" as id,
               "Name" as name,
               "Description" as description,
-              "CreatedAt" as "createdAt"
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "updatedAt"
             FROM "Tags"
 
           - SELECT
-              "ReferenceItemId" as id,
+              "Id" as id,
               "ReferenceItemId" as "referenceItemId",
               "TagId" as "tagId"
             FROM "ReferenceTags"
 
           - SELECT
-              "DependentTaskId" as id,
+              "Id" as id,
               "DependentTaskId" as "dependentTaskId",
               "PrerequisiteTaskId" as "prerequisiteTaskId",
               "CreatedAt" as "createdAt"
             FROM "TaskDependencies"
+
+          - SELECT
+              "Id" as id,
+              "FileName" as "fileName",
+              "FilePath" as "filePath",
+              "Type" as type,
+              "MimeType" as "mimeType",
+              "FileSize" as "fileSize",
+              "Notes" as notes,
+              "ExternalId" as "externalId",
+              "ActionItemId" as "actionItemId",
+              "ProjectId" as "projectId",
+              "InboxItemId" as "inboxItemId",
+              "ReferenceItemId" as "referenceItemId",
+              "SomedayMaybeItemId" as "somedayMaybeItemId",
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "updatedAt"
+            FROM "Attachments"
 
 # Client authentication settings
 # Using HS256 with static key for development

@@ -2,7 +2,6 @@ namespace GTDApp.Features.Contexts;
 
 public interface IContextService
 {
-    event Func<Task>? OnChange;
     Task<List<ContextDto>> GetActiveContextsAsync();
     Task<List<ContextDto>> GetAllAsync();
     Task<ContextDto?> GetByIdAsync(Guid id);

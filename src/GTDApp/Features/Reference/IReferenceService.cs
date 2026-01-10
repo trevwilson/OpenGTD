@@ -5,8 +5,6 @@ namespace GTDApp.Features.Reference;
 /// </summary>
 public interface IReferenceService
 {
-    event Func<Task>? OnChange;
-
     /// <summary>
     /// Gets all reference items, optionally filtered by tag or search text.
     /// </summary>

@@ -9,22 +9,12 @@ public class ReferenceService : IReferenceService
     private readonly IDbContextFactory<GTDDbContext> _contextFactory;
     private readonly ILogger<ReferenceService> _logger;
 
-    public event Func<Task>? OnChange;
-
     public ReferenceService(
         IDbContextFactory<GTDDbContext> contextFactory,
         ILogger<ReferenceService> logger)
     {
         _contextFactory = contextFactory;
         _logger = logger;
-    }
-
-    private async Task NotifyChangeAsync()
-    {
-        if (OnChange != null)
-        {
-            await OnChange.Invoke();
-        }
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862:Use the 'StringComparison' method overloads to perform case-insensitive string comparisons", Justification = "EFCore query")]
@@ -63,7 +53,7 @@ public class ReferenceService : IReferenceService
                 Id = r.Id,
                 Title = r.Title,
                 Description = r.Description,
-                Url = r.FilePath,
+                FilePath = r.FilePath,
                 Tags = r.ReferenceTags.Select(rt => rt.Tag.Name).OrderBy(n => n).ToList(),
                 SourceDescription = FormatSource(r.Source.ExternalSource, r.Source.SourcePath),
                 CreatedAt = r.CreatedAt,
@@ -91,7 +81,7 @@ public class ReferenceService : IReferenceService
             Id = item.Id,
             Title = item.Title,
             Description = item.Description,
-            Url = item.FilePath,
+            FilePath = item.FilePath,
             Tags = item.ReferenceTags.Select(rt => rt.Tag.Name).OrderBy(n => n).ToList(),
             SourceDescription = FormatSource(item.Source.ExternalSource, item.Source.SourcePath),
             CreatedAt = item.CreatedAt,
@@ -107,7 +97,7 @@ public class ReferenceService : IReferenceService
         {
             Title = dto.Title,
             Description = dto.Description,
-            FilePath = dto.Url
+            FilePath = dto.FilePath
         };
 
         context.ReferenceItems.Add(item);
@@ -118,8 +108,7 @@ public class ReferenceService : IReferenceService
 
         _logger.LogInformation("Created reference item with ID {ItemId}", item.Id);
 
-        await NotifyChangeAsync();
-
+        
         return (await GetByIdAsync(item.Id))!;
     }
 
@@ -134,7 +123,7 @@ public class ReferenceService : IReferenceService
 
         item.Title = dto.Title;
         item.Description = dto.Description;
-        item.FilePath = dto.Url;
+        item.FilePath = dto.FilePath;
 
         await context.SaveChangesAsync();
 
@@ -143,8 +132,7 @@ public class ReferenceService : IReferenceService
 
         _logger.LogInformation("Updated reference item with ID {ItemId}", id);
 
-        await NotifyChangeAsync();
-
+        
         return (await GetByIdAsync(id))!;
     }
 
@@ -168,8 +156,7 @@ public class ReferenceService : IReferenceService
 
         _logger.LogInformation("Deleted reference item with ID {ItemId} and title {Title}", id, item.Title);
 
-        await NotifyChangeAsync();
-    }
+            }
 
     public async Task<List<TagDto>> GetAllTagsAsync()
     {

@@ -10,9 +10,9 @@ public class ReferenceItemDto
     public string? Description { get; set; }
 
     /// <summary>
-    /// URL or path to the reference material.
+    /// File path or URL to the reference material.
     /// </summary>
-    public string? Url { get; set; }
+    public string? FilePath { get; set; }
 
     /// <summary>
     /// Tags associated with this reference.

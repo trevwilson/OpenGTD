@@ -63,8 +63,7 @@ const referenceItems = new Table({
   id: column.text,
   title: column.text,
   description: column.text,
-  url: column.text,
-  sourceDescription: column.text,
+  filePath: column.text,
   createdAt: column.text,
   updatedAt: column.text,
 })
@@ -100,6 +99,24 @@ const taskDependencies = new Table({
   createdAt: column.text,
 })
 
+const attachments = new Table({
+  id: column.text,
+  fileName: column.text,
+  filePath: column.text,
+  type: column.integer, // AttachmentType enum
+  mimeType: column.text,
+  fileSize: column.integer, // long stored as integer (SQLite limitation)
+  notes: column.text,
+  externalId: column.text,
+  actionItemId: column.text,
+  projectId: column.text,
+  inboxItemId: column.text,
+  referenceItemId: column.text,
+  somedayMaybeItemId: column.text,
+  createdAt: column.text,
+  updatedAt: column.text,
+})
+
 // Table names must match PostgreSQL table names for PowerSync sync rules
 export const AppSchema = new Schema({
   ActionItems: actions,
@@ -111,6 +128,7 @@ export const AppSchema = new Schema({
   Tags: tags,
   ReferenceTags: referenceTags,
   TaskDependencies: taskDependencies,
+  Attachments: attachments,
 })
 
 export type Database = (typeof AppSchema)['types']
