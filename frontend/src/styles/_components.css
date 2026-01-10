@@ -106,8 +106,8 @@
 }
 
 .theme-ink-refined .ir-select:focus-visible {
+    outline: none;
     border-color: var(--ir-accent);
-    box-shadow: none; /* Override generic focus-visible ring */
 }
 
 /* Search input - auto-aligns right in filter rows */
@@ -317,26 +317,30 @@
    FOCUS STATES - Keyboard Navigation
    ======================================== */
 
+/* Style browser's default focus ring rather than replacing it.
+   Elements using border-color for focus (inputs, selects) set outline: none.
+   This ensures we don't break accessibility for elements we haven't styled. */
 .theme-ink-refined :focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--ir-bg), 0 0 0 4px var(--ir-focus-ring);
+    outline: 2px solid var(--ir-focus-ring);
+    outline-offset: 2px;
 }
 
 /* Exclude headings from focus ring - they receive programmatic focus
-   via Blazor's FocusOnNavigate for screen reader accessibility */
+   via React Router for screen reader accessibility */
 .theme-ink-refined h1:focus-visible,
 .theme-ink-refined h2:focus-visible,
 .theme-ink-refined h3:focus-visible {
-    box-shadow: none;
+    outline: none;
 }
 
 .theme-ink-refined .ir-tab:focus-visible {
-    box-shadow: 0 0 0 2px var(--ir-focus-ring);
+    outline-offset: -2px;
+    border-radius: 4px;
 }
 
 .theme-ink-refined .ir-card:focus-visible {
-    box-shadow: 0 0 0 2px var(--ir-bg), 0 0 0 4px var(--ir-focus-ring),
-                0 4px 16px rgba(0,0,0,0.3);
+    outline-offset: 2px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
 }
 
 /* ========================================
@@ -512,7 +516,6 @@
 .theme-ink-refined .ir-input:focus-visible {
     outline: none;
     border-color: var(--ir-accent);
-    box-shadow: none;
 }
 
 .theme-ink-refined .ir-input:disabled {
@@ -545,10 +548,10 @@
     border-color: var(--ir-border-strong);
 }
 
-.theme-ink-refined .ir-textarea:focus {
+.theme-ink-refined .ir-textarea:focus,
+.theme-ink-refined .ir-textarea:focus-visible {
     outline: none;
     border-color: var(--ir-accent);
-    box-shadow: 0 0 0 3px var(--ir-accent-muted);
 }
 
 /* Enhanced select dropdown */
@@ -664,8 +667,9 @@
     width: 100%;
 }
 
-.theme-ink-refined .ir-inline-text-editing:focus {
-    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+.theme-ink-refined .ir-inline-text-editing:focus,
+.theme-ink-refined .ir-inline-text-editing:focus-visible {
+    outline: none;
 }
 
 .theme-ink-refined .ir-inline-text-editing::placeholder {
@@ -761,8 +765,9 @@
     font-family: inherit;
 }
 
-.theme-ink-refined .ir-inline-textarea-editing:focus {
-    box-shadow: 0 0 0 3px var(--ir-accent-muted);
+.theme-ink-refined .ir-inline-textarea-editing:focus,
+.theme-ink-refined .ir-inline-textarea-editing:focus-visible {
+    outline: none;
 }
 
 .theme-ink-refined .ir-inline-textarea-editing::placeholder {
@@ -796,10 +801,10 @@
     border-color: var(--ir-border-strong);
 }
 
-.theme-ink-refined .ir-inline-select:focus {
+.theme-ink-refined .ir-inline-select:focus,
+.theme-ink-refined .ir-inline-select:focus-visible {
     outline: none;
     border-color: var(--ir-accent);
-    box-shadow: 0 0 0 2px var(--ir-accent-muted);
 }
 
 .theme-ink-refined .ir-inline-select:disabled {
@@ -942,8 +947,9 @@
     outline: none;
 }
 
-.theme-ink-refined .ir-inline-date-input:focus {
-    box-shadow: 0 0 0 2px var(--ir-accent-muted);
+.theme-ink-refined .ir-inline-date-input:focus,
+.theme-ink-refined .ir-inline-date-input:focus-visible {
+    outline: none;
 }
 
 /* IrDatePicker - Unified date picker with presets and calendar */
@@ -1105,9 +1111,10 @@
     outline: none;
 }
 
-.theme-ink-refined .ir-date-picker__search:focus {
+.theme-ink-refined .ir-date-picker__search:focus,
+.theme-ink-refined .ir-date-picker__search:focus-visible {
+    outline: none;
     border-color: var(--ir-accent);
-    box-shadow: 0 0 0 2px var(--ir-accent-muted);
 }
 
 .theme-ink-refined .ir-date-picker__search::placeholder {
@@ -1352,9 +1359,7 @@
     transform: rotate(45deg);
 }
 
-.theme-ink-refined .ir-checkbox input[type="checkbox"]:focus-visible {
-    box-shadow: 0 0 0 3px var(--ir-accent-muted);
-}
+/* Checkbox focus handled via sibling selector in _animations.css */
 
 /* Radio button */
 .theme-ink-refined .ir-radio {
@@ -1397,9 +1402,7 @@
     border-radius: 50%;
 }
 
-.theme-ink-refined .ir-radio input[type="radio"]:focus-visible {
-    box-shadow: 0 0 0 3px var(--ir-accent-muted);
-}
+/* Radio focus - the hidden input gets outline from generic :focus-visible */
 
 /* ========================================
    MODAL / DIALOG
@@ -1992,10 +1995,10 @@
     background: var(--ir-surface-raised);
 }
 
-.theme-ink-refined .ir-rich-select-trigger:focus {
+.theme-ink-refined .ir-rich-select-trigger:focus,
+.theme-ink-refined .ir-rich-select-trigger:focus-visible {
     outline: none;
     border-color: var(--ir-accent);
-    box-shadow: 0 0 0 2px var(--ir-accent-muted);
 }
 
 .theme-ink-refined .ir-rich-select-trigger.disabled {
@@ -2068,7 +2071,8 @@
     box-sizing: border-box;
 }
 
-.theme-ink-refined .ir-rich-select-search-input:focus {
+.theme-ink-refined .ir-rich-select-search-input:focus,
+.theme-ink-refined .ir-rich-select-search-input:focus-visible {
     outline: none;
     border-color: var(--ir-accent);
 }

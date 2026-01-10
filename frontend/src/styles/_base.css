@@ -16,12 +16,6 @@ body {
   min-height: 100vh;
 }
 
-/* Focus visible styles */
-:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--ir-bg), 0 0 0 4px var(--ir-focus-ring);
-}
-
 /* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;

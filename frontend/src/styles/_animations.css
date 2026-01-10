@@ -81,19 +81,10 @@
     background: var(--ir-border);
 }
 
-/* Focus states for accessibility - inputs/textareas use border-color instead */
-.theme-ink-refined .ir-btn:focus-visible,
-.theme-ink-refined .ir-select:focus-visible,
+/* Checkbox focus - applies to visual box element, not the hidden input */
 .theme-ink-refined .ir-checkbox input:focus-visible + .ir-checkbox-box {
     outline: 2px solid var(--ir-accent);
     outline-offset: 2px;
-}
-
-/* Tab focus states */
-.theme-ink-refined .ir-tab:focus-visible {
-    outline: 2px solid var(--ir-accent);
-    outline-offset: -2px;
-    border-radius: 4px;
 }
 
 /* Modal entrance animation */
