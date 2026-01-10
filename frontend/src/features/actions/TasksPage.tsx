@@ -266,12 +266,14 @@ export function TasksPage() {
         </IrCardGrid>
       )}
 
-      <EditActionModal
-        show={showEditModal}
-        onClose={() => setShowEditModal(false)}
-        actionId={editingActionId}
-        defaultIsNextAction={false}
-      />
+      {showEditModal && (
+        <EditActionModal
+          show={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          actionId={editingActionId}
+          defaultIsNextAction={false}
+        />
+      )}
     </IrPageWrapper>
   )
 }

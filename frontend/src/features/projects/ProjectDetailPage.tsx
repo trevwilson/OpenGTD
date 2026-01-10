@@ -222,13 +222,15 @@ export function ProjectDetailPage() {
         </IrEmpty>
       )}
 
-      <EditActionModal
-        show={showEditModal}
-        onClose={() => setShowEditModal(false)}
-        actionId={editingActionId}
-        defaultProjectId={projectId}
-        defaultIsNextAction={true}
-      />
+      {showEditModal && (
+        <EditActionModal
+          show={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          actionId={editingActionId}
+          defaultProjectId={projectId}
+          defaultIsNextAction={true}
+        />
+      )}
     </IrPageWrapper>
   )
 }

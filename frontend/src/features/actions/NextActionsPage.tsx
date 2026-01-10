@@ -188,12 +188,14 @@ export function NextActionsPage() {
         </IrCardGrid>
       )}
 
-      <EditActionModal
-        show={showEditModal}
-        onClose={() => setShowEditModal(false)}
-        actionId={editingActionId}
-        defaultIsNextAction={true}
-      />
+      {showEditModal && (
+        <EditActionModal
+          show={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          actionId={editingActionId}
+          defaultIsNextAction={true}
+        />
+      )}
     </IrPageWrapper>
   )
 }

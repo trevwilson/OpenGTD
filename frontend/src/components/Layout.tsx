@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Outlet, NavLink } from 'react-router-dom'
+import { Outlet, NavLink, Link } from 'react-router-dom'
 import {
   HouseDoorFill,
   InboxFill,
@@ -53,7 +53,7 @@ export function Layout() {
       {/* Sidebar */}
       <aside className="ir-sidebar">
         <div className="nav-header">
-          <a href="/" className="nav-brand">GTD App</a>
+          <Link to="/" className="nav-brand">GTD App</Link>
         </div>
 
         <nav className="nav-scrollable">

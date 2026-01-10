@@ -174,21 +174,6 @@ export function EditActionModal({
           </div>
 
           <div className="ir-filter-group">
-            <label className="ir-filter-label">Project</label>
-            <IrSelect
-              value={form.projectId ?? ''}
-              onChange={(value) => setForm((f) => ({ ...f, projectId: value || undefined }))}
-            >
-              <option value="">None</option>
-              {projects.map((proj) => (
-                <option key={proj.id} value={proj.id}>
-                  {proj.title}
-                </option>
-              ))}
-            </IrSelect>
-          </div>
-
-          <div className="ir-filter-group">
             <label className="ir-filter-label">Priority</label>
             <IrSelect
               value={form.priority.toString()}
@@ -205,6 +190,21 @@ export function EditActionModal({
 
         <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
           <div className="ir-filter-group">
+            <label className="ir-filter-label">Project</label>
+            <IrSelect
+              value={form.projectId ?? ''}
+              onChange={(value) => setForm((f) => ({ ...f, projectId: value || undefined }))}
+            >
+              <option value="">None</option>
+              {projects.map((proj) => (
+                <option key={proj.id} value={proj.id}>
+                  {proj.title}
+                </option>
+              ))}
+            </IrSelect>
+          </div>
+
+          <div className="ir-filter-group">
             <label className="ir-filter-label">Energy</label>
             <IrSelect
               value={form.energyLevel?.toString() ?? ''}
@@ -216,15 +216,22 @@ export function EditActionModal({
               <option value={EnergyLevel.High}>High</option>
             </IrSelect>
           </div>
+        </div>
 
+        <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
           <div className="ir-filter-group">
-            <label className="ir-filter-label">Estimate (min)</label>
-            <IrInput
-              type="number"
+            <label className="ir-filter-label">Time</label>
+            <IrSelect
               value={form.estimatedMinutes?.toString() ?? ''}
               onChange={(value) => setForm((f) => ({ ...f, estimatedMinutes: value ? parseInt(value) : undefined }))}
-              placeholder="e.g. 30"
-            />
+            >
+              <option value="">No estimate</option>
+              <option value="5">5 min</option>
+              <option value="15">15 min</option>
+              <option value="30">30 min</option>
+              <option value="60">1 hour</option>
+              <option value="120">2 hours</option>
+            </IrSelect>
           </div>
 
           {!isCreate && (
@@ -245,7 +252,7 @@ export function EditActionModal({
 
         <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
           <div className="ir-filter-group">
-            <label className="ir-filter-label">Due Date</label>
+            <label className="ir-filter-label">Due</label>
             <IrInput
               type="date"
               value={form.dueDate}
@@ -270,7 +277,7 @@ export function EditActionModal({
         />
 
         {!isCreate && (
-          <div style={{ marginTop: '1.25rem' }}>
+          <div className="ir-section" style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--ir-border)' }}>
             <AttachmentList
               attachments={attachments}
               label="Attachments"
