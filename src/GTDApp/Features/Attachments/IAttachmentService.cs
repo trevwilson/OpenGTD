@@ -41,6 +41,21 @@ public interface IAttachmentService
     /// Deletes an attachment and its associated file.
     /// </summary>
     Task DeleteAsync(Guid id);
+
+    /// <summary>
+    /// Updates the file path for an attachment after offline sync upload.
+    /// </summary>
+    Task UpdateFilePathAsync(Guid id, string filePath);
+
+    /// <summary>
+    /// Creates an attachment from PowerSync sync (metadata only, no file).
+    /// </summary>
+    Task<AttachmentDto> CreateFromSyncAsync(CreateAttachmentFromSyncDto dto);
+
+    /// <summary>
+    /// Updates an attachment from PowerSync sync.
+    /// </summary>
+    Task UpdateFromSyncAsync(Guid id, UpdateAttachmentFromSyncDto dto);
 }
 
 public class AttachmentDto
@@ -65,6 +80,45 @@ public class CreateAttachmentDto
     public string? Notes { get; set; }
 
     // One of these must be set
+    public Guid? InboxItemId { get; set; }
+    public Guid? ActionItemId { get; set; }
+    public Guid? ProjectId { get; set; }
+    public Guid? ReferenceItemId { get; set; }
+    public Guid? SomedayMaybeItemId { get; set; }
+}
+
+/// <summary>
+/// DTO for creating attachment from PowerSync sync (includes client-generated ID).
+/// </summary>
+public class CreateAttachmentFromSyncDto
+{
+    public Guid Id { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public string FilePath { get; set; } = string.Empty;
+    public int Type { get; set; }
+    public string? MimeType { get; set; }
+    public long? FileSize { get; set; }
+    public string? Notes { get; set; }
+    public Guid? InboxItemId { get; set; }
+    public Guid? ActionItemId { get; set; }
+    public Guid? ProjectId { get; set; }
+    public Guid? ReferenceItemId { get; set; }
+    public Guid? SomedayMaybeItemId { get; set; }
+    public DateTime? CreatedAt { get; set; }
+}
+
+/// <summary>
+/// DTO for updating attachment from PowerSync sync.
+/// </summary>
+public class UpdateAttachmentFromSyncDto
+{
+    public Guid Id { get; set; }
+    public string FileName { get; set; } = string.Empty;
+    public string FilePath { get; set; } = string.Empty;
+    public int Type { get; set; }
+    public string? MimeType { get; set; }
+    public long? FileSize { get; set; }
+    public string? Notes { get; set; }
     public Guid? InboxItemId { get; set; }
     public Guid? ActionItemId { get; set; }
     public Guid? ProjectId { get; set; }

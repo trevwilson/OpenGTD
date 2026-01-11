@@ -1,8 +1,10 @@
 import { PowerSyncDatabase } from '@powersync/web'
 import { AppSchema } from './schema'
 import { BackendConnector } from './connector'
+import { AttachmentQueue, AttachmentStorageAdapter } from './attachments'
 
 let powerSyncInstance: PowerSyncDatabase | null = null
+let attachmentQueueInstance: AttachmentQueue | null = null
 
 /**
  * Check if running in E2E test mode.
@@ -63,13 +65,35 @@ export async function getPowerSync(): Promise<PowerSyncDatabase> {
     await powerSyncInstance.connect(connector)
   }
 
+  // Initialize attachment queue for offline attachment support
+  const storage = new AttachmentStorageAdapter()
+  attachmentQueueInstance = new AttachmentQueue({
+    powersync: powerSyncInstance,
+    storage,
+    // Use different table name to avoid conflict with our Attachments entity table
+    attachmentTableName: 'attachment_queue',
+  })
+  await attachmentQueueInstance.init()
+
   return powerSyncInstance
 }
 
 /**
- * Close the PowerSync database connection.
+ * Get the attachment queue for managing offline attachments.
+ * Returns null if PowerSync hasn't been initialized yet.
+ */
+export function getAttachmentQueue(): AttachmentQueue | null {
+  return attachmentQueueInstance
+}
+
+/**
+ * Close the PowerSync database connection and attachment queue.
  */
 export async function closePowerSync(): Promise<void> {
+  if (attachmentQueueInstance) {
+    await attachmentQueueInstance.clearQueue()
+    attachmentQueueInstance = null
+  }
   if (powerSyncInstance) {
     await powerSyncInstance.disconnectAndClear()
     powerSyncInstance = null

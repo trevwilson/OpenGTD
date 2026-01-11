@@ -1,8 +1,8 @@
 import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { AttachmentDto } from '@/types'
-
-const API_URL = '/api/attachments'
+import { getAttachmentQueue } from '@/lib/powersync/client'
+import type { AttachmentQueue } from '@/lib/powersync/attachments'
 
 interface AttachmentRow {
   id: string
@@ -127,39 +127,54 @@ export interface UploadAttachmentParams {
   somedayMaybeItemId?: string
 }
 
+export interface UploadAttachmentResult {
+  id: string
+  fileName: string
+  fileSize: number
+  mimeType: string
+}
+
 /**
- * Hook to upload a file attachment via REST API.
- * Files are uploaded to the server which stores them and creates the attachment record.
- * PowerSync will then sync the attachment metadata back down.
+ * Hook to upload a file attachment with offline support.
+ *
+ * Files are stored locally in IndexedDB first, then synced to the server
+ * when online. The attachment metadata is created in PowerSync immediately,
+ * allowing offline viewing of "pending" attachments.
  */
 export function useUploadAttachment() {
   const [isPending, setIsPending] = useState(false)
   const [error, setError] = useState<Error | null>(null)
+  const [attachmentQueue, setAttachmentQueue] = useState<AttachmentQueue | null>(null)
 
-  const mutate = async (params: UploadAttachmentParams) => {
+  // Get attachment queue (may be null if PowerSync not yet initialized)
+  useEffect(() => {
+    const queue = getAttachmentQueue()
+    setAttachmentQueue(queue)
+  }, [])
+
+  const mutate = async (params: UploadAttachmentParams): Promise<UploadAttachmentResult> => {
     setIsPending(true)
     setError(null)
     try {
-      const formData = new FormData()
-      formData.append('file', params.file)
-
-      if (params.inboxItemId) formData.append('inboxItemId', params.inboxItemId)
-      if (params.actionItemId) formData.append('actionItemId', params.actionItemId)
-      if (params.projectId) formData.append('projectId', params.projectId)
-      if (params.referenceItemId) formData.append('referenceItemId', params.referenceItemId)
-      if (params.somedayMaybeItemId) formData.append('somedayMaybeItemId', params.somedayMaybeItemId)
-
-      const response = await fetch(`${API_URL}/upload`, {
-        method: 'POST',
-        body: formData,
-      })
-
-      if (!response.ok) {
-        const text = await response.text()
-        throw new Error(text || 'Failed to upload attachment')
+      if (!attachmentQueue) {
+        throw new Error('Attachment queue not initialized')
       }
 
-      return (await response.json()) as AttachmentDto
+      // Save attachment locally and queue for upload
+      const { attachmentId } = await attachmentQueue.saveAttachment(params.file, {
+        inboxItemId: params.inboxItemId,
+        actionItemId: params.actionItemId,
+        projectId: params.projectId,
+        referenceItemId: params.referenceItemId,
+        somedayMaybeItemId: params.somedayMaybeItemId,
+      })
+
+      return {
+        id: attachmentId,
+        fileName: params.file.name,
+        fileSize: params.file.size,
+        mimeType: params.file.type || 'application/octet-stream',
+      }
     } catch (e) {
       const err = e instanceof Error ? e : new Error('Unknown error')
       setError(err)
@@ -174,6 +189,7 @@ export function useUploadAttachment() {
     mutateAsync: mutate,
     isPending,
     error,
+    isOfflineReady: attachmentQueue !== null,
   }
 }
 

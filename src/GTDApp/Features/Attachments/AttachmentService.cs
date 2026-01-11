@@ -135,6 +135,124 @@ public class AttachmentService : IAttachmentService
         _logger.LogInformation("Deleted attachment with ID: {AttachmentId}", id);
     }
 
+    public async Task UpdateFilePathAsync(Guid id, string filePath)
+    {
+        _logger.LogInformation("Updating file path for attachment {AttachmentId} to {FilePath}", id, filePath);
+
+        var attachment = await _context.Attachments.FindAsync(id);
+        if (attachment == null)
+        {
+            _logger.LogWarning("Attachment not found for file path update: {AttachmentId}", id);
+            throw new InvalidOperationException($"Attachment {id} not found");
+        }
+
+        // Delete old local placeholder file if it was a local:// path
+        // (the actual file is in IndexedDB on the client, nothing to delete server-side)
+
+        attachment.FilePath = filePath;
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Updated file path for attachment {AttachmentId}", id);
+    }
+
+    public async Task<AttachmentDto> CreateFromSyncAsync(CreateAttachmentFromSyncDto dto)
+    {
+        _logger.LogInformation("Creating/updating attachment from sync: {FileName} with ID {Id}", dto.FileName, dto.Id);
+
+        // Check if attachment already exists (upsert behavior for sync idempotency)
+        var existingAttachment = await _context.Attachments.FindAsync(dto.Id);
+        if (existingAttachment != null)
+        {
+            _logger.LogInformation("Attachment {AttachmentId} already exists, updating instead", dto.Id);
+            existingAttachment.FileName = dto.FileName;
+            existingAttachment.FilePath = dto.FilePath;
+            existingAttachment.Type = (AttachmentType)dto.Type;
+            existingAttachment.MimeType = dto.MimeType;
+            existingAttachment.FileSize = dto.FileSize;
+            existingAttachment.Notes = dto.Notes;
+            existingAttachment.InboxItemId = dto.InboxItemId;
+            existingAttachment.ActionItemId = dto.ActionItemId;
+            existingAttachment.ProjectId = dto.ProjectId;
+            existingAttachment.ReferenceItemId = dto.ReferenceItemId;
+            existingAttachment.SomedayMaybeItemId = dto.SomedayMaybeItemId;
+            await _context.SaveChangesAsync();
+            return MapToDto(existingAttachment);
+        }
+
+        var attachment = new Attachment
+        {
+            Id = dto.Id,
+            FileName = dto.FileName,
+            FilePath = dto.FilePath,
+            Type = (AttachmentType)dto.Type,
+            MimeType = dto.MimeType,
+            FileSize = dto.FileSize,
+            Notes = dto.Notes,
+            InboxItemId = dto.InboxItemId,
+            ActionItemId = dto.ActionItemId,
+            ProjectId = dto.ProjectId,
+            ReferenceItemId = dto.ReferenceItemId,
+            SomedayMaybeItemId = dto.SomedayMaybeItemId
+        };
+
+        // Set CreatedAt if provided, otherwise use default
+        if (dto.CreatedAt.HasValue)
+        {
+            attachment.CreatedAt = dto.CreatedAt.Value;
+        }
+
+        _context.Attachments.Add(attachment);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Created attachment from sync with ID: {AttachmentId}", attachment.Id);
+
+        return MapToDto(attachment);
+    }
+
+    public async Task UpdateFromSyncAsync(Guid id, UpdateAttachmentFromSyncDto dto)
+    {
+        _logger.LogInformation("Updating attachment from sync: {AttachmentId}", id);
+
+        var attachment = await _context.Attachments.FindAsync(id);
+        if (attachment == null)
+        {
+            // If attachment doesn't exist, create it (upsert behavior for sync)
+            _logger.LogInformation("Attachment {AttachmentId} not found, creating from sync", id);
+            await CreateFromSyncAsync(new CreateAttachmentFromSyncDto
+            {
+                Id = dto.Id,
+                FileName = dto.FileName,
+                FilePath = dto.FilePath,
+                Type = dto.Type,
+                MimeType = dto.MimeType,
+                FileSize = dto.FileSize,
+                Notes = dto.Notes,
+                InboxItemId = dto.InboxItemId,
+                ActionItemId = dto.ActionItemId,
+                ProjectId = dto.ProjectId,
+                ReferenceItemId = dto.ReferenceItemId,
+                SomedayMaybeItemId = dto.SomedayMaybeItemId
+            });
+            return;
+        }
+
+        attachment.FileName = dto.FileName;
+        attachment.FilePath = dto.FilePath;
+        attachment.Type = (AttachmentType)dto.Type;
+        attachment.MimeType = dto.MimeType;
+        attachment.FileSize = dto.FileSize;
+        attachment.Notes = dto.Notes;
+        attachment.InboxItemId = dto.InboxItemId;
+        attachment.ActionItemId = dto.ActionItemId;
+        attachment.ProjectId = dto.ProjectId;
+        attachment.ReferenceItemId = dto.ReferenceItemId;
+        attachment.SomedayMaybeItemId = dto.SomedayMaybeItemId;
+
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Updated attachment from sync: {AttachmentId}", id);
+    }
+
     private static AttachmentDto MapToDto(Attachment attachment) => new()
     {
         Id = attachment.Id,

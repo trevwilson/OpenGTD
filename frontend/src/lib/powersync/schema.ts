@@ -1,4 +1,5 @@
 import { column, Schema, Table } from '@powersync/web'
+import { AttachmentTable } from '@powersync/attachments'
 
 // Define tables matching our C# entities
 // Note: 'id' is implicit - PowerSync adds it automatically as primary key
@@ -109,6 +110,10 @@ const attachments = new Table({
   updatedAt: column.text,
 })
 
+// Local-only table for tracking attachment upload/download state
+// This is NOT synced to backend - it's managed by @powersync/attachments
+const attachmentQueue = new AttachmentTable({ name: 'attachment_queue' })
+
 // Table names must match PostgreSQL table names for PowerSync sync rules
 export const AppSchema = new Schema({
   ActionItems: actions,
@@ -121,6 +126,8 @@ export const AppSchema = new Schema({
   ReferenceTags: referenceTags,
   TaskDependencies: taskDependencies,
   Attachments: attachments,
+  // Local-only tables (not synced)
+  attachment_queue: attachmentQueue,
 })
 
 export type Database = (typeof AppSchema)['types']
