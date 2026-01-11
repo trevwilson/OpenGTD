@@ -149,7 +149,7 @@ Tests mirror the feature structure in `tests/GTDApp.Tests/Features/`.
 
 **Backend:** .NET 10, EF Core 10, PostgreSQL, Serilog
 
-**Frontend:** React 19, TypeScript, Vite, Tailwind CSS, PowerSync, React Router, TanStack Query
+**Frontend:** React 19, TypeScript, Vite, PowerSync, React Router, Electron (desktop), PWA (web/mobile)
 
 **Testing:** TUnit, Moq, FluentAssertions, Testcontainers
 
