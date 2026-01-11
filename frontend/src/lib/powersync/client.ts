@@ -5,25 +5,63 @@ import { BackendConnector } from './connector'
 let powerSyncInstance: PowerSyncDatabase | null = null
 
 /**
+ * Check if running in E2E test mode.
+ * Detected via URL hash parameter: #/path?e2e=true
+ */
+function isE2ETestMode(): boolean {
+  if (typeof window === 'undefined') return false
+  // Check both search params and hash params (for hash router)
+  const hashParts = window.location.hash.split('?')
+  if (hashParts.length > 1) {
+    const hashParams = new URLSearchParams(hashParts[1])
+    if (hashParams.get('e2e') === 'true') return true
+  }
+  const params = new URLSearchParams(window.location.search)
+  return params.get('e2e') === 'true'
+}
+
+/**
  * Get or create the PowerSync database instance.
  * Uses singleton pattern to ensure only one database connection.
+ *
+ * In E2E test mode:
+ * - Uses a unique database name to avoid stale data
+ * - Skips sync connection (no download from PowerSync service)
+ * - Writes still sync to backend via API calls
  */
 export async function getPowerSync(): Promise<PowerSyncDatabase> {
   if (powerSyncInstance) {
     return powerSyncInstance
   }
 
+  const isTestMode = isE2ETestMode()
+
   // Create the database with our schema
+  // In test mode, use unique name to start fresh each test run
   powerSyncInstance = new PowerSyncDatabase({
     schema: AppSchema,
     database: {
-      dbFilename: 'gtd-app.db',
+      dbFilename: isTestMode ? `gtd-e2e-${Date.now()}.db` : 'gtd-app.db',
     },
   })
 
-  // Create the backend connector and connect
-  const connector = new BackendConnector()
-  await powerSyncInstance.connect(connector)
+  if (isTestMode) {
+    // E2E mode: Use a connector that uploads to backend API but doesn't sync download
+    // Configure PowerSync URL to fail fast so sync stream doesn't block
+    const connector = new BackendConnector({
+      powerSyncUrl: 'http://0.0.0.0:1' // Invalid URL - sync will fail but uploads work
+    })
+
+    // Connect enables uploadData() which makes direct API calls to backend
+    // Sync stream will fail to connect (expected) but doesn't block app
+    await powerSyncInstance.connect(connector)
+
+    console.log('[E2E] PowerSync in test mode - uploads enabled, sync disabled')
+  } else {
+    // Normal mode: Full sync connection
+    const connector = new BackendConnector()
+    await powerSyncInstance.connect(connector)
+  }
 
   return powerSyncInstance
 }

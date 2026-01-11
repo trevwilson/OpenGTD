@@ -68,6 +68,11 @@ dotnet test --project tests/GTDApp.Tests --treenode-filter "/*/*/InboxServiceTes
 
 **TUnit differences from xUnit:** `[Test]` not `[Fact]`, `[Arguments]` not `[InlineData]`, `[Property]` not `[Trait]`.
 
+**When to run tests:**
+- **Unit tests** (`GTDApp.Tests`) - Fast (~4s). Run often while developing to verify changes.
+- **Integration tests** (`GTDApp.IntegrationTests`) - Slower (~5s). Run before committing.
+- **E2E tests** (`GTDApp.E2E`) - Slowest (~35s). Run before committing.
+
 ## Architecture Overview
 
 **Vertical Slice Architecture (VSA)** with React frontend and .NET 10 API backend implementing GTD methodology. Uses PowerSync for offline-first sync.

@@ -2,8 +2,6 @@ import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
 import { useState } from 'react'
 import type { SomedayMaybeItemDto, CreateSomedayMaybeItemDto, UpdateSomedayMaybeItemDto, CreateActionItemDto } from '@/types'
 
-const API_URL = '/api/someday-maybe'
-
 interface SomedayMaybeRow {
   id: string
   title: string
@@ -183,22 +181,59 @@ export function useDeleteSomedayMaybeItem() {
 
 /**
  * Hook to convert a someday/maybe item to an action.
- * Uses fetch() since this requires server-side logic to create the action.
+ * Performs the conversion locally via PowerSync for offline-first support.
  */
 export function useConvertToAction() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
   const mutate = async ({ id, actionData }: { id: string; actionData?: Partial<CreateActionItemDto> }) => {
-    const response = await fetch(`${API_URL}/${id}/convert-to-action`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(actionData ?? {}),
-    })
-    if (!response.ok) throw new Error('Failed to convert to action')
-    return response.json()
+    setIsPending(true)
+    try {
+      // 1. Get the someday/maybe item
+      const items = await db.getAll<SomedayMaybeRow>(
+        'SELECT * FROM SomedayMaybeItems WHERE id = ?',
+        [id]
+      )
+      const item = items[0]
+      if (!item) throw new Error('Someday/Maybe item not found')
+
+      // 2. Create the action item with data from someday/maybe + any overrides
+      const actionId = crypto.randomUUID()
+      const now = new Date().toISOString()
+      await db.execute(
+        `INSERT INTO ActionItems (id, title, description, status, priority, contextId, projectId, energyLevel, estimatedMinutes, startDate, dueDate, deadline, isNextAction, createdAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          actionId,
+          item.title,
+          item.description ?? null,
+          0, // status = Active
+          actionData?.priority ?? 2, // default Normal priority
+          actionData?.contextId ?? null,
+          actionData?.projectId ?? null,
+          actionData?.energyLevel ?? null,
+          actionData?.estimatedMinutes ?? null,
+          actionData?.startDate ?? null,
+          actionData?.dueDate ?? null,
+          actionData?.deadline ?? null,
+          actionData?.isNextAction ? 1 : 0,
+          now
+        ]
+      )
+
+      // 3. Delete the someday/maybe item
+      await db.execute('DELETE FROM SomedayMaybeItems WHERE id = ?', [id])
+
+      return { id: actionId }
+    } finally {
+      setIsPending(false)
+    }
   }
 
   return {
     mutate,
     mutateAsync: mutate,
-    isPending: false,
+    isPending,
   }
 }
