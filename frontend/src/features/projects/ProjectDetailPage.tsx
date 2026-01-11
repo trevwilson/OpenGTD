@@ -363,6 +363,7 @@ export function ProjectDetailPage() {
           show={showEditModal}
           onClose={() => setShowEditModal(false)}
           actionId={editingActionId}
+          initialAction={editingActionId ? project.actionItems?.find(a => a.id === editingActionId) : null}
           defaultProjectId={projectId}
           defaultIsNextAction={true}
         />

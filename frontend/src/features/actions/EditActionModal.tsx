@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import {
   IrModal,
   IrFormGroup,
@@ -16,7 +16,7 @@ import { useContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
 import { AttachmentList, useActionAttachments } from '@/features/attachments'
 import { Priority, EnergyLevel, ActionItemStatus } from '@/types'
-import type { CreateActionItemDto, UpdateActionItemDto } from '@/types'
+import type { ActionItemDto, CreateActionItemDto, UpdateActionItemDto } from '@/types'
 
 const TIME_OPTIONS: IrRichSelectOption<number>[] = [
   { value: 5, label: '5 min' },
@@ -44,6 +44,8 @@ interface EditActionModalProps {
   show: boolean
   onClose: () => void
   actionId: string | null
+  /** Pre-loaded action data from parent - avoids redundant fetch */
+  initialAction?: ActionItemDto | null
   defaultIsNextAction?: boolean
   defaultProjectId?: string
   defaultContextId?: string
@@ -53,12 +55,15 @@ export function EditActionModal({
   show,
   onClose,
   actionId,
+  initialAction,
   defaultIsNextAction = false,
   defaultProjectId,
   defaultContextId,
 }: EditActionModalProps) {
   const isCreate = actionId === null
-  const { action } = useAction(actionId ?? '')
+  // Only fetch if no pre-loaded data provided
+  const { action: fetchedAction } = useAction(initialAction ? '' : (actionId ?? ''))
+  const action = initialAction ?? fetchedAction
   const { attachments } = useActionAttachments(isCreate ? undefined : actionId ?? undefined)
   const { contexts } = useContexts(true)
   const { projects } = useActiveProjects()
@@ -66,14 +71,24 @@ export function EditActionModal({
   const updateAction = useUpdateAction()
 
   // Convert contexts and projects to rich select options
-  const contextOptions = useMemo<IrRichSelectOption<string>[]>(
-    () => contexts.map((ctx) => ({ value: ctx.id, label: `@${ctx.name}` })),
-    [contexts]
-  )
-  const projectOptions = useMemo<IrRichSelectOption<string>[]>(
-    () => projects.map((proj) => ({ value: proj.id, label: proj.title })),
-    [projects]
-  )
+  // Include current selection from action data so it displays immediately
+  const contextOptions = useMemo<IrRichSelectOption<string>[]>(() => {
+    const options = contexts.map((ctx) => ({ value: ctx.id, label: `@${ctx.name}` }))
+    // Add current selection if not in list yet (while full list loads)
+    if (action?.contextId && action.contextName && !options.some(o => o.value === action.contextId)) {
+      options.unshift({ value: action.contextId, label: `@${action.contextName}` })
+    }
+    return options
+  }, [contexts, action?.contextId, action?.contextName])
+
+  const projectOptions = useMemo<IrRichSelectOption<string>[]>(() => {
+    const options = projects.map((proj) => ({ value: proj.id, label: proj.title }))
+    // Add current selection if not in list yet (while full list loads)
+    if (action?.projectId && action.projectTitle && !options.some(o => o.value === action.projectId)) {
+      options.unshift({ value: action.projectId, label: action.projectTitle })
+    }
+    return options
+  }, [projects, action?.projectId, action?.projectTitle])
 
   const [form, setForm] = useState({
     title: '',
@@ -90,7 +105,25 @@ export function EditActionModal({
     status: ActionItemStatus.Active,
   })
 
+  // Track which actionId we've initialized the form for to avoid resetting on reactive query updates
+  const formInitializedFor = useRef<string | null>(null)
+
+  // Reset initialization tracking when modal closes
   useEffect(() => {
+    if (!show) {
+      formInitializedFor.current = null
+    }
+  }, [show])
+
+  // Populate form only once when action data loads (not on every reactive update)
+  useEffect(() => {
+    if (!show) return
+
+    const targetId = isCreate ? 'create' : actionId
+
+    // Skip if we've already initialized for this actionId
+    if (formInitializedFor.current === targetId) return
+
     if (!isCreate && action) {
       setForm({
         title: action.title,
@@ -106,6 +139,7 @@ export function EditActionModal({
         deadline: action.deadline ? new Date(action.deadline) : null,
         status: action.status,
       })
+      formInitializedFor.current = targetId
     } else if (isCreate) {
       setForm({
         title: '',
@@ -121,8 +155,9 @@ export function EditActionModal({
         deadline: null,
         status: ActionItemStatus.Active,
       })
+      formInitializedFor.current = targetId
     }
-  }, [action, isCreate, defaultIsNextAction, defaultProjectId, defaultContextId])
+  }, [show, action, isCreate, actionId, defaultIsNextAction, defaultProjectId, defaultContextId])
 
   const handleSubmit = async () => {
     if (!form.title.trim()) return

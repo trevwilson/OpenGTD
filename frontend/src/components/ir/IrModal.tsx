@@ -62,7 +62,7 @@ export function IrModal({
   const sizeClass = sizeClasses[size]
 
   return (
-    <div className="ir-modal-backdrop" onClick={handleBackdropClick}>
+    <div className="ir-modal-backdrop" onMouseDown={handleBackdropClick}>
       <div
         className={clsx('ir-modal', sizeClass)}
         role="dialog"

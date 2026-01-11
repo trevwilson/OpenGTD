@@ -271,6 +271,7 @@ export function TasksPage() {
           show={showEditModal}
           onClose={() => setShowEditModal(false)}
           actionId={editingActionId}
+          initialAction={editingActionId ? filteredActions.find(a => a.id === editingActionId) : null}
           defaultIsNextAction={false}
         />
       )}

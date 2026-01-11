@@ -193,6 +193,7 @@ export function NextActionsPage() {
           show={showEditModal}
           onClose={() => setShowEditModal(false)}
           actionId={editingActionId}
+          initialAction={editingActionId ? actions.find(a => a.id === editingActionId) : null}
           defaultIsNextAction={true}
         />
       )}
