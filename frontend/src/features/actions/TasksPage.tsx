@@ -8,7 +8,7 @@ import {
   IrFilterGroup,
   IrSelect,
   IrSearchInput,
-  IrCardGrid,
+  IrVirtualGrid,
   IrCard,
   IrBadge,
   IrTag,
@@ -254,16 +254,17 @@ export function TasksPage() {
           }
         />
       ) : (
-        <IrCardGrid>
-          {filteredActions.map((action) => (
+        <IrVirtualGrid
+          data={filteredActions}
+          itemContent={(_, action) => (
             <ActionCard
               key={action.id}
               action={action}
               onEdit={handleEdit}
               onComplete={handleComplete}
             />
-          ))}
-        </IrCardGrid>
+          )}
+        />
       )}
 
       {showEditModal && (

@@ -41,18 +41,10 @@
     animation: ir-fade-in 0.3s ease-out;
 }
 
-/* Card grid staggered entrance */
-.theme-ink-refined .ir-card-grid .ir-card {
-    animation: ir-fade-in-up 0.4s ease-out backwards;
+/* Card entrance animation (virtualized grid) - fade only, no transform */
+.theme-ink-refined .ir-grid .ir-card {
+    animation: ir-fade-in 0.2s ease-out;
 }
-
-.theme-ink-refined .ir-card-grid .ir-card:nth-child(1) { animation-delay: 0.05s; }
-.theme-ink-refined .ir-card-grid .ir-card:nth-child(2) { animation-delay: 0.1s; }
-.theme-ink-refined .ir-card-grid .ir-card:nth-child(3) { animation-delay: 0.15s; }
-.theme-ink-refined .ir-card-grid .ir-card:nth-child(4) { animation-delay: 0.2s; }
-.theme-ink-refined .ir-card-grid .ir-card:nth-child(5) { animation-delay: 0.25s; }
-.theme-ink-refined .ir-card-grid .ir-card:nth-child(6) { animation-delay: 0.3s; }
-.theme-ink-refined .ir-card-grid .ir-card:nth-child(n+7) { animation-delay: 0.35s; }
 
 /* Enhanced card hover effects */
 .theme-ink-refined .ir-card {
@@ -183,7 +175,7 @@
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
     .theme-ink-refined .ir-page-wrapper,
-    .theme-ink-refined .ir-card-grid .ir-card,
+    .theme-ink-refined .ir-grid .ir-card,
     .theme-ink-refined .ir-modal-overlay,
     .theme-ink-refined .ir-modal-content,
     .theme-ink-refined .ir-wizard-step,

@@ -7,7 +7,7 @@ import {
   IrTab,
   IrFilters,
   IrSearchInput,
-  IrCardGrid,
+  IrVirtualGrid,
   IrCard,
   IrBadge,
   IrTag,
@@ -144,8 +144,9 @@ export function ProjectsPage() {
           <IrButton onClick={() => setShowCreateModal(true)}>Create First Project</IrButton>
         </IrEmpty>
       ) : (
-        <IrCardGrid>
-          {filteredProjects.map((project) => (
+        <IrVirtualGrid
+          data={filteredProjects}
+          itemContent={(_, project) => (
             <ProjectCard
               key={project.id}
               project={project}
@@ -155,8 +156,8 @@ export function ProjectsPage() {
                 : undefined
               }
             />
-          ))}
-        </IrCardGrid>
+          )}
+        />
       )}
 
       <IrModal

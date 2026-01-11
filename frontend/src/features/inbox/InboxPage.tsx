@@ -5,7 +5,7 @@ import {
   IrHeader,
   IrFilters,
   IrSearchInput,
-  IrCardGrid,
+  IrVirtualGrid,
   IrBadge,
   IrTag,
   IrButton,
@@ -63,13 +63,16 @@ export function InboxPage() {
   const [searchText, setSearchText] = useState('')
 
   const filteredItems = useMemo(() => {
-    if (!searchText) return items
-    const lower = searchText.toLowerCase()
-    return items.filter(
-      (item) =>
-        item.title.toLowerCase().includes(lower) ||
-        item.description?.toLowerCase().includes(lower)
-    )
+    let result = items
+    if (searchText) {
+      const lower = searchText.toLowerCase()
+      result = items.filter(
+        (item) =>
+          item.title.toLowerCase().includes(lower) ||
+          item.description?.toLowerCase().includes(lower)
+      )
+    }
+    return result.sort((a, b) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime())
   }, [items, searchText])
 
   const handleProcess = (id: string) => {
@@ -133,18 +136,18 @@ export function InboxPage() {
           }
         />
       ) : (
-        <IrCardGrid>
-          {filteredItems
-            .sort((a, b) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime())
-            .map((item) => (
-              <InboxCard
-                key={item.id}
-                item={item}
-                onProcess={handleProcess}
-                onDelete={handleDelete}
-              />
-            ))}
-        </IrCardGrid>
+        <IrVirtualGrid
+          className="ir-grid-inbox"
+          data={filteredItems}
+          itemContent={(_, item) => (
+            <InboxCard
+              key={item.id}
+              item={item}
+              onProcess={handleProcess}
+              onDelete={handleDelete}
+            />
+          )}
+        />
       )}
     </IrPageWrapper>
   )

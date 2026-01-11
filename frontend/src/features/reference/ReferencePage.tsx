@@ -6,7 +6,7 @@ import {
   IrFilters,
   IrFilterGroup,
   IrSelect,
-  IrCardGrid,
+  IrVirtualGrid,
   IrCard,
   IrTag,
   IrButton,
@@ -159,16 +159,17 @@ export function ReferencePage() {
           <IrButton onClick={handleOpenCreate}>Add First Reference</IrButton>
         </IrEmpty>
       ) : (
-        <IrCardGrid>
-          {items.map((item) => (
+        <IrVirtualGrid
+          data={items}
+          itemContent={(_, item) => (
             <ReferenceCard
               key={item.id}
               item={item}
               onClick={() => handleOpenEdit(item)}
               onDelete={() => setShowDeleteConfirm(item)}
             />
-          ))}
-        </IrCardGrid>
+          )}
+        />
       )}
 
       {/* Create/Edit Modal */}

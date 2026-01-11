@@ -8,7 +8,7 @@ import {
   IrSelect,
   IrTabs,
   IrTab,
-  IrCardGrid,
+  IrVirtualGrid,
   IrCard,
   IrBadge,
   IrTag,
@@ -270,8 +270,9 @@ export function SomedayMaybePage() {
           )}
         </IrEmpty>
       ) : (
-        <IrCardGrid>
-          {filteredItems.map((item) => (
+        <IrVirtualGrid
+          data={filteredItems}
+          itemContent={(_, item) => (
             <SomedayMaybeCard
               key={item.id}
               item={item}
@@ -279,8 +280,8 @@ export function SomedayMaybePage() {
               onConvert={() => handleOpenConvertModal(item)}
               onDelete={() => setShowDeleteConfirm(item)}
             />
-          ))}
-        </IrCardGrid>
+          )}
+        />
       )}
 
       {/* Create/Edit Modal */}

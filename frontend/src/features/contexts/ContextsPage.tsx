@@ -177,7 +177,7 @@ export function ContextsPage() {
           <IrButton onClick={handleOpenCreate}>Create First Context</IrButton>
         </IrEmpty>
       ) : (
-        <IrCardGrid>
+        <IrCardGrid className="ir-grid-contexts">
           {filteredContexts.map((context) => (
             <ContextCard
               key={context.id}

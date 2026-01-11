@@ -7,7 +7,7 @@ import {
   IrSelect,
   IrSearchInput,
   IrCheckbox,
-  IrCardGrid,
+  IrVirtualGrid,
   IrCard,
   IrBadge,
   IrTag,
@@ -176,16 +176,17 @@ export function NextActionsPage() {
           <IrButton onClick={handleCreate}>Create Action</IrButton>
         </IrEmpty>
       ) : (
-        <IrCardGrid>
-          {filteredActions.map((action) => (
+        <IrVirtualGrid
+          data={filteredActions}
+          itemContent={(_, action) => (
             <NextActionCard
               key={action.id}
               action={action}
               onEdit={handleEdit}
               onComplete={handleComplete}
             />
-          ))}
-        </IrCardGrid>
+          )}
+        />
       )}
 
       {showEditModal && (
