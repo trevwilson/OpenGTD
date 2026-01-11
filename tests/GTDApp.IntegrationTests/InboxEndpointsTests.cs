@@ -8,6 +8,7 @@ namespace GTDApp.IntegrationTests;
 /// HTTP endpoint tests for the Inbox API.
 /// Tests routing, status codes, and request/response handling.
 /// </summary>
+[NotInParallel(nameof(InboxEndpointsTests))]
 public class InboxEndpointsTests : IntegrationTestBase
 {
     #region GET /api/inbox

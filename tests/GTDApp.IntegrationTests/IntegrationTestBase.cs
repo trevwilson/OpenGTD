@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
 using GTDApp.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,17 +15,19 @@ namespace GTDApp.IntegrationTests;
 /// DI registrations match production exactly.
 ///
 /// Isolation strategy:
-/// - Each test CLASS gets its own database (parallel between classes)
-/// - Tests WITHIN a class run sequentially and truncate data before each test
-/// - This matches WebApplicationFactory's architecture where HTTP requests
-///   create their own DbContext instances
+/// - Each test CLASS gets its own database, enabling parallel execution between classes
+/// - Tests WITHIN a class run sequentially (via [NotInParallel(nameof(ClassName))] on each class)
+/// - Each test truncates data before running for isolation within its class
+///
+/// IMPORTANT: Each test class MUST add [NotInParallel(nameof(ClassName))] attribute
+/// to ensure tests within the class don't run concurrently and corrupt each other's data.
 /// </summary>
-[NotInParallel(Order = 1)]  // Tests in same class run sequentially
 public abstract class IntegrationTestBase : IAsyncDisposable
 {
     private static PostgreSqlContainer? _sharedContainer;
     private static readonly SemaphoreSlim _containerLock = new(1, 1);
-    private static readonly ConcurrentDictionary<string, bool> _initializedDatabases = new();
+    private static readonly ConcurrentDictionary<string, string> _initializedDatabases = new();
+    private static string? _currentMigrationsHash;
 
     private GTDAppWebApplicationFactory _factory = null!;
     private IServiceScope _scope = null!;
@@ -55,6 +59,9 @@ public abstract class IntegrationTestBase : IAsyncDisposable
                     .WithReuse(true)
                     .Build();
                 await _sharedContainer.StartAsync();
+
+                // Clear any stale pooled connections from previous test runs
+                NpgsqlConnection.ClearAllPools();
             }
             return _sharedContainer;
         }
@@ -62,6 +69,49 @@ public abstract class IntegrationTestBase : IAsyncDisposable
         {
             _containerLock.Release();
         }
+    }
+
+    /// <summary>
+    /// Computes a hash of all migration files to detect schema changes.
+    /// When checking out different commits, this ensures the test database
+    /// matches the current code's expected schema.
+    /// </summary>
+    private static string ComputeMigrationsHash()
+    {
+        if (_currentMigrationsHash != null)
+            return _currentMigrationsHash;
+
+        var migrationsPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "..", "..", "..", "..", "..",
+            "src", "GTDApp", "Infrastructure", "Migrations");
+
+        migrationsPath = Path.GetFullPath(migrationsPath);
+
+        if (!Directory.Exists(migrationsPath))
+        {
+            // Fallback: use assembly version as proxy for schema version
+            _currentMigrationsHash = typeof(GTDDbContext).Assembly.GetName().Version?.ToString() ?? "unknown";
+            return _currentMigrationsHash;
+        }
+
+        // Hash all migration .cs files (not Designer.cs - they're generated)
+        var migrationFiles = Directory.GetFiles(migrationsPath, "*.cs")
+            .Where(f => !f.EndsWith(".Designer.cs"))
+            .OrderBy(f => f)
+            .ToList();
+
+        using var sha256 = SHA256.Create();
+        var combinedContent = new StringBuilder();
+
+        foreach (var file in migrationFiles)
+        {
+            combinedContent.Append(File.ReadAllText(file));
+        }
+
+        var hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(combinedContent.ToString()));
+        _currentMigrationsHash = Convert.ToHexString(hashBytes)[..16];
+        return _currentMigrationsHash;
     }
 
     /// <summary>
@@ -86,11 +136,15 @@ public abstract class IntegrationTestBase : IAsyncDisposable
     }
 
     /// <summary>
-    /// Ensures the test database exists.
+    /// Ensures the test database exists with the correct schema.
+    /// Drops and recreates if migration hash doesn't match.
     /// </summary>
     private async Task EnsureDatabaseExistsAsync()
     {
-        if (_initializedDatabases.ContainsKey(_databaseName))
+        var currentHash = ComputeMigrationsHash();
+
+        // Check if already initialized with correct schema
+        if (_initializedDatabases.TryGetValue(_databaseName, out var storedHash) && storedHash == currentHash)
             return;
 
         var container = await GetContainerAsync();
@@ -99,10 +153,27 @@ public abstract class IntegrationTestBase : IAsyncDisposable
         await using var adminConnection = new NpgsqlConnection(adminConnectionString);
         await adminConnection.OpenAsync();
 
-        await using var cmd = new NpgsqlCommand(
+        await using var checkCmd = new NpgsqlCommand(
             $"SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname = '{_databaseName}')",
             adminConnection);
-        var dbExists = (bool)(await cmd.ExecuteScalarAsync() ?? false);
+        var dbExists = (bool)(await checkCmd.ExecuteScalarAsync() ?? false);
+
+        if (dbExists && storedHash != currentHash)
+        {
+            // Schema changed - drop and recreate
+            // Must terminate connections before dropping
+            await using var terminateCmd = new NpgsqlCommand($@"
+                SELECT pg_terminate_backend(pid)
+                FROM pg_stat_activity
+                WHERE datname = '{_databaseName}' AND pid <> pg_backend_pid()", adminConnection);
+            await terminateCmd.ExecuteNonQueryAsync();
+
+            await using var dropCmd = new NpgsqlCommand(
+                $"DROP DATABASE \"{_databaseName}\"",
+                adminConnection);
+            await dropCmd.ExecuteNonQueryAsync();
+            dbExists = false;
+        }
 
         if (!dbExists)
         {
@@ -112,25 +183,39 @@ public abstract class IntegrationTestBase : IAsyncDisposable
             await createCmd.ExecuteNonQueryAsync();
         }
 
-        _initializedDatabases.TryAdd(_databaseName, true);
+        _initializedDatabases[_databaseName] = currentHash;
     }
 
     /// <summary>
     /// Truncates all application tables to ensure test isolation.
+    /// Dynamically queries for tables to avoid hardcoded list getting stale.
     /// </summary>
     private async Task TruncateAllTablesAsync()
     {
         await using var connection = new NpgsqlConnection(_connectionString);
         await connection.OpenAsync();
 
-        // Use explicit table names for reliability
-        await using var cmd = new NpgsqlCommand(@"
-            TRUNCATE TABLE ""Attachments"", ""TaskDependencies"", ""ReferenceTags"",
-                         ""ActionItems"", ""Projects"", ""SomedayMaybeItems"",
-                         ""ReferenceItems"", ""InboxItems"", ""Contexts"",
-                         ""Tags"", ""ReviewLogs"" CASCADE", connection);
+        // Get all user tables, excluding EF migrations history
+        await using var listCmd = new NpgsqlCommand(@"
+            SELECT tablename FROM pg_tables
+            WHERE schemaname = 'public'
+            AND tablename != '__EFMigrationsHistory'", connection);
 
-        await cmd.ExecuteNonQueryAsync();
+        var tables = new List<string>();
+        await using (var reader = await listCmd.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                tables.Add($"\"{reader.GetString(0)}\"");
+            }
+        }
+
+        if (tables.Count > 0)
+        {
+            await using var truncateCmd = new NpgsqlCommand(
+                $"TRUNCATE TABLE {string.Join(", ", tables)} CASCADE", connection);
+            await truncateCmd.ExecuteNonQueryAsync();
+        }
     }
 
     [Before(Test)]
@@ -150,6 +235,13 @@ public abstract class IntegrationTestBase : IAsyncDisposable
         Services = _scope.ServiceProvider;
         Client = _factory.CreateClient();
     }
+
+    /// <summary>
+    /// Creates a new DI scope for isolated service resolution.
+    /// Use this when testing concurrent operations - each needs its own scope
+    /// since DbContext is not thread-safe.
+    /// </summary>
+    protected IServiceScope CreateScope() => _factory.Services.CreateScope();
 
     /// <summary>
     /// Gets a fresh DbContext for verification queries.

@@ -18,6 +18,7 @@ namespace GTDApp.IntegrationTests;
 /// - Concurrent database operations
 /// - Multi-service transaction boundaries
 /// </summary>
+[NotInParallel(nameof(ProcessingWorkflowTests))]
 public class ProcessingWorkflowTests : IntegrationTestBase
 {
     /// <summary>
@@ -53,7 +54,6 @@ public class ProcessingWorkflowTests : IntegrationTestBase
     {
         // Arrange
         var inboxService = Services.GetRequiredService<IInboxService>();
-        var processingService = Services.GetRequiredService<IProcessingService>();
 
         // Use unique title to avoid conflicts with parallel test runs
         var uniqueTitle = $"Race condition test item {Guid.NewGuid():N}";
@@ -69,16 +69,21 @@ public class ProcessingWorkflowTests : IntegrationTestBase
         };
 
         // Act - Start two concurrent processing attempts
+        // Each task needs its own DI scope since DbContext is not thread-safe
         var task1 = Task.Run(async () =>
         {
+            using var scope = CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<IProcessingService>();
             barrier.SignalAndWait();
-            return await processingService.ConvertToActionAsync(dto);
+            return await service.ConvertToActionAsync(dto);
         });
 
         var task2 = Task.Run(async () =>
         {
+            using var scope = CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<IProcessingService>();
             barrier.SignalAndWait();
-            return await processingService.ConvertToActionAsync(dto);
+            return await service.ConvertToActionAsync(dto);
         });
 
         var results = await Task.WhenAll(task1, task2);
