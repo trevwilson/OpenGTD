@@ -33,7 +33,7 @@ public class InboxServiceTests : ServiceTestBase
             .ReturnsAsync(new List<ProjectDto>());
 
         _service = new InboxService(
-            ContextFactory,
+            Context,
             _parser,
             _contextServiceMock.Object,
             _projectServiceMock.Object,
@@ -202,7 +202,7 @@ public class InboxServiceTests : ServiceTestBase
 
         // Assert
         // Use a fresh context to verify database state (matches production behavior)
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deletedItem = await assertContext.InboxItems.FindAsync(item.Id);
         deletedItem.Should().BeNull();
     }

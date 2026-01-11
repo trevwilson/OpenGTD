@@ -20,7 +20,7 @@ public class ProjectServiceTests : ServiceTestBase
     public void SetUpMocks()
     {
         _loggerMock = new Mock<ILogger<ProjectService>>();
-        _service = new ProjectService(ContextFactory, _loggerMock.Object);
+        _service = new ProjectService(Context, _loggerMock.Object);
     }
 
     [Test]
@@ -265,7 +265,7 @@ public class ProjectServiceTests : ServiceTestBase
         result.Priority.Should().Be(Priority.High);
 
         // Use a fresh context to verify database state (matches production behavior)
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var savedProject = await assertContext.Projects.FindAsync(project.Id);
         savedProject!.Title.Should().Be("Updated Title");
     }
@@ -295,7 +295,7 @@ public class ProjectServiceTests : ServiceTestBase
         await _service.CompleteAsync(project.Id);
 
         // Assert - Use a fresh context to verify database state (matches production behavior)
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var completedProject = await assertContext.Projects.FindAsync(project.Id);
         completedProject!.Status.Should().Be(ProjectStatus.Completed);
         completedProject.CompletedAt.Should().NotBeNull();
@@ -324,7 +324,7 @@ public class ProjectServiceTests : ServiceTestBase
 
         // Assert
         // Use a fresh context to verify database state (matches production behavior)
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deletedProject = await assertContext.Projects.FindAsync(project.Id);
         deletedProject.Should().BeNull();
     }

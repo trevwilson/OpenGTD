@@ -7,25 +7,25 @@ namespace GTDApp.Features.SomedayMaybe;
 
 public class SomedayMaybeService : ISomedayMaybeService
 {
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly GTDDbContext _context;
     private readonly ILogger<SomedayMaybeService> _logger;
     private readonly IActionService _actionService;
 
     public SomedayMaybeService(
-        IDbContextFactory<GTDDbContext> contextFactory,
+        GTDDbContext context,
         ILogger<SomedayMaybeService> logger,
         IActionService actionService)
     {
-        _contextFactory = contextFactory;
+        _context = context;
         _logger = logger;
         _actionService = actionService;
     }
 
     public async Task<List<SomedayMaybeItemDto>> GetAllAsync(string? category = null)
     {
-        await using var context = _contextFactory.CreateDbContext();
+        
 
-        var query = context.SomedayMaybeItems.AsQueryable();
+        var query = _context.SomedayMaybeItems.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(category))
         {
@@ -51,9 +51,9 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<List<string>> GetCategoriesAsync()
     {
-        await using var context = _contextFactory.CreateDbContext();
+        
 
-        return await context.SomedayMaybeItems
+        return await _context.SomedayMaybeItems
             .Where(s => s.Category != null && s.Category != string.Empty)
             .Select(s => s.Category!)
             .Distinct()
@@ -63,10 +63,10 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<List<SomedayMaybeItemDto>> GetItemsDueForReviewAsync()
     {
-        await using var context = _contextFactory.CreateDbContext();
+        
         var today = DateTime.UtcNow.Date;
 
-        return await context.SomedayMaybeItems
+        return await _context.SomedayMaybeItems
             .Where(s => s.ReviewDate != null && s.ReviewDate.Value.Date <= today)
             .OrderBy(s => s.ReviewDate)
             .ThenBy(s => s.CreatedAt)
@@ -85,9 +85,9 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<SomedayMaybeItemDto?> GetByIdAsync(Guid id)
     {
-        await using var context = _contextFactory.CreateDbContext();
+        
 
-        var item = await context.SomedayMaybeItems.FindAsync(id);
+        var item = await _context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
         {
             return null;
@@ -107,7 +107,7 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<SomedayMaybeItemDto> CreateAsync(UpdateSomedayMaybeDto dto)
     {
-        await using var context = _contextFactory.CreateDbContext();
+        
 
         var item = new SomedayMaybeItem
         {
@@ -117,8 +117,8 @@ public class SomedayMaybeService : ISomedayMaybeService
             ReviewDate = dto.ReviewDate
         };
 
-        context.SomedayMaybeItems.Add(item);
-        await context.SaveChangesAsync();
+        _context.SomedayMaybeItems.Add(item);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Created someday/maybe item with ID {ItemId}", item.Id);
 
@@ -137,8 +137,8 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<SomedayMaybeItemDto> UpdateAsync(Guid id, UpdateSomedayMaybeDto dto)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var item = await context.SomedayMaybeItems.FindAsync(id);
+        
+        var item = await _context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
         {
             throw new EntityNotFoundException("SomedayMaybeItem", id);
@@ -150,7 +150,7 @@ public class SomedayMaybeService : ISomedayMaybeService
         item.ReviewDate = dto.ReviewDate;
         // ModifiedAt is set automatically by BaseEntity
 
-        await context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Updated someday/maybe item with ID {ItemId}", id);
 
@@ -169,15 +169,15 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task DeleteAsync(Guid id)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var item = await context.SomedayMaybeItems.FindAsync(id);
+        
+        var item = await _context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
         {
             throw new EntityNotFoundException("SomedayMaybeItem", id);
         }
 
-        context.SomedayMaybeItems.Remove(item);
-        await context.SaveChangesAsync();
+        _context.SomedayMaybeItems.Remove(item);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Deleted someday/maybe item with ID {ItemId} and title {Title}", id, item.Title);
 
@@ -185,8 +185,8 @@ public class SomedayMaybeService : ISomedayMaybeService
 
     public async Task<ActionItemDto> ConvertToActionAsync(Guid id, ConvertSomedayMaybeToActionDto dto)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var item = await context.SomedayMaybeItems.FindAsync(id);
+        
+        var item = await _context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
         {
             throw new EntityNotFoundException("SomedayMaybeItem", id);
@@ -212,8 +212,8 @@ public class SomedayMaybeService : ISomedayMaybeService
         var createdAction = await _actionService.CreateAsync(actionDto);
 
         // Delete the someday/maybe item
-        context.SomedayMaybeItems.Remove(item);
-        await context.SaveChangesAsync();
+        _context.SomedayMaybeItems.Remove(item);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation(
             "Converted someday/maybe item {ItemId} ({Title}) to action item {ActionId}",

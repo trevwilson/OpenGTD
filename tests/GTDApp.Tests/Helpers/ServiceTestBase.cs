@@ -1,4 +1,3 @@
-using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text;
 using GTDApp.Shared.Persistence;
@@ -17,6 +16,10 @@ namespace GTDApp.Tests.Helpers;
 /// - Tests run against the same database engine as production (PostgreSQL)
 /// - Catches SQL dialect differences and PostgreSQL-specific behavior
 /// - Still fast due to shared container and transaction rollback
+///
+/// Pattern: Each test gets a single scoped DbContext, matching production behavior
+/// where each HTTP request gets one DbContext. Services receive the same DbContext
+/// instance via constructor injection.
 /// </summary>
 public abstract class ServiceTestBase : IAsyncDisposable
 {
@@ -26,18 +29,13 @@ public abstract class ServiceTestBase : IAsyncDisposable
     private static string? _connectionString;
 
     private NpgsqlConnection _connection = null!;
-    private DbTransaction _transaction = null!;
+    private Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction _transaction = null!;
 
     /// <summary>
-    /// DbContext for arranging test data. Uses the same transaction as the service.
+    /// The scoped DbContext for this test. Inject this into services under test.
+    /// All services in a test share this same instance, matching production behavior.
     /// </summary>
     protected GTDDbContext Context { get; private set; } = null!;
-
-    /// <summary>
-    /// Factory that creates DbContexts sharing the same transaction.
-    /// Inject this into services under test.
-    /// </summary>
-    protected IDbContextFactory<GTDDbContext> ContextFactory { get; private set; } = null!;
 
     /// <summary>
     /// Gets the shared PostgreSQL container and connection string.
@@ -58,7 +56,6 @@ public abstract class ServiceTestBase : IAsyncDisposable
                     .Build();
                 await _sharedContainer.StartAsync();
 
-                // Add Include Error Detail for better diagnostics
                 var builder = new NpgsqlConnectionStringBuilder(_sharedContainer.GetConnectionString())
                 {
                     IncludeErrorDetail = true
@@ -88,7 +85,6 @@ public abstract class ServiceTestBase : IAsyncDisposable
             "..", "..", "..", "..", "..",
             "src", "GTDApp", "Infrastructure", "Migrations");
 
-        // Normalize path for cross-platform
         migrationsPath = Path.GetFullPath(migrationsPath);
 
         if (!Directory.Exists(migrationsPath))
@@ -112,14 +108,12 @@ public abstract class ServiceTestBase : IAsyncDisposable
         }
 
         var hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(combinedContent.ToString()));
-        return Convert.ToHexString(hashBytes)[..16]; // First 16 chars is enough
+        return Convert.ToHexString(hashBytes)[..16];
     }
 
     /// <summary>
     /// Applies migrations once per test run and clears all data.
     /// Uses a hash of migration files to detect schema changes across commits.
-    /// This ensures tests always run against the correct schema, even when
-    /// checking out older commits to bisect test failures.
     /// </summary>
     private static async Task EnsureDatabaseInitializedAsync(string connectionString)
     {
@@ -138,12 +132,10 @@ public abstract class ServiceTestBase : IAsyncDisposable
                 await using var context = new GTDDbContext(options);
                 var currentHash = ComputeMigrationsHash();
 
-                // Check if schema hash matches (proactive detection of any schema drift)
                 var needsRebuild = await SchemaNeedsRebuildAsync(context, currentHash);
 
                 if (needsRebuild)
                 {
-                    // Drop all tables and recreate with current migrations
                     await DropAllTablesAsync(context);
                 }
 
@@ -153,16 +145,13 @@ public abstract class ServiceTestBase : IAsyncDisposable
                 }
                 catch (Npgsql.PostgresException ex) when (ex.SqlState == "42P07")
                 {
-                    // Fallback: table exists conflict - drop and recreate
+                    // Table already exists - drop and retry
                     await DropAllTablesAsync(context);
                     await context.Database.MigrateAsync();
                 }
 
-                // Store current hash for future runs
                 await StoreSchemaHashAsync(context, currentHash);
 
-                // Clear ALL data from previous test runs (container is reused)
-                // TRUNCATE is fast and resets sequences; CASCADE handles FKs
                 await context.Database.ExecuteSqlRawAsync(@"
                     TRUNCATE TABLE ""Attachments"", ""ActionItems"", ""Projects"",
                                  ""SomedayMaybeItems"", ""ReferenceItems"", ""InboxItems"",
@@ -182,7 +171,6 @@ public abstract class ServiceTestBase : IAsyncDisposable
     {
         try
         {
-            // Check if our schema hash table exists and has the current hash
             var storedHash = await context.Database
                 .SqlQuery<string>($"SELECT hash AS \"Value\" FROM _schema_hash LIMIT 1")
                 .FirstOrDefaultAsync();
@@ -191,7 +179,7 @@ public abstract class ServiceTestBase : IAsyncDisposable
         }
         catch
         {
-            // Table doesn't exist or query failed - needs rebuild
+            // Table doesn't exist yet - need to build schema
             return true;
         }
     }
@@ -226,39 +214,70 @@ public abstract class ServiceTestBase : IAsyncDisposable
         _connection = new NpgsqlConnection(connectionString);
         await _connection.OpenAsync();
 
-        // Start a transaction - everything in this test will be rolled back
-        _transaction = await _connection.BeginTransactionAsync();
-
-        // Create the context using this connection and transaction
+        // Create the DbContext using this connection
         var options = new DbContextOptionsBuilder<GTDDbContext>()
             .UseNpgsql(_connection)
             .Options;
 
         Context = new GTDDbContext(options);
-        await Context.Database.UseTransactionAsync(_transaction);
 
-        // Create a factory that produces contexts sharing the same transaction
-        ContextFactory = new TransactionalDbContextFactory(_connection, _transaction);
-    }
-
-    /// <summary>
-    /// Creates a fresh DbContext for verification queries.
-    /// Still uses the same transaction so changes are visible.
-    /// </summary>
-    protected GTDDbContext CreateAssertContext()
-    {
-        return ContextFactory.CreateDbContext();
+        // Important: Let EF Core create and manage the transaction via BeginTransactionAsync().
+        // Do NOT use connection.BeginTransactionAsync() + context.Database.UseTransaction() -
+        // that pattern causes state synchronization issues between Npgsql and EF Core
+        // under parallel test execution, resulting in "connection already executing" errors.
+        _transaction = await Context.Database.BeginTransactionAsync();
     }
 
     [After(Test)]
     public async Task TearDownServiceTest()
     {
-        // Rollback the transaction - all test data is discarded
-        await _transaction.RollbackAsync();
-        await _transaction.DisposeAsync();
+        // When EF Core owns the transaction (via BeginTransactionAsync), we must
+        // rollback before disposing the context, as the transaction is tied to it.
+        // Errors during cleanup are logged but don't fail the test - the test
+        // already passed or failed, and we want to clean up as much as possible.
+        Exception? cleanupError = null;
 
-        await Context.DisposeAsync();
-        await _connection.DisposeAsync();
+        try
+        {
+            await _transaction.RollbackAsync();
+        }
+        catch (Exception ex)
+        {
+            cleanupError = ex;
+        }
+
+        try
+        {
+            await _transaction.DisposeAsync();
+        }
+        catch
+        {
+            // Transaction may already be disposed by rollback
+        }
+
+        try
+        {
+            await Context.DisposeAsync();
+        }
+        catch (Exception ex)
+        {
+            cleanupError ??= ex;
+        }
+
+        try
+        {
+            await _connection.DisposeAsync();
+        }
+        catch (Exception ex)
+        {
+            cleanupError ??= ex;
+        }
+
+        // Log cleanup errors to console for debugging, but don't throw
+        if (cleanupError != null)
+        {
+            Console.WriteLine($"[ServiceTestBase] Cleanup warning: {cleanupError.GetType().Name}: {cleanupError.Message}");
+        }
     }
 
     public async ValueTask DisposeAsync()
@@ -276,32 +295,5 @@ public abstract class ServiceTestBase : IAsyncDisposable
             await _connection.DisposeAsync();
         }
         GC.SuppressFinalize(this);
-    }
-
-    /// <summary>
-    /// DbContextFactory that creates contexts sharing a single transaction.
-    /// This ensures all database operations within a test are isolated.
-    /// </summary>
-    private class TransactionalDbContextFactory : IDbContextFactory<GTDDbContext>
-    {
-        private readonly NpgsqlConnection _connection;
-        private readonly DbTransaction _transaction;
-
-        public TransactionalDbContextFactory(NpgsqlConnection connection, DbTransaction transaction)
-        {
-            _connection = connection;
-            _transaction = transaction;
-        }
-
-        public GTDDbContext CreateDbContext()
-        {
-            var options = new DbContextOptionsBuilder<GTDDbContext>()
-                .UseNpgsql(_connection)
-                .Options;
-
-            var context = new GTDDbContext(options);
-            context.Database.UseTransaction(_transaction);
-            return context;
-        }
     }
 }

@@ -6,23 +6,21 @@ namespace GTDApp.Features.Reference;
 
 public class ReferenceService : IReferenceService
 {
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly GTDDbContext _context;
     private readonly ILogger<ReferenceService> _logger;
 
     public ReferenceService(
-        IDbContextFactory<GTDDbContext> contextFactory,
+        GTDDbContext context,
         ILogger<ReferenceService> logger)
     {
-        _contextFactory = contextFactory;
+        _context = context;
         _logger = logger;
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862:Use the 'StringComparison' method overloads to perform case-insensitive string comparisons", Justification = "EFCore query")]
     public async Task<List<ReferenceItemDto>> GetAllAsync(string? tagFilter = null, string? searchText = null)
     {
-        await using var context = _contextFactory.CreateDbContext();
-
-        var query = context.ReferenceItems
+        var query = _context.ReferenceItems
             .Include(r => r.ReferenceTags)
                 .ThenInclude(rt => rt.Tag)
             .AsQueryable();
@@ -64,9 +62,7 @@ public class ReferenceService : IReferenceService
 
     public async Task<ReferenceItemDto?> GetByIdAsync(Guid id)
     {
-        await using var context = _contextFactory.CreateDbContext();
-
-        var item = await context.ReferenceItems
+        var item = await _context.ReferenceItems
             .Include(r => r.ReferenceTags)
                 .ThenInclude(rt => rt.Tag)
             .FirstOrDefaultAsync(r => r.Id == id);
@@ -91,8 +87,6 @@ public class ReferenceService : IReferenceService
 
     public async Task<ReferenceItemDto> CreateAsync(UpdateReferenceItemDto dto)
     {
-        await using var context = _contextFactory.CreateDbContext();
-
         var item = new ReferenceItem
         {
             Title = dto.Title,
@@ -100,11 +94,11 @@ public class ReferenceService : IReferenceService
             FilePath = dto.FilePath
         };
 
-        context.ReferenceItems.Add(item);
-        await context.SaveChangesAsync();
+        _context.ReferenceItems.Add(item);
+        await _context.SaveChangesAsync();
 
         // Handle tags
-        await SyncTagsAsync(context, item.Id, dto.Tags);
+        await SyncTagsAsync(_context, item.Id, dto.Tags);
 
         _logger.LogInformation("Created reference item with ID {ItemId}", item.Id);
 
@@ -114,8 +108,7 @@ public class ReferenceService : IReferenceService
 
     public async Task<ReferenceItemDto> UpdateAsync(Guid id, UpdateReferenceItemDto dto)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var item = await context.ReferenceItems.FindAsync(id);
+        var item = await _context.ReferenceItems.FindAsync(id);
         if (item == null)
         {
             throw new EntityNotFoundException("ReferenceItem", id);
@@ -125,10 +118,10 @@ public class ReferenceService : IReferenceService
         item.Description = dto.Description;
         item.FilePath = dto.FilePath;
 
-        await context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
 
         // Handle tags
-        await SyncTagsAsync(context, id, dto.Tags);
+        await SyncTagsAsync(_context, id, dto.Tags);
 
         _logger.LogInformation("Updated reference item with ID {ItemId}", id);
 
@@ -138,21 +131,20 @@ public class ReferenceService : IReferenceService
 
     public async Task DeleteAsync(Guid id)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var item = await context.ReferenceItems.FindAsync(id);
+        var item = await _context.ReferenceItems.FindAsync(id);
         if (item == null)
         {
             throw new EntityNotFoundException("ReferenceItem", id);
         }
 
         // Delete reference tags first
-        var referenceTags = await context.ReferenceTags
+        var referenceTags = await _context.ReferenceTags
             .Where(rt => rt.ReferenceItemId == id)
             .ToListAsync();
-        context.ReferenceTags.RemoveRange(referenceTags);
+        _context.ReferenceTags.RemoveRange(referenceTags);
 
-        context.ReferenceItems.Remove(item);
-        await context.SaveChangesAsync();
+        _context.ReferenceItems.Remove(item);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Deleted reference item with ID {ItemId} and title {Title}", id, item.Title);
 
@@ -160,9 +152,7 @@ public class ReferenceService : IReferenceService
 
     public async Task<List<TagDto>> GetAllTagsAsync()
     {
-        await using var context = _contextFactory.CreateDbContext();
-
-        return await context.Tags
+        return await _context.Tags
             .Select(t => new TagDto
             {
                 Id = t.Id,

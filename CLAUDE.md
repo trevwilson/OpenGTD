@@ -13,7 +13,6 @@ This GTD app aims to be a **universal inbox** - a frictionless capture point for
 | Inbox capture, integrations, connectors | `docs/INBOX_VISION.md` |
 | Architectural decisions, technology adoption | `docs/ARCHITECTURE_PRINCIPLES.md` |
 | Writing unit tests | Use the `writing-tests` skill |
-| IDbContextFactory testing patterns | `docs/TESTING.md` |
 
 ## Best Practices
 
@@ -54,7 +53,7 @@ dotnet run --project src/GTDApp
 # Run frontend only
 cd frontend && npm run dev
 
-# Run unit tests (~3.5s for 345 tests) - uses TUnit, not xUnit
+# Run unit tests (~4s for 345 tests) - uses TUnit, not xUnit
 dotnet test --project tests/GTDApp.Tests
 
 # Run integration tests (~5s for 15 tests) - requires Docker for Testcontainers
@@ -107,23 +106,6 @@ frontend/                      # React Frontend
 - `GTDApp.Shared` / `GTDApp.Shared.Persistence` - Shared types
 - `GTDApp.Infrastructure` - DI registration
 
-### Critical Pattern: IDbContextFactory
-
-**All services must use `IDbContextFactory<GTDDbContext>`**, not direct DbContext injection. This ensures proper connection management and enables transaction-based test isolation.
-
-```csharp
-public class MyService : IMyService
-{
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
-
-    public async Task DoSomethingAsync()
-    {
-        using var context = _contextFactory.CreateDbContext();
-        // ... operations
-        await context.SaveChangesAsync();
-    }
-}
-```
 
 ### Service Pattern
 
@@ -180,7 +162,5 @@ _logger.LogError(ex, "Error: {Message}", ex.Message);
 
 ## What NOT to Do
 
-- **Don't inject DbContext directly** - Use IDbContextFactory
 - **Don't implement repository pattern** - DbContext already provides it
-- **Don't create long-lived DbContext instances** - One per operation
 - **Don't put truly shared code in features** - Only Priority and BaseEntity go in Shared

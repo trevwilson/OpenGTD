@@ -18,7 +18,7 @@ public class AttachmentServiceTests : ServiceTestBase
     {
         _fileStorageServiceMock = new Mock<IFileStorageService>();
         _loggerMock = new Mock<ILogger<AttachmentService>>();
-        _service = new AttachmentService(ContextFactory, _fileStorageServiceMock.Object, _loggerMock.Object);
+        _service = new AttachmentService(Context, _fileStorageServiceMock.Object, _loggerMock.Object);
     }
 
     #region CreateAsync Tests
@@ -49,7 +49,7 @@ public class AttachmentServiceTests : ServiceTestBase
         result.FileSize.Should().Be(2048);
 
         // Verify in database
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var savedAttachment = await assertContext.Attachments.FindAsync(result.Id);
         savedAttachment.Should().NotBeNull();
         savedAttachment!.InboxItemId.Should().Be(inboxItem.Id);
@@ -73,7 +73,7 @@ public class AttachmentServiceTests : ServiceTestBase
         // Assert
         result.Should().NotBeNull();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var savedAttachment = await assertContext.Attachments.FindAsync(result.Id);
         savedAttachment.Should().NotBeNull();
         savedAttachment!.ActionItemId.Should().Be(actionItem.Id);
@@ -99,7 +99,7 @@ public class AttachmentServiceTests : ServiceTestBase
         // Assert
         result.Should().NotBeNull();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var savedAttachment = await assertContext.Attachments.FindAsync(result.Id);
         savedAttachment.Should().NotBeNull();
         savedAttachment!.ProjectId.Should().Be(project.Id);
@@ -283,7 +283,7 @@ public class AttachmentServiceTests : ServiceTestBase
         // Assert
         result.Should().NotBeNull();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var savedAttachment = await assertContext.Attachments.FindAsync(result.Id);
         savedAttachment.Should().NotBeNull();
         savedAttachment!.ReferenceItemId.Should().Be(referenceItem.Id);
@@ -414,7 +414,7 @@ public class AttachmentServiceTests : ServiceTestBase
         await _service.DeleteAsync(attachment.Id);
 
         // Assert
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deletedAttachment = await assertContext.Attachments.FindAsync(attachment.Id);
         deletedAttachment.Should().BeNull();
 
@@ -466,7 +466,7 @@ public class AttachmentServiceTests : ServiceTestBase
         await _service.DeleteAsync(attachment.Id);
 
         // Assert - attachment should still be deleted from database
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deletedAttachment = await assertContext.Attachments.FindAsync(attachment.Id);
         deletedAttachment.Should().BeNull();
 
@@ -492,7 +492,7 @@ public class AttachmentServiceTests : ServiceTestBase
         await _service.DeleteAsync(attachment.Id);
 
         // Assert
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deletedAttachment = await assertContext.Attachments.FindAsync(attachment.Id);
         deletedAttachment.Should().BeNull();
 

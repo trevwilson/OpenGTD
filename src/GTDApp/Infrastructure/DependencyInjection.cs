@@ -32,16 +32,9 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? "Host=localhost;Database=gtdapp;Username=gtdapp;Password=gtdapp_dev";
 
-        // Register DbContextFactory for API services (recommended pattern)
-        // This ensures each operation gets a fresh, short-lived DbContext instance.
-        // This pattern is critical for proper connection management and enables transaction-based test isolation.
-        //
-        // IMPORTANT: AddDbContextFactory automatically registers DbContext as scoped service
-        // "for convenience" (per Microsoft docs). This means:
-        // - The factory is available for creating new contexts (preferred pattern)
-        // - DbContext is still available for migrations and startup operations
-        // - We do NOT need a separate AddDbContext call
-        // See: https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-6.0/whatsnew#dbcontext-factory-improvements
+        // Register DbContext as scoped (one per request) - standard pattern for web APIs.
+        // Services receive the same DbContext instance within a request scope.
+        // AddDbContextFactory also registers DbContext as scoped automatically.
         services.AddDbContextFactory<GTDDbContext>(options =>
         {
             options.UseNpgsql(connectionString, npgsqlOptions =>

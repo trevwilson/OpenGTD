@@ -18,7 +18,7 @@ public class ReferenceServiceTests : ServiceTestBase
     public void SetUpMocks()
     {
         _loggerMock = new Mock<ILogger<ReferenceService>>();
-        _service = new ReferenceService(ContextFactory, _loggerMock.Object);
+        _service = new ReferenceService(Context, _loggerMock.Object);
     }
 
     #region GetAllAsync Tests
@@ -271,7 +271,7 @@ public class ReferenceServiceTests : ServiceTestBase
         result.Tags.Should().Contain(tag2Name);
 
         // Verify tags were created
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var tags = await assertContext.Tags.Where(t => t.Name == tag1Name || t.Name == tag2Name).ToListAsync();
         tags.Should().HaveCount(2);
     }
@@ -317,7 +317,7 @@ public class ReferenceServiceTests : ServiceTestBase
         // Assert
         result.Tags.Should().HaveCount(2);
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var tags = await assertContext.Tags.Where(t => t.Name == existingTagName || t.Name == newTagName).ToListAsync();
         tags.Should().HaveCount(2);  // Only 2 tags total, not 3
     }
@@ -356,7 +356,7 @@ public class ReferenceServiceTests : ServiceTestBase
         result.Description.Should().Be("Updated Description");
         result.FilePath.Should().Be("https://example.com/new");
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var updated = await assertContext.ReferenceItems.FindAsync(item.Id);
         updated!.Title.Should().Be("Updated");
     }
@@ -438,7 +438,7 @@ public class ReferenceServiceTests : ServiceTestBase
         await _service.DeleteAsync(item.Id);
 
         // Assert
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deleted = await assertContext.ReferenceItems.FindAsync(item.Id);
         deleted.Should().BeNull();
 

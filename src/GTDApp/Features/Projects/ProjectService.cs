@@ -7,12 +7,12 @@ namespace GTDApp.Features.Projects;
 
 public class ProjectService : IProjectService
 {
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly GTDDbContext _context;
     private readonly ILogger<ProjectService> _logger;
 
-    public ProjectService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<ProjectService> logger)
+    public ProjectService(GTDDbContext context, ILogger<ProjectService> logger)
     {
-        _contextFactory = contextFactory;
+        _context = context;
         _logger = logger;
     }
 
@@ -25,8 +25,7 @@ public class ProjectService : IProjectService
     {
         _logger.LogInformation("Getting all projects with status filter: {Status}", status);
 
-        await using var context = _contextFactory.CreateDbContext();
-        var query = context.Projects
+        var query = _context.Projects
             .Include(p => p.ActionItems)
                 .ThenInclude(a => a.Context)
             .AsQueryable();
@@ -50,8 +49,7 @@ public class ProjectService : IProjectService
 
     public async Task<ProjectDto?> GetByIdAsync(Guid id)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var project = await context.Projects
+        var project = await _context.Projects
             .Include(p => p.ActionItems)
                 .ThenInclude(a => a.Context)
             .FirstOrDefaultAsync(p => p.Id == id);
@@ -63,7 +61,6 @@ public class ProjectService : IProjectService
     {
         _logger.LogInformation("Creating new project: {Title}", dto.Title);
 
-        await using var context = _contextFactory.CreateDbContext();
         var project = new Project
         {
             Title = dto.Title,
@@ -77,8 +74,8 @@ public class ProjectService : IProjectService
             CreatedAt = DateTime.UtcNow
         };
 
-        context.Projects.Add(project);
-        await context.SaveChangesAsync();
+        _context.Projects.Add(project);
+        await _context.SaveChangesAsync();
 
         // Create initial action if provided
         if (!string.IsNullOrWhiteSpace(dto.InitialActionTitle))
@@ -93,8 +90,8 @@ public class ProjectService : IProjectService
                 CreatedAt = DateTime.UtcNow
             };
 
-            context.ActionItems.Add(initialAction);
-            await context.SaveChangesAsync();
+            _context.ActionItems.Add(initialAction);
+            await _context.SaveChangesAsync();
 
             _logger.LogInformation("Created initial action '{ActionTitle}' for project {ProjectId}",
                 dto.InitialActionTitle, project.Id);
@@ -103,7 +100,7 @@ public class ProjectService : IProjectService
         _logger.LogInformation("Project {ProjectId} created successfully", project.Id);
 
         // Reload with action items for the DTO
-        project = await context.Projects
+        project = await _context.Projects
             .Include(p => p.ActionItems)
                 .ThenInclude(a => a.Context)
             .FirstAsync(p => p.Id == project.Id);
@@ -115,8 +112,7 @@ public class ProjectService : IProjectService
     {
         _logger.LogInformation("Updating project {Id}", id);
 
-        await using var context = _contextFactory.CreateDbContext();
-        var project = await context.Projects
+        var project = await _context.Projects
             .Include(p => p.ActionItems)
                 .ThenInclude(a => a.Context)
             .FirstOrDefaultAsync(p => p.Id == id);
@@ -135,7 +131,7 @@ public class ProjectService : IProjectService
         project.DueDate = dto.DueDate;
         project.Deadline = dto.Deadline;
 
-        await context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Project {Id} updated successfully", id);
                 return MapToDto(project);
@@ -145,8 +141,7 @@ public class ProjectService : IProjectService
     {
         _logger.LogInformation("Completing project {Id}", id);
 
-        await using var context = _contextFactory.CreateDbContext();
-        var project = await context.Projects.FindAsync(id);
+        var project = await _context.Projects.FindAsync(id);
         if (project == null)
         {
             _logger.LogWarning("Attempted to complete non-existent project {Id}", id);
@@ -156,28 +151,27 @@ public class ProjectService : IProjectService
         project.Status = ProjectStatus.Completed;
         project.CompletedAt = DateTime.UtcNow;
 
-        await context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Project {Id} marked as completed", id);
-            }
+    }
 
     public async Task DeleteAsync(Guid id)
     {
         _logger.LogInformation("Deleting project {Id}", id);
 
-        await using var context = _contextFactory.CreateDbContext();
-        var project = await context.Projects.FindAsync(id);
+        var project = await _context.Projects.FindAsync(id);
         if (project == null)
         {
             _logger.LogWarning("Attempted to delete non-existent project {Id}", id);
             throw new EntityNotFoundException("Project", id);
         }
 
-        context.Projects.Remove(project);
-        await context.SaveChangesAsync();
+        _context.Projects.Remove(project);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Project {Id} deleted successfully", id);
-            }
+    }
 
     private static ProjectDto MapToDto(Project project)
     {

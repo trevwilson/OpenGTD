@@ -30,7 +30,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
         _actionServiceMock = new Mock<IActionService>();
         _somedayMaybeServiceMock = new Mock<ISomedayMaybeService>();
         _service = new WeeklyReviewService(
-            ContextFactory,
+            Context,
             _inboxServiceMock.Object,
             _projectServiceMock.Object,
             _actionServiceMock.Object,
@@ -585,7 +585,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
         await _service.MarkReviewCompleteAsync();
 
         // Assert
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var reviewLogs = await assertContext.ReviewLogs.ToListAsync();
         reviewLogs.Should().HaveCount(1);
         reviewLogs[0].ReviewDate.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));

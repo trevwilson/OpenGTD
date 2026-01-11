@@ -37,13 +37,13 @@ public class ProcessingServiceTests : ServiceTestBase
             .ReturnsAsync(new List<ProjectDto>());
 
         _inboxService = new InboxService(
-            ContextFactory,
+            Context,
             new InboxParserService(),
             _contextServiceMock.Object,
             _projectServiceMock.Object,
             Mock.Of<ILogger<InboxService>>());
         _actionValidator = new ActionItemDtoValidator();
-        _service = new ProcessingService(ContextFactory, _inboxService, _actionValidator, _loggerMock.Object);
+        _service = new ProcessingService(Context, _inboxService, _actionValidator, _loggerMock.Object);
     }
 
     [Test]
@@ -68,7 +68,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.ResultingEntityId.Should().NotBeNull();
 
         // Use a fresh context to verify database state
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Action item should exist with source metadata
         var actionItem = await assertContext.ActionItems.FindAsync(result.ResultingEntityId);
@@ -159,7 +159,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Outcome.Should().Be(ProcessingOutcome.ConvertedToProject);
         result.ResultingEntityId.Should().NotBeNull();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Project should exist with source metadata
         var project = await assertContext.Projects.FindAsync(result.ResultingEntityId);
@@ -190,7 +190,7 @@ public class ProcessingServiceTests : ServiceTestBase
         // Assert
         result.Success.Should().BeTrue();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var project = await assertContext.Projects.FindAsync(result.ResultingEntityId);
         var initialAction = await assertContext.ActionItems
             .FirstOrDefaultAsync(a => a.ProjectId == project!.Id);
@@ -239,7 +239,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Outcome.Should().Be(ProcessingOutcome.SomedayMaybe);
         result.ResultingEntityId.Should().NotBeNull();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Someday/Maybe item should exist with source metadata
         var somedayItem = await assertContext.SomedayMaybeItems.FindAsync(result.ResultingEntityId);
@@ -279,7 +279,7 @@ public class ProcessingServiceTests : ServiceTestBase
         // Assert
         result.Success.Should().BeTrue();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Attachments should be transferred to the someday/maybe item
         var somedayAttachments = await assertContext.Attachments
@@ -328,7 +328,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Outcome.Should().Be(ProcessingOutcome.Reference);
         result.ResultingEntityId.Should().NotBeNull();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Reference item should exist with source metadata
         var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
@@ -367,7 +367,7 @@ public class ProcessingServiceTests : ServiceTestBase
         // Assert
         result.Success.Should().BeTrue();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
         var tags = await assertContext.Tags.Where(t => t.Name == tag1Name || t.Name == tag2Name).ToListAsync();
 
@@ -402,7 +402,7 @@ public class ProcessingServiceTests : ServiceTestBase
         // Assert
         result.Success.Should().BeTrue();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var referenceItem = await assertContext.ReferenceItems.FindAsync(result.ResultingEntityId);
         referenceItem!.FilePath.Should().Be("/original/path");
     }
@@ -432,7 +432,7 @@ public class ProcessingServiceTests : ServiceTestBase
         // Assert
         result.Success.Should().BeTrue();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Attachments should be transferred to the reference item
         var referenceAttachments = await assertContext.Attachments
@@ -468,7 +468,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Success.Should().BeTrue();
         result.Outcome.Should().Be(ProcessingOutcome.Deleted);
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deletedInboxItem = await assertContext.InboxItems.FindAsync(inboxItem.Id);
         deletedInboxItem.Should().BeNull();
     }
@@ -601,7 +601,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Description.Should().Be("Original description");
         result.Type.Should().Be("Note");
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Action should be deleted
         var deletedAction = await assertContext.ActionItems.FindAsync(actionItem.Id);
@@ -647,7 +647,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Should().NotBeNull();
         result!.Title.Should().Be("Original Project Inbox");
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Project should be deleted
         var deletedProject = await assertContext.Projects.FindAsync(project.Id);
@@ -692,7 +692,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Should().NotBeNull();
         result!.Title.Should().Be("Original Someday Inbox");
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deletedSomeday = await assertContext.SomedayMaybeItems.FindAsync(somedayItem.Id);
         deletedSomeday.Should().BeNull();
     }
@@ -744,7 +744,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Should().NotBeNull();
         result!.Title.Should().Be("Original Reference Inbox");
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Reference should be deleted
         var deletedRef = await assertContext.ReferenceItems.FindAsync(referenceItem.Id);
@@ -796,7 +796,7 @@ public class ProcessingServiceTests : ServiceTestBase
         // Assert
         result.Should().NotBeNull();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Reference should be deleted
         var deletedRef = await assertContext.ReferenceItems.FindAsync(referenceItem.Id);
@@ -856,7 +856,7 @@ public class ProcessingServiceTests : ServiceTestBase
         // Assert
         result.Should().NotBeNull();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
 
         // Someday/maybe item should be deleted
         var deletedSomeday = await assertContext.SomedayMaybeItems.FindAsync(somedayItem.Id);
@@ -909,7 +909,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.SuggestedPriority.Should().Be(Priority.High);
         result.SuggestedTimeMinutes.Should().Be(30);
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var recreatedInbox = await assertContext.InboxItems.FirstOrDefaultAsync(i => i.Title == "Deleted Inbox Item");
         recreatedInbox.Should().NotBeNull();
     }
@@ -944,7 +944,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Should().NotBeNull();
         result!.Title.Should().Be("Delegated Inbox Item");
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deletedAction = await assertContext.ActionItems.FindAsync(delegatedAction.Id);
         deletedAction.Should().BeNull();
     }
@@ -1021,7 +1021,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Should().NotBeNull();
         result!.Title.Should().Be("Already Deleted Entity");
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var recreatedInbox = await assertContext.InboxItems.FirstOrDefaultAsync(i => i.Title == "Already Deleted Entity");
         recreatedInbox.Should().NotBeNull();
     }

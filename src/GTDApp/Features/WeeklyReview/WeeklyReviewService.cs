@@ -9,7 +9,7 @@ namespace GTDApp.Features.WeeklyReview;
 
 public class WeeklyReviewService : IWeeklyReviewService
 {
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly GTDDbContext _context;
     private readonly IInboxService _inboxService;
     private readonly IProjectService _projectService;
     private readonly IActionService _actionService;
@@ -17,14 +17,14 @@ public class WeeklyReviewService : IWeeklyReviewService
     private readonly ILogger<WeeklyReviewService> _logger;
 
     public WeeklyReviewService(
-        IDbContextFactory<GTDDbContext> contextFactory,
+        GTDDbContext context,
         IInboxService inboxService,
         IProjectService projectService,
         IActionService actionService,
         ISomedayMaybeService somedayMaybeService,
         ILogger<WeeklyReviewService> logger)
     {
-        _contextFactory = contextFactory;
+        _context = context;
         _inboxService = inboxService;
         _projectService = projectService;
         _actionService = actionService;
@@ -69,8 +69,8 @@ public class WeeklyReviewService : IWeeklyReviewService
             .ToList();
 
         // Get last review date
-        await using var context = _contextFactory.CreateDbContext();
-        var lastReview = await context.ReviewLogs
+        
+        var lastReview = await _context.ReviewLogs
             .OrderByDescending(r => r.ReviewDate)
             .FirstOrDefaultAsync();
         summary.LastReviewDate = lastReview?.ReviewDate;
@@ -164,14 +164,14 @@ public class WeeklyReviewService : IWeeklyReviewService
     {
         _logger.LogInformation("Marking weekly review as complete");
 
-        await using var context = _contextFactory.CreateDbContext();
+        
         var reviewLog = new ReviewLog
         {
             ReviewDate = DateTime.UtcNow
         };
 
-        context.ReviewLogs.Add(reviewLog);
-        await context.SaveChangesAsync();
+        _context.ReviewLogs.Add(reviewLog);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Weekly review marked as complete on {ReviewDate}", reviewLog.ReviewDate);
     }

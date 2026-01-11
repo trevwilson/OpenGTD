@@ -17,14 +17,14 @@ namespace GTDApp.Features.Admin;
 /// </summary>
 public class DatabaseSeeder
 {
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly GTDDbContext _context;
     private readonly ILogger<DatabaseSeeder> _logger;
 
     public DatabaseSeeder(
-        IDbContextFactory<GTDDbContext> contextFactory,
+        GTDDbContext context,
         ILogger<DatabaseSeeder> logger)
     {
-        _contextFactory = contextFactory;
+        _context = context;
         _logger = logger;
     }
 
@@ -35,20 +35,20 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Clearing all data from database...");
 
-        await using var context = _contextFactory.CreateDbContext();
+        
 
         // Delete in order to respect foreign key constraints
-        context.ReferenceTags.RemoveRange(context.ReferenceTags);
-        context.TaskDependencies.RemoveRange(context.TaskDependencies);
-        context.Attachments.RemoveRange(context.Attachments);
-        context.ActionItems.RemoveRange(context.ActionItems);
-        context.InboxItems.RemoveRange(context.InboxItems);
-        context.Projects.RemoveRange(context.Projects);
-        context.SomedayMaybeItems.RemoveRange(context.SomedayMaybeItems);
-        context.ReferenceItems.RemoveRange(context.ReferenceItems);
-        context.Tags.RemoveRange(context.Tags);
+        _context.ReferenceTags.RemoveRange(_context.ReferenceTags);
+        _context.TaskDependencies.RemoveRange(_context.TaskDependencies);
+        _context.Attachments.RemoveRange(_context.Attachments);
+        _context.ActionItems.RemoveRange(_context.ActionItems);
+        _context.InboxItems.RemoveRange(_context.InboxItems);
+        _context.Projects.RemoveRange(_context.Projects);
+        _context.SomedayMaybeItems.RemoveRange(_context.SomedayMaybeItems);
+        _context.ReferenceItems.RemoveRange(_context.ReferenceItems);
+        _context.Tags.RemoveRange(_context.Tags);
 
-        await context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Database cleared successfully");
     }
@@ -60,10 +60,10 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with minimal test data...");
 
-        await using var context = _contextFactory.CreateDbContext();
+        
 
-        MinimalSeedData.Seed(context);
-        await context.SaveChangesAsync();
+        MinimalSeedData.Seed(_context);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Minimal seed data added successfully");
     }
@@ -75,10 +75,10 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with comprehensive test data...");
 
-        await using var context = _contextFactory.CreateDbContext();
+        
 
-        ComprehensiveSeedData.Seed(context);
-        await context.SaveChangesAsync();
+        ComprehensiveSeedData.Seed(_context);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Comprehensive seed data added successfully");
     }
@@ -90,10 +90,10 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with UI testing data...");
 
-        await using var context = _contextFactory.CreateDbContext();
+        
 
-        UITestingSeedData.Seed(context);
-        await context.SaveChangesAsync();
+        UITestingSeedData.Seed(_context);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("UI testing seed data added successfully");
     }
@@ -105,10 +105,10 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with load testing data...");
 
-        await using var context = _contextFactory.CreateDbContext();
+        
 
-        LoadTestingSeedData.Seed(context);
-        await context.SaveChangesAsync();
+        LoadTestingSeedData.Seed(_context);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Load testing seed data added successfully");
     }
@@ -151,21 +151,21 @@ public class DatabaseSeeder
     /// </summary>
     public async Task<DatabaseStats> GetStatsAsync()
     {
-        await using var context = _contextFactory.CreateDbContext();
+        
 
         return new DatabaseStats
         {
-            InboxItems = await context.InboxItems.CountAsync(),
-            UnprocessedInboxItems = await context.InboxItems.CountAsync(), // All inbox items are unprocessed
-            Projects = await context.Projects.CountAsync(),
-            ActiveProjects = await context.Projects.CountAsync(p => p.Status == ProjectStatus.Active),
-            ActionItems = await context.ActionItems.CountAsync(),
-            ActiveActions = await context.ActionItems.CountAsync(a => a.Status == ActionItemStatus.Active),
-            NextActions = await context.ActionItems.CountAsync(a => a.IsNextAction && a.Status == ActionItemStatus.Active),
-            SomedayMaybeItems = await context.SomedayMaybeItems.CountAsync(),
-            ReferenceItems = await context.ReferenceItems.CountAsync(),
-            Tags = await context.Tags.CountAsync(),
-            TaskDependencies = await context.TaskDependencies.CountAsync()
+            InboxItems = await _context.InboxItems.CountAsync(),
+            UnprocessedInboxItems = await _context.InboxItems.CountAsync(), // All inbox items are unprocessed
+            Projects = await _context.Projects.CountAsync(),
+            ActiveProjects = await _context.Projects.CountAsync(p => p.Status == ProjectStatus.Active),
+            ActionItems = await _context.ActionItems.CountAsync(),
+            ActiveActions = await _context.ActionItems.CountAsync(a => a.Status == ActionItemStatus.Active),
+            NextActions = await _context.ActionItems.CountAsync(a => a.IsNextAction && a.Status == ActionItemStatus.Active),
+            SomedayMaybeItems = await _context.SomedayMaybeItems.CountAsync(),
+            ReferenceItems = await _context.ReferenceItems.CountAsync(),
+            Tags = await _context.Tags.CountAsync(),
+            TaskDependencies = await _context.TaskDependencies.CountAsync()
         };
     }
 
@@ -177,22 +177,22 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Exporting database state to JSON...");
 
-        await using var context = _contextFactory.CreateDbContext();
+        
 
         var exportData = new DatabaseExport
         {
             ExportedAt = DateTime.UtcNow,
-            Tags = await context.Tags.ToListAsync(),
-            InboxItems = await context.InboxItems.ToListAsync(),
-            Projects = await context.Projects.ToListAsync(),
-            ActionItems = await context.ActionItems
+            Tags = await _context.Tags.ToListAsync(),
+            InboxItems = await _context.InboxItems.ToListAsync(),
+            Projects = await _context.Projects.ToListAsync(),
+            ActionItems = await _context.ActionItems
                 .Include(a => a.Prerequisites)
                 .ToListAsync(),
-            SomedayMaybeItems = await context.SomedayMaybeItems.ToListAsync(),
-            ReferenceItems = await context.ReferenceItems.ToListAsync(),
-            ReferenceTags = await context.ReferenceTags.ToListAsync(),
-            TaskDependencies = await context.TaskDependencies.ToListAsync(),
-            Attachments = await context.Attachments.ToListAsync()
+            SomedayMaybeItems = await _context.SomedayMaybeItems.ToListAsync(),
+            ReferenceItems = await _context.ReferenceItems.ToListAsync(),
+            ReferenceTags = await _context.ReferenceTags.ToListAsync(),
+            TaskDependencies = await _context.TaskDependencies.ToListAsync(),
+            Attachments = await _context.Attachments.ToListAsync()
         };
 
         var options = new JsonSerializerOptions
@@ -226,28 +226,28 @@ public class DatabaseSeeder
         // Clear existing data
         await ClearAllDataAsync();
 
-        await using var context = _contextFactory.CreateDbContext();
+        
 
         // Import in order to respect foreign key constraints
         // 1. Tags (no dependencies)
         if (exportData.Tags?.Count > 0)
         {
-            context.Tags.AddRange(exportData.Tags);
-            await context.SaveChangesAsync();
+            _context.Tags.AddRange(exportData.Tags);
+            await _context.SaveChangesAsync();
         }
 
         // 2. InboxItems (no dependencies)
         if (exportData.InboxItems?.Count > 0)
         {
-            context.InboxItems.AddRange(exportData.InboxItems);
-            await context.SaveChangesAsync();
+            _context.InboxItems.AddRange(exportData.InboxItems);
+            await _context.SaveChangesAsync();
         }
 
         // 3. Projects (no dependencies)
         if (exportData.Projects?.Count > 0)
         {
-            context.Projects.AddRange(exportData.Projects);
-            await context.SaveChangesAsync();
+            _context.Projects.AddRange(exportData.Projects);
+            await _context.SaveChangesAsync();
         }
 
         // 4. ActionItems (may reference Projects)
@@ -259,43 +259,43 @@ public class DatabaseSeeder
                 action.Prerequisites = new List<TaskDependency>();
                 action.Dependents = new List<TaskDependency>();
             }
-            context.ActionItems.AddRange(exportData.ActionItems);
-            await context.SaveChangesAsync();
+            _context.ActionItems.AddRange(exportData.ActionItems);
+            await _context.SaveChangesAsync();
         }
 
         // 5. SomedayMaybeItems (may reference InboxItems)
         if (exportData.SomedayMaybeItems?.Count > 0)
         {
-            context.SomedayMaybeItems.AddRange(exportData.SomedayMaybeItems);
-            await context.SaveChangesAsync();
+            _context.SomedayMaybeItems.AddRange(exportData.SomedayMaybeItems);
+            await _context.SaveChangesAsync();
         }
 
         // 6. ReferenceItems (no dependencies)
         if (exportData.ReferenceItems?.Count > 0)
         {
-            context.ReferenceItems.AddRange(exportData.ReferenceItems);
-            await context.SaveChangesAsync();
+            _context.ReferenceItems.AddRange(exportData.ReferenceItems);
+            await _context.SaveChangesAsync();
         }
 
         // 7. ReferenceTags (references Tags and ReferenceItems)
         if (exportData.ReferenceTags?.Count > 0)
         {
-            context.ReferenceTags.AddRange(exportData.ReferenceTags);
-            await context.SaveChangesAsync();
+            _context.ReferenceTags.AddRange(exportData.ReferenceTags);
+            await _context.SaveChangesAsync();
         }
 
         // 8. TaskDependencies (references ActionItems)
         if (exportData.TaskDependencies?.Count > 0)
         {
-            context.TaskDependencies.AddRange(exportData.TaskDependencies);
-            await context.SaveChangesAsync();
+            _context.TaskDependencies.AddRange(exportData.TaskDependencies);
+            await _context.SaveChangesAsync();
         }
 
         // 9. Attachments (references various entities)
         if (exportData.Attachments?.Count > 0)
         {
-            context.Attachments.AddRange(exportData.Attachments);
-            await context.SaveChangesAsync();
+            _context.Attachments.AddRange(exportData.Attachments);
+            await _context.SaveChangesAsync();
         }
 
         _logger.LogInformation("Database imported successfully");

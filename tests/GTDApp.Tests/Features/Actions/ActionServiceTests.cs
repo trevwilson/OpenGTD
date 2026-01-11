@@ -23,7 +23,7 @@ public class ActionServiceTests : ServiceTestBase
     {
         _validator = new ActionItemDtoValidator();
         _loggerMock = new Mock<ILogger<ActionService>>();
-        _service = new ActionService(ContextFactory, _validator, _loggerMock.Object);
+        _service = new ActionService(Context, _validator, _loggerMock.Object);
     }
 
     [Test]
@@ -414,7 +414,7 @@ public class ActionServiceTests : ServiceTestBase
         result.IsNextAction.Should().BeTrue();
 
         // Use a fresh context to verify database state (matches production behavior)
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var savedAction = await assertContext.ActionItems.FindAsync(action.Id);
         savedAction!.Title.Should().Be("Updated Title");
     }
@@ -444,7 +444,7 @@ public class ActionServiceTests : ServiceTestBase
         await _service.CompleteAsync(action.Id);
 
         // Assert - Use a fresh context to verify database state (matches production behavior)
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var completedAction = await assertContext.ActionItems.FindAsync(action.Id);
         completedAction!.Status.Should().Be(ActionItemStatus.Completed);
         completedAction.CompletedAt.Should().NotBeNull();
@@ -492,7 +492,7 @@ public class ActionServiceTests : ServiceTestBase
         await _service.CompleteAsync(action.Id);
 
         // Assert - Use fresh context to verify database state
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var completedAction = await assertContext.ActionItems.FindAsync(action.Id);
         completedAction!.IsNextAction.Should().BeFalse();
     }
@@ -532,7 +532,7 @@ public class ActionServiceTests : ServiceTestBase
         result.IsNextAction.Should().BeTrue();
 
         // Use a fresh context to verify database state
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var savedAction = await assertContext.ActionItems.FindAsync(result.Id);
         savedAction.Should().NotBeNull();
         savedAction!.Title.Should().Be("New Action");
@@ -640,7 +640,7 @@ public class ActionServiceTests : ServiceTestBase
         result.PrerequisiteTaskTitle.Should().Be("Prerequisite");
 
         // Use a fresh context to verify database state
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var dependency = await assertContext.TaskDependencies
             .FirstOrDefaultAsync(td => td.DependentTaskId == dependent.Id && td.PrerequisiteTaskId == prerequisite.Id);
         dependency.Should().NotBeNull();
@@ -734,7 +734,7 @@ public class ActionServiceTests : ServiceTestBase
         await _service.RemoveDependencyAsync(dependent.Id, prerequisite.Id);
 
         // Assert - Use a fresh context to verify database state
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var removedDependency = await assertContext.TaskDependencies
             .FirstOrDefaultAsync(td => td.DependentTaskId == dependent.Id && td.PrerequisiteTaskId == prerequisite.Id);
         removedDependency.Should().BeNull();

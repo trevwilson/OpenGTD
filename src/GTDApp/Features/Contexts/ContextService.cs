@@ -6,19 +6,18 @@ namespace GTDApp.Features.Contexts;
 
 public class ContextService : IContextService
 {
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly GTDDbContext _context;
     private readonly ILogger<ContextService> _logger;
 
-    public ContextService(IDbContextFactory<GTDDbContext> contextFactory, ILogger<ContextService> logger)
+    public ContextService(GTDDbContext context, ILogger<ContextService> logger)
     {
-        _contextFactory = contextFactory;
+        _context = context;
         _logger = logger;
     }
 
     public async Task<List<ContextDto>> GetActiveContextsAsync()
     {
-        await using var context = _contextFactory.CreateDbContext();
-        return await context.Contexts
+        return await _context.Contexts
             .Where(c => c.IsActive)
             .OrderBy(c => c.SortOrder)
             .Select(c => new ContextDto
@@ -30,15 +29,14 @@ public class ContextService : IContextService
                 Icon = c.Icon,
                 IsActive = c.IsActive,
                 SortOrder = c.SortOrder,
-                ActiveActionCount = context.ActionItems.Count(a => a.ContextId == c.Id && a.Status == Actions.ActionItemStatus.Active)
+                ActiveActionCount = _context.ActionItems.Count(a => a.ContextId == c.Id && a.Status == Actions.ActionItemStatus.Active)
             })
             .ToListAsync();
     }
 
     public async Task<List<ContextDto>> GetAllAsync()
     {
-        await using var context = _contextFactory.CreateDbContext();
-        return await context.Contexts
+        return await _context.Contexts
             .OrderBy(c => c.SortOrder)
             .Select(c => new ContextDto
             {
@@ -49,21 +47,20 @@ public class ContextService : IContextService
                 Icon = c.Icon,
                 IsActive = c.IsActive,
                 SortOrder = c.SortOrder,
-                ActiveActionCount = context.ActionItems.Count(a => a.ContextId == c.Id && a.Status == Actions.ActionItemStatus.Active)
+                ActiveActionCount = _context.ActionItems.Count(a => a.ContextId == c.Id && a.Status == Actions.ActionItemStatus.Active)
             })
             .ToListAsync();
     }
 
     public async Task<ContextDto?> GetByIdAsync(Guid id)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var contextEntity = await context.Contexts.FindAsync(id);
+        var contextEntity = await _context.Contexts.FindAsync(id);
         if (contextEntity == null)
         {
             return null;
         }
 
-        var actionCount = await context.ActionItems
+        var actionCount = await _context.ActionItems
             .CountAsync(a => a.ContextId == id && a.Status == Actions.ActionItemStatus.Active);
 
         return new ContextDto
@@ -81,7 +78,6 @@ public class ContextService : IContextService
 
     public async Task<ContextDto> CreateAsync(CreateContextDto dto)
     {
-        await using var context = _contextFactory.CreateDbContext();
 
         // Auto-generate DisplayName if not provided
         var displayName = dto.DisplayName;
@@ -98,7 +94,7 @@ public class ContextService : IContextService
         }
         else
         {
-            var maxSortOrder = await context.Contexts
+            var maxSortOrder = await _context.Contexts
                 .Select(c => (int?)c.SortOrder)
                 .MaxAsync();
             sortOrder = (maxSortOrder ?? 0) + 1;
@@ -114,8 +110,8 @@ public class ContextService : IContextService
             SortOrder = sortOrder
         };
 
-        context.Contexts.Add(contextEntity);
-        await context.SaveChangesAsync();
+        _context.Contexts.Add(contextEntity);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Created context with ID {ContextId} and name {Name}", contextEntity.Id, contextEntity.Name);
 
@@ -135,8 +131,7 @@ public class ContextService : IContextService
 
     public async Task<ContextDto> UpdateAsync(Guid id, UpdateContextDto dto)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var contextEntity = await context.Contexts.FindAsync(id);
+        var contextEntity = await _context.Contexts.FindAsync(id);
         if (contextEntity == null)
         {
             throw new EntityNotFoundException("Context", id);
@@ -159,11 +154,11 @@ public class ContextService : IContextService
             contextEntity.SortOrder = dto.SortOrder.Value;
         }
 
-        await context.SaveChangesAsync();
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Updated context with ID {ContextId}", id);
 
-        var actionCount = await context.ActionItems
+        var actionCount = await _context.ActionItems
             .CountAsync(a => a.ContextId == id && a.Status == Actions.ActionItemStatus.Active);
 
         return new ContextDto
@@ -181,8 +176,7 @@ public class ContextService : IContextService
 
     public async Task DeleteAsync(Guid id)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var contextEntity = await context.Contexts.FindAsync(id);
+        var contextEntity = await _context.Contexts.FindAsync(id);
         if (contextEntity == null)
         {
             throw new EntityNotFoundException("Context", id);
@@ -191,7 +185,7 @@ public class ContextService : IContextService
         // Explicitly set ContextId to null on related action items
         // This is done explicitly rather than relying on database cascade behavior
         // to ensure it works correctly across all database providers (including in-memory for testing)
-        var affectedActionItems = await context.ActionItems
+        var affectedActionItems = await _context.ActionItems
             .Where(a => a.ContextId == id)
             .ToListAsync();
 
@@ -207,8 +201,8 @@ public class ContextService : IContextService
             }
         }
 
-        context.Contexts.Remove(contextEntity);
-        await context.SaveChangesAsync();
+        _context.Contexts.Remove(contextEntity);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Deleted context with ID {ContextId} and name {Name}", id, contextEntity.Name);
 

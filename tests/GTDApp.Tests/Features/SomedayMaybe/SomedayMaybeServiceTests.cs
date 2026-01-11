@@ -21,7 +21,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
     {
         _loggerMock = new Mock<ILogger<SomedayMaybeService>>();
         _actionServiceMock = new Mock<IActionService>();
-        _service = new SomedayMaybeService(ContextFactory, _loggerMock.Object, _actionServiceMock.Object);
+        _service = new SomedayMaybeService(Context, _loggerMock.Object, _actionServiceMock.Object);
     }
 
     [Test]
@@ -256,7 +256,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
         result.Category.Should().Be("Updated Category");
         result.ReviewDate.Should().NotBeNull();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var updated = await assertContext.SomedayMaybeItems.FindAsync(item.Id);
         updated.Should().NotBeNull();
         updated!.Title.Should().Be("Updated Title");
@@ -297,7 +297,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
         await _service.DeleteAsync(item.Id);
 
         // Assert
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deleted = await assertContext.SomedayMaybeItems.FindAsync(item.Id);
         deleted.Should().BeNull();
     }
@@ -336,7 +336,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
         result.ReviewDate.Should().NotBeNull();
 
         // Verify database state with fresh context
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var created = await assertContext.SomedayMaybeItems.FindAsync(result.Id);
         created.Should().NotBeNull();
         created!.Title.Should().Be("New Idea");
@@ -425,7 +425,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
         result.Title.Should().Be("Someday Item");
         result.Description.Should().Be("Someday Description");
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deletedItem = await assertContext.SomedayMaybeItems.FindAsync(item.Id);
         deletedItem.Should().BeNull();
 

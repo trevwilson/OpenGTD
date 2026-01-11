@@ -18,7 +18,7 @@ public class ContextServiceTests : ServiceTestBase
     public void SetUpMocks()
     {
         _loggerMock = new Mock<ILogger<ContextService>>();
-        _service = new ContextService(ContextFactory, _loggerMock.Object);
+        _service = new ContextService(Context, _loggerMock.Object);
     }
 
     [Test]
@@ -162,7 +162,7 @@ public class ContextServiceTests : ServiceTestBase
         result.DisplayName.Should().Be("@create_auto_disp");
         result.IsActive.Should().BeTrue();
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var saved = await assertContext.Contexts.FindAsync(result.Id);
         saved.Should().NotBeNull();
         saved!.DisplayName.Should().Be("@create_auto_disp");
@@ -206,7 +206,7 @@ public class ContextServiceTests : ServiceTestBase
         // Assert
         result.SortOrder.Should().Be(6);
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var saved = await assertContext.Contexts.FindAsync(result.Id);
         saved!.SortOrder.Should().Be(6);
     }
@@ -259,7 +259,7 @@ public class ContextServiceTests : ServiceTestBase
         result.IsActive.Should().BeFalse();
         result.SortOrder.Should().Be(5);
 
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var updated = await assertContext.Contexts.FindAsync(context.Id);
         updated!.Name.Should().Be("update_after");
         updated.DisplayName.Should().Be("@update_after");
@@ -319,7 +319,7 @@ public class ContextServiceTests : ServiceTestBase
         await _service.DeleteAsync(context.Id);
 
         // Assert
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var deleted = await assertContext.Contexts.FindAsync(context.Id);
         deleted.Should().BeNull();
     }
@@ -350,7 +350,7 @@ public class ContextServiceTests : ServiceTestBase
         await _service.DeleteAsync(context.Id);
 
         // Assert
-        using var assertContext = ContextFactory.CreateDbContext();
+        var assertContext = Context;
         var action = await assertContext.ActionItems.FindAsync(actionItem.Id);
         action.Should().NotBeNull();
         action!.ContextId.Should().BeNull();

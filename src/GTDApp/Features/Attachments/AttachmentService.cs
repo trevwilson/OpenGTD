@@ -5,16 +5,16 @@ namespace GTDApp.Features.Attachments;
 
 public class AttachmentService : IAttachmentService
 {
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly GTDDbContext _context;
     private readonly IFileStorageService _fileStorageService;
     private readonly ILogger<AttachmentService> _logger;
 
     public AttachmentService(
-        IDbContextFactory<GTDDbContext> contextFactory,
+        GTDDbContext context,
         IFileStorageService fileStorageService,
         ILogger<AttachmentService> logger)
     {
-        _contextFactory = contextFactory;
+        _context = context;
         _fileStorageService = fileStorageService;
         _logger = logger;
     }
@@ -23,7 +23,7 @@ public class AttachmentService : IAttachmentService
     {
         _logger.LogInformation("Creating attachment: {FileName}", dto.FileName);
 
-        await using var context = _contextFactory.CreateDbContext();
+        
 
         var attachment = new Attachment
         {
@@ -40,8 +40,8 @@ public class AttachmentService : IAttachmentService
             SomedayMaybeItemId = dto.SomedayMaybeItemId
         };
 
-        context.Attachments.Add(attachment);
-        await context.SaveChangesAsync();
+        _context.Attachments.Add(attachment);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Created attachment with ID: {AttachmentId}", attachment.Id);
 
@@ -50,8 +50,8 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByInboxItemIdAsync(Guid inboxItemId)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        return await context.Attachments
+        
+        return await _context.Attachments
             .Where(a => a.InboxItemId == inboxItemId)
             .OrderBy(a => a.CreatedAt)
             .Select(a => MapToDto(a))
@@ -60,8 +60,8 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByActionItemIdAsync(Guid actionItemId)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        return await context.Attachments
+        
+        return await _context.Attachments
             .Where(a => a.ActionItemId == actionItemId)
             .OrderBy(a => a.CreatedAt)
             .Select(a => MapToDto(a))
@@ -70,8 +70,8 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByProjectIdAsync(Guid projectId)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        return await context.Attachments
+        
+        return await _context.Attachments
             .Where(a => a.ProjectId == projectId)
             .OrderBy(a => a.CreatedAt)
             .Select(a => MapToDto(a))
@@ -80,8 +80,8 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByReferenceItemIdAsync(Guid referenceItemId)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        return await context.Attachments
+        
+        return await _context.Attachments
             .Where(a => a.ReferenceItemId == referenceItemId)
             .OrderBy(a => a.CreatedAt)
             .Select(a => MapToDto(a))
@@ -90,8 +90,8 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetBySomedayMaybeItemIdAsync(Guid somedayMaybeItemId)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        return await context.Attachments
+        
+        return await _context.Attachments
             .Where(a => a.SomedayMaybeItemId == somedayMaybeItemId)
             .OrderBy(a => a.CreatedAt)
             .Select(a => MapToDto(a))
@@ -100,8 +100,8 @@ public class AttachmentService : IAttachmentService
 
     public async Task<AttachmentDto?> GetByIdAsync(Guid id)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var attachment = await context.Attachments.FindAsync(id);
+        
+        var attachment = await _context.Attachments.FindAsync(id);
         return attachment is null ? null : MapToDto(attachment);
     }
 
@@ -109,8 +109,8 @@ public class AttachmentService : IAttachmentService
     {
         _logger.LogInformation("Deleting attachment with ID: {AttachmentId}", id);
 
-        await using var context = _contextFactory.CreateDbContext();
-        var attachment = await context.Attachments.FindAsync(id);
+        
+        var attachment = await _context.Attachments.FindAsync(id);
 
         if (attachment == null)
         {
@@ -129,8 +129,8 @@ public class AttachmentService : IAttachmentService
             }
         }
 
-        context.Attachments.Remove(attachment);
-        await context.SaveChangesAsync();
+        _context.Attachments.Remove(attachment);
+        await _context.SaveChangesAsync();
 
         _logger.LogInformation("Deleted attachment with ID: {AttachmentId}", id);
     }

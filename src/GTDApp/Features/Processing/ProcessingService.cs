@@ -14,18 +14,18 @@ namespace GTDApp.Features.Processing;
 
 public class ProcessingService : IProcessingService
 {
-    private readonly IDbContextFactory<GTDDbContext> _contextFactory;
+    private readonly GTDDbContext _context;
     private readonly IInboxService _inboxService;
     private readonly IValidator<ActionItemDto> _actionValidator;
     private readonly ILogger<ProcessingService> _logger;
 
     public ProcessingService(
-        IDbContextFactory<GTDDbContext> contextFactory,
+        GTDDbContext context,
         IInboxService inboxService,
         IValidator<ActionItemDto> actionValidator,
         ILogger<ProcessingService> logger)
     {
-        _contextFactory = contextFactory;
+        _context = context;
         _inboxService = inboxService;
         _actionValidator = actionValidator;
         _logger = logger;
@@ -122,8 +122,7 @@ public class ProcessingService : IProcessingService
             };
         }
 
-        await using var context = _contextFactory.CreateDbContext();
-        var inboxItem = await context.InboxItems
+        var inboxItem = await _context.InboxItems
             .Include(i => i.Attachments)
             .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
 
@@ -138,7 +137,7 @@ public class ProcessingService : IProcessingService
         }
 
         // Use explicit transaction to ensure atomicity - prevents duplicate actions on concurrent attempts
-        await using var transaction = await BeginTransactionIfNeededAsync(context);
+        await using var transaction = await BeginTransactionIfNeededAsync(_context);
         try
         {
             var actionItem = new ActionItem
@@ -158,8 +157,8 @@ public class ProcessingService : IProcessingService
                 Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
             };
 
-            context.ActionItems.Add(actionItem);
-            await context.SaveChangesAsync(); // Get actionItem.Id for attachments
+            _context.ActionItems.Add(actionItem);
+            await _context.SaveChangesAsync(); // Get actionItem.Id for attachments
 
             // Transfer attachments from inbox item to action item
             foreach (var attachment in inboxItem.Attachments)
@@ -169,8 +168,8 @@ public class ProcessingService : IProcessingService
             }
 
             // Delete the inbox item - attachments are now on the action item
-            context.InboxItems.Remove(inboxItem);
-            await context.SaveChangesAsync();
+            _context.InboxItems.Remove(inboxItem);
+            await _context.SaveChangesAsync();
 
             await transaction.CommitAsync();
 
@@ -198,8 +197,7 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> ConvertToProjectAsync(ConvertToProjectDto dto)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var inboxItem = await context.InboxItems
+        var inboxItem = await _context.InboxItems
             .Include(i => i.Attachments)
             .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
 
@@ -213,7 +211,7 @@ public class ProcessingService : IProcessingService
         }
 
         // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
-        await using var transaction = await BeginTransactionIfNeededAsync(context);
+        await using var transaction = await BeginTransactionIfNeededAsync(_context);
         try
         {
             var project = new Project
@@ -228,8 +226,8 @@ public class ProcessingService : IProcessingService
                 Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
             };
 
-            context.Projects.Add(project);
-            await context.SaveChangesAsync();  // Get project.Id for initial action and attachments
+            _context.Projects.Add(project);
+            await _context.SaveChangesAsync();  // Get project.Id for initial action and attachments
 
             // Create initial next action if provided (GTD best practice)
             if (!string.IsNullOrWhiteSpace(dto.InitialActionTitle))
@@ -246,7 +244,7 @@ public class ProcessingService : IProcessingService
                     Priority = dto.ProjectPriority
                 };
 
-                context.ActionItems.Add(initialAction);
+                _context.ActionItems.Add(initialAction);
             }
 
             // Transfer attachments from inbox item to project
@@ -257,8 +255,8 @@ public class ProcessingService : IProcessingService
             }
 
             // Delete the inbox item - attachments are now on the project
-            context.InboxItems.Remove(inboxItem);
-            await context.SaveChangesAsync();
+            _context.InboxItems.Remove(inboxItem);
+            await _context.SaveChangesAsync();
 
             await transaction.CommitAsync();
 
@@ -283,8 +281,7 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> ConvertToSomedayMaybeAsync(ConvertToSomedayMaybeDto dto)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var inboxItem = await context.InboxItems
+        var inboxItem = await _context.InboxItems
             .Include(i => i.Attachments)
             .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
 
@@ -298,7 +295,7 @@ public class ProcessingService : IProcessingService
         }
 
         // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
-        await using var transaction = await BeginTransactionIfNeededAsync(context);
+        await using var transaction = await BeginTransactionIfNeededAsync(_context);
         try
         {
             var somedayItem = new SomedayMaybeItem
@@ -310,8 +307,8 @@ public class ProcessingService : IProcessingService
                 Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
             };
 
-            context.SomedayMaybeItems.Add(somedayItem);
-            await context.SaveChangesAsync();  // Get somedayItem.Id for attachments
+            _context.SomedayMaybeItems.Add(somedayItem);
+            await _context.SaveChangesAsync();  // Get somedayItem.Id for attachments
 
             // Transfer attachments from inbox item to someday/maybe item
             foreach (var attachment in inboxItem.Attachments)
@@ -321,8 +318,8 @@ public class ProcessingService : IProcessingService
             }
 
             // Delete the inbox item (attachments have been transferred)
-            context.InboxItems.Remove(inboxItem);
-            await context.SaveChangesAsync();
+            _context.InboxItems.Remove(inboxItem);
+            await _context.SaveChangesAsync();
 
             await transaction.CommitAsync();
 
@@ -347,8 +344,7 @@ public class ProcessingService : IProcessingService
 
     public async Task<ProcessingResultDto> ConvertToReferenceAsync(ConvertToReferenceDto dto)
     {
-        await using var context = _contextFactory.CreateDbContext();
-        var inboxItem = await context.InboxItems
+        var inboxItem = await _context.InboxItems
             .Include(i => i.Attachments)
             .FirstOrDefaultAsync(i => i.Id == dto.InboxItemId);
 
@@ -362,7 +358,7 @@ public class ProcessingService : IProcessingService
         }
 
         // Use explicit transaction to ensure atomicity - prevents orphaned entities on concurrency failure
-        await using var transaction = await BeginTransactionIfNeededAsync(context);
+        await using var transaction = await BeginTransactionIfNeededAsync(_context);
         try
         {
             var referenceItem = new ReferenceItem
@@ -373,8 +369,8 @@ public class ProcessingService : IProcessingService
                 Source = SourceMetadata.From(inboxItem.SourcePath, inboxItem.ExternalId, inboxItem.ExternalSource)
             };
 
-            context.ReferenceItems.Add(referenceItem);
-            await context.SaveChangesAsync();  // Get referenceItem.Id for tags and attachments
+            _context.ReferenceItems.Add(referenceItem);
+            await _context.SaveChangesAsync();  // Get referenceItem.Id for tags and attachments
 
             // Transfer attachments from inbox item to reference item
             foreach (var attachment in inboxItem.Attachments)
@@ -387,7 +383,7 @@ public class ProcessingService : IProcessingService
             if (dto.Tags.Count > 0)
             {
                 // Get existing tags in one query
-                var existingTags = await context.Tags
+                var existingTags = await _context.Tags
                     .Where(t => dto.Tags.Contains(t.Name))
                     .ToListAsync();
 
@@ -398,8 +394,8 @@ public class ProcessingService : IProcessingService
                 if (newTagNames.Count > 0)
                 {
                     var newTags = newTagNames.Select(name => new Tag { Name = name }).ToList();
-                    context.Tags.AddRange(newTags);
-                    await context.SaveChangesAsync();  // Get tag.Id values
+                    _context.Tags.AddRange(newTags);
+                    await _context.SaveChangesAsync();  // Get tag.Id values
 
                     // Add new tags to existing tags list
                     existingTags.AddRange(newTags);
@@ -415,12 +411,12 @@ public class ProcessingService : IProcessingService
                     })
                     .ToList();
 
-                context.ReferenceTags.AddRange(referenceTags);
+                _context.ReferenceTags.AddRange(referenceTags);
             }
 
             // Delete the inbox item - attachments are now on the reference item
-            context.InboxItems.Remove(inboxItem);
-            await context.SaveChangesAsync();
+            _context.InboxItems.Remove(inboxItem);
+            await _context.SaveChangesAsync();
 
             await transaction.CommitAsync();
 
@@ -470,8 +466,6 @@ public class ProcessingService : IProcessingService
         _logger.LogInformation("Undoing processing: {Outcome} for item '{Title}'",
             record.Outcome, record.OriginalItem.Title);
 
-        await using var context = _contextFactory.CreateDbContext();
-
         try
         {
             // Recreate the inbox item first (we need its ID for attachment transfer)
@@ -493,8 +487,8 @@ public class ProcessingService : IProcessingService
                 SuggestedDestination = original.SuggestedDestination
             };
 
-            context.InboxItems.Add(inboxItem);
-            await context.SaveChangesAsync(); // Get inboxItem.Id for attachment transfer
+            _context.InboxItems.Add(inboxItem);
+            await _context.SaveChangesAsync(); // Get inboxItem.Id for attachment transfer
 
             // Transfer attachments back and delete the created entity
             if (record.CreatedEntityId.HasValue)
@@ -504,7 +498,7 @@ public class ProcessingService : IProcessingService
                     case ProcessingOutcome.ConvertedToAction:
                     case ProcessingOutcome.Delegated:
                         // Transfer attachments back to inbox item before deleting
-                        var actionAttachments = await context.Attachments
+                        var actionAttachments = await _context.Attachments
                             .Where(a => a.ActionItemId == record.CreatedEntityId.Value)
                             .ToListAsync();
                         foreach (var attachment in actionAttachments)
@@ -513,13 +507,13 @@ public class ProcessingService : IProcessingService
                             attachment.InboxItemId = inboxItem.Id;
                         }
 
-                        var action = await context.ActionItems.FindAsync(record.CreatedEntityId.Value);
-                        if (action != null) context.ActionItems.Remove(action);
+                        var action = await _context.ActionItems.FindAsync(record.CreatedEntityId.Value);
+                        if (action != null) _context.ActionItems.Remove(action);
                         break;
 
                     case ProcessingOutcome.ConvertedToProject:
                         // Transfer attachments back to inbox item before deleting
-                        var projectAttachments = await context.Attachments
+                        var projectAttachments = await _context.Attachments
                             .Where(a => a.ProjectId == record.CreatedEntityId.Value)
                             .ToListAsync();
                         foreach (var attachment in projectAttachments)
@@ -529,18 +523,18 @@ public class ProcessingService : IProcessingService
                         }
 
                         // Also delete any initial action created with the project
-                        var projectActions = await context.ActionItems
+                        var projectActions = await _context.ActionItems
                             .Where(a => a.ProjectId == record.CreatedEntityId.Value)
                             .ToListAsync();
-                        context.ActionItems.RemoveRange(projectActions);
+                        _context.ActionItems.RemoveRange(projectActions);
 
-                        var project = await context.Projects.FindAsync(record.CreatedEntityId.Value);
-                        if (project != null) context.Projects.Remove(project);
+                        var project = await _context.Projects.FindAsync(record.CreatedEntityId.Value);
+                        if (project != null) _context.Projects.Remove(project);
                         break;
 
                     case ProcessingOutcome.SomedayMaybe:
                         // Transfer attachments back to inbox item before deleting
-                        var somedayAttachments = await context.Attachments
+                        var somedayAttachments = await _context.Attachments
                             .Where(a => a.SomedayMaybeItemId == record.CreatedEntityId.Value)
                             .ToListAsync();
                         foreach (var attachment in somedayAttachments)
@@ -549,13 +543,13 @@ public class ProcessingService : IProcessingService
                             attachment.InboxItemId = inboxItem.Id;
                         }
 
-                        var someday = await context.SomedayMaybeItems.FindAsync(record.CreatedEntityId.Value);
-                        if (someday != null) context.SomedayMaybeItems.Remove(someday);
+                        var someday = await _context.SomedayMaybeItems.FindAsync(record.CreatedEntityId.Value);
+                        if (someday != null) _context.SomedayMaybeItems.Remove(someday);
                         break;
 
                     case ProcessingOutcome.Reference:
                         // Transfer attachments back to inbox item before deleting
-                        var referenceAttachments = await context.Attachments
+                        var referenceAttachments = await _context.Attachments
                             .Where(a => a.ReferenceItemId == record.CreatedEntityId.Value)
                             .ToListAsync();
                         foreach (var attachment in referenceAttachments)
@@ -564,18 +558,18 @@ public class ProcessingService : IProcessingService
                             attachment.InboxItemId = inboxItem.Id;
                         }
 
-                        var refTags = await context.ReferenceTags
+                        var refTags = await _context.ReferenceTags
                             .Where(rt => rt.ReferenceItemId == record.CreatedEntityId.Value)
                             .ToListAsync();
-                        context.ReferenceTags.RemoveRange(refTags);
+                        _context.ReferenceTags.RemoveRange(refTags);
 
-                        var reference = await context.ReferenceItems.FindAsync(record.CreatedEntityId.Value);
-                        if (reference != null) context.ReferenceItems.Remove(reference);
+                        var reference = await _context.ReferenceItems.FindAsync(record.CreatedEntityId.Value);
+                        if (reference != null) _context.ReferenceItems.Remove(reference);
                         break;
                 }
             }
 
-            await context.SaveChangesAsync();
+            await _context.SaveChangesAsync();
 
             _logger.LogInformation("Successfully undid processing, recreated inbox item {Id}", inboxItem.Id);
 
@@ -596,7 +590,7 @@ public class ProcessingService : IProcessingService
                 SuggestedTimeMinutes = inboxItem.SuggestedTimeMinutes,
                 SuggestedDueDate = inboxItem.SuggestedDueDate,
                 SuggestedDestination = inboxItem.SuggestedDestination,
-                AttachmentCount = await context.Attachments.CountAsync(a => a.InboxItemId == inboxItem.Id)
+                AttachmentCount = await _context.Attachments.CountAsync(a => a.InboxItemId == inboxItem.Id)
             };
         }
         catch (Exception ex)
