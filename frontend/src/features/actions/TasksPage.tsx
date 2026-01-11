@@ -9,34 +9,16 @@ import {
   IrSelect,
   IrSearchInput,
   IrVirtualGrid,
-  IrCard,
-  IrBadge,
-  IrTag,
   IrButton,
   IrEmpty,
   IrLoading,
 } from '@/components/ir'
+import { ActionCard } from './ActionCard'
 import { EditActionModal } from './EditActionModal'
 import { useActions, useCompleteAction } from './useActions'
 import { useContexts } from '@/features/contexts'
 import { ActionItemStatus, Priority, EnergyLevel } from '@/types'
-import type { ActionItemDto, ActionFilterDto } from '@/types'
-
-function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`
-  const hours = Math.floor(minutes / 60)
-  const remaining = minutes % 60
-  if (remaining === 0) return `${hours}h`
-  return `${hours}h ${remaining}m`
-}
-
-function formatDeadline(dateStr: string): { text: string; isUrgent: boolean } {
-  const date = new Date(dateStr)
-  const now = new Date()
-  const daysUntil = Math.floor((date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-  const text = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  return { text: daysUntil < 1 ? `${text} !` : text, isUrgent: daysUntil < 1 }
-}
+import type { ActionFilterDto } from '@/types'
 
 export function TasksPage() {
   const { contexts } = useContexts()
@@ -277,73 +259,6 @@ export function TasksPage() {
         />
       )}
     </IrPageWrapper>
-  )
-}
-
-interface ActionCardProps {
-  action: ActionItemDto
-  onEdit: (id: string) => void
-  onComplete: (id: string, e: React.MouseEvent) => void
-}
-
-function ActionCard({ action, onEdit, onComplete }: ActionCardProps) {
-  const headerBadges = (
-    <>
-      {action.isNextAction && <IrBadge variant="success">Next</IrBadge>}
-      {action.isBlocked && <IrBadge variant="warning">Blocked</IrBadge>}
-      {action.status === ActionItemStatus.Waiting && <IrBadge variant="info">Waiting</IrBadge>}
-    </>
-  )
-
-  const tags = (
-    <>
-      {action.deadline && (
-        <IrTag type={formatDeadline(action.deadline).isUrgent ? 'deadline' : undefined}>
-          {formatDeadline(action.deadline).text}
-        </IrTag>
-      )}
-      {action.contextName && <IrTag type="context">@{action.contextName}</IrTag>}
-      {action.projectTitle && <IrTag type="project">{action.projectTitle}</IrTag>}
-      {action.energyLevel !== undefined && (
-        <IrTag type="energy">~{EnergyLevel[action.energyLevel]?.toLowerCase()}</IrTag>
-      )}
-      {action.estimatedMinutes && <IrTag>{formatDuration(action.estimatedMinutes)}</IrTag>}
-    </>
-  )
-
-  const actions =
-    action.status === ActionItemStatus.Active ? (
-      <button
-        type="button"
-        className="ir-complete"
-        onClick={(e) => onComplete(action.id, e)}
-        title="Mark as complete"
-      >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-      </button>
-    ) : null
-
-  return (
-    <IrCard
-      title={action.title}
-      description={action.description}
-      priority={action.priority}
-      onClick={() => onEdit(action.id)}
-      headerBadges={headerBadges}
-      tags={tags}
-      actions={actions}
-    />
   )
 }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import {
   IrModal,
   IrFormGroup,
@@ -10,7 +10,8 @@ import {
   IrButton,
   IrDatePicker,
 } from '@/components/ir'
-import type { IrRichSelectOption } from '@/components/ir/IrRichSelect'
+import type { IrRichSelectOption, IrRichSelectHandle } from '@/components/ir/IrRichSelect'
+import type { IrDatePickerHandle } from '@/components/ir/IrDatePicker'
 import { useAction, useCreateAction, useUpdateAction } from './useActions'
 import { useContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
@@ -108,6 +109,20 @@ export function EditActionModal({
   // Track which actionId we've initialized the form for to avoid resetting on reactive query updates
   const formInitializedFor = useRef<string | null>(null)
 
+  // Refs for keyboard shortcut control
+  const titleRef = useRef<HTMLInputElement>(null)
+  const descriptionRef = useRef<HTMLTextAreaElement>(null)
+  const contextRef = useRef<IrRichSelectHandle>(null)
+  const priorityRef = useRef<IrRichSelectHandle>(null)
+  const energyRef = useRef<IrRichSelectHandle>(null)
+  const timeRef = useRef<IrRichSelectHandle>(null)
+  const startDateRef = useRef<IrDatePickerHandle>(null)
+  const dueDateRef = useRef<IrDatePickerHandle>(null)
+  const deadlineRef = useRef<IrDatePickerHandle>(null)
+
+  // Help modal state
+  const [showHelp, setShowHelp] = useState(false)
+
   // Reset initialization tracking when modal closes
   useEffect(() => {
     if (!show) {
@@ -159,6 +174,114 @@ export function EditActionModal({
     }
   }, [show, action, isCreate, actionId, defaultIsNextAction, defaultProjectId, defaultContextId])
 
+  // Close all open dropdowns before opening a new one
+  const closeAllDropdowns = useCallback(() => {
+    contextRef.current?.close()
+    priorityRef.current?.close()
+    energyRef.current?.close()
+    timeRef.current?.close()
+    startDateRef.current?.close()
+    dueDateRef.current?.close()
+    deadlineRef.current?.close()
+  }, [])
+
+  // Keyboard shortcut handler
+  useEffect(() => {
+    if (!show) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't handle shortcuts when help modal is open (except Escape and ?)
+      if (showHelp && e.key !== 'Escape' && e.key !== '?') return
+
+      // ? toggles help (without modifier)
+      if (e.key === '?' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault()
+        setShowHelp((prev) => !prev)
+        return
+      }
+
+      // Escape closes help or modal
+      if (e.key === 'Escape') {
+        if (showHelp) {
+          e.preventDefault()
+          setShowHelp(false)
+        } else {
+          onClose()
+        }
+        return
+      }
+
+      // Alt+Enter saves
+      if (e.key === 'Enter' && e.altKey) {
+        e.preventDefault()
+        if (form.title.trim()) {
+          handleSubmit()
+        }
+        return
+      }
+
+      // All field shortcuts use Alt modifier
+      if (!e.altKey) return
+
+      const key = e.key.toLowerCase()
+
+      switch (key) {
+        case 'h': // Headline (title)
+          e.preventDefault()
+          closeAllDropdowns()
+          titleRef.current?.focus()
+          break
+        case 'd': // Description
+          e.preventDefault()
+          closeAllDropdowns()
+          descriptionRef.current?.focus()
+          break
+        case 'c': // Context
+          e.preventDefault()
+          closeAllDropdowns()
+          contextRef.current?.toggle()
+          break
+        case 'i': // prIority
+          e.preventDefault()
+          closeAllDropdowns()
+          priorityRef.current?.toggle()
+          break
+        case 'e': // Energy
+          e.preventDefault()
+          closeAllDropdowns()
+          energyRef.current?.toggle()
+          break
+        case 't': // Time
+          e.preventDefault()
+          closeAllDropdowns()
+          timeRef.current?.toggle()
+          break
+        case 's': // Start date
+          e.preventDefault()
+          closeAllDropdowns()
+          startDateRef.current?.toggle()
+          break
+        case 'u': // dUe date
+          e.preventDefault()
+          closeAllDropdowns()
+          dueDateRef.current?.toggle()
+          break
+        case 'l': // deadLine
+          e.preventDefault()
+          closeAllDropdowns()
+          deadlineRef.current?.toggle()
+          break
+        case 'n': // Next Action toggle
+          e.preventDefault()
+          setForm((f) => ({ ...f, isNextAction: !f.isNextAction }))
+          break
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [show, showHelp, form.title, onClose, closeAllDropdowns])
+
   const handleSubmit = async () => {
     if (!form.title.trim()) return
 
@@ -198,24 +321,19 @@ export function EditActionModal({
     onClose()
   }
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && e.ctrlKey) {
-      handleSubmit()
-    }
-  }
-
   const isPending = createAction.isPending || updateAction.isPending
 
   return (
+    <>
     <IrModal
       title={isCreate ? 'Create Action' : 'Edit Action'}
       show={show}
       onClose={onClose}
       size="large"
     >
-      <div onKeyDown={handleKeyDown}>
-        <IrFormGroup label="Title" required>
+      <IrFormGroup label="Title" required>
           <IrInput
+            ref={titleRef}
             value={form.title}
             onChange={(value) => setForm((f) => ({ ...f, title: value }))}
             placeholder="What needs to be done?"
@@ -225,6 +343,7 @@ export function EditActionModal({
 
         <IrFormGroup label="Description">
           <IrTextarea
+            ref={descriptionRef}
             value={form.description}
             onChange={(value) => setForm((f) => ({ ...f, description: value }))}
             rows={3}
@@ -238,6 +357,7 @@ export function EditActionModal({
               Context <span className="ir-kbd-sm">Alt+C</span>
             </label>
             <IrRichSelect
+              ref={contextRef}
               options={contextOptions}
               value={form.contextId ?? null}
               onChange={(value) => setForm((f) => ({ ...f, contextId: value ?? undefined }))}
@@ -251,6 +371,7 @@ export function EditActionModal({
               Priority <span className="ir-kbd-sm">Alt+I</span>
             </label>
             <IrRichSelect
+              ref={priorityRef}
               options={PRIORITY_OPTIONS}
               value={form.priority}
               onChange={(value) => setForm((f) => ({ ...f, priority: value ?? Priority.Normal }))}
@@ -277,6 +398,7 @@ export function EditActionModal({
               Energy <span className="ir-kbd-sm">Alt+E</span>
             </label>
             <IrRichSelect
+              ref={energyRef}
               options={ENERGY_OPTIONS}
               value={form.energyLevel ?? null}
               onChange={(value) => setForm((f) => ({ ...f, energyLevel: value ?? undefined }))}
@@ -292,6 +414,7 @@ export function EditActionModal({
               Time <span className="ir-kbd-sm">Alt+T</span>
             </label>
             <IrRichSelect
+              ref={timeRef}
               options={TIME_OPTIONS}
               value={form.estimatedMinutes ?? null}
               onChange={(value) => setForm((f) => ({ ...f, estimatedMinutes: value ?? undefined }))}
@@ -318,24 +441,33 @@ export function EditActionModal({
 
         <div className="ir-filters" style={{ marginBottom: '1.25rem' }}>
           <div className="ir-filter-group">
-            <label className="ir-filter-label">Start</label>
+            <label className="ir-filter-label">
+              Start <span className="ir-kbd-sm">Alt+S</span>
+            </label>
             <IrDatePicker
+              ref={startDateRef}
               value={form.startDate}
               onChange={(date) => setForm((f) => ({ ...f, startDate: date }))}
             />
           </div>
 
           <div className="ir-filter-group">
-            <label className="ir-filter-label">Due</label>
+            <label className="ir-filter-label">
+              Due <span className="ir-kbd-sm">Alt+U</span>
+            </label>
             <IrDatePicker
+              ref={dueDateRef}
               value={form.dueDate}
               onChange={(date) => setForm((f) => ({ ...f, dueDate: date }))}
             />
           </div>
 
           <div className="ir-filter-group">
-            <label className="ir-filter-label">Deadline</label>
+            <label className="ir-filter-label">
+              Deadline <span className="ir-kbd-sm">Alt+L</span>
+            </label>
             <IrDatePicker
+              ref={deadlineRef}
               value={form.deadline}
               onChange={(date) => setForm((f) => ({ ...f, deadline: date }))}
             />
@@ -358,11 +490,10 @@ export function EditActionModal({
             />
           </div>
         )}
-      </div>
 
       <div slot="footer" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
         <span className="ir-text-muted" style={{ fontSize: '0.75rem' }}>
-          <kbd className="ir-kbd">Ctrl</kbd>+<kbd className="ir-kbd">Enter</kbd> to save
+          <kbd className="ir-kbd">Alt</kbd>+<kbd className="ir-kbd">Enter</kbd> {isCreate ? 'create' : 'save'} &nbsp; <kbd className="ir-kbd">?</kbd> help
         </span>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <IrButton variant="secondary" onClick={onClose}>
@@ -374,6 +505,40 @@ export function EditActionModal({
         </div>
       </div>
     </IrModal>
+
+    {/* Help Modal */}
+    <IrModal title="Keyboard Shortcuts" show={showHelp} onClose={() => setShowHelp(false)}>
+      <div className="ir-help-intro">
+        <p>All commands use <kbd className="ir-kbd">Alt</kbd> + key. Plain typing goes to focused inputs.</p>
+      </div>
+      <div className="ir-help-grid">
+        <div className="ir-help-section">
+          <h4>Fields</h4>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+H</kbd> Headline (title)</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+D</kbd> Description</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+C</kbd> Context</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+I</kbd> Priority</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+E</kbd> Energy</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+T</kbd> Time estimate</div>
+        </div>
+        <div className="ir-help-section">
+          <h4>Dates</h4>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+S</kbd> Start date</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+U</kbd> Due date</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+L</kbd> Deadline</div>
+        </div>
+        <div className="ir-help-section">
+          <h4>Actions</h4>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+N</kbd> Toggle Next Action</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+Enter</kbd> Save</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Esc</kbd> Close</div>
+        </div>
+      </div>
+      <div slot="footer">
+        <IrButton onClick={() => setShowHelp(false)}>Close</IrButton>
+      </div>
+    </IrModal>
+  </>
   )
 }
 
