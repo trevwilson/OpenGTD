@@ -75,7 +75,7 @@ public static class LoadTestingSeedData
                 Description = $"This is project #{i + 1} for load testing purposes",
                 Status = status,
                 Priority = (Priority)((i % 3) + 1),  // 1=Low, 2=Normal, 3=High
-                Deadline = i % 4 == 0 ? baseDate.AddDays(random.Next(7, 90)) : null,
+                Deadline = i % 4 == 0 ? baseDate.AddDays(random.Next(14, 90)) : null,
                 CompletedAt = status == ProjectStatus.Completed ? baseDate.AddDays(-random.Next(1, 30)) : null,
                 CreatedAt = baseDate.AddDays(-random.Next(1, 180))
             });
@@ -94,7 +94,28 @@ public static class LoadTestingSeedData
             var subject = TaskSubjects[random.Next(TaskSubjects.Length)];
             var status = i < 700 ? ActionItemStatus.Active : (i < 850 ? ActionItemStatus.Waiting : ActionItemStatus.Completed);
             var hasDeadline = i % 5 == 0;
+            var hasStartDate = i % 10 == 0;
             var hasProject = i % 3 != 0;
+
+            // Generate deadline first (only future dates to avoid past-due on seed)
+            DateTime? deadline = hasDeadline ? baseDate.AddDays(random.Next(3, 60)) : null;
+
+            // StartDate must be before Deadline if both exist
+            DateTime? startDate = null;
+            if (hasStartDate)
+            {
+                if (deadline.HasValue)
+                {
+                    // Set StartDate a few days before deadline
+                    var daysBefore = random.Next(1, Math.Max(2, (int)(deadline.Value - baseDate).TotalDays - 1));
+                    startDate = baseDate.AddDays(daysBefore);
+                }
+                else
+                {
+                    // No deadline, just set a future start date
+                    startDate = baseDate.AddDays(random.Next(1, 14));
+                }
+            }
 
             actions.Add(new ActionItem
             {
@@ -108,8 +129,8 @@ public static class LoadTestingSeedData
                 EnergyLevel = i % 4 == 0 ? (EnergyLevel)(i % 3) : null,
                 EstimatedMinutes = i % 3 == 0 ? (i % 4 + 1) * 15 : null,
                 IsNextAction = status == ActionItemStatus.Active && i % 4 == 0,
-                Deadline = hasDeadline ? baseDate.AddDays(random.Next(-5, 30)) : null,
-                StartDate = i % 10 == 0 ? baseDate.AddDays(random.Next(1, 14)) : null,
+                Deadline = deadline,
+                StartDate = startDate,
                 WaitingFor = status == ActionItemStatus.Waiting ? $"Waiting on response #{i}" : null,
                 WaitingStartedAt = status == ActionItemStatus.Waiting ? baseDate.AddDays(-random.Next(1, 14)) : null,
                 CompletedAt = status == ActionItemStatus.Completed ? baseDate.AddDays(-random.Next(1, 30)) : null,
