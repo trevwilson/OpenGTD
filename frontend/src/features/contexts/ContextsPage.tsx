@@ -7,14 +7,18 @@ import {
   IrCardGrid,
   IrCard,
   IrBadge,
+  IrTag,
   IrButton,
   IrModal,
   IrFormGroup,
   IrInput,
   IrTextarea,
   IrCheckbox,
+  IrAlert,
   IrEmpty,
   IrLoading,
+  IrTabs,
+  IrTab,
 } from '@/components/ir'
 import { useContexts, useCreateContext, useUpdateContext, useDeleteContext } from './useContexts'
 import type { ContextDto, CreateContextDto, UpdateContextDto } from '@/types'
@@ -26,7 +30,8 @@ export function ContextsPage() {
   const deleteContext = useDeleteContext()
 
   const [searchText, setSearchText] = useState('')
-  const [showActiveOnly, setShowActiveOnly] = useState(false)
+  // null = all, false = active only, true = inactive only (matches Blazor naming)
+  const [showInactive, setShowInactive] = useState<boolean | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [editingContext, setEditingContext] = useState<ContextDto | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<ContextDto | null>(null)
@@ -42,8 +47,11 @@ export function ContextsPage() {
   const filteredContexts = useMemo(() => {
     let result = contexts
 
-    if (showActiveOnly) {
+    // Filter by active/inactive status
+    if (showInactive === false) {
       result = result.filter((c) => c.isActive)
+    } else if (showInactive === true) {
+      result = result.filter((c) => !c.isActive)
     }
 
     if (searchText) {
@@ -57,9 +65,10 @@ export function ContextsPage() {
     }
 
     return result
-  }, [contexts, showActiveOnly, searchText])
+  }, [contexts, showInactive, searchText])
 
   const activeCount = contexts.filter((c) => c.isActive).length
+  const inactiveCount = contexts.length - activeCount
 
   const handleOpenCreate = () => {
     setEditingContext(null)
@@ -130,17 +139,19 @@ export function ContextsPage() {
 
   return (
     <IrPageWrapper>
-      <IrHeader title="Contexts" subtitle={`${activeCount} active contexts`}>
+      <IrHeader title="Contexts" subtitle={`${contexts.length} contexts`}>
         <IrButton onClick={handleOpenCreate}>New Context</IrButton>
       </IrHeader>
 
+      {/* Status Tabs */}
+      <IrTabs>
+        <IrTab label="All" active={showInactive === null} count={contexts.length} onClick={() => setShowInactive(null)} />
+        <IrTab label="Active" active={showInactive === false} count={activeCount} onClick={() => setShowInactive(false)} />
+        <IrTab label="Inactive" active={showInactive === true} count={inactiveCount} onClick={() => setShowInactive(true)} />
+      </IrTabs>
+
       <IrFilters>
         <IrSearchInput value={searchText} onChange={setSearchText} placeholder="Search contexts..." />
-        <IrCheckbox
-          checked={showActiveOnly}
-          onChange={setShowActiveOnly}
-          label="Active only"
-        />
       </IrFilters>
 
       {isLoading ? (
@@ -149,14 +160,17 @@ export function ContextsPage() {
         <IrEmpty
           title="No Contexts Found"
           description={
-            contexts.length === 0
-              ? "You haven't created any contexts yet. Contexts help you organize actions by location or tool."
-              : 'No contexts match your search.'
+            showInactive !== null
+              ? `No ${showInactive ? 'inactive' : 'active'} contexts.`
+              : contexts.length === 0
+                ? "You haven't created any contexts yet. Contexts help you filter tasks based on where you are or what tools you have available."
+                : 'No contexts match your search.'
           }
           icon={
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
               <circle cx="12" cy="12" r="10" />
-              <path d="M12 8v4l3 3" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
             </svg>
           }
         >
@@ -248,8 +262,13 @@ export function ContextsPage() {
         onClose={() => setShowDeleteConfirm(null)}
         size="small"
       >
-        <p>Are you sure you want to delete the context "{showDeleteConfirm?.displayName}"?</p>
-        <p className="ir-text-muted">Actions using this context will be unassigned.</p>
+        <p>Are you sure you want to delete the context <strong>{showDeleteConfirm?.displayName}</strong>?</p>
+        {showDeleteConfirm && showDeleteConfirm.activeActionCount > 0 && (
+          <IrAlert variant="warning" title="Warning">
+            This context is used by <strong>{showDeleteConfirm.activeActionCount}</strong> action{showDeleteConfirm.activeActionCount !== 1 ? 's' : ''}.
+            Their context will be cleared when you delete this.
+          </IrAlert>
+        )}
 
         <div slot="footer" style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', width: '100%' }}>
           <IrButton variant="secondary" onClick={() => setShowDeleteConfirm(null)}>
@@ -272,17 +291,14 @@ interface ContextCardProps {
 
 function ContextCard({ context, onClick, onDelete }: ContextCardProps) {
   const headerBadges = (
-    <>
-      {context.isActive ? (
-        <IrBadge variant="success">Active</IrBadge>
-      ) : (
-        <IrBadge variant="neutral">Inactive</IrBadge>
-      )}
-      {context.activeActionCount > 0 && (
-        <IrBadge variant="info">{context.activeActionCount} actions</IrBadge>
-      )}
-    </>
+    <IrBadge variant={context.isActive ? 'success' : 'neutral'}>
+      {context.isActive ? 'Active' : 'Inactive'}
+    </IrBadge>
   )
+
+  const tags = context.activeActionCount > 0 ? (
+    <IrTag>{context.activeActionCount} action{context.activeActionCount !== 1 ? 's' : ''}</IrTag>
+  ) : null
 
   const actions = (
     <IrButton
@@ -308,6 +324,7 @@ function ContextCard({ context, onClick, onDelete }: ContextCardProps) {
       description={context.description}
       onClick={onClick}
       headerBadges={headerBadges}
+      tags={tags}
       actions={actions}
     />
   )
