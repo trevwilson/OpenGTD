@@ -1,0 +1,1909 @@
+{
+  "x-generator": "NSwag v14.6.3.0 (NJsonSchema v11.5.2.0 (Newtonsoft.Json v13.0.0.0))",
+  "openapi": "3.0.0",
+  "info": {
+    "title": "GTD App API",
+    "description": "API for the Getting Things Done application",
+    "version": "v1"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5272"
+    }
+  ],
+  "paths": {
+    "/attachments/{id}": {
+      "get": {
+        "operationId": "GetAttachments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/actions": {
+      "get": {
+        "operationId": "GetApiActions",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "nullable": true,
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ActionItemStatus"
+                }
+              ]
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "PostApiActions",
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionItem"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/actions/next": {
+      "get": {
+        "operationId": "GetApiActionsNext",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/actions/{id}": {
+      "get": {
+        "operationId": "GetApiActions2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "operationId": "PutApiActions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActionItem"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/actions/{id}/complete": {
+      "post": {
+        "operationId": "PostApiActionsComplete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/projects": {
+      "get": {
+        "operationId": "GetApiProjects",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "nullable": true,
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ProjectStatus"
+                }
+              ]
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "PostApiProjects",
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Project"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/projects/active": {
+      "get": {
+        "operationId": "GetApiProjectsActive",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/projects/{id}": {
+      "get": {
+        "operationId": "GetApiProjects2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "operationId": "PutApiProjects",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Project"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "DeleteApiProjects",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/complete": {
+      "post": {
+        "operationId": "PostApiProjectsComplete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/contexts": {
+      "get": {
+        "operationId": "GetApiContexts",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "PostApiContexts",
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Context"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/contexts/active": {
+      "get": {
+        "operationId": "GetApiContextsActive",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/contexts/{id}": {
+      "get": {
+        "operationId": "GetApiContexts2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "operationId": "PutApiContexts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "input",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Context"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "DeleteApiContexts",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/inbox": {
+      "get": {
+        "operationId": "GetApiInbox",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "PostApiInbox",
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboxItem"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/inbox/count": {
+      "get": {
+        "operationId": "GetApiInboxCount",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/inbox/next": {
+      "get": {
+        "operationId": "GetApiInboxNext",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/inbox/{id}": {
+      "get": {
+        "operationId": "GetApiInbox2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "DeleteApiInbox",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reference": {
+      "get": {
+        "operationId": "GetApiReference",
+        "parameters": [
+          {
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            },
+            "x-position": 1
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "PostApiReference",
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceItem"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reference/tags": {
+      "get": {
+        "operationId": "GetApiReferenceTags",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/reference/{id}": {
+      "get": {
+        "operationId": "GetApiReference2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "operationId": "PutApiReference",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceItem"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "DeleteApiReference",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/someday-maybe": {
+      "get": {
+        "operationId": "GetApiSomedayMaybe",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "PostApiSomedayMaybe",
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SomedayMaybeItem"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/someday-maybe/categories": {
+      "get": {
+        "operationId": "GetApiSomedayMaybeCategories",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/someday-maybe/due-for-review": {
+      "get": {
+        "operationId": "GetApiSomedayMaybeDueForReview",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/someday-maybe/{id}": {
+      "get": {
+        "operationId": "GetApiSomedayMaybe2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "operationId": "PutApiSomedayMaybe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SomedayMaybeItem"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "DeleteApiSomedayMaybe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/someday-maybe/{id}/convert-to-action": {
+      "post": {
+        "operationId": "PostApiSomedayMaybeConvertToAction",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvertSomedayMaybeToActionDto"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/stats": {
+      "get": {
+        "operationId": "GetApiAdminStats",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/seed/{option}": {
+      "post": {
+        "operationId": "PostApiAdminSeed",
+        "parameters": [
+          {
+            "name": "option",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/clear": {
+      "post": {
+        "operationId": "PostApiAdminClear",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/reset/{option}": {
+      "post": {
+        "operationId": "PostApiAdminReset",
+        "parameters": [
+          {
+            "name": "option",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/export": {
+      "get": {
+        "operationId": "GetApiAdminExport",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/admin/import": {
+      "post": {
+        "operationId": "PostApiAdminImport",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/attachments/inbox/{inboxItemId}": {
+      "get": {
+        "operationId": "GetApiAttachmentsInbox",
+        "parameters": [
+          {
+            "name": "inboxItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/attachments/action/{actionItemId}": {
+      "get": {
+        "operationId": "GetApiAttachmentsAction",
+        "parameters": [
+          {
+            "name": "actionItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/attachments/project/{projectId}": {
+      "get": {
+        "operationId": "GetApiAttachmentsProject",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/attachments/reference/{referenceItemId}": {
+      "get": {
+        "operationId": "GetApiAttachmentsReference",
+        "parameters": [
+          {
+            "name": "referenceItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/attachments/someday/{somedayMaybeItemId}": {
+      "get": {
+        "operationId": "GetApiAttachmentsSomeday",
+        "parameters": [
+          {
+            "name": "somedayMaybeItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/attachments/upload": {
+      "post": {
+        "operationId": "PostApiAttachmentsUpload",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/attachments": {
+      "post": {
+        "operationId": "PostApiAttachments",
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAttachmentFromSyncDto"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/attachments/{id}": {
+      "put": {
+        "operationId": "PutApiAttachments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAttachmentFromSyncDto"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "DeleteApiAttachments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/attachments/{id}/download": {
+      "get": {
+        "operationId": "GetApiAttachmentsDownload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/attachments/upload-sync": {
+      "post": {
+        "operationId": "PostApiAttachmentsUploadSync",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActionItemStatus": {
+        "type": "integer",
+        "description": "Status of an action item (task).",
+        "x-enumNames": [
+          "Active",
+          "Waiting",
+          "Completed",
+          "Cancelled"
+        ],
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "ActionItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "description": "An actionable task in the GTD system.\nNamed \"ActionItem\" to avoid conflict with System.Threading.Task.",
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 0
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 0,
+                "nullable": true
+              },
+              "status": {
+                "$ref": "#/components/schemas/ActionItemStatus"
+              },
+              "priority": {
+                "$ref": "#/components/schemas/Priority"
+              },
+              "isNextAction": {
+                "type": "boolean",
+                "description": "Whether this is marked as the next action for its project.\nIn GTD, every active project should have at least one next action."
+              },
+              "energyLevel": {
+                "description": "Energy level required to complete this task.\nUseful for filtering: \"I'm tired, show me low-energy tasks.\"",
+                "nullable": true,
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/EnergyLevel"
+                  }
+                ]
+              },
+              "estimatedMinutes": {
+                "type": "integer",
+                "description": "Estimated time to complete in minutes.\nUseful for filtering: \"I have 15 minutes, what can I do?\"",
+                "format": "int32",
+                "maximum": 10080.0,
+                "minimum": 1.0,
+                "nullable": true
+              },
+              "startDate": {
+                "type": "string",
+                "description": "Date when this task becomes available to work on.\nTask won't appear in Next Actions list until this date.",
+                "format": "date-time",
+                "nullable": true
+              },
+              "dueDate": {
+                "type": "string",
+                "description": "Target completion date (soft deadline, informational).",
+                "format": "date-time",
+                "nullable": true
+              },
+              "deadline": {
+                "type": "string",
+                "description": "Hard deadline - task must be completed by this date.",
+                "format": "date-time",
+                "nullable": true
+              },
+              "completedAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "contextId": {
+                "type": "string",
+                "description": "The context in which this task can be performed.",
+                "format": "guid",
+                "nullable": true
+              },
+              "projectId": {
+                "type": "string",
+                "description": "The project this task belongs to (if any).",
+                "format": "guid",
+                "nullable": true
+              },
+              "isBlocked": {
+                "type": "boolean",
+                "description": "Whether this task is blocked by incomplete prerequisites.\nTruly computed from loaded Prerequisites navigation property."
+              },
+              "waitingFor": {
+                "type": "string",
+                "description": "If status is Waiting, who/what are we waiting for?",
+                "maxLength": 200,
+                "minLength": 0,
+                "nullable": true
+              },
+              "waitingStartedAt": {
+                "type": "string",
+                "description": "Date when we started waiting.",
+                "format": "date-time",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
+      "Priority": {
+        "type": "integer",
+        "description": "Priority level for tasks and projects.",
+        "x-enumNames": [
+          "None",
+          "Low",
+          "Normal",
+          "High",
+          "Urgent"
+        ],
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "EnergyLevel": {
+        "type": "integer",
+        "description": "Energy level required for a task.\nUseful for filtering tasks based on current energy/focus state.",
+        "x-enumNames": [
+          "Low",
+          "Medium",
+          "High"
+        ],
+        "enum": [
+          1,
+          2,
+          3
+        ]
+      },
+      "BaseEntity": {
+        "type": "object",
+        "description": "Base class for all entities providing common properties.",
+        "x-abstract": true,
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "modifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "userId": {
+            "type": "integer",
+            "description": "Reserved for future multi-user support.\nCurrently nullable as this is a single-user application.",
+            "format": "int32",
+            "nullable": true
+          }
+        }
+      },
+      "ProjectStatus": {
+        "type": "integer",
+        "description": "Status of a project.",
+        "x-enumNames": [
+          "Active",
+          "OnHold",
+          "Completed",
+          "Cancelled"
+        ],
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "Project": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "description": "GTD Project - any desired outcome requiring more than one action step.",
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 0
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 0,
+                "nullable": true
+              },
+              "desiredOutcome": {
+                "type": "string",
+                "description": "GTD concept: What does \"done\" look like for this project?",
+                "maxLength": 2000,
+                "minLength": 0,
+                "nullable": true
+              },
+              "status": {
+                "$ref": "#/components/schemas/ProjectStatus"
+              },
+              "priority": {
+                "$ref": "#/components/schemas/Priority"
+              },
+              "startDate": {
+                "type": "string",
+                "description": "When work on this project should begin.",
+                "format": "date-time",
+                "nullable": true
+              },
+              "dueDate": {
+                "type": "string",
+                "description": "Target completion date (soft deadline).",
+                "format": "date-time",
+                "nullable": true
+              },
+              "deadline": {
+                "type": "string",
+                "description": "Hard deadline - must be completed by this date.",
+                "format": "date-time",
+                "nullable": true
+              },
+              "completedAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "initialActionTitle": {
+                "type": "string",
+                "description": "Used on create to optionally create an initial action for the project.\nNot persisted to database.",
+                "nullable": true
+              },
+              "actionItemCount": {
+                "type": "integer",
+                "description": "Count of all action items in this project.",
+                "format": "int32"
+              },
+              "completedActionItemCount": {
+                "type": "integer",
+                "description": "Count of completed action items.",
+                "format": "int32"
+              },
+              "nextActionCount": {
+                "type": "integer",
+                "description": "Count of active action items marked as next action.",
+                "format": "int32"
+              },
+              "activeActionCount": {
+                "type": "integer",
+                "description": "Count of active action items.",
+                "format": "int32"
+              },
+              "waitingActionCount": {
+                "type": "integer",
+                "description": "Count of waiting action items.",
+                "format": "int32"
+              },
+              "hasNoNextActions": {
+                "type": "boolean",
+                "description": "No designated next action - user should create or designate one.\nTrue for empty projects too (they need a next action created)."
+              },
+              "hasNoIncompleteActions": {
+                "type": "boolean",
+                "description": "Has actions but all are done (Completed/Cancelled) - user should evaluate if project is complete or add more work."
+              },
+              "hasOnlyWaitingActions": {
+                "type": "boolean",
+                "description": "All incomplete actions are Waiting - user should check if any are now unblocked."
+              }
+            }
+          }
+        ]
+      },
+      "Context": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "description": "GTD Context representing where/how a task can be performed.\nExamples: @computer, @phone, @errands, @home, @office",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "displayName"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Internal name (e.g., \"computer\").",
+                "maxLength": 100,
+                "minLength": 0
+              },
+              "displayName": {
+                "type": "string",
+                "description": "Display name with @ prefix (e.g., \"@computer\").",
+                "maxLength": 100,
+                "minLength": 0
+              },
+              "description": {
+                "type": "string",
+                "description": "Optional description of when to use this context.",
+                "maxLength": 500,
+                "minLength": 0,
+                "nullable": true
+              },
+              "icon": {
+                "type": "string",
+                "description": "Icon identifier (emoji or CSS class).",
+                "maxLength": 50,
+                "minLength": 0,
+                "nullable": true
+              },
+              "sortOrder": {
+                "type": "integer",
+                "description": "Order for display in lists. Null on input means auto-calculate.",
+                "format": "int32",
+                "nullable": true
+              },
+              "isActive": {
+                "type": "boolean",
+                "description": "Whether this context is currently active/visible."
+              },
+              "activeActionCount": {
+                "type": "integer",
+                "description": "Count of active (non-completed) actions using this context.\nComputed at query time, not persisted.",
+                "format": "int32"
+              }
+            }
+          }
+        ]
+      },
+      "InboxItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "description": "An item captured to the inbox that needs to be processed.\nIn GTD, everything goes to the inbox first before being organized.",
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 0
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 0,
+                "nullable": true
+              },
+              "type": {
+                "description": "Type of inbox item based on its source.",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/InboxItemType"
+                  }
+                ]
+              },
+              "capturedAt": {
+                "type": "string",
+                "description": "When the item was originally captured.",
+                "format": "date-time"
+              },
+              "sourcePath": {
+                "type": "string",
+                "description": "Path to source file or URL (for FileReference and Link types).",
+                "nullable": true
+              },
+              "externalId": {
+                "type": "string",
+                "description": "External system identifier (e.g., email Message-ID for future IMAP integration).",
+                "nullable": true
+              },
+              "externalSource": {
+                "type": "string",
+                "description": "External system source (e.g., \"IMAP:account@email.com\").",
+                "nullable": true
+              },
+              "rawTitle": {
+                "type": "string",
+                "description": "Original input before metadata extraction, for debugging/audit.",
+                "nullable": true
+              },
+              "suggestedContextId": {
+                "type": "string",
+                "description": "Suggested context extracted from inline syntax (e.g., @phone).",
+                "format": "guid",
+                "nullable": true
+              },
+              "suggestedProjectId": {
+                "type": "string",
+                "description": "Suggested project extracted from inline syntax (e.g., +finance).",
+                "format": "guid",
+                "nullable": true
+              },
+              "pendingProjectName": {
+                "type": "string",
+                "description": "Name of project to create during processing (from +new:name syntax).",
+                "nullable": true
+              },
+              "suggestedPriority": {
+                "description": "Suggested priority extracted from inline syntax (e.g., !high).",
+                "nullable": true,
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Priority"
+                  }
+                ]
+              },
+              "suggestedTimeMinutes": {
+                "type": "integer",
+                "description": "Suggested time estimate in minutes extracted from inline syntax (e.g., 5min).",
+                "format": "int32",
+                "nullable": true
+              },
+              "suggestedDueDate": {
+                "type": "string",
+                "description": "Suggested due date extracted from inline syntax (e.g., due:friday).",
+                "format": "date",
+                "nullable": true
+              },
+              "suggestedDestination": {
+                "description": "Suggested processing destination extracted from inline syntax (e.g., ~someday).",
+                "nullable": true,
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ProcessingDestination"
+                  }
+                ]
+              },
+              "suggestedContextName": {
+                "type": "string",
+                "description": "Name of suggested context. Populated from SuggestedContext navigation.",
+                "nullable": true
+              },
+              "suggestedProjectTitle": {
+                "type": "string",
+                "description": "Title of suggested project. Populated from SuggestedProject navigation.",
+                "nullable": true
+              },
+              "attachmentCount": {
+                "type": "integer",
+                "description": "Count of attachments. Computed from Attachments collection.",
+                "format": "int32"
+              }
+            }
+          }
+        ]
+      },
+      "InboxItemType": {
+        "type": "integer",
+        "description": "Type of inbox item based on its source.",
+        "x-enumNames": [
+          "Note",
+          "FileReference",
+          "Link",
+          "Email"
+        ],
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "ProcessingDestination": {
+        "type": "integer",
+        "description": "Suggested or selected destination when processing an inbox item.",
+        "x-enumNames": [
+          "Action",
+          "Project",
+          "Delegate",
+          "Reference",
+          "SomedayMaybe",
+          "Trash"
+        ],
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "ReferenceItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "description": "Non-actionable reference material stored for future lookup.",
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string",
+                "nullable": true
+              },
+              "filePath": {
+                "type": "string",
+                "description": "Path or URL to the reference material.",
+                "nullable": true
+              },
+              "tags": {
+                "type": "array",
+                "description": "Tag names for input/output. Not persisted - mapped to/from ReferenceTags.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sourceDescription": {
+                "type": "string",
+                "description": "Formatted source description for display. Computed from Source.",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
+      "SomedayMaybeItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "description": "A Someday/Maybe item - something not currently actionable but worth remembering.\nIn GTD, these are reviewed periodically to decide if they become actionable.",
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string",
+                "nullable": true
+              },
+              "reviewDate": {
+                "type": "string",
+                "description": "Optional date to review this item.",
+                "format": "date-time",
+                "nullable": true
+              },
+              "category": {
+                "type": "string",
+                "description": "Category for organizing someday/maybe items.",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
+      "ConvertSomedayMaybeToActionDto": {
+        "type": "object",
+        "description": "Data Transfer Object for converting a someday/maybe item to an action item.",
+        "additionalProperties": false,
+        "properties": {
+          "contextId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "projectId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "isNextAction": {
+            "type": "boolean"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "energyLevel": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EnergyLevel"
+              }
+            ]
+          },
+          "estimatedMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "CreateAttachmentFromSyncDto": {
+        "type": "object",
+        "description": "DTO for creating attachment from PowerSync sync (includes client-generated ID).",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "filePath": {
+            "type": "string"
+          },
+          "type": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mimeType": {
+            "type": "string",
+            "nullable": true
+          },
+          "fileSize": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "inboxItemId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "actionItemId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "projectId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "referenceItemId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "somedayMaybeItemId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateAttachmentFromSyncDto": {
+        "type": "object",
+        "description": "DTO for updating attachment from PowerSync sync.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "filePath": {
+            "type": "string"
+          },
+          "type": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mimeType": {
+            "type": "string",
+            "nullable": true
+          },
+          "fileSize": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "inboxItemId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "actionItemId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "projectId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "referenceItemId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "somedayMaybeItemId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          }
+        }
+      }
+    }
+  }
+}

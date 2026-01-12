@@ -16,7 +16,8 @@
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "openapi:export": "curl -s http://localhost:5272/swagger/v1/swagger.json -o src/api/swagger.json && echo 'OpenAPI spec exported to src/api/swagger.json'"
   },
   "dependencies": {
     "@powersync/attachments": "^2.4.1",

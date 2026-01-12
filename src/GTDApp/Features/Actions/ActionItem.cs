@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 using GTDApp.Features.Actions.Dependencies;
@@ -14,8 +15,11 @@ namespace GTDApp.Features.Actions;
 /// </summary>
 public class ActionItem : BaseEntity
 {
+    [Required]
+    [StringLength(500)]
     public string Title { get; set; } = string.Empty;
 
+    [StringLength(4000)]
     public string? Description { get; set; }
 
     public ActionItemStatus Status { get; set; } = ActionItemStatus.Active;
@@ -40,6 +44,7 @@ public class ActionItem : BaseEntity
     /// Estimated time to complete in minutes.
     /// Useful for filtering: "I have 15 minutes, what can I do?"
     /// </summary>
+    [Range(1, 10080)]
     public int? EstimatedMinutes { get; set; }
 
     #endregion
@@ -128,6 +133,7 @@ public class ActionItem : BaseEntity
     /// <summary>
     /// If status is Waiting, who/what are we waiting for?
     /// </summary>
+    [StringLength(200)]
     public string? WaitingFor { get; set; }
 
     /// <summary>

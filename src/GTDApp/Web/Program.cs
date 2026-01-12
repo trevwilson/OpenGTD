@@ -38,6 +38,17 @@ builder.Services.AddResponseCompression(options =>
     options.EnableForHttps = true;
 });
 
+// Add API Explorer for minimal APIs (required by NSwag)
+builder.Services.AddEndpointsApiExplorer();
+
+// Add OpenAPI document generation
+builder.Services.AddOpenApiDocument(config =>
+{
+    config.Title = "GTD App API";
+    config.Version = "v1";
+    config.Description = "API for the Getting Things Done application";
+});
+
 var app = builder.Build();
 
 // Ensure database migrations are applied (with retry for container startup scenarios)
@@ -69,6 +80,15 @@ app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 // Compress responses to reduce bandwidth
 app.UseResponseCompression();
+
+// Serve OpenAPI specification at /swagger/v1/swagger.json
+app.UseOpenApi();
+
+// Serve Swagger UI at /swagger in development
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwaggerUi();
+}
 
 if (!app.Environment.IsDevelopment())
 {

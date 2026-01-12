@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 using GTDApp.Features.Attachments;
@@ -13,8 +14,11 @@ namespace GTDApp.Features.Inbox;
 /// </summary>
 public class InboxItem : BaseEntity
 {
+    [Required]
+    [StringLength(500)]
     public string Title { get; set; } = string.Empty;
 
+    [StringLength(4000)]
     public string? Description { get; set; }
 
     /// <summary>

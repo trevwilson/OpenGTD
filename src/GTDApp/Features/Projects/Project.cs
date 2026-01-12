@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 using GTDApp.Features.Actions;
@@ -11,13 +12,17 @@ namespace GTDApp.Features.Projects;
 /// </summary>
 public class Project : BaseEntity
 {
+    [Required]
+    [StringLength(500)]
     public string Title { get; set; } = string.Empty;
 
+    [StringLength(4000)]
     public string? Description { get; set; }
 
     /// <summary>
     /// GTD concept: What does "done" look like for this project?
     /// </summary>
+    [StringLength(2000)]
     public string? DesiredOutcome { get; set; }
 
     public ProjectStatus Status { get; set; } = ProjectStatus.Active;
