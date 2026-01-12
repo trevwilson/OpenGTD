@@ -46,12 +46,12 @@ export function NextActionsPage() {
 
     if (energyFilter) {
       const energy = parseInt(energyFilter) as EnergyLevel
-      result = result.filter((a) => a.energyLevel !== undefined && a.energyLevel <= energy)
+      result = result.filter((a) => a.energyLevel != null && a.energyLevel <= energy)
     }
 
     if (maxTimeFilter) {
       const maxMinutes = parseInt(maxTimeFilter)
-      result = result.filter((a) => a.estimatedMinutes !== undefined && a.estimatedMinutes <= maxMinutes)
+      result = result.filter((a) => a.estimatedMinutes != null && a.estimatedMinutes <= maxMinutes)
     }
 
     if (hasDeadlineFilter) {

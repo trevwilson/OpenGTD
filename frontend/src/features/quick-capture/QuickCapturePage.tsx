@@ -70,7 +70,7 @@ export function QuickCapturePage() {
             .map((c) => ({
               insertText: `@${c.name}`,
               label: c.displayName ?? c.name,
-              icon: c.icon,
+              icon: c.icon ?? undefined,
             }))
         },
       },

@@ -99,7 +99,6 @@ public abstract class ServiceTestBase : IAsyncDisposable
             .OrderBy(f => f)
             .ToList();
 
-        using var sha256 = SHA256.Create();
         var combinedContent = new StringBuilder();
 
         foreach (var file in migrationFiles)
@@ -107,7 +106,7 @@ public abstract class ServiceTestBase : IAsyncDisposable
             combinedContent.Append(File.ReadAllText(file));
         }
 
-        var hashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(combinedContent.ToString()));
+        var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(combinedContent.ToString()));
         return Convert.ToHexString(hashBytes)[..16];
     }
 

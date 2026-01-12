@@ -89,13 +89,13 @@ export function ProjectDetailPage() {
     await updateProject.mutateAsync({
       id: project.id,
       title: updates.title ?? project.title,
-      description: updates.description ?? project.description,
-      desiredOutcome: updates.desiredOutcome ?? project.desiredOutcome,
+      description: updates.description ?? project.description ?? undefined,
+      desiredOutcome: updates.desiredOutcome ?? project.desiredOutcome ?? undefined,
       status: updates.status ?? project.status,
       priority: updates.priority ?? project.priority,
-      startDate: updates.startDate !== undefined ? updates.startDate ?? undefined : project.startDate,
-      dueDate: updates.dueDate !== undefined ? updates.dueDate ?? undefined : project.dueDate,
-      deadline: updates.deadline !== undefined ? updates.deadline ?? undefined : project.deadline,
+      startDate: updates.startDate !== undefined ? updates.startDate ?? undefined : project.startDate ?? undefined,
+      dueDate: updates.dueDate !== undefined ? updates.dueDate ?? undefined : project.dueDate ?? undefined,
+      deadline: updates.deadline !== undefined ? updates.deadline ?? undefined : project.deadline ?? undefined,
     })
   }
 

@@ -1,12 +1,13 @@
 import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
 import { useState } from 'react'
 import type { InboxItemDto, CreateInboxItemDto } from '@/types'
+import { InboxItemType } from '@/types'
 
 interface InboxItemRow {
   id: string
   title: string
   description: string | null
-  type: string | null
+  type: number | null
   sourcePath: string | null
   capturedAt: string | null
   createdAt: string | null
@@ -29,10 +30,11 @@ export function useInboxItems() {
     id: row.id,
     title: row.title,
     description: row.description ?? undefined,
-    type: row.type ?? 'Note',
+    type: (row.type ?? InboxItemType.Note) as InboxItemDto['type'],
     capturedAt: row.capturedAt ?? row.createdAt ?? new Date().toISOString(),
     sourcePath: row.sourcePath ?? undefined,
     attachmentCount: row.attachmentCount ?? 0,
+    createdAt: row.createdAt ?? new Date().toISOString(),
   }))
 
   return {
@@ -74,10 +76,11 @@ export function useInboxItem(id: string) {
         id: data[0].id,
         title: data[0].title,
         description: data[0].description ?? undefined,
-        type: data[0].type ?? 'Note',
+        type: (data[0].type ?? InboxItemType.Note) as InboxItemDto['type'],
         capturedAt: data[0].capturedAt ?? data[0].createdAt ?? new Date().toISOString(),
         sourcePath: data[0].sourcePath ?? undefined,
         attachmentCount: data[0].attachmentCount ?? 0,
+        createdAt: data[0].createdAt ?? new Date().toISOString(),
       }
     : null
 

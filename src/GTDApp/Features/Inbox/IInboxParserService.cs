@@ -7,45 +7,22 @@ namespace GTDApp.Features.Inbox;
 /// <summary>
 /// Result of parsing inline metadata from inbox item text.
 /// </summary>
+/// <param name="CleanedTitle">Cleaned title with matched metadata tokens stripped.</param>
+/// <param name="ContextId">Matched context ID from @contextname syntax.</param>
+/// <param name="ProjectId">Matched project ID from +projectname syntax.</param>
+/// <param name="PendingProjectName">New project name from +new:name syntax.</param>
+/// <param name="Priority">Priority from !high, !low, !1, etc. syntax.</param>
+/// <param name="TimeMinutes">Time estimate in minutes from 5min, 30m, 2h syntax.</param>
+/// <param name="DueDate">Due date from due:friday, due:2025-01-15 syntax.</param>
+/// <param name="Destination">Destination from ~someday, ~ref, ~trash syntax.</param>
 public record ParseResult(
-    /// <summary>
-    /// Cleaned title with matched metadata tokens stripped.
-    /// </summary>
     string CleanedTitle,
-
-    /// <summary>
-    /// Matched context ID from @contextname syntax.
-    /// </summary>
     Guid? ContextId,
-
-    /// <summary>
-    /// Matched project ID from +projectname syntax.
-    /// </summary>
     Guid? ProjectId,
-
-    /// <summary>
-    /// New project name from +new:name syntax.
-    /// </summary>
     string? PendingProjectName,
-
-    /// <summary>
-    /// Priority from !high, !low, !1, etc. syntax.
-    /// </summary>
     Priority? Priority,
-
-    /// <summary>
-    /// Time estimate in minutes from 5min, 30m, 2h syntax.
-    /// </summary>
     int? TimeMinutes,
-
-    /// <summary>
-    /// Due date from due:friday, due:2025-01-15 syntax.
-    /// </summary>
     DateOnly? DueDate,
-
-    /// <summary>
-    /// Destination from ~someday, ~ref, ~trash syntax.
-    /// </summary>
     ProcessingDestination? Destination
 );
 

@@ -1,4 +1,4 @@
-import { AbstractAttachmentQueue, AttachmentState } from '@powersync/attachments'
+import { AbstractAttachmentQueue, AttachmentState, EncodingType } from '@powersync/attachments'
 import type { AttachmentRecord } from '@powersync/attachments'
 
 
@@ -98,8 +98,7 @@ export class AttachmentQueue extends AbstractAttachmentQueue {
 
     // Write file to local storage
     const base64 = await this.fileToBase64(file)
-    // Cast encoding to satisfy TypeScript - the value matches EncodingType.Base64
-    await this.storage.writeFile(this.getLocalUri(localUri), base64, { encoding: 'base64' as 'base64' })
+    await this.storage.writeFile(this.getLocalUri(localUri), base64, { encoding: EncodingType.Base64 })
 
     // Create attachment record in PowerSync (this triggers sync to backend)
     await this.powersync.execute(

@@ -91,7 +91,7 @@ export function ContextsPage() {
       description: context.description ?? '',
       icon: context.icon ?? '',
       isActive: context.isActive,
-      sortOrder: context.sortOrder,
+      sortOrder: context.sortOrder ?? 0,
     })
     setShowModal(true)
   }
@@ -321,7 +321,7 @@ function ContextCard({ context, onClick, onDelete }: ContextCardProps) {
   return (
     <IrCard
       title={context.icon ? `${context.icon} ${context.displayName}` : context.displayName}
-      description={context.description}
+      description={context.description ?? undefined}
       onClick={onClick}
       headerBadges={headerBadges}
       tags={tags}

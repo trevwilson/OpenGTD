@@ -61,7 +61,7 @@ export function ActionCard({
       {showProjectTag && action.projectTitle && (
         <IrTag type="project">{action.projectTitle}</IrTag>
       )}
-      {action.energyLevel !== undefined && (
+      {action.energyLevel != null && (
         <IrTag type="energy">~{EnergyLevel[action.energyLevel]?.toLowerCase()}</IrTag>
       )}
       {action.estimatedMinutes && <IrTag>{formatDuration(action.estimatedMinutes)}</IrTag>}
@@ -115,7 +115,7 @@ export function ActionCard({
   return (
     <IrCard
       title={action.title}
-      description={action.description}
+      description={action.description ?? undefined}
       priority={action.priority}
       onClick={() => onEdit(action.id)}
       headerBadges={headerBadges}

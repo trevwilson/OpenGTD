@@ -53,10 +53,10 @@ export function ReferencePage() {
   const handleOpenEdit = (item: ReferenceItemDto) => {
     setEditingItem(item)
     setForm({
-      title: item.title,
+      title: item.title ?? '',
       description: item.description ?? '',
       filePath: item.filePath ?? '',
-      tags: item.tags,
+      tags: item.tags ?? [],
     })
     setTagInput('')
     setShowModal(true)
@@ -311,7 +311,7 @@ function ReferenceCard({ item, onClick, onDelete }: ReferenceCardProps) {
           </a>
         </IrTag>
       )}
-      {item.tags.map((tag) => (
+      {item.tags?.map((tag) => (
         <IrTag key={tag}>{tag}</IrTag>
       ))}
     </>
@@ -337,8 +337,8 @@ function ReferenceCard({ item, onClick, onDelete }: ReferenceCardProps) {
 
   return (
     <IrCard
-      title={item.title}
-      description={item.description}
+      title={item.title ?? ''}
+      description={item.description ?? undefined}
       onClick={onClick}
       tags={tags}
       actions={actions}

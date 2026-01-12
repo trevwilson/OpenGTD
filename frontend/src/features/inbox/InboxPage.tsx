@@ -15,25 +15,29 @@ import {
 import { QuickCaptureInput } from '@/components/shared/QuickCaptureInput'
 import { useInboxItems, useDeleteInboxItem } from './useInbox'
 import type { InboxItemDto } from '@/types'
+import { InboxItemType } from '@/types'
 
-function getTypeLabel(type: string): string {
-  switch (type?.toLowerCase()) {
-    case 'file':
+function getTypeLabel(type: InboxItemType): string {
+  switch (type) {
+    case InboxItemType.FileReference:
       return 'File'
-    case 'link':
+    case InboxItemType.Link:
       return 'Link'
-    case 'text':
+    case InboxItemType.Email:
+      return 'Email'
     default:
       return 'Note'
   }
 }
 
-function getBadgeVariant(type: string): 'info' | 'success' | 'warning' | 'neutral' {
-  switch (type?.toLowerCase()) {
-    case 'file':
+function getBadgeVariant(type: InboxItemType): 'info' | 'success' | 'warning' | 'neutral' {
+  switch (type) {
+    case InboxItemType.FileReference:
       return 'success'
-    case 'link':
+    case InboxItemType.Link:
       return 'info'
+    case InboxItemType.Email:
+      return 'warning'
     default:
       return 'neutral'
   }

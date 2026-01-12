@@ -18,7 +18,7 @@ public interface ISomedayMaybeService
     Task<List<string>> GetCategoriesAsync();
 
     /// <summary>
-    /// Gets items that are due for review (ReviewDate <= today).
+    /// Gets items that are due for review (ReviewDate is today or earlier).
     /// </summary>
     Task<List<SomedayMaybeItem>> GetItemsDueForReviewAsync();
 

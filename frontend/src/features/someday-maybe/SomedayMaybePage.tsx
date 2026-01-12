@@ -65,7 +65,7 @@ export function SomedayMaybePage() {
       const lower = searchText.toLowerCase()
       items = items.filter(
         (item) =>
-          item.title.toLowerCase().includes(lower) ||
+          item.title?.toLowerCase().includes(lower) ||
           item.description?.toLowerCase().includes(lower) ||
           item.category?.toLowerCase().includes(lower)
       )
@@ -115,7 +115,7 @@ export function SomedayMaybePage() {
   const handleOpenEdit = (item: SomedayMaybeItemDto) => {
     setEditingItem(item)
     setForm({
-      title: item.title,
+      title: item.title ?? '',
       description: item.description ?? '',
       category: item.category ?? '',
       reviewDate: item.reviewDate ? new Date(item.reviewDate) : null,
@@ -583,8 +583,8 @@ function SomedayMaybeCard({ item, onClick, onConvert, onDelete }: SomedayMaybeCa
 
   return (
     <IrCard
-      title={item.title}
-      description={item.description}
+      title={item.title ?? ''}
+      description={item.description ?? undefined}
       onClick={onClick}
       headerBadges={headerBadges}
       tags={tags}

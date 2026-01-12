@@ -11,6 +11,7 @@ interface ContextRow {
   isActive: number
   sortOrder: number
   activeActionCount: number
+  createdAt: string | null
 }
 
 function mapRowToDto(row: ContextRow): ContextDto {
@@ -23,6 +24,7 @@ function mapRowToDto(row: ContextRow): ContextDto {
     isActive: row.isActive === 1,
     sortOrder: row.sortOrder,
     activeActionCount: row.activeActionCount ?? 0,
+    createdAt: row.createdAt ?? new Date().toISOString(),
   }
 }
 

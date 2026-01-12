@@ -308,7 +308,7 @@ function ProjectCard({ project, onClick, onComplete }: ProjectCardProps) {
   return (
     <IrCard
       title={project.title}
-      description={project.description}
+      description={project.description ?? undefined}
       priority={project.priority}
       onClick={onClick}
       headerBadges={headerBadges}
