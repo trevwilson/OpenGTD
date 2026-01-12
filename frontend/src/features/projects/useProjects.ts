@@ -79,15 +79,27 @@ function mapProjectRowToDto(row: ProjectWithCountsRow, actionItems: ActionItem[]
  * Hook to fetch all projects with computed counts.
  */
 export function useProjects(status?: ProjectStatus) {
+  // Optimized: Single subquery with GROUP BY instead of 5 correlated subqueries per row
   let query = `
     SELECT
       p.*,
-      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id) as actionItemCount,
-      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 2) as completedActionItemCount,
-      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 0 AND a.isNextAction = 1) as nextActionCount,
-      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 0) as activeActionCount,
-      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 1) as waitingActionCount
+      COALESCE(c.actionItemCount, 0) as actionItemCount,
+      COALESCE(c.completedActionItemCount, 0) as completedActionItemCount,
+      COALESCE(c.nextActionCount, 0) as nextActionCount,
+      COALESCE(c.activeActionCount, 0) as activeActionCount,
+      COALESCE(c.waitingActionCount, 0) as waitingActionCount
     FROM Projects p
+    LEFT JOIN (
+      SELECT
+        projectId,
+        COUNT(*) as actionItemCount,
+        SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) as completedActionItemCount,
+        SUM(CASE WHEN status = 0 AND isNextAction = 1 THEN 1 ELSE 0 END) as nextActionCount,
+        SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) as activeActionCount,
+        SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as waitingActionCount
+      FROM ActionItems
+      GROUP BY projectId
+    ) c ON p.id = c.projectId
     WHERE 1=1
   `
   const params: (string | number)[] = []
@@ -123,17 +135,30 @@ export function useActiveProjects() {
  * Hook to fetch a single project with its actions.
  */
 export function useProject(id: string) {
+  // Same optimized pattern as useProjects for consistency
   const { data: projectData, isLoading: projectLoading, error: projectError } = useQuery<ProjectWithCountsRow>(
     `SELECT
       p.*,
-      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id) as actionItemCount,
-      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 2) as completedActionItemCount,
-      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 0 AND a.isNextAction = 1) as nextActionCount,
-      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 0) as activeActionCount,
-      (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 1) as waitingActionCount
+      COALESCE(c.actionItemCount, 0) as actionItemCount,
+      COALESCE(c.completedActionItemCount, 0) as completedActionItemCount,
+      COALESCE(c.nextActionCount, 0) as nextActionCount,
+      COALESCE(c.activeActionCount, 0) as activeActionCount,
+      COALESCE(c.waitingActionCount, 0) as waitingActionCount
     FROM Projects p
+    LEFT JOIN (
+      SELECT
+        projectId,
+        COUNT(*) as actionItemCount,
+        SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) as completedActionItemCount,
+        SUM(CASE WHEN status = 0 AND isNextAction = 1 THEN 1 ELSE 0 END) as nextActionCount,
+        SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) as activeActionCount,
+        SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as waitingActionCount
+      FROM ActionItems
+      WHERE projectId = ?
+      GROUP BY projectId
+    ) c ON p.id = c.projectId
     WHERE p.id = ?`,
-    [id],
+    [id, id],
     { rowComparator: defaultRowComparator }
   )
 

@@ -40,10 +40,13 @@ export async function getPowerSync(): Promise<PowerSyncDatabase> {
 
   // Create the database with our schema
   // In test mode, use unique name to start fresh each test run
+  // Enable debugMode in development to log SQL queries on Chrome's Performance timeline
+  const isDev = import.meta.env.DEV
   powerSyncInstance = new PowerSyncDatabase({
     schema: AppSchema,
     database: {
       dbFilename: isTestMode ? `gtd-e2e-${Date.now()}.db` : 'gtd-app.db',
+      debugMode: isDev && !isTestMode, // Enables performance timeline logging
     },
   })
 
