@@ -22,7 +22,7 @@ import {
 } from '@/components/ir'
 import { useProjects, useCreateProject, useCompleteProject } from './useProjects'
 import { ProjectStatus, Priority } from '@/types'
-import type { ProjectDto, CreateProjectDto } from '@/types'
+import type { Project, CreateProject } from '@/types'
 
 function getStatusVariant(status: ProjectStatus): 'success' | 'warning' | 'neutral' | 'info' {
   switch (status) {
@@ -46,7 +46,7 @@ export function ProjectsPage() {
   const [selectedStatus, setSelectedStatus] = useState<ProjectStatus | null>(ProjectStatus.Active)
   const [searchText, setSearchText] = useState('')
   const [showCreateModal, setShowCreateModal] = useState(false)
-  const [newProject, setNewProject] = useState<CreateProjectDto>({
+  const [newProject, setNewProject] = useState<CreateProject>({
     title: '',
     priority: Priority.None,
   })
@@ -236,7 +236,7 @@ export function ProjectsPage() {
 }
 
 interface ProjectCardProps {
-  project: ProjectDto
+  project: Project
   onClick: () => void
   onComplete?: () => void
 }

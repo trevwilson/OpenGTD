@@ -1,6 +1,6 @@
 import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
 import { useState, useEffect } from 'react'
-import type { AttachmentDto } from '@/types'
+import type { Attachment } from '@/types'
 import { getAttachmentQueue } from '@/lib/powersync/client'
 import type { AttachmentQueue } from '@/lib/powersync/attachments'
 
@@ -15,7 +15,7 @@ interface AttachmentRow {
   createdAt: string | null
 }
 
-function mapRowToDto(row: AttachmentRow): AttachmentDto {
+function mapRowToDto(row: AttachmentRow): Attachment {
   return {
     id: row.id,
     fileName: row.fileName,

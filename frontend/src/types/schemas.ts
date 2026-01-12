@@ -35,7 +35,7 @@ export {
   BaseEntitySchema,
 }
 
-// Re-export enums from enums.ts for backwards compatibility
+// Re-export enums from enums.ts (named enums like Priority.High)
 export {
   Priority,
   ActionItemStatus,
@@ -113,7 +113,7 @@ export const ActionFilterSchema = z.object({
   searchTerm: z.string().optional(),
 })
 
-// Create/Update DTOs (for mutations)
+// Create/Update input schemas (for mutations)
 export const CreateActionItemSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(4000).optional(),
@@ -189,26 +189,32 @@ export const UpdateSomedayMaybeItemSchema = CreateSomedayMaybeItemSchema.partial
   id: z.string(),
 })
 
+// =============================================================================
 // Inferred types from schemas
-export type ActionItemDto = z.infer<typeof ActionItemSchema>
-export type ProjectDto = z.infer<typeof ProjectSchema>
-export type ContextDto = z.infer<typeof ContextSchema>
-export type InboxItemDto = z.infer<typeof InboxItemSchema>
-export type ReferenceItemDto = z.infer<typeof ReferenceItemSchema>
-export type SomedayMaybeItemDto = z.infer<typeof SomedayMaybeItemSchema>
-export type AttachmentDto = z.infer<typeof AttachmentSchema>
-export type TagDto = z.infer<typeof TagSchema>
-export type TaskDependencyDto = z.infer<typeof TaskDependencySchema>
-export type ActionFilterDto = z.infer<typeof ActionFilterSchema>
+// =============================================================================
 
-export type CreateActionItemDto = z.infer<typeof CreateActionItemSchema>
-export type UpdateActionItemDto = z.infer<typeof UpdateActionItemSchema>
-export type CreateProjectDto = z.infer<typeof CreateProjectSchema>
-export type UpdateProjectDto = z.infer<typeof UpdateProjectSchema>
-export type CreateContextDto = z.infer<typeof CreateContextSchema>
-export type UpdateContextDto = z.infer<typeof UpdateContextSchema>
-export type CreateInboxItemDto = z.infer<typeof CreateInboxItemSchema>
-export type CreateReferenceItemDto = z.infer<typeof CreateReferenceItemSchema>
-export type UpdateReferenceItemDto = z.infer<typeof UpdateReferenceItemSchema>
-export type CreateSomedayMaybeItemDto = z.infer<typeof CreateSomedayMaybeItemSchema>
-export type UpdateSomedayMaybeItemDto = z.infer<typeof UpdateSomedayMaybeItemSchema>
+// Entity types (extended with frontend JOIN fields where applicable)
+export type ActionItem = z.infer<typeof ActionItemSchema>
+export type Project = z.infer<typeof ProjectSchema>
+export type Context = z.infer<typeof ContextSchema>
+export type InboxItem = z.infer<typeof InboxItemSchema>
+export type ReferenceItem = z.infer<typeof ReferenceItemSchema>
+export type SomedayMaybeItem = z.infer<typeof SomedayMaybeItemSchema>
+export type Attachment = z.infer<typeof AttachmentSchema>
+export type Tag = z.infer<typeof TagSchema>
+export type TaskDependency = z.infer<typeof TaskDependencySchema>
+export type ActionFilter = z.infer<typeof ActionFilterSchema>
+
+// Input types for mutations
+export type CreateActionItem = z.infer<typeof CreateActionItemSchema>
+export type UpdateActionItem = z.infer<typeof UpdateActionItemSchema>
+export type CreateProject = z.infer<typeof CreateProjectSchema>
+export type UpdateProject = z.infer<typeof UpdateProjectSchema>
+export type CreateContext = z.infer<typeof CreateContextSchema>
+export type UpdateContext = z.infer<typeof UpdateContextSchema>
+export type CreateInboxItem = z.infer<typeof CreateInboxItemSchema>
+export type CreateReferenceItem = z.infer<typeof CreateReferenceItemSchema>
+export type UpdateReferenceItem = z.infer<typeof UpdateReferenceItemSchema>
+export type CreateSomedayMaybeItem = z.infer<typeof CreateSomedayMaybeItemSchema>
+export type UpdateSomedayMaybeItem = z.infer<typeof UpdateSomedayMaybeItemSchema>
+

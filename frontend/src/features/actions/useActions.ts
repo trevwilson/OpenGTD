@@ -1,10 +1,10 @@
 import { useQuery as usePowerSyncQuery, usePowerSync } from '@powersync/react'
 import { useState } from 'react'
 import type {
-  ActionItemDto,
-  CreateActionItemDto,
-  UpdateActionItemDto,
-  ActionFilterDto,
+  ActionItem,
+  CreateActionItem,
+  UpdateActionItem,
+  ActionFilter,
   ActionItemStatus,
 } from '@/types'
 
@@ -36,7 +36,7 @@ interface TaskDependencyRow {
   dependentTitle: string | null
 }
 
-function mapRowToDto(row: ActionItemRow, deps: { prerequisites: TaskDependencyRow[], dependents: TaskDependencyRow[] }): ActionItemDto {
+function mapRowToDto(row: ActionItemRow, deps: { prerequisites: TaskDependencyRow[], dependents: TaskDependencyRow[] }): ActionItem {
   const prerequisites = deps.prerequisites.map(d => ({
     dependentTaskId: d.dependentTaskId,
     dependentTaskTitle: '',
@@ -65,8 +65,8 @@ function mapRowToDto(row: ActionItemRow, deps: { prerequisites: TaskDependencyRo
     projectId: row.projectId ?? undefined,
     projectTitle: row.projectTitle ?? undefined,
     status: row.status as ActionItemStatus,
-    priority: row.priority as ActionItemDto['priority'],
-    energyLevel: (row.energyLevel ?? undefined) as ActionItemDto['energyLevel'],
+    priority: row.priority as ActionItem['priority'],
+    energyLevel: (row.energyLevel ?? undefined) as ActionItem['energyLevel'],
     estimatedMinutes: row.estimatedMinutes ?? undefined,
     startDate: row.startDate ?? undefined,
     dueDate: row.dueDate ?? undefined,
@@ -84,7 +84,7 @@ function mapRowToDto(row: ActionItemRow, deps: { prerequisites: TaskDependencyRo
  * Hook to fetch all actions with optional filters.
  * Uses PowerSync for reactive local queries.
  */
-export function useActions(filters?: ActionFilterDto) {
+export function useActions(filters?: ActionFilter) {
   let query = `
     SELECT
       a.*,
@@ -116,7 +116,7 @@ export function useActions(filters?: ActionFilterDto) {
 
   // For simplicity, we don't fetch dependencies in the list view
   // They would require additional queries per action
-  const actions: ActionItemDto[] = (data ?? []).map((row) =>
+  const actions: ActionItem[] = (data ?? []).map((row) =>
     mapRowToDto(row, { prerequisites: [], dependents: [] })
   )
 
@@ -152,7 +152,7 @@ export function useNextActions() {
 
   const { data, isLoading, error } = usePowerSyncQuery<ActionItemRow>(query)
 
-  const actions: ActionItemDto[] = (data ?? []).map((row) =>
+  const actions: ActionItem[] = (data ?? []).map((row) =>
     mapRowToDto(row, { prerequisites: [], dependents: [] })
   )
 
@@ -195,7 +195,7 @@ export function useAction(id: string) {
     [id]
   )
 
-  const action: ActionItemDto | null = actionData?.[0]
+  const action: ActionItem | null = actionData?.[0]
     ? mapRowToDto(actionData[0], {
         prerequisites: prereqData ?? [],
         dependents: depData ?? [],
@@ -216,7 +216,7 @@ export function useCreateAction() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: CreateActionItemDto) => {
+  const mutate = async (dto: CreateActionItem) => {
     setIsPending(true)
     try {
       const id = crypto.randomUUID()
@@ -244,7 +244,7 @@ export function useUpdateAction() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: UpdateActionItemDto) => {
+  const mutate = async (dto: UpdateActionItem) => {
     setIsPending(true)
     try {
       await db.execute(

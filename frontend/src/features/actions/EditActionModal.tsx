@@ -17,7 +17,7 @@ import { useContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
 import { AttachmentList, useActionAttachments } from '@/features/attachments'
 import { Priority, EnergyLevel, ActionItemStatus } from '@/types'
-import type { ActionItemDto, CreateActionItemDto, UpdateActionItemDto } from '@/types'
+import type { ActionItem, CreateActionItem, UpdateActionItem } from '@/types'
 
 const TIME_OPTIONS: IrRichSelectOption<number>[] = [
   { value: 5, label: '5 min' },
@@ -46,7 +46,7 @@ interface EditActionModalProps {
   onClose: () => void
   actionId: string | null
   /** Pre-loaded action data from parent - avoids redundant fetch */
-  initialAction?: ActionItemDto | null
+  initialAction?: ActionItem | null
   defaultIsNextAction?: boolean
   defaultProjectId?: string
   defaultContextId?: string
@@ -286,7 +286,7 @@ export function EditActionModal({
     if (!form.title.trim()) return
 
     if (isCreate) {
-      const dto: CreateActionItemDto = {
+      const dto: CreateActionItem = {
         title: form.title,
         description: form.description || undefined,
         contextId: form.contextId,
@@ -301,7 +301,7 @@ export function EditActionModal({
       }
       await createAction.mutateAsync(dto)
     } else {
-      const dto: UpdateActionItemDto = {
+      const dto: UpdateActionItem = {
         id: actionId!,
         title: form.title,
         description: form.description || undefined,

@@ -18,14 +18,14 @@ import { EditActionModal } from './EditActionModal'
 import { useActions, useCompleteAction } from './useActions'
 import { useContexts } from '@/features/contexts'
 import { ActionItemStatus, Priority, EnergyLevel } from '@/types'
-import type { ActionFilterDto } from '@/types'
+import type { ActionFilter } from '@/types'
 
 export function TasksPage() {
   const { contexts } = useContexts()
   const completeAction = useCompleteAction()
   
   const [selectedStatus, setSelectedStatus] = useState<ActionItemStatus | null>(ActionItemStatus.Active)
-  const [filters, setFilters] = useState<ActionFilterDto>({ status: ActionItemStatus.Active })
+  const [filters, setFilters] = useState<ActionFilter>({ status: ActionItemStatus.Active })
   const [searchText, setSearchText] = useState('')
   const [selectedPriority, setSelectedPriority] = useState<string>('')
   const [selectedEnergy, setSelectedEnergy] = useState<string>('')

@@ -21,7 +21,7 @@ import {
   IrTab,
 } from '@/components/ir'
 import { useContexts, useCreateContext, useUpdateContext, useDeleteContext } from './useContexts'
-import type { ContextDto, CreateContextDto, UpdateContextDto } from '@/types'
+import type { Context, CreateContext, UpdateContext } from '@/types'
 
 export function ContextsPage() {
   const { contexts, isLoading } = useContexts()
@@ -33,9 +33,9 @@ export function ContextsPage() {
   // null = all, false = active only, true = inactive only (matches Blazor naming)
   const [showInactive, setShowInactive] = useState<boolean | null>(null)
   const [showModal, setShowModal] = useState(false)
-  const [editingContext, setEditingContext] = useState<ContextDto | null>(null)
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState<ContextDto | null>(null)
-  const [form, setForm] = useState<CreateContextDto & { isActive: boolean; sortOrder: number }>({
+  const [editingContext, setEditingContext] = useState<Context | null>(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState<Context | null>(null)
+  const [form, setForm] = useState<CreateContext & { isActive: boolean; sortOrder: number }>({
     name: '',
     displayName: '',
     description: '',
@@ -83,7 +83,7 @@ export function ContextsPage() {
     setShowModal(true)
   }
 
-  const handleOpenEdit = (context: ContextDto) => {
+  const handleOpenEdit = (context: Context) => {
     setEditingContext(context)
     setForm({
       name: context.name,
@@ -100,7 +100,7 @@ export function ContextsPage() {
     if (!form.name.trim()) return
 
     if (editingContext) {
-      const dto: UpdateContextDto = {
+      const dto: UpdateContext = {
         id: editingContext.id,
         name: form.name,
         displayName: form.displayName || form.name,
@@ -111,7 +111,7 @@ export function ContextsPage() {
       }
       await updateContext.mutateAsync(dto)
     } else {
-      const dto: CreateContextDto = {
+      const dto: CreateContext = {
         name: form.name,
         displayName: form.displayName || form.name,
         description: form.description || undefined,
@@ -284,7 +284,7 @@ export function ContextsPage() {
 }
 
 interface ContextCardProps {
-  context: ContextDto
+  context: Context
   onClick: () => void
   onDelete: () => void
 }

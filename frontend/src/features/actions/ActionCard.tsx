@@ -1,12 +1,12 @@
 import { IrCard, IrBadge, IrTag } from '@/components/ir'
 import { ActionItemStatus, EnergyLevel } from '@/types'
-import type { ActionItemDto } from '@/types'
+import type { ActionItem } from '@/types'
 
 export interface ActionCardProps {
-  action: ActionItemDto
+  action: ActionItem
   onEdit: (id: string) => void
   onComplete: (id: string, e: React.MouseEvent) => void
-  onToggleNextAction?: (action: ActionItemDto, e: React.MouseEvent) => void
+  onToggleNextAction?: (action: ActionItem, e: React.MouseEvent) => void
   /** Whether to show the project tag. Default true. Set false when already on a project page. */
   showProjectTag?: boolean
   /** Whether to show completed/done badge. Default false. */

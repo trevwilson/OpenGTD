@@ -21,7 +21,7 @@ import { useProject, useUpdateProject } from './useProjects'
 import { useCompleteAction, useToggleNextAction } from '@/features/actions'
 import { AttachmentList, useProjectAttachments } from '@/features/attachments'
 import { ProjectStatus, ActionItemStatus, Priority } from '@/types'
-import type { ActionItemDto } from '@/types'
+import type { ActionItem } from '@/types'
 
 function getPriorityVariant(priority: Priority): 'urgent' | 'high' | 'normal' | 'low' | 'priority' {
   switch (priority) {
@@ -70,7 +70,7 @@ export function ProjectDetailPage() {
     await completeAction.mutateAsync(actionId)
   }
 
-  const handleToggleNextAction = async (action: ActionItemDto, e: React.MouseEvent) => {
+  const handleToggleNextAction = async (action: ActionItem, e: React.MouseEvent) => {
     e.stopPropagation()
     await toggleNextAction.mutateAsync(action.id, !action.isNextAction)
   }

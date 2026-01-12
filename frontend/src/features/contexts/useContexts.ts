@@ -1,6 +1,6 @@
 import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
 import { useState } from 'react'
-import type { ContextDto, CreateContextDto, UpdateContextDto } from '@/types'
+import type { Context, CreateContext, UpdateContext } from '@/types'
 
 interface ContextRow {
   id: string
@@ -14,7 +14,7 @@ interface ContextRow {
   createdAt: string | null
 }
 
-function mapRowToDto(row: ContextRow): ContextDto {
+function mapRowToDto(row: ContextRow): Context {
   return {
     id: row.id,
     name: row.name,
@@ -44,7 +44,7 @@ export function useContexts(activeOnly = false) {
 
   const { data, isLoading, error } = usePowerSyncQuery<ContextRow>(query)
 
-  const contexts: ContextDto[] = (data ?? []).map(mapRowToDto)
+  const contexts: Context[] = (data ?? []).map(mapRowToDto)
 
   return {
     contexts,
@@ -71,7 +71,7 @@ export function useContext(id: string) {
     [id]
   )
 
-  const context: ContextDto | null = data?.[0] ? mapRowToDto(data[0]) : null
+  const context: Context | null = data?.[0] ? mapRowToDto(data[0]) : null
 
   return {
     context,
@@ -87,7 +87,7 @@ export function useCreateContext() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: CreateContextDto) => {
+  const mutate = async (dto: CreateContext) => {
     setIsPending(true)
     try {
       const id = crypto.randomUUID()
@@ -124,7 +124,7 @@ export function useUpdateContext() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: UpdateContextDto) => {
+  const mutate = async (dto: UpdateContext) => {
     setIsPending(true)
     try {
       await db.execute(

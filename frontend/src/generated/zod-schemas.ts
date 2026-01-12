@@ -2,122 +2,17 @@
  * AUTO-GENERATED Zod Schemas - DO NOT EDIT
  *
  * Generated from: src/api/swagger.json
- * Generator: openapi-zod-client
+ * Generator: openapi-zod-client + custom post-processing
  *
- * These schemas provide:
+ * Type flow: C# Entities → OpenAPI → swagger.json → This file
+ *
+ * These schemas are the single source of truth for frontend types:
  * - Runtime validation via .safeParse()
  * - TypeScript types via z.infer<>
- * - Compile-time safety via z.ZodType<ApiType> constraints
  *
- * Regenerate with: npm run openapi:generate-zod
+ * Regenerate with: npm run openapi:sync
  */
-import { z } from "zod";
-
-type ActionItem = BaseEntity & {
-  title: string;
-  description?: (string | null) | undefined;
-  status: ActionItemStatus;
-  priority: Priority;
-  isNextAction: boolean;
-  energyLevel?: EnergyLevel | undefined;
-  estimatedMinutes?: (number | null) | undefined;
-  startDate?: (string | null) | undefined;
-  dueDate?: (string | null) | undefined;
-  deadline?: (string | null) | undefined;
-  completedAt?: (string | null) | undefined;
-  contextId?: (string | null) | undefined;
-  projectId?: (string | null) | undefined;
-  isBlocked: boolean;
-  waitingFor?: (string | null) | undefined;
-  waitingStartedAt?: (string | null) | undefined;
-};
-type BaseEntity = {
-  id: string;
-  createdAt: string;
-  modifiedAt?: (string | null) | undefined;
-  userId?: (number | null) | undefined;
-};
-type ActionItemStatus = 0 | 1 | 2 | 3;
-type Priority = 0 | 1 | 2 | 3 | 4;
-type EnergyLevel = 1 | 2 | 3;
-type Project = BaseEntity & {
-  title: string;
-  description?: (string | null) | undefined;
-  desiredOutcome?: (string | null) | undefined;
-  status: ProjectStatus;
-  priority: Priority;
-  startDate?: (string | null) | undefined;
-  dueDate?: (string | null) | undefined;
-  deadline?: (string | null) | undefined;
-  completedAt?: (string | null) | undefined;
-  initialActionTitle?: (string | null) | undefined;
-  actionItemCount: number;
-  completedActionItemCount: number;
-  nextActionCount: number;
-  activeActionCount: number;
-  waitingActionCount: number;
-  hasNoNextActions: boolean;
-  hasNoIncompleteActions: boolean;
-  hasOnlyWaitingActions: boolean;
-};
-type ProjectStatus = 0 | 1 | 2 | 3;
-type Context = BaseEntity & {
-  name: string;
-  displayName: string;
-  description?: (string | null) | undefined;
-  icon?: (string | null) | undefined;
-  sortOrder?: (number | null) | undefined;
-  isActive: boolean;
-  activeActionCount: number;
-};
-type InboxItem = BaseEntity & {
-  title: string;
-  description?: (string | null) | undefined;
-  type: InboxItemType;
-  capturedAt: string;
-  sourcePath?: (string | null) | undefined;
-  externalId?: (string | null) | undefined;
-  externalSource?: (string | null) | undefined;
-  rawTitle?: (string | null) | undefined;
-  suggestedContextId?: (string | null) | undefined;
-  suggestedProjectId?: (string | null) | undefined;
-  pendingProjectName?: (string | null) | undefined;
-  suggestedPriority?: Priority | undefined;
-  suggestedTimeMinutes?: (number | null) | undefined;
-  suggestedDueDate?: (string | null) | undefined;
-  suggestedDestination?: ProcessingDestination | undefined;
-  suggestedContextName?: (string | null) | undefined;
-  suggestedProjectTitle?: (string | null) | undefined;
-  attachmentCount: number;
-};
-type InboxItemType = 0 | 1 | 2 | 3;
-type ProcessingDestination = 1 | 2 | 3 | 4 | 5 | 6;
-type ReferenceItem = BaseEntity &
-  Partial<{
-    title: string;
-    description: string | null;
-    filePath: string | null;
-    tags: Array<string>;
-    sourceDescription: string | null;
-  }>;
-type SomedayMaybeItem = BaseEntity &
-  Partial<{
-    title: string;
-    description: string | null;
-    reviewDate: string | null;
-    category: string | null;
-  }>;
-type ConvertSomedayMaybeToActionDto = Partial<{
-  contextId: string | null;
-  projectId: string | null;
-  isNextAction: boolean;
-  priority: Priority;
-  energyLevel: EnergyLevel;
-  estimatedMinutes: number | null;
-  startDate: string | null;
-  dueDate: string | null;
-  deadline: string | null;
-}>;
+import { z } from 'zod';
 
 const ActionItemStatus = z.union([
   z.literal(0),
@@ -126,10 +21,10 @@ const ActionItemStatus = z.union([
   z.literal(3),
 ]);
 const status = ActionItemStatus.nullish();
-const BaseEntity: z.ZodType<BaseEntity> = z.object({
+const BaseEntity = z.object({
   id: z.string().min(1),
-  createdAt: z.string().min(1).datetime({ offset: true }),
-  modifiedAt: z.string().datetime({ offset: true }).nullish(),
+  createdAt: z.iso.datetime(),
+  modifiedAt: z.iso.datetime().nullish(),
   userId: z.number().int().nullish(),
 });
 const Priority = z.union([
@@ -140,7 +35,7 @@ const Priority = z.union([
   z.literal(4),
 ]);
 const EnergyLevel = z.union([z.literal(1), z.literal(2), z.literal(3)]);
-const ActionItem: z.ZodType<ActionItem> = BaseEntity.and(
+const ActionItem = BaseEntity.and(
   z.object({
     title: z.string().min(0).max(500),
     description: z.string().min(0).max(4000).nullish(),
@@ -149,15 +44,15 @@ const ActionItem: z.ZodType<ActionItem> = BaseEntity.and(
     isNextAction: z.boolean(),
     energyLevel: EnergyLevel.nullish(),
     estimatedMinutes: z.number().int().gte(1).lte(10080).nullish(),
-    startDate: z.string().datetime({ offset: true }).nullish(),
-    dueDate: z.string().datetime({ offset: true }).nullish(),
-    deadline: z.string().datetime({ offset: true }).nullish(),
-    completedAt: z.string().datetime({ offset: true }).nullish(),
+    startDate: z.iso.datetime().nullish(),
+    dueDate: z.iso.datetime().nullish(),
+    deadline: z.iso.datetime().nullish(),
+    completedAt: z.iso.datetime().nullish(),
     contextId: z.string().nullish(),
     projectId: z.string().nullish(),
     isBlocked: z.boolean(),
     waitingFor: z.string().min(0).max(200).nullish(),
-    waitingStartedAt: z.string().datetime({ offset: true }).nullish(),
+    waitingStartedAt: z.iso.datetime().nullish(),
   })
 );
 const ProjectStatus = z.union([
@@ -167,17 +62,17 @@ const ProjectStatus = z.union([
   z.literal(3),
 ]);
 const status__2 = ProjectStatus.nullish();
-const Project: z.ZodType<Project> = BaseEntity.and(
+const Project = BaseEntity.and(
   z.object({
     title: z.string().min(0).max(500),
     description: z.string().min(0).max(4000).nullish(),
     desiredOutcome: z.string().min(0).max(2000).nullish(),
     status: ProjectStatus,
     priority: Priority,
-    startDate: z.string().datetime({ offset: true }).nullish(),
-    dueDate: z.string().datetime({ offset: true }).nullish(),
-    deadline: z.string().datetime({ offset: true }).nullish(),
-    completedAt: z.string().datetime({ offset: true }).nullish(),
+    startDate: z.iso.datetime().nullish(),
+    dueDate: z.iso.datetime().nullish(),
+    deadline: z.iso.datetime().nullish(),
+    completedAt: z.iso.datetime().nullish(),
     initialActionTitle: z.string().nullish(),
     actionItemCount: z.number().int(),
     completedActionItemCount: z.number().int(),
@@ -189,7 +84,7 @@ const Project: z.ZodType<Project> = BaseEntity.and(
     hasOnlyWaitingActions: z.boolean(),
   })
 );
-const Context: z.ZodType<Context> = BaseEntity.and(
+const Context = BaseEntity.and(
   z.object({
     name: z.string().min(0).max(100),
     displayName: z.string().min(0).max(100),
@@ -214,12 +109,12 @@ const ProcessingDestination = z.union([
   z.literal(5),
   z.literal(6),
 ]);
-const InboxItem: z.ZodType<InboxItem> = BaseEntity.and(
+const InboxItem = BaseEntity.and(
   z.object({
     title: z.string().min(0).max(500),
     description: z.string().min(0).max(4000).nullish(),
     type: InboxItemType,
-    capturedAt: z.string().min(1).datetime({ offset: true }),
+    capturedAt: z.iso.datetime(),
     sourcePath: z.string().nullish(),
     externalId: z.string().nullish(),
     externalSource: z.string().nullish(),
@@ -236,7 +131,7 @@ const InboxItem: z.ZodType<InboxItem> = BaseEntity.and(
     attachmentCount: z.number().int(),
   })
 );
-const ReferenceItem: z.ZodType<ReferenceItem> = BaseEntity.and(
+const ReferenceItem = BaseEntity.and(
   z
     .object({
       title: z.string(),
@@ -247,17 +142,17 @@ const ReferenceItem: z.ZodType<ReferenceItem> = BaseEntity.and(
     })
     .partial()
 );
-const SomedayMaybeItem: z.ZodType<SomedayMaybeItem> = BaseEntity.and(
+const SomedayMaybeItem = BaseEntity.and(
   z
     .object({
       title: z.string(),
       description: z.string().nullable(),
-      reviewDate: z.string().datetime({ offset: true }).nullable(),
+      reviewDate: z.iso.datetime().nullable(),
       category: z.string().nullable(),
     })
     .partial()
 );
-const ConvertSomedayMaybeToActionDto: z.ZodType<ConvertSomedayMaybeToActionDto> =
+const ConvertSomedayMaybeToActionDto =
   z
     .object({
       contextId: z.string().nullable(),
@@ -266,9 +161,9 @@ const ConvertSomedayMaybeToActionDto: z.ZodType<ConvertSomedayMaybeToActionDto> 
       priority: Priority,
       energyLevel: EnergyLevel.nullable(),
       estimatedMinutes: z.number().int().nullable(),
-      startDate: z.string().datetime({ offset: true }).nullable(),
-      dueDate: z.string().datetime({ offset: true }).nullable(),
-      deadline: z.string().datetime({ offset: true }).nullable(),
+      startDate: z.iso.datetime().nullable(),
+      dueDate: z.iso.datetime().nullable(),
+      deadline: z.iso.datetime().nullable(),
     })
     .partial();
 const CreateAttachmentFromSyncDto = z
@@ -285,7 +180,7 @@ const CreateAttachmentFromSyncDto = z
     projectId: z.string().nullable(),
     referenceItemId: z.string().nullable(),
     somedayMaybeItemId: z.string().nullable(),
-    createdAt: z.string().datetime({ offset: true }).nullable(),
+    createdAt: z.iso.datetime().nullable(),
   })
   .partial();
 const UpdateAttachmentFromSyncDto = z
@@ -326,13 +221,17 @@ export const schemas = {
   UpdateAttachmentFromSyncDto,
 };
 
-// Inferred types from schemas (for convenient imports)
-export type ActionItemDto = z.infer<typeof schemas.ActionItem>;
-export type ProjectDto = z.infer<typeof schemas.Project>;
-export type ContextDto = z.infer<typeof schemas.Context>;
-export type InboxItemDto = z.infer<typeof schemas.InboxItem>;
-export type ReferenceItemDto = z.infer<typeof schemas.ReferenceItem>;
-export type SomedayMaybeItemDto = z.infer<typeof schemas.SomedayMaybeItem>;
+// Inferred types from schemas (single source of truth for frontend types)
+export type ActionItem = z.infer<typeof schemas.ActionItem>;
+export type Project = z.infer<typeof schemas.Project>;
+export type Context = z.infer<typeof schemas.Context>;
+export type InboxItem = z.infer<typeof schemas.InboxItem>;
+export type ReferenceItem = z.infer<typeof schemas.ReferenceItem>;
+export type SomedayMaybeItem = z.infer<typeof schemas.SomedayMaybeItem>;
+export type BaseEntity = z.infer<typeof schemas.BaseEntity>;
+
+// Note: Enum types (Priority, ActionItemStatus, etc.) are exported from types/enums.ts
+// as named TypeScript enums for better DX (Priority.High vs 3)
 
 // Re-export individual schemas for direct access
 export const {

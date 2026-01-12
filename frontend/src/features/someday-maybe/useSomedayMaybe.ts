@@ -1,6 +1,6 @@
 import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
 import { useState } from 'react'
-import type { SomedayMaybeItemDto, CreateSomedayMaybeItemDto, UpdateSomedayMaybeItemDto, CreateActionItemDto } from '@/types'
+import type { SomedayMaybeItem, CreateSomedayMaybeItem, UpdateSomedayMaybeItem, CreateActionItem } from '@/types'
 
 interface SomedayMaybeRow {
   id: string
@@ -12,7 +12,7 @@ interface SomedayMaybeRow {
   updatedAt: string | null
 }
 
-function mapRowToDto(row: SomedayMaybeRow): SomedayMaybeItemDto {
+function mapRowToDto(row: SomedayMaybeRow): SomedayMaybeItem {
   return {
     id: row.id,
     title: row.title,
@@ -40,7 +40,7 @@ export function useSomedayMaybeItems(category?: string) {
 
   const { data, isLoading, error } = usePowerSyncQuery<SomedayMaybeRow>(query, params)
 
-  const items: SomedayMaybeItemDto[] = (data ?? []).map(mapRowToDto)
+  const items: SomedayMaybeItem[] = (data ?? []).map(mapRowToDto)
 
   return {
     items,
@@ -81,7 +81,7 @@ export function useSomedayMaybeItemsDueForReview() {
     [today]
   )
 
-  const items: SomedayMaybeItemDto[] = (data ?? []).map(mapRowToDto)
+  const items: SomedayMaybeItem[] = (data ?? []).map(mapRowToDto)
 
   return {
     items,
@@ -99,7 +99,7 @@ export function useSomedayMaybeItem(id: string) {
     [id]
   )
 
-  const item: SomedayMaybeItemDto | null = data?.[0] ? mapRowToDto(data[0]) : null
+  const item: SomedayMaybeItem | null = data?.[0] ? mapRowToDto(data[0]) : null
 
   return {
     item,
@@ -116,7 +116,7 @@ export function useCreateSomedayMaybeItem() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: CreateSomedayMaybeItemDto) => {
+  const mutate = async (dto: CreateSomedayMaybeItem) => {
     setIsPending(true)
     try {
       const id = crypto.randomUUID()
@@ -142,7 +142,7 @@ export function useUpdateSomedayMaybeItem() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: UpdateSomedayMaybeItemDto) => {
+  const mutate = async (dto: UpdateSomedayMaybeItem) => {
     setIsPending(true)
     try {
       const now = new Date().toISOString()
@@ -187,7 +187,7 @@ export function useConvertToAction() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async ({ id, actionData }: { id: string; actionData?: Partial<CreateActionItemDto> }) => {
+  const mutate = async ({ id, actionData }: { id: string; actionData?: Partial<CreateActionItem> }) => {
     setIsPending(true)
     try {
       // 1. Get the someday/maybe item

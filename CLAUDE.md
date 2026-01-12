@@ -22,7 +22,7 @@ Use the Context7 MCP to check current library documentation before writing code.
 
 ### Bead Workflow
 
-Use beads (bd) for task tracking. Don't close a bead (used for task tracking) until after you commit the changes that complete it. This ensures user approval that the required work is actually done.
+Use beads (bd) for task tracking. Don't close a bead (used for task tracking) until after you commit the changes that complete it. This ensures user approval that the required work is actually done. Include the id of the bead being completed/worked on in the git commit message, so that it's easy to look back at closed beads for extra context about a change when needed.
 
 ### "Owner vs Consumer" Principle
 
@@ -75,7 +75,7 @@ dotnet test --project tests/GTDApp.Tests --treenode-filter "/*/*/InboxServiceTes
 
 ## OpenAPI and TypeScript Types
 
-The backend generates an OpenAPI spec via NSwag. The frontend uses `openapi-typescript` to generate TypeScript types from this spec.
+The backend generates an OpenAPI spec via NSwag. The frontend generates Zod schemas from this spec, which serve as the single source of truth for both runtime validation and TypeScript types.
 
 ```bash
 # With backend running (F5 or dotnet run):
@@ -84,26 +84,38 @@ cd frontend
 # Export OpenAPI spec from running backend
 npm run openapi:export
 
-# Generate TypeScript types from spec
+# Generate Zod schemas from spec
 npm run openapi:generate
 
 # Do both in one command
 npm run openapi:sync
 ```
 
-**When to regenerate types:**
+**When to regenerate:**
 - After adding/modifying API endpoints
 - After changing entity properties or DTOs
 - After adding DataAnnotations (affects schema constraints)
 
+**Type flow:**
+```
+C# Entities → OpenAPI (NSwag) → swagger.json → zod-schemas.ts → z.infer<> types
+                                                      ↓
+                                              types/schemas.ts (extends with frontend JOIN fields)
+```
+
 **Files:**
-- `frontend/src/api/swagger.json` - OpenAPI spec (committed, source of truth)
-- `frontend/src/generated/api-types.ts` - Generated types (committed)
-- `frontend/src/generated/index.ts` - Convenience re-exports
+- `frontend/src/api/swagger.json` - OpenAPI spec (committed)
+- `frontend/src/generated/zod-schemas.ts` - Generated Zod schemas (single source of truth)
+- `frontend/src/types/schemas.ts` - Extends generated schemas with frontend-only fields
+- `frontend/src/types/enums.ts` - Named TypeScript enums (Priority.High vs literal 3)
 
 **Usage:**
 ```typescript
-import { ActionItem, Project, Priority } from '@/generated';
+// Types and enums
+import { ActionItemDto, Priority, ActionItemStatus } from '@/types';
+
+// Runtime validation schemas
+import { ActionItemSchema, ProjectSchema } from '@/types/schemas';
 ```
 
 ## Architecture Overview

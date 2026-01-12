@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Priority, ProcessingDestination, EnergyLevel } from '@/types'
-import type { ContextDto, ProjectDto } from '@/types'
+import type { Context, Project } from '@/types'
 
 /**
  * Result of parsing inbox item text for inline metadata.
@@ -51,8 +51,8 @@ const DUE_DATE_PATTERN = /\bdue:(\S+)/i
  */
 export function parseInboxText(
   rawInput: string,
-  contexts?: ContextDto[],
-  projects?: ProjectDto[]
+  contexts?: Context[],
+  projects?: Project[]
 ): ParseResult {
   if (!rawInput?.trim()) {
     return { cleanedTitle: '' }
@@ -115,8 +115,8 @@ export function parseInboxText(
  */
 export function useInboxParser(
   text: string,
-  contexts?: ContextDto[],
-  projects?: ProjectDto[]
+  contexts?: Context[],
+  projects?: Project[]
 ): ParseResult {
   return useMemo(
     () => parseInboxText(text, contexts, projects),

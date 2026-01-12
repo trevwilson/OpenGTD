@@ -1,6 +1,6 @@
 import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
 import { useState } from 'react'
-import type { InboxItemDto, CreateInboxItemDto } from '@/types'
+import type { InboxItem, CreateInboxItem } from '@/types'
 import { InboxItemType } from '@/types'
 
 interface InboxItemRow {
@@ -26,11 +26,11 @@ export function useInboxItems() {
     ORDER BY i.capturedAt DESC`
   )
 
-  const items: InboxItemDto[] = (data ?? []).map((row) => ({
+  const items: InboxItem[] = (data ?? []).map((row) => ({
     id: row.id,
     title: row.title,
     description: row.description ?? undefined,
-    type: (row.type ?? InboxItemType.Note) as InboxItemDto['type'],
+    type: (row.type ?? InboxItemType.Note) as InboxItem['type'],
     capturedAt: row.capturedAt ?? row.createdAt ?? new Date().toISOString(),
     sourcePath: row.sourcePath ?? undefined,
     attachmentCount: row.attachmentCount ?? 0,
@@ -71,12 +71,12 @@ export function useInboxItem(id: string) {
     [id]
   )
 
-  const item: InboxItemDto | null = data?.[0]
+  const item: InboxItem | null = data?.[0]
     ? {
         id: data[0].id,
         title: data[0].title,
         description: data[0].description ?? undefined,
-        type: (data[0].type ?? InboxItemType.Note) as InboxItemDto['type'],
+        type: (data[0].type ?? InboxItemType.Note) as InboxItem['type'],
         capturedAt: data[0].capturedAt ?? data[0].createdAt ?? new Date().toISOString(),
         sourcePath: data[0].sourcePath ?? undefined,
         attachmentCount: data[0].attachmentCount ?? 0,
@@ -99,7 +99,7 @@ export function useCreateInboxItem() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: CreateInboxItemDto) => {
+  const mutate = async (dto: CreateInboxItem) => {
     setIsPending(true)
     try {
       const id = crypto.randomUUID()

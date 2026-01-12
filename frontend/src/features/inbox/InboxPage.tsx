@@ -14,7 +14,7 @@ import {
 } from '@/components/ir'
 import { QuickCaptureInput } from '@/components/shared/QuickCaptureInput'
 import { useInboxItems, useDeleteInboxItem } from './useInbox'
-import type { InboxItemDto } from '@/types'
+import type { InboxItem } from '@/types'
 import { InboxItemType } from '@/types'
 
 function getTypeLabel(type: InboxItemType): string {
@@ -158,7 +158,7 @@ export function InboxPage() {
 }
 
 interface InboxCardProps {
-  item: InboxItemDto
+  item: InboxItem
   onProcess: (id: string) => void
   onDelete: (id: string, e: React.MouseEvent) => void
 }

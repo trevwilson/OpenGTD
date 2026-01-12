@@ -1,6 +1,6 @@
 import { useQuery as usePowerSyncQuery, usePowerSync } from '@powersync/react'
 import { useState } from 'react'
-import type { ProjectDto, CreateProjectDto, UpdateProjectDto, ActionItemDto } from '@/types'
+import type { Project, CreateProject, UpdateProject, ActionItem } from '@/types'
 import { ProjectStatus, ActionItemStatus } from '@/types'
 
 interface ProjectRow {
@@ -44,7 +44,7 @@ interface ActionItemRow {
   contextName: string | null
 }
 
-function mapProjectRowToDto(row: ProjectWithCountsRow, actionItems: ActionItemDto[] = []): ProjectDto {
+function mapProjectRowToDto(row: ProjectWithCountsRow, actionItems: ActionItem[] = []): Project {
   const nextActions = actionItems.filter(
     (a) => a.status === ActionItemStatus.Active && a.isNextAction
   )
@@ -55,7 +55,7 @@ function mapProjectRowToDto(row: ProjectWithCountsRow, actionItems: ActionItemDt
     description: row.description ?? undefined,
     desiredOutcome: row.desiredOutcome ?? undefined,
     status: row.status as ProjectStatus,
-    priority: row.priority as ProjectDto['priority'],
+    priority: row.priority as Project['priority'],
     startDate: row.startDate ?? undefined,
     dueDate: row.dueDate ?? undefined,
     deadline: row.deadline ?? undefined,
@@ -100,7 +100,7 @@ export function useProjects(status?: ProjectStatus) {
 
   const { data, isLoading, error } = usePowerSyncQuery<ProjectWithCountsRow>(query, params)
 
-  const projects: ProjectDto[] = (data ?? []).map((row) => mapProjectRowToDto(row))
+  const projects: Project[] = (data ?? []).map((row) => mapProjectRowToDto(row))
 
   return {
     projects,
@@ -142,7 +142,7 @@ export function useProject(id: string) {
     [id]
   )
 
-  const actionItems: ActionItemDto[] = (actionsData ?? []).map((row) => ({
+  const actionItems: ActionItem[] = (actionsData ?? []).map((row) => ({
     id: row.id,
     title: row.title,
     description: row.description ?? undefined,
@@ -150,8 +150,8 @@ export function useProject(id: string) {
     contextName: row.contextName ?? undefined,
     projectId: row.projectId ?? undefined,
     status: row.status as ActionItemStatus,
-    priority: row.priority as ActionItemDto['priority'],
-    energyLevel: (row.energyLevel ?? undefined) as ActionItemDto['energyLevel'],
+    priority: row.priority as ActionItem['priority'],
+    energyLevel: (row.energyLevel ?? undefined) as ActionItem['energyLevel'],
     estimatedMinutes: row.estimatedMinutes ?? undefined,
     startDate: row.startDate ?? undefined,
     dueDate: row.dueDate ?? undefined,
@@ -164,7 +164,7 @@ export function useProject(id: string) {
     isBlocked: false,
   }))
 
-  const project: ProjectDto | null = projectData?.[0]
+  const project: Project | null = projectData?.[0]
     ? mapProjectRowToDto(projectData[0], actionItems)
     : null
 
@@ -182,7 +182,7 @@ export function useCreateProject() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: CreateProjectDto) => {
+  const mutate = async (dto: CreateProject) => {
     setIsPending(true)
     try {
       const id = crypto.randomUUID()
@@ -223,7 +223,7 @@ export function useUpdateProject() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: UpdateProjectDto) => {
+  const mutate = async (dto: UpdateProject) => {
     setIsPending(true)
     try {
       await db.execute(

@@ -35,7 +35,7 @@ import {
 import { useActiveContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
 import { AttachmentList, useSomedayMaybeAttachments } from '@/features/attachments'
-import type { SomedayMaybeItemDto, CreateSomedayMaybeItemDto, UpdateSomedayMaybeItemDto } from '@/types'
+import type { SomedayMaybeItem, CreateSomedayMaybeItem, UpdateSomedayMaybeItem } from '@/types'
 import { Priority, EnergyLevel } from '@/types'
 
 type ViewMode = 'all' | 'due-for-review'
@@ -84,10 +84,10 @@ export function SomedayMaybePage() {
   const { projects } = useActiveProjects()
 
   const [showModal, setShowModal] = useState(false)
-  const [editingItem, setEditingItem] = useState<SomedayMaybeItemDto | null>(null)
+  const [editingItem, setEditingItem] = useState<SomedayMaybeItem | null>(null)
   const { attachments } = useSomedayMaybeAttachments(editingItem?.id)
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState<SomedayMaybeItemDto | null>(null)
-  const [showConvertModal, setShowConvertModal] = useState<SomedayMaybeItemDto | null>(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState<SomedayMaybeItem | null>(null)
+  const [showConvertModal, setShowConvertModal] = useState<SomedayMaybeItem | null>(null)
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -112,7 +112,7 @@ export function SomedayMaybePage() {
     setShowModal(true)
   }
 
-  const handleOpenEdit = (item: SomedayMaybeItemDto) => {
+  const handleOpenEdit = (item: SomedayMaybeItem) => {
     setEditingItem(item)
     setForm({
       title: item.title ?? '',
@@ -127,7 +127,7 @@ export function SomedayMaybePage() {
     if (!form.title.trim()) return
 
     if (editingItem) {
-      const dto: UpdateSomedayMaybeItemDto = {
+      const dto: UpdateSomedayMaybeItem = {
         id: editingItem.id,
         title: form.title,
         description: form.description || undefined,
@@ -136,7 +136,7 @@ export function SomedayMaybePage() {
       }
       await updateItem.mutateAsync(dto)
     } else {
-      const dto: CreateSomedayMaybeItemDto = {
+      const dto: CreateSomedayMaybeItem = {
         title: form.title,
         description: form.description || undefined,
         category: form.category || undefined,
@@ -154,7 +154,7 @@ export function SomedayMaybePage() {
     }
   }
 
-  const handleOpenConvertModal = (item: SomedayMaybeItemDto) => {
+  const handleOpenConvertModal = (item: SomedayMaybeItem) => {
     setShowConvertModal(item)
     setConvertForm({
       contextId: '',
@@ -496,7 +496,7 @@ export function SomedayMaybePage() {
 }
 
 interface SomedayMaybeCardProps {
-  item: SomedayMaybeItemDto
+  item: SomedayMaybeItem
   onClick: () => void
   onConvert: () => void
   onDelete: () => void

@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import type { AttachmentDto } from '@/types'
+import type { Attachment } from '@/types'
 import { useUploadAttachment, useDeleteAttachment } from './useAttachments'
 
 interface AttachmentListProps {
-  attachments: AttachmentDto[]
+  attachments: Attachment[]
   label?: string
   showEmpty?: boolean
   // Entity IDs - set one to enable upload for that entity type
@@ -12,7 +12,7 @@ interface AttachmentListProps {
   projectId?: string
   referenceItemId?: string
   somedayMaybeItemId?: string
-  onDelete?: (attachment: AttachmentDto) => void
+  onDelete?: (attachment: Attachment) => void
 }
 
 function formatFileSize(bytes: number): string {
@@ -75,7 +75,7 @@ export function AttachmentList({
     }
   }
 
-  const handleDelete = async (attachment: AttachmentDto) => {
+  const handleDelete = async (attachment: Attachment) => {
     await deleteAttachment.mutateAsync(attachment.id)
     onDelete?.(attachment)
   }

@@ -25,7 +25,7 @@ import { AttachmentList, useInboxAttachments } from '@/features/attachments'
 import { useCreateReferenceItem } from '@/features/reference'
 import { useCreateSomedayMaybeItem } from '@/features/someday-maybe'
 import { ProcessingDestination, Priority, EnergyLevel, InboxItemType } from '@/types'
-import type { CreateActionItemDto, CreateProjectDto, CreateReferenceItemDto, CreateSomedayMaybeItemDto } from '@/types'
+import type { CreateActionItem, CreateProject, CreateReferenceItem, CreateSomedayMaybeItem } from '@/types'
 import { useInboxParser } from '@/features/inbox'
 
 const TIME_OPTIONS: IrRichSelectOption<number>[] = [
@@ -442,7 +442,7 @@ export function ProcessPage() {
       switch (destination) {
         case ProcessingDestination.Action:
         case ProcessingDestination.Delegate: {
-          const dto: CreateActionItemDto = {
+          const dto: CreateActionItem = {
             title: actionForm.title,
             description: actionForm.description || undefined,
             contextId: actionForm.contextId,
@@ -459,7 +459,7 @@ export function ProcessPage() {
           break
         }
         case ProcessingDestination.Project: {
-          const dto: CreateProjectDto = {
+          const dto: CreateProject = {
             title: projectForm.title,
             description: projectForm.description || undefined,
             desiredOutcome: projectForm.desiredOutcome || undefined,
@@ -471,7 +471,7 @@ export function ProcessPage() {
           break
         }
         case ProcessingDestination.Reference: {
-          const dto: CreateReferenceItemDto = {
+          const dto: CreateReferenceItem = {
             title: referenceForm.title,
             description: referenceForm.description || undefined,
             filePath: referenceForm.filePath || undefined,
@@ -481,7 +481,7 @@ export function ProcessPage() {
           break
         }
         case ProcessingDestination.SomedayMaybe: {
-          const dto: CreateSomedayMaybeItemDto = {
+          const dto: CreateSomedayMaybeItem = {
             title: somedayForm.title,
             description: somedayForm.description || undefined,
             category: somedayForm.category || undefined,

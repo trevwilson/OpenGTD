@@ -1,6 +1,6 @@
 import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
 import { useState } from 'react'
-import type { ReferenceItemDto, CreateReferenceItemDto, UpdateReferenceItemDto, TagDto } from '@/types'
+import type { ReferenceItem, CreateReferenceItem, UpdateReferenceItem, Tag } from '@/types'
 
 interface ReferenceItemRow {
   id: string
@@ -64,7 +64,7 @@ export function useReferenceItems(searchTerm?: string, tag?: string) {
     })
   }
 
-  const items: ReferenceItemDto[] = filteredItems.map((row) => ({
+  const items: ReferenceItem[] = filteredItems.map((row) => ({
     id: row.id,
     title: row.title,
     description: row.description ?? undefined,
@@ -98,7 +98,7 @@ export function useReferenceItem(id: string) {
     [id]
   )
 
-  const item: ReferenceItemDto | null = itemData?.[0]
+  const item: ReferenceItem | null = itemData?.[0]
     ? {
         id: itemData[0].id,
         title: itemData[0].title,
@@ -129,7 +129,7 @@ export function useTags() {
      ORDER BY t.name ASC`
   )
 
-  const tags: TagDto[] = (data ?? []).map((row) => ({
+  const tags: Tag[] = (data ?? []).map((row) => ({
     id: row.id,
     name: row.name,
     description: row.description ?? undefined,
@@ -151,7 +151,7 @@ export function useCreateReferenceItem() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: CreateReferenceItemDto) => {
+  const mutate = async (dto: CreateReferenceItem) => {
     setIsPending(true)
     try {
       const id = crypto.randomUUID()
@@ -177,7 +177,7 @@ export function useUpdateReferenceItem() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: UpdateReferenceItemDto) => {
+  const mutate = async (dto: UpdateReferenceItem) => {
     setIsPending(true)
     try {
       const now = new Date().toISOString()

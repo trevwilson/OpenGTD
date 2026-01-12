@@ -19,7 +19,7 @@ import {
 } from '@/components/ir'
 import { useReferenceItems, useTags, useCreateReferenceItem, useUpdateReferenceItem, useDeleteReferenceItem } from './useReference'
 import { AttachmentList, useReferenceAttachments } from '@/features/attachments'
-import type { ReferenceItemDto, CreateReferenceItemDto, UpdateReferenceItemDto } from '@/types'
+import type { ReferenceItem, CreateReferenceItem, UpdateReferenceItem } from '@/types'
 
 export function ReferencePage() {
   const [searchText, setSearchText] = useState('')
@@ -32,10 +32,10 @@ export function ReferencePage() {
   const deleteItem = useDeleteReferenceItem()
 
   const [showModal, setShowModal] = useState(false)
-  const [editingItem, setEditingItem] = useState<ReferenceItemDto | null>(null)
+  const [editingItem, setEditingItem] = useState<ReferenceItem | null>(null)
   const { attachments } = useReferenceAttachments(editingItem?.id)
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState<ReferenceItemDto | null>(null)
-  const [form, setForm] = useState<CreateReferenceItemDto>({
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState<ReferenceItem | null>(null)
+  const [form, setForm] = useState<CreateReferenceItem>({
     title: '',
     description: '',
     filePath: '',
@@ -50,7 +50,7 @@ export function ReferencePage() {
     setShowModal(true)
   }
 
-  const handleOpenEdit = (item: ReferenceItemDto) => {
+  const handleOpenEdit = (item: ReferenceItem) => {
     setEditingItem(item)
     setForm({
       title: item.title ?? '',
@@ -66,7 +66,7 @@ export function ReferencePage() {
     if (!form.title.trim()) return
 
     if (editingItem) {
-      const dto: UpdateReferenceItemDto = {
+      const dto: UpdateReferenceItem = {
         id: editingItem.id,
         title: form.title,
         description: form.description || undefined,
@@ -283,7 +283,7 @@ export function ReferencePage() {
 }
 
 interface ReferenceCardProps {
-  item: ReferenceItemDto
+  item: ReferenceItem
   onClick: () => void
   onDelete: () => void
 }
