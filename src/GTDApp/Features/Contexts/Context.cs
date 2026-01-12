@@ -46,12 +46,14 @@ public class Context : BaseEntity
     /// <summary>
     /// Whether this context is currently active/visible.
     /// </summary>
+    [Required]
     public bool IsActive { get; set; } = true;
 
     /// <summary>
     /// Count of active (non-completed) actions using this context.
     /// Computed at query time, not persisted.
     /// </summary>
+    [Required]
     [NotMapped]
     public int ActiveActionCount { get; set; }
 

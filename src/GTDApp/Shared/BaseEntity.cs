@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace GTDApp.Shared;
 
 /// <summary>
@@ -5,8 +7,10 @@ namespace GTDApp.Shared;
 /// </summary>
 public abstract class BaseEntity
 {
+    [Required]
     public Guid Id { get; set; }
 
+    [Required]
     public DateTime CreatedAt { get; set; }
 
     public DateTime? ModifiedAt { get; set; }

@@ -1,0 +1,214 @@
+/**
+ * Frontend Zod schemas - extends auto-generated schemas with frontend-specific fields.
+ *
+ * The generated schemas (from C# via OpenAPI) define the API contract.
+ * This file extends them with fields that the frontend adds via SQL JOINs
+ * (e.g., contextName, projectTitle, prerequisites, dependents).
+ */
+import { z } from 'zod'
+import {
+  schemas,
+  ActionItemSchema as GeneratedActionItemSchema,
+  ProjectSchema as GeneratedProjectSchema,
+  ContextSchema as GeneratedContextSchema,
+  InboxItemSchema as GeneratedInboxItemSchema,
+  ReferenceItemSchema as GeneratedReferenceItemSchema,
+  SomedayMaybeItemSchema as GeneratedSomedayMaybeItemSchema,
+  ActionItemStatusSchema,
+  PrioritySchema,
+  EnergyLevelSchema,
+  ProjectStatusSchema,
+  InboxItemTypeSchema,
+  ProcessingDestinationSchema,
+  BaseEntitySchema,
+} from '@/generated/zod-schemas'
+
+// Re-export generated schemas and enums
+export {
+  schemas,
+  ActionItemStatusSchema,
+  PrioritySchema,
+  EnergyLevelSchema,
+  ProjectStatusSchema,
+  InboxItemTypeSchema,
+  ProcessingDestinationSchema,
+  BaseEntitySchema,
+}
+
+// Re-export enums from enums.ts for backwards compatibility
+export {
+  Priority,
+  ActionItemStatus,
+  EnergyLevel,
+  ProjectStatus,
+  InboxItemType,
+  ProcessingDestination,
+} from './enums'
+
+// Task dependency schema (for prerequisites/dependents - frontend-only via JOINs)
+export const TaskDependencySchema = z.object({
+  dependentTaskId: z.string(),
+  dependentTaskTitle: z.string(),
+  prerequisiteTaskId: z.string(),
+  prerequisiteTaskTitle: z.string(),
+  createdAt: z.string(),
+})
+
+// ActionItem extended with frontend JOIN fields
+export const ActionItemSchema = GeneratedActionItemSchema.and(z.object({
+  // Fields from SQL JOINs
+  contextName: z.string().optional(),
+  projectTitle: z.string().optional(),
+  prerequisites: z.array(TaskDependencySchema).default([]),
+  dependents: z.array(TaskDependencySchema).default([]),
+}))
+
+// Project extended with actionItems arrays (from JOINs)
+export const ProjectSchema = GeneratedProjectSchema.and(z.object({
+  actionItems: z.array(z.lazy(() => ActionItemSchema)).default([]),
+  nextActions: z.array(z.lazy(() => ActionItemSchema)).default([]),
+}))
+
+// Context - use generated directly (no extra frontend fields)
+export const ContextSchema = GeneratedContextSchema
+
+// InboxItem - use generated directly (already has suggestedContextName etc.)
+export const InboxItemSchema = GeneratedInboxItemSchema
+
+// ReferenceItem - use generated directly
+export const ReferenceItemSchema = GeneratedReferenceItemSchema
+
+// SomedayMaybeItem - use generated directly
+export const SomedayMaybeItemSchema = GeneratedSomedayMaybeItemSchema
+
+// Attachment schema (not in generated - define manually)
+export const AttachmentSchema = z.object({
+  id: z.string(),
+  fileName: z.string(),
+  filePath: z.string(),
+  type: z.string(),
+  mimeType: z.string().optional(),
+  fileSize: z.number().int().optional(),
+  notes: z.string().optional(),
+  createdAt: z.string(),
+})
+
+// Tag schema
+export const TagSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+  referenceCount: z.number().int().default(0),
+})
+
+// Filter schema
+export const ActionFilterSchema = z.object({
+  status: ActionItemStatusSchema.optional(),
+  contextId: z.string().optional(),
+  projectId: z.string().optional(),
+  priority: PrioritySchema.optional(),
+  energyLevel: EnergyLevelSchema.optional(),
+  maxMinutes: z.number().int().optional(),
+  showBlocked: z.boolean().optional(),
+  searchTerm: z.string().optional(),
+})
+
+// Create/Update DTOs (for mutations)
+export const CreateActionItemSchema = z.object({
+  title: z.string().min(1).max(500),
+  description: z.string().max(4000).optional(),
+  contextId: z.string().optional(),
+  projectId: z.string().optional(),
+  priority: PrioritySchema.optional(),
+  energyLevel: EnergyLevelSchema.optional(),
+  estimatedMinutes: z.number().int().min(1).max(10080).optional(),
+  startDate: z.string().optional(),
+  dueDate: z.string().optional(),
+  deadline: z.string().optional(),
+  isNextAction: z.boolean().optional(),
+})
+
+export const UpdateActionItemSchema = CreateActionItemSchema.partial().extend({
+  id: z.string(),
+  status: ActionItemStatusSchema.optional(),
+})
+
+export const CreateProjectSchema = z.object({
+  title: z.string().min(1).max(500),
+  description: z.string().max(4000).optional(),
+  desiredOutcome: z.string().max(2000).optional(),
+  priority: PrioritySchema.optional(),
+  startDate: z.string().optional(),
+  dueDate: z.string().optional(),
+  deadline: z.string().optional(),
+  initialActionTitle: z.string().max(500).optional(),
+})
+
+export const UpdateProjectSchema = CreateProjectSchema.partial().extend({
+  id: z.string(),
+  status: ProjectStatusSchema.optional(),
+})
+
+export const CreateContextSchema = z.object({
+  name: z.string().min(1).max(100),
+  displayName: z.string().max(100).optional(),
+  description: z.string().max(500).optional(),
+  icon: z.string().max(50).optional(),
+})
+
+export const UpdateContextSchema = CreateContextSchema.partial().extend({
+  id: z.string(),
+  isActive: z.boolean().optional(),
+  sortOrder: z.number().int().optional(),
+})
+
+export const CreateInboxItemSchema = z.object({
+  title: z.string().min(1).max(500),
+  description: z.string().max(4000).optional(),
+})
+
+export const CreateReferenceItemSchema = z.object({
+  title: z.string().min(1).max(500),
+  description: z.string().max(4000).optional(),
+  filePath: z.string().optional(),
+  tags: z.array(z.string()).optional(),
+})
+
+export const UpdateReferenceItemSchema = CreateReferenceItemSchema.partial().extend({
+  id: z.string(),
+})
+
+export const CreateSomedayMaybeItemSchema = z.object({
+  title: z.string().min(1).max(500),
+  description: z.string().max(4000).optional(),
+  category: z.string().optional(),
+  reviewDate: z.string().optional(),
+})
+
+export const UpdateSomedayMaybeItemSchema = CreateSomedayMaybeItemSchema.partial().extend({
+  id: z.string(),
+})
+
+// Inferred types from schemas
+export type ActionItemDto = z.infer<typeof ActionItemSchema>
+export type ProjectDto = z.infer<typeof ProjectSchema>
+export type ContextDto = z.infer<typeof ContextSchema>
+export type InboxItemDto = z.infer<typeof InboxItemSchema>
+export type ReferenceItemDto = z.infer<typeof ReferenceItemSchema>
+export type SomedayMaybeItemDto = z.infer<typeof SomedayMaybeItemSchema>
+export type AttachmentDto = z.infer<typeof AttachmentSchema>
+export type TagDto = z.infer<typeof TagSchema>
+export type TaskDependencyDto = z.infer<typeof TaskDependencySchema>
+export type ActionFilterDto = z.infer<typeof ActionFilterSchema>
+
+export type CreateActionItemDto = z.infer<typeof CreateActionItemSchema>
+export type UpdateActionItemDto = z.infer<typeof UpdateActionItemSchema>
+export type CreateProjectDto = z.infer<typeof CreateProjectSchema>
+export type UpdateProjectDto = z.infer<typeof UpdateProjectSchema>
+export type CreateContextDto = z.infer<typeof CreateContextSchema>
+export type UpdateContextDto = z.infer<typeof UpdateContextSchema>
+export type CreateInboxItemDto = z.infer<typeof CreateInboxItemSchema>
+export type CreateReferenceItemDto = z.infer<typeof CreateReferenceItemSchema>
+export type UpdateReferenceItemDto = z.infer<typeof UpdateReferenceItemSchema>
+export type CreateSomedayMaybeItemDto = z.infer<typeof CreateSomedayMaybeItemSchema>
+export type UpdateSomedayMaybeItemDto = z.infer<typeof UpdateSomedayMaybeItemSchema>

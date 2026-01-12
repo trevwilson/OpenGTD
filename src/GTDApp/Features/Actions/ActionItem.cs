@@ -22,8 +22,10 @@ public class ActionItem : BaseEntity
     [StringLength(4000)]
     public string? Description { get; set; }
 
+    [Required]
     public ActionItemStatus Status { get; set; } = ActionItemStatus.Active;
 
+    [Required]
     public Priority Priority { get; set; } = Priority.None;
 
     #region GTD-Specific Fields
@@ -32,6 +34,7 @@ public class ActionItem : BaseEntity
     /// Whether this is marked as the next action for its project.
     /// In GTD, every active project should have at least one next action.
     /// </summary>
+    [Required]
     public bool IsNextAction { get; set; }
 
     /// <summary>
@@ -122,6 +125,7 @@ public class ActionItem : BaseEntity
     /// Whether this task is blocked by incomplete prerequisites.
     /// Truly computed from loaded Prerequisites navigation property.
     /// </summary>
+    [Required]
     [NotMapped]
     public bool IsBlocked => Prerequisites?.Any(p =>
         p.PrerequisiteTask?.Status != ActionItemStatus.Completed) ?? false;

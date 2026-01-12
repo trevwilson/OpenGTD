@@ -25,8 +25,10 @@ public class Project : BaseEntity
     [StringLength(2000)]
     public string? DesiredOutcome { get; set; }
 
+    [Required]
     public ProjectStatus Status { get; set; } = ProjectStatus.Active;
 
+    [Required]
     public Priority Priority { get; set; } = Priority.None;
 
     /// <summary>
@@ -72,30 +74,35 @@ public class Project : BaseEntity
     /// <summary>
     /// Count of all action items in this project.
     /// </summary>
+    [Required]
     [NotMapped]
     public int ActionItemCount => ActionItems?.Count ?? 0;
 
     /// <summary>
     /// Count of completed action items.
     /// </summary>
+    [Required]
     [NotMapped]
     public int CompletedActionItemCount => ActionItems?.Count(a => a.Status == ActionItemStatus.Completed) ?? 0;
 
     /// <summary>
     /// Count of active action items marked as next action.
     /// </summary>
+    [Required]
     [NotMapped]
     public int NextActionCount => ActionItems?.Count(a => a.IsNextAction && a.Status == ActionItemStatus.Active) ?? 0;
 
     /// <summary>
     /// Count of active action items.
     /// </summary>
+    [Required]
     [NotMapped]
     public int ActiveActionCount => ActionItems?.Count(a => a.Status == ActionItemStatus.Active) ?? 0;
 
     /// <summary>
     /// Count of waiting action items.
     /// </summary>
+    [Required]
     [NotMapped]
     public int WaitingActionCount => ActionItems?.Count(a => a.Status == ActionItemStatus.Waiting) ?? 0;
 
@@ -103,12 +110,14 @@ public class Project : BaseEntity
     /// No designated next action - user should create or designate one.
     /// True for empty projects too (they need a next action created).
     /// </summary>
+    [Required]
     [NotMapped]
     public bool HasNoNextActions => NextActionCount == 0;
 
     /// <summary>
     /// Has actions but all are done (Completed/Cancelled) - user should evaluate if project is complete or add more work.
     /// </summary>
+    [Required]
     [NotMapped]
     public bool HasNoIncompleteActions => ActionItemCount > 0
         && (ActionItems?.All(a => a.Status is ActionItemStatus.Completed or ActionItemStatus.Cancelled) ?? true);
@@ -116,6 +125,7 @@ public class Project : BaseEntity
     /// <summary>
     /// All incomplete actions are Waiting - user should check if any are now unblocked.
     /// </summary>
+    [Required]
     [NotMapped]
     public bool HasOnlyWaitingActions
     {

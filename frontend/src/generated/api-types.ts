@@ -656,13 +656,13 @@ export interface components {
         ActionItem: components["schemas"]["BaseEntity"] & {
             title: string;
             description?: string | null;
-            status?: components["schemas"]["ActionItemStatus"];
-            priority?: components["schemas"]["Priority"];
+            status: components["schemas"]["ActionItemStatus"];
+            priority: components["schemas"]["Priority"];
             /**
              * @description Whether this is marked as the next action for its project.
              *     In GTD, every active project should have at least one next action.
              */
-            isNextAction?: boolean;
+            isNextAction: boolean;
             /**
              * @description Energy level required to complete this task.
              *     Useful for filtering: "I'm tired, show me low-energy tasks."
@@ -706,7 +706,7 @@ export interface components {
              * @description Whether this task is blocked by incomplete prerequisites.
              *     Truly computed from loaded Prerequisites navigation property.
              */
-            isBlocked?: boolean;
+            isBlocked: boolean;
             /** @description If status is Waiting, who/what are we waiting for? */
             waitingFor?: string | null;
             /**
@@ -729,9 +729,9 @@ export interface components {
         /** @description Base class for all entities providing common properties. */
         BaseEntity: {
             /** Format: guid */
-            id?: string;
+            id: string;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
             modifiedAt?: string | null;
             /**
@@ -751,8 +751,8 @@ export interface components {
             description?: string | null;
             /** @description GTD concept: What does "done" look like for this project? */
             desiredOutcome?: string | null;
-            status?: components["schemas"]["ProjectStatus"];
-            priority?: components["schemas"]["Priority"];
+            status: components["schemas"]["ProjectStatus"];
+            priority: components["schemas"]["Priority"];
             /**
              * Format: date-time
              * @description When work on this project should begin.
@@ -779,36 +779,36 @@ export interface components {
              * Format: int32
              * @description Count of all action items in this project.
              */
-            actionItemCount?: number;
+            actionItemCount: number;
             /**
              * Format: int32
              * @description Count of completed action items.
              */
-            completedActionItemCount?: number;
+            completedActionItemCount: number;
             /**
              * Format: int32
              * @description Count of active action items marked as next action.
              */
-            nextActionCount?: number;
+            nextActionCount: number;
             /**
              * Format: int32
              * @description Count of active action items.
              */
-            activeActionCount?: number;
+            activeActionCount: number;
             /**
              * Format: int32
              * @description Count of waiting action items.
              */
-            waitingActionCount?: number;
+            waitingActionCount: number;
             /**
              * @description No designated next action - user should create or designate one.
              *     True for empty projects too (they need a next action created).
              */
-            hasNoNextActions?: boolean;
+            hasNoNextActions: boolean;
             /** @description Has actions but all are done (Completed/Cancelled) - user should evaluate if project is complete or add more work. */
-            hasNoIncompleteActions?: boolean;
+            hasNoIncompleteActions: boolean;
             /** @description All incomplete actions are Waiting - user should check if any are now unblocked. */
-            hasOnlyWaitingActions?: boolean;
+            hasOnlyWaitingActions: boolean;
         };
         Context: components["schemas"]["BaseEntity"] & {
             /** @description Internal name (e.g., "computer"). */
@@ -825,24 +825,24 @@ export interface components {
              */
             sortOrder?: number | null;
             /** @description Whether this context is currently active/visible. */
-            isActive?: boolean;
+            isActive: boolean;
             /**
              * Format: int32
              * @description Count of active (non-completed) actions using this context.
              *     Computed at query time, not persisted.
              */
-            activeActionCount?: number;
+            activeActionCount: number;
         };
         InboxItem: components["schemas"]["BaseEntity"] & {
             title: string;
             description?: string | null;
             /** @description Type of inbox item based on its source. */
-            type?: components["schemas"]["InboxItemType"];
+            type: components["schemas"]["InboxItemType"];
             /**
              * Format: date-time
              * @description When the item was originally captured.
              */
-            capturedAt?: string;
+            capturedAt: string;
             /** @description Path to source file or URL (for FileReference and Link types). */
             sourcePath?: string | null;
             /** @description External system identifier (e.g., email Message-ID for future IMAP integration). */
@@ -885,7 +885,7 @@ export interface components {
              * Format: int32
              * @description Count of attachments. Computed from Attachments collection.
              */
-            attachmentCount?: number;
+            attachmentCount: number;
         };
         /**
          * @description Type of inbox item based on its source.

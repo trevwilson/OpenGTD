@@ -24,11 +24,13 @@ public class InboxItem : BaseEntity
     /// <summary>
     /// Type of inbox item based on its source.
     /// </summary>
+    [Required]
     public InboxItemType Type { get; set; } = InboxItemType.Note;
 
     /// <summary>
     /// When the item was originally captured.
     /// </summary>
+    [Required]
     public DateTime CapturedAt { get; set; }
 
     #region Source Reference
@@ -111,6 +113,7 @@ public class InboxItem : BaseEntity
     /// <summary>
     /// Count of attachments. Computed from Attachments collection.
     /// </summary>
+    [Required]
     [NotMapped]
     public int AttachmentCount { get; set; }
 

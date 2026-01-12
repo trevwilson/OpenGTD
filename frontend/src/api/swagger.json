@@ -1164,7 +1164,11 @@
             "description": "An actionable task in the GTD system.\nNamed \"ActionItem\" to avoid conflict with System.Threading.Task.",
             "additionalProperties": false,
             "required": [
-              "title"
+              "title",
+              "status",
+              "priority",
+              "isNextAction",
+              "isBlocked"
             ],
             "properties": {
               "title": {
@@ -1298,14 +1302,20 @@
         "description": "Base class for all entities providing common properties.",
         "x-abstract": true,
         "additionalProperties": false,
+        "required": [
+          "id",
+          "createdAt"
+        ],
         "properties": {
           "id": {
             "type": "string",
-            "format": "guid"
+            "format": "guid",
+            "minLength": 1
           },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "minLength": 1
           },
           "modifiedAt": {
             "type": "string",
@@ -1346,7 +1356,17 @@
             "description": "GTD Project - any desired outcome requiring more than one action step.",
             "additionalProperties": false,
             "required": [
-              "title"
+              "title",
+              "status",
+              "priority",
+              "actionItemCount",
+              "completedActionItemCount",
+              "nextActionCount",
+              "activeActionCount",
+              "waitingActionCount",
+              "hasNoNextActions",
+              "hasNoIncompleteActions",
+              "hasOnlyWaitingActions"
             ],
             "properties": {
               "title": {
@@ -1453,7 +1473,9 @@
             "additionalProperties": false,
             "required": [
               "name",
-              "displayName"
+              "displayName",
+              "isActive",
+              "activeActionCount"
             ],
             "properties": {
               "name": {
@@ -1511,7 +1533,10 @@
             "description": "An item captured to the inbox that needs to be processed.\nIn GTD, everything goes to the inbox first before being organized.",
             "additionalProperties": false,
             "required": [
-              "title"
+              "title",
+              "type",
+              "capturedAt",
+              "attachmentCount"
             ],
             "properties": {
               "title": {
@@ -1536,7 +1561,8 @@
               "capturedAt": {
                 "type": "string",
                 "description": "When the item was originally captured.",
-                "format": "date-time"
+                "format": "date-time",
+                "minLength": 1
               },
               "sourcePath": {
                 "type": "string",
