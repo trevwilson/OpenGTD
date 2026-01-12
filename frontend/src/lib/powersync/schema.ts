@@ -1,104 +1,137 @@
-import { column, Schema, Table } from '@powersync/web'
-import { AttachmentTable } from '@powersync/attachments'
+/**
+ * AUTO-GENERATED PowerSync Schema - DO NOT EDIT
+ *
+ * Generated from Zod schemas via: npm run powersync:generate
+ * Source: src/generated/zod-schemas.ts
+ *
+ * Type flow: C# Entities → OpenAPI → Zod Schemas → This file
+ *
+ * To regenerate: npm run openapi:sync
+ */
 
-// Define tables matching our C# entities
-// Note: 'id' is implicit - PowerSync adds it automatically as primary key
+import { column, Schema, Table } from '@powersync/web';
+import { AttachmentTable } from '@powersync/attachments';
 
-
-const actions = new Table({
+const ActionItems = new Table({
+  createdAt: column.text,
+  modifiedAt: column.text,
   title: column.text,
   description: column.text,
-  status: column.integer, // ActionItemStatus enum
-  priority: column.integer, // Priority enum
-  contextId: column.text,
-  projectId: column.text,
+  status: column.integer,
+  priority: column.integer,
+  isNextAction: column.integer,
   energyLevel: column.integer,
   estimatedMinutes: column.integer,
-  startDate: column.text, // ISO date string
+  startDate: column.text,
   dueDate: column.text,
   deadline: column.text,
-  isNextAction: column.integer, // boolean as 0/1
   completedAt: column.text,
-  createdAt: column.text,
-  updatedAt: column.text,
-})
+  contextId: column.text,
+  projectId: column.text,
+  source_sourcePath: column.text,
+  source_externalId: column.text,
+  source_externalSource: column.text,
+  waitingFor: column.text,
+  waitingStartedAt: column.text,
+});
 
-const projects = new Table({
+const Projects = new Table({
+  createdAt: column.text,
+  modifiedAt: column.text,
   title: column.text,
   description: column.text,
   desiredOutcome: column.text,
-  status: column.integer, // ProjectStatus enum
+  status: column.integer,
   priority: column.integer,
   startDate: column.text,
   dueDate: column.text,
   deadline: column.text,
   completedAt: column.text,
-  createdAt: column.text,
-  updatedAt: column.text,
-})
+  source_sourcePath: column.text,
+  source_externalId: column.text,
+  source_externalSource: column.text,
+});
 
-const contexts = new Table({
+const Contexts = new Table({
+  createdAt: column.text,
+  modifiedAt: column.text,
   name: column.text,
   displayName: column.text,
   description: column.text,
   icon: column.text,
-  isActive: column.integer, // boolean as 0/1
   sortOrder: column.integer,
-  createdAt: column.text,
-  updatedAt: column.text,
-})
+  isActive: column.integer,
+});
 
-const inboxItems = new Table({
+const InboxItems = new Table({
+  createdAt: column.text,
+  modifiedAt: column.text,
   title: column.text,
   description: column.text,
-  type: column.text,
-  sourcePath: column.text,
+  type: column.integer,
   capturedAt: column.text,
-  createdAt: column.text,
-  updatedAt: column.text,
-})
+  sourcePath: column.text,
+  externalId: column.text,
+  externalSource: column.text,
+  rawTitle: column.text,
+  suggestedContextId: column.text,
+  suggestedProjectId: column.text,
+  pendingProjectName: column.text,
+  suggestedPriority: column.integer,
+  suggestedTimeMinutes: column.integer,
+  suggestedDueDate: column.text,
+  suggestedDestination: column.integer,
+});
 
-const referenceItems = new Table({
+const ReferenceItems = new Table({
+  createdAt: column.text,
+  modifiedAt: column.text,
   title: column.text,
   description: column.text,
   filePath: column.text,
-  createdAt: column.text,
-  updatedAt: column.text,
-})
+  source_sourcePath: column.text,
+  source_externalId: column.text,
+  source_externalSource: column.text,
+});
 
-const somedayMaybeItems = new Table({
+const SomedayMaybeItems = new Table({
+  createdAt: column.text,
+  modifiedAt: column.text,
   title: column.text,
   description: column.text,
-  category: column.text,
+  source_sourcePath: column.text,
+  source_externalId: column.text,
+  source_externalSource: column.text,
   reviewDate: column.text,
-  createdAt: column.text,
-  updatedAt: column.text,
-})
+  category: column.text,
+});
 
-const tags = new Table({
+const Tags = new Table({
+  createdAt: column.text,
+  modifiedAt: column.text,
   name: column.text,
   description: column.text,
-  createdAt: column.text,
-  updatedAt: column.text,
-})
+});
 
-const referenceTags = new Table({
+const ReferenceTags = new Table({
   referenceItemId: column.text,
   tagId: column.text,
-})
+});
 
-const taskDependencies = new Table({
+const TaskDependencies = new Table({
   dependentTaskId: column.text,
   prerequisiteTaskId: column.text,
   createdAt: column.text,
-})
+});
 
-const attachments = new Table({
+const Attachments = new Table({
+  createdAt: column.text,
+  modifiedAt: column.text,
   fileName: column.text,
   filePath: column.text,
-  type: column.integer, // AttachmentType enum
+  type: column.integer,
   mimeType: column.text,
-  fileSize: column.integer, // long stored as integer (SQLite limitation)
+  fileSize: column.integer,
   notes: column.text,
   externalId: column.text,
   actionItemId: column.text,
@@ -106,28 +139,26 @@ const attachments = new Table({
   inboxItemId: column.text,
   referenceItemId: column.text,
   somedayMaybeItemId: column.text,
-  createdAt: column.text,
-  updatedAt: column.text,
-})
+});
 
 // Local-only table for tracking attachment upload/download state
-// This is NOT synced to backend - it's managed by @powersync/attachments
-const attachmentQueue = new AttachmentTable({ name: 'attachment_queue' })
+// This is NOT synced to backend - managed by @powersync/attachments
+const attachmentQueue = new AttachmentTable({ name: 'attachment_queue' });
 
 // Table names must match PostgreSQL table names for PowerSync sync rules
 export const AppSchema = new Schema({
-  ActionItems: actions,
-  Projects: projects,
-  Contexts: contexts,
-  InboxItems: inboxItems,
-  ReferenceItems: referenceItems,
-  SomedayMaybeItems: somedayMaybeItems,
-  Tags: tags,
-  ReferenceTags: referenceTags,
-  TaskDependencies: taskDependencies,
-  Attachments: attachments,
+  ActionItems,
+  Projects,
+  Contexts,
+  InboxItems,
+  ReferenceItems,
+  SomedayMaybeItems,
+  Tags,
+  ReferenceTags,
+  TaskDependencies,
+  Attachments,
   // Local-only tables (not synced)
   attachment_queue: attachmentQueue,
-})
+});
 
-export type Database = (typeof AppSchema)['types']
+export type Database = (typeof AppSchema)['types'];

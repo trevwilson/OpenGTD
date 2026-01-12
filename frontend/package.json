@@ -19,7 +19,8 @@
     "test:coverage": "vitest run --coverage",
     "openapi:export": "curl -s http://localhost:5272/swagger/v1/swagger.json -o src/api/swagger.json && echo 'OpenAPI spec exported to src/api/swagger.json'",
     "openapi:generate": "node scripts/generate-zod-schemas.js",
-    "openapi:sync": "npm run openapi:export && npm run openapi:generate"
+    "openapi:sync": "npm run openapi:export && npm run openapi:generate && npm run powersync:generate",
+    "powersync:generate": "npx tsx scripts/generate-powersync-schema.js"
   },
   "dependencies": {
     "@powersync/attachments": "^2.4.1",
@@ -56,6 +57,7 @@
     "globals": "^16.5.0",
     "jsdom": "^27.4.0",
     "openapi-zod-client": "^1.18.3",
+    "tsx": "^4.21.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "^7.3.1",
