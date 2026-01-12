@@ -17,34 +17,43 @@ storage:
 port: 8080
 
 # Sync rules define what data gets synced to clients
-# Using global bucket for single-user app (all data syncs to all clients)
+# These must match the PowerSync schema generated from Zod schemas
+# Type flow: C# Entities → OpenAPI → Zod Schemas → PowerSync Schema → Sync Rules
 sync_rules:
   content: |
     bucket_definitions:
       global:
         data:
-          # Core GTD entities - alias PascalCase to camelCase for JS
+          # ActionItems - matches generated schema from Zod
           - SELECT
               "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
               "Title" as title,
               "Description" as description,
               "Status" as status,
               "Priority" as priority,
-              "ContextId" as "contextId",
-              "ProjectId" as "projectId",
+              "IsNextAction" as "isNextAction",
               "EnergyLevel" as "energyLevel",
               "EstimatedMinutes" as "estimatedMinutes",
               "StartDate" as "startDate",
               "DueDate" as "dueDate",
               "Deadline" as deadline,
-              "IsNextAction" as "isNextAction",
               "CompletedAt" as "completedAt",
-              "CreatedAt" as "createdAt",
-              "ModifiedAt" as "updatedAt"
+              "ContextId" as "contextId",
+              "ProjectId" as "projectId",
+              "Source_SourcePath" as "source_sourcePath",
+              "Source_ExternalId" as "source_externalId",
+              "Source_ExternalSource" as "source_externalSource",
+              "WaitingFor" as "waitingFor",
+              "WaitingStartedAt" as "waitingStartedAt"
             FROM "ActionItems"
 
+          # Projects - matches generated schema from Zod
           - SELECT
               "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
               "Title" as title,
               "Description" as description,
               "DesiredOutcome" as "desiredOutcome",
@@ -54,67 +63,90 @@ sync_rules:
               "DueDate" as "dueDate",
               "Deadline" as deadline,
               "CompletedAt" as "completedAt",
-              "CreatedAt" as "createdAt",
-              "ModifiedAt" as "updatedAt"
+              "Source_SourcePath" as "source_sourcePath",
+              "Source_ExternalId" as "source_externalId",
+              "Source_ExternalSource" as "source_externalSource"
             FROM "Projects"
 
+          # Contexts - matches generated schema from Zod
           - SELECT
               "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
               "Name" as name,
               "DisplayName" as "displayName",
               "Description" as description,
               "Icon" as icon,
-              "IsActive" as "isActive",
               "SortOrder" as "sortOrder",
-              "CreatedAt" as "createdAt",
-              "ModifiedAt" as "updatedAt"
+              "IsActive" as "isActive"
             FROM "Contexts"
 
+          # InboxItems - matches generated schema from Zod
           - SELECT
               "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
               "Title" as title,
               "Description" as description,
               "Type" as type,
-              "SourcePath" as "sourcePath",
               "CapturedAt" as "capturedAt",
-              "CreatedAt" as "createdAt",
-              "ModifiedAt" as "updatedAt"
+              "SourcePath" as "sourcePath",
+              "ExternalId" as "externalId",
+              "ExternalSource" as "externalSource",
+              "RawTitle" as "rawTitle",
+              "SuggestedContextId" as "suggestedContextId",
+              "SuggestedProjectId" as "suggestedProjectId",
+              "PendingProjectName" as "pendingProjectName",
+              "SuggestedPriority" as "suggestedPriority",
+              "SuggestedTimeMinutes" as "suggestedTimeMinutes",
+              "SuggestedDueDate" as "suggestedDueDate",
+              "SuggestedDestination" as "suggestedDestination"
             FROM "InboxItems"
 
+          # ReferenceItems - matches generated schema from Zod
           - SELECT
               "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
               "Title" as title,
               "Description" as description,
               "FilePath" as "filePath",
-              "CreatedAt" as "createdAt",
-              "ModifiedAt" as "updatedAt"
+              "Source_SourcePath" as "source_sourcePath",
+              "Source_ExternalId" as "source_externalId",
+              "Source_ExternalSource" as "source_externalSource"
             FROM "ReferenceItems"
 
+          # SomedayMaybeItems - matches generated schema from Zod
           - SELECT
               "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
               "Title" as title,
               "Description" as description,
-              "Category" as category,
+              "Source_SourcePath" as "source_sourcePath",
+              "Source_ExternalId" as "source_externalId",
+              "Source_ExternalSource" as "source_externalSource",
               "ReviewDate" as "reviewDate",
-              "CreatedAt" as "createdAt",
-              "ModifiedAt" as "updatedAt"
+              "Category" as category
             FROM "SomedayMaybeItems"
 
-          # Supporting entities
+          # Tags - matches generated schema from Zod
           - SELECT
               "Id" as id,
-              "Name" as name,
-              "Description" as description,
               "CreatedAt" as "createdAt",
-              "ModifiedAt" as "updatedAt"
+              "ModifiedAt" as "modifiedAt",
+              "Name" as name,
+              "Description" as description
             FROM "Tags"
 
+          # ReferenceTags - matches generated schema from Zod
           - SELECT
               "Id" as id,
               "ReferenceItemId" as "referenceItemId",
               "TagId" as "tagId"
             FROM "ReferenceTags"
 
+          # TaskDependencies - matches generated schema from Zod
           - SELECT
               "Id" as id,
               "DependentTaskId" as "dependentTaskId",
@@ -122,8 +154,11 @@ sync_rules:
               "CreatedAt" as "createdAt"
             FROM "TaskDependencies"
 
+          # Attachments - matches generated schema from Zod
           - SELECT
               "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
               "FileName" as "fileName",
               "FilePath" as "filePath",
               "Type" as type,
@@ -135,9 +170,7 @@ sync_rules:
               "ProjectId" as "projectId",
               "InboxItemId" as "inboxItemId",
               "ReferenceItemId" as "referenceItemId",
-              "SomedayMaybeItemId" as "somedayMaybeItemId",
-              "CreatedAt" as "createdAt",
-              "ModifiedAt" as "updatedAt"
+              "SomedayMaybeItemId" as "somedayMaybeItemId"
             FROM "Attachments"
 
 # Client authentication settings

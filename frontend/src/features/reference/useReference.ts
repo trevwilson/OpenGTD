@@ -8,7 +8,7 @@ interface ReferenceItemRow {
   description: string | null
   filePath: string | null
   createdAt: string | null
-  updatedAt: string | null
+  modifiedAt: string | null
 }
 
 interface TagRow {
@@ -71,7 +71,7 @@ export function useReferenceItems(searchTerm?: string, tag?: string) {
     filePath: row.filePath ?? undefined,
     tags: tagsByItem.get(row.id) ?? [],
     createdAt: row.createdAt ?? new Date().toISOString(),
-    modifiedAt: row.updatedAt ?? undefined,
+    modifiedAt: row.modifiedAt ?? undefined,
   }))
 
   return {
@@ -106,7 +106,7 @@ export function useReferenceItem(id: string) {
         filePath: itemData[0].filePath ?? undefined,
         tags: (tagsData ?? []).map((t) => t.tagName),
         createdAt: itemData[0].createdAt ?? new Date().toISOString(),
-        modifiedAt: itemData[0].updatedAt ?? undefined,
+        modifiedAt: itemData[0].modifiedAt ?? undefined,
       }
     : null
 
@@ -157,7 +157,7 @@ export function useCreateReferenceItem() {
       const id = crypto.randomUUID()
       const now = new Date().toISOString()
       await db.execute(
-        `INSERT INTO ReferenceItems (id, title, description, filePath, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO ReferenceItems (id, title, description, filePath, createdAt, modifiedAt) VALUES (?, ?, ?, ?, ?, ?)`,
         [id, dto.title, dto.description ?? null, dto.filePath ?? null, now, now]
       )
       return { id }
@@ -182,7 +182,7 @@ export function useUpdateReferenceItem() {
     try {
       const now = new Date().toISOString()
       await db.execute(
-        `UPDATE ReferenceItems SET title = ?, description = ?, filePath = ?, updatedAt = ? WHERE id = ?`,
+        `UPDATE ReferenceItems SET title = ?, description = ?, filePath = ?, modifiedAt = ? WHERE id = ?`,
         [dto.title ?? '', dto.description ?? null, dto.filePath ?? null, now, dto.id]
       )
       return { id: dto.id }

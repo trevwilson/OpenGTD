@@ -144,10 +144,10 @@ export class BackendConnector implements PowerSyncBackendConnector {
     }
 
     // Date fields that need ISO 8601 formatting
-    const dateFields = ['createdAt', 'updatedAt', 'completedAt', 'startDate', 'dueDate', 'deadline', 'capturedAt', 'reviewDate']
+    const dateFields = ['createdAt', 'modifiedAt', 'completedAt', 'startDate', 'dueDate', 'deadline', 'capturedAt', 'reviewDate']
 
     // Fields to exclude (computed fields, not part of the input DTO)
-    const excludeFields = ['updatedAt']
+    const excludeFields = ['modifiedAt']
 
     const transformed: Record<string, unknown> = {}
     const tableBooleanFields = booleanFields[table] || []

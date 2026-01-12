@@ -102,7 +102,7 @@ export class AttachmentQueue extends AbstractAttachmentQueue {
 
     // Create attachment record in PowerSync (this triggers sync to backend)
     await this.powersync.execute(
-      `INSERT INTO Attachments (id, fileName, filePath, type, mimeType, fileSize, inboxItemId, actionItemId, projectId, referenceItemId, somedayMaybeItemId, createdAt, updatedAt)
+      `INSERT INTO Attachments (id, fileName, filePath, type, mimeType, fileSize, inboxItemId, actionItemId, projectId, referenceItemId, somedayMaybeItemId, createdAt, modifiedAt)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         attachmentId,

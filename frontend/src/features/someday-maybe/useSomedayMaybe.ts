@@ -9,7 +9,7 @@ interface SomedayMaybeRow {
   category: string | null
   reviewDate: string | null
   createdAt: string | null
-  updatedAt: string | null
+  modifiedAt: string | null
 }
 
 function mapRowToDto(row: SomedayMaybeRow): SomedayMaybeItem {
@@ -20,7 +20,7 @@ function mapRowToDto(row: SomedayMaybeRow): SomedayMaybeItem {
     category: row.category ?? undefined,
     reviewDate: row.reviewDate ?? undefined,
     createdAt: row.createdAt ?? new Date().toISOString(),
-    modifiedAt: row.updatedAt ?? undefined,
+    modifiedAt: row.modifiedAt ?? undefined,
   }
 }
 
@@ -122,7 +122,7 @@ export function useCreateSomedayMaybeItem() {
       const id = crypto.randomUUID()
       const now = new Date().toISOString()
       await db.execute(
-        `INSERT INTO SomedayMaybeItems (id, title, description, category, reviewDate, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO SomedayMaybeItems (id, title, description, category, reviewDate, createdAt, modifiedAt) VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [id, dto.title, dto.description ?? null, dto.category ?? null, dto.reviewDate ?? null, now, now]
       )
       return { id }
@@ -147,7 +147,7 @@ export function useUpdateSomedayMaybeItem() {
     try {
       const now = new Date().toISOString()
       await db.execute(
-        `UPDATE SomedayMaybeItems SET title = ?, description = ?, category = ?, reviewDate = ?, updatedAt = ? WHERE id = ?`,
+        `UPDATE SomedayMaybeItems SET title = ?, description = ?, category = ?, reviewDate = ?, modifiedAt = ? WHERE id = ?`,
         [dto.title, dto.description ?? null, dto.category ?? null, dto.reviewDate ?? null, now, dto.id]
       )
       return { id: dto.id }
