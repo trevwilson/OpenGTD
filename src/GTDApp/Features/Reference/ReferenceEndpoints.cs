@@ -31,13 +31,13 @@ public static class ReferenceEndpoints
             return item is null ? Results.NotFound() : Results.Ok(item);
         });
 
-        reference.MapPost("/", async ([FromBody] UpdateReferenceItemDto dto, IReferenceService service) =>
+        reference.MapPost("/", async ([FromBody] ReferenceItem dto, IReferenceService service) =>
         {
             var item = await service.CreateAsync(dto);
             return Results.Created($"/api/reference/{item.Id}", item);
         });
 
-        reference.MapPut("/{id:guid}", async (Guid id, [FromBody] UpdateReferenceItemDto dto, IReferenceService service) =>
+        reference.MapPut("/{id:guid}", async (Guid id, [FromBody] ReferenceItem dto, IReferenceService service) =>
         {
             var item = await service.UpdateAsync(id, dto);
             return Results.Ok(item);

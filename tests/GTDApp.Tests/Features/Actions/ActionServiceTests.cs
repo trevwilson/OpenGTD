@@ -14,14 +14,14 @@ namespace GTDApp.Tests.Features.Actions;
 /// </summary>
 public class ActionServiceTests : ServiceTestBase
 {
-    private IValidator<ActionItemDto> _validator = null!;
+    private IValidator<ActionItem> _validator = null!;
     private Mock<ILogger<ActionService>> _loggerMock = null!;
     private ActionService _service = null!;
 
     [Before(Test)]
     public void SetUpMocks()
     {
-        _validator = new ActionItemDtoValidator();
+        _validator = new ActionItemValidator();
         _loggerMock = new Mock<ILogger<ActionService>>();
         _service = new ActionService(Context, _validator, _loggerMock.Object);
     }
@@ -243,8 +243,8 @@ public class ActionServiceTests : ServiceTestBase
 
         // Assert
         result.Should().HaveCount(1);
-        result[0].ContextName.Should().Be("action_incl_ctx");
-        result[0].ProjectTitle.Should().Be("Test Project");
+        result[0].ContextId.Should().Be(context.Id);
+        result[0].ProjectId.Should().Be(project.Id);
     }
 
     [Test]
@@ -393,7 +393,7 @@ public class ActionServiceTests : ServiceTestBase
         Context.ActionItems.Add(action);
         await Context.SaveChangesAsync();
 
-        var updateDto = new ActionItemDto
+        var updateDto = new ActionItem
         {
             Id = action.Id,
             Title = "Updated Title",
@@ -423,7 +423,7 @@ public class ActionServiceTests : ServiceTestBase
     public async Task UpdateAsync_ThrowsWhenActionNotFound()
     {
         // Arrange
-        var updateDto = new ActionItemDto { Id = Guid.NewGuid(), Title = "Test" };
+        var updateDto = new ActionItem { Id = Guid.NewGuid(), Title = "Test" };
 
         // Act
         var act = async () => await _service.UpdateAsync(Guid.NewGuid(), updateDto);
@@ -505,7 +505,7 @@ public class ActionServiceTests : ServiceTestBase
         Context.Contexts.Add(context);
         await Context.SaveChangesAsync();
 
-        var createDto = new ActionItemDto
+        var createDto = new ActionItem
         {
             Title = "New Action",
             Description = "Action Description",
@@ -562,8 +562,8 @@ public class ActionServiceTests : ServiceTestBase
         // Assert
         result.Should().NotBeNull();
         result!.Prerequisites.Should().HaveCount(1);
-        result.Prerequisites[0].PrerequisiteTaskId.Should().Be(prerequisite.Id);
-        result.Prerequisites[0].PrerequisiteTaskTitle.Should().Be("Prerequisite Task");
+        result.Prerequisites.First().PrerequisiteTaskId.Should().Be(prerequisite.Id);
+        result.Prerequisites.First().PrerequisiteTask.Title.Should().Be("Prerequisite Task");
     }
 
     [Test]
@@ -636,8 +636,6 @@ public class ActionServiceTests : ServiceTestBase
         result.Should().NotBeNull();
         result.DependentTaskId.Should().Be(dependent.Id);
         result.PrerequisiteTaskId.Should().Be(prerequisite.Id);
-        result.DependentTaskTitle.Should().Be("Dependent");
-        result.PrerequisiteTaskTitle.Should().Be("Prerequisite");
 
         // Use a fresh context to verify database state
         var assertContext = Context;

@@ -31,15 +31,15 @@ public static class ProjectEndpoints
             return project is null ? Results.NotFound() : Results.Ok(project);
         });
 
-        projects.MapPost("/", async ([FromBody] CreateProjectDto dto, IProjectService service) =>
+        projects.MapPost("/", async ([FromBody] Project input, IProjectService service) =>
         {
-            var project = await service.CreateAsync(dto);
+            var project = await service.CreateAsync(input);
             return Results.Created($"/api/projects/{project.Id}", project);
         });
 
-        projects.MapPut("/{id:guid}", async (Guid id, [FromBody] UpdateProjectDto dto, IProjectService service) =>
+        projects.MapPut("/{id:guid}", async (Guid id, [FromBody] Project input, IProjectService service) =>
         {
-            var project = await service.UpdateAsync(id, dto);
+            var project = await service.UpdateAsync(id, input);
             return Results.Ok(project);
         });
 

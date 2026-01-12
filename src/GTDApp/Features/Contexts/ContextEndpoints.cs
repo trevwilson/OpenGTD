@@ -31,15 +31,15 @@ public static class ContextEndpoints
             return context is null ? Results.NotFound() : Results.Ok(context);
         });
 
-        contexts.MapPost("/", async ([FromBody] CreateContextDto dto, IContextService service) =>
+        contexts.MapPost("/", async ([FromBody] Context input, IContextService service) =>
         {
-            var context = await service.CreateAsync(dto);
+            var context = await service.CreateAsync(input);
             return Results.Created($"/api/contexts/{context.Id}", context);
         });
 
-        contexts.MapPut("/{id:guid}", async (Guid id, [FromBody] UpdateContextDto dto, IContextService service) =>
+        contexts.MapPut("/{id:guid}", async (Guid id, [FromBody] Context input, IContextService service) =>
         {
-            var context = await service.UpdateAsync(id, dto);
+            var context = await service.UpdateAsync(id, input);
             return Results.Ok(context);
         });
 

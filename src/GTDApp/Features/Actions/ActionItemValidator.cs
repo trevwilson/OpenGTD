@@ -3,11 +3,11 @@ using FluentValidation;
 namespace GTDApp.Features.Actions;
 
 /// <summary>
-/// Validates ActionItemDto for business rules and data constraints.
+/// Validates ActionItem for business rules and data constraints.
 /// </summary>
-public class ActionItemDtoValidator : AbstractValidator<ActionItemDto>
+public class ActionItemValidator : AbstractValidator<ActionItem>
 {
-    public ActionItemDtoValidator()
+    public ActionItemValidator()
     {
         // Required fields
         RuleFor(x => x.Title)

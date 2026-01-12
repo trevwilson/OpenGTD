@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 using GTDApp.Features.Actions;
 using GTDApp.Features.Attachments;
 using GTDApp.Shared;
@@ -43,9 +45,81 @@ public class Project : BaseEntity
     /// Source tracking metadata copied from the inbox item.
     /// Preserved even if the original inbox item is cleaned up.
     /// </summary>
+    [JsonIgnore]
     public SourceMetadata Source { get; set; } = new();
 
+    /// <summary>
+    /// Used on create to optionally create an initial action for the project.
+    /// Not persisted to database.
+    /// </summary>
+    [NotMapped]
+    public string? InitialActionTitle { get; set; }
+
     // Navigation properties
+    [JsonIgnore]
     public ICollection<ActionItem> ActionItems { get; set; } = new List<ActionItem>();
+
+    [JsonIgnore]
     public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
+
+    #region Computed Properties (not persisted, require ActionItems to be loaded)
+
+    /// <summary>
+    /// Count of all action items in this project.
+    /// </summary>
+    [NotMapped]
+    public int ActionItemCount => ActionItems?.Count ?? 0;
+
+    /// <summary>
+    /// Count of completed action items.
+    /// </summary>
+    [NotMapped]
+    public int CompletedActionItemCount => ActionItems?.Count(a => a.Status == ActionItemStatus.Completed) ?? 0;
+
+    /// <summary>
+    /// Count of active action items marked as next action.
+    /// </summary>
+    [NotMapped]
+    public int NextActionCount => ActionItems?.Count(a => a.IsNextAction && a.Status == ActionItemStatus.Active) ?? 0;
+
+    /// <summary>
+    /// Count of active action items.
+    /// </summary>
+    [NotMapped]
+    public int ActiveActionCount => ActionItems?.Count(a => a.Status == ActionItemStatus.Active) ?? 0;
+
+    /// <summary>
+    /// Count of waiting action items.
+    /// </summary>
+    [NotMapped]
+    public int WaitingActionCount => ActionItems?.Count(a => a.Status == ActionItemStatus.Waiting) ?? 0;
+
+    /// <summary>
+    /// No designated next action - user should create or designate one.
+    /// True for empty projects too (they need a next action created).
+    /// </summary>
+    [NotMapped]
+    public bool HasNoNextActions => NextActionCount == 0;
+
+    /// <summary>
+    /// Has actions but all are done (Completed/Cancelled) - user should evaluate if project is complete or add more work.
+    /// </summary>
+    [NotMapped]
+    public bool HasNoIncompleteActions => ActionItemCount > 0
+        && (ActionItems?.All(a => a.Status is ActionItemStatus.Completed or ActionItemStatus.Cancelled) ?? true);
+
+    /// <summary>
+    /// All incomplete actions are Waiting - user should check if any are now unblocked.
+    /// </summary>
+    [NotMapped]
+    public bool HasOnlyWaitingActions
+    {
+        get
+        {
+            var incomplete = ActionItems?.Where(a => a.Status is not ActionItemStatus.Completed and not ActionItemStatus.Cancelled).ToList();
+            return incomplete?.Count > 0 && incomplete.All(a => a.Status == ActionItemStatus.Waiting);
+        }
+    }
+
+    #endregion
 }

@@ -16,18 +16,17 @@ public class ProjectService : IProjectService
         _logger = logger;
     }
 
-    public async Task<List<ProjectDto>> GetActiveProjectsAsync()
+    public async Task<List<Project>> GetActiveProjectsAsync()
     {
         return await GetAllProjectsAsync(ProjectStatus.Active);
     }
 
-    public async Task<List<ProjectDto>> GetAllProjectsAsync(ProjectStatus? status = null)
+    public async Task<List<Project>> GetAllProjectsAsync(ProjectStatus? status = null)
     {
         _logger.LogInformation("Getting all projects with status filter: {Status}", status);
 
         var query = _context.Projects
             .Include(p => p.ActionItems)
-                .ThenInclude(a => a.Context)
             .AsQueryable();
 
         if (status.HasValue)
@@ -41,35 +40,30 @@ public class ProjectService : IProjectService
             .ThenBy(p => p.CreatedAt)
             .ToListAsync();
 
-        var result = projects.Select(p => MapToDto(p)).ToList();
-
-        _logger.LogInformation("Found {Count} projects", result.Count);
-        return result;
+        _logger.LogInformation("Found {Count} projects", projects.Count);
+        return projects;
     }
 
-    public async Task<ProjectDto?> GetByIdAsync(Guid id)
+    public async Task<Project?> GetByIdAsync(Guid id)
     {
-        var project = await _context.Projects
+        return await _context.Projects
             .Include(p => p.ActionItems)
-                .ThenInclude(a => a.Context)
             .FirstOrDefaultAsync(p => p.Id == id);
-
-        return project == null ? null : MapToDto(project);
     }
 
-    public async Task<ProjectDto> CreateAsync(CreateProjectDto dto)
+    public async Task<Project> CreateAsync(Project input)
     {
-        _logger.LogInformation("Creating new project: {Title}", dto.Title);
+        _logger.LogInformation("Creating new project: {Title}", input.Title);
 
         var project = new Project
         {
-            Title = dto.Title,
-            Description = dto.Description,
-            DesiredOutcome = dto.DesiredOutcome,
-            Priority = dto.Priority,
-            StartDate = dto.StartDate,
-            DueDate = dto.DueDate,
-            Deadline = dto.Deadline,
+            Title = input.Title,
+            Description = input.Description,
+            DesiredOutcome = input.DesiredOutcome,
+            Priority = input.Priority,
+            StartDate = input.StartDate,
+            DueDate = input.DueDate,
+            Deadline = input.Deadline,
             Status = ProjectStatus.Active,
             CreatedAt = DateTime.UtcNow
         };
@@ -78,15 +72,15 @@ public class ProjectService : IProjectService
         await _context.SaveChangesAsync();
 
         // Create initial action if provided
-        if (!string.IsNullOrWhiteSpace(dto.InitialActionTitle))
+        if (!string.IsNullOrWhiteSpace(input.InitialActionTitle))
         {
             var initialAction = new ActionItem
             {
-                Title = dto.InitialActionTitle,
+                Title = input.InitialActionTitle,
                 ProjectId = project.Id,
                 IsNextAction = true,
                 Status = ActionItemStatus.Active,
-                Priority = dto.Priority,
+                Priority = input.Priority,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -94,27 +88,23 @@ public class ProjectService : IProjectService
             await _context.SaveChangesAsync();
 
             _logger.LogInformation("Created initial action '{ActionTitle}' for project {ProjectId}",
-                dto.InitialActionTitle, project.Id);
+                input.InitialActionTitle, project.Id);
         }
 
         _logger.LogInformation("Project {ProjectId} created successfully", project.Id);
 
-        // Reload with action items for the DTO
-        project = await _context.Projects
+        // Reload with action items for computed properties
+        return await _context.Projects
             .Include(p => p.ActionItems)
-                .ThenInclude(a => a.Context)
             .FirstAsync(p => p.Id == project.Id);
-
-                return MapToDto(project);
     }
 
-    public async Task<ProjectDto> UpdateAsync(Guid id, UpdateProjectDto dto)
+    public async Task<Project> UpdateAsync(Guid id, Project input)
     {
         _logger.LogInformation("Updating project {Id}", id);
 
         var project = await _context.Projects
             .Include(p => p.ActionItems)
-                .ThenInclude(a => a.Context)
             .FirstOrDefaultAsync(p => p.Id == id);
 
         if (project == null)
@@ -122,19 +112,19 @@ public class ProjectService : IProjectService
             throw new EntityNotFoundException("Project", id);
         }
 
-        project.Title = dto.Title;
-        project.Description = dto.Description;
-        project.DesiredOutcome = dto.DesiredOutcome;
-        project.Status = dto.Status;
-        project.Priority = dto.Priority;
-        project.StartDate = dto.StartDate;
-        project.DueDate = dto.DueDate;
-        project.Deadline = dto.Deadline;
+        project.Title = input.Title;
+        project.Description = input.Description;
+        project.DesiredOutcome = input.DesiredOutcome;
+        project.Status = input.Status;
+        project.Priority = input.Priority;
+        project.StartDate = input.StartDate;
+        project.DueDate = input.DueDate;
+        project.Deadline = input.Deadline;
 
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Project {Id} updated successfully", id);
-                return MapToDto(project);
+        return project;
     }
 
     public async Task CompleteAsync(Guid id)
@@ -171,69 +161,5 @@ public class ProjectService : IProjectService
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Project {Id} deleted successfully", id);
-    }
-
-    private static ProjectDto MapToDto(Project project)
-    {
-        return new ProjectDto
-        {
-            Id = project.Id,
-            Title = project.Title,
-            Description = project.Description,
-            DesiredOutcome = project.DesiredOutcome,
-            Status = project.Status,
-            Priority = project.Priority,
-            StartDate = project.StartDate,
-            DueDate = project.DueDate,
-            Deadline = project.Deadline,
-            CompletedAt = project.CompletedAt,
-            CreatedAt = project.CreatedAt,
-            ActionItems = project.ActionItems
-                .Select(a => new ActionItemDto
-                {
-                    Id = a.Id,
-                    Title = a.Title,
-                    Description = a.Description,
-                    ContextId = a.ContextId,
-                    ContextName = a.Context?.Name,
-                    ProjectId = a.ProjectId,
-                    Status = a.Status,
-                    Priority = a.Priority,
-                    EnergyLevel = a.EnergyLevel,
-                    EstimatedMinutes = a.EstimatedMinutes,
-                    StartDate = a.StartDate,
-                    DueDate = a.DueDate,
-                    Deadline = a.Deadline,
-                    IsNextAction = a.IsNextAction,
-                    CreatedAt = a.CreatedAt,
-                    CompletedAt = a.CompletedAt
-                })
-                .OrderBy(a => a.Status)
-                .ThenByDescending(a => a.IsNextAction)
-                .ThenBy(a => a.CreatedAt)
-                .ToList(),
-            NextActions = project.ActionItems
-                .Where(a => a.IsNextAction && a.Status == ActionItemStatus.Active)
-                .Select(a => new ActionItemDto
-                {
-                    Id = a.Id,
-                    Title = a.Title,
-                    Description = a.Description,
-                    ContextId = a.ContextId,
-                    ContextName = a.Context?.Name,
-                    ProjectId = a.ProjectId,
-                    Status = a.Status,
-                    Priority = a.Priority,
-                    EnergyLevel = a.EnergyLevel,
-                    EstimatedMinutes = a.EstimatedMinutes,
-                    StartDate = a.StartDate,
-                    DueDate = a.DueDate,
-                    Deadline = a.Deadline,
-                    IsNextAction = a.IsNextAction,
-                    CreatedAt = a.CreatedAt,
-                    CompletedAt = a.CompletedAt
-                })
-                .ToList()
-        };
     }
 }

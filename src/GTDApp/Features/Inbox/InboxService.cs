@@ -28,7 +28,7 @@ public class InboxService : IInboxService
         _logger = logger;
     }
 
-    public async Task<List<InboxItemDto>> GetUnprocessedItemsAsync()
+    public async Task<List<InboxItem>> GetUnprocessedItemsAsync()
     {
         // All items in inbox are unprocessed - processed items are deleted
         var items = await _context.InboxItems
@@ -38,10 +38,15 @@ public class InboxService : IInboxService
             .OrderBy(i => i.CapturedAt)
             .ToListAsync();
 
-        return items.Select(MapToDto).ToList();
+        foreach (var item in items)
+        {
+            PopulateComputed(item);
+        }
+
+        return items;
     }
 
-    public async Task<InboxItemDto?> GetNextUnprocessedItemAsync()
+    public async Task<InboxItem?> GetNextUnprocessedItemAsync()
     {
         // All items in inbox are unprocessed - processed items are deleted
         var item = await _context.InboxItems
@@ -51,10 +56,15 @@ public class InboxService : IInboxService
             .OrderBy(i => i.CapturedAt)
             .FirstOrDefaultAsync();
 
-        return item == null ? null : MapToDto(item);
+        if (item != null)
+        {
+            PopulateComputed(item);
+        }
+
+        return item;
     }
 
-    public async Task<InboxItemDto?> GetByIdAsync(Guid id)
+    public async Task<InboxItem?> GetByIdAsync(Guid id)
     {
         var item = await _context.InboxItems
             .Include(i => i.SuggestedContext)
@@ -62,12 +72,17 @@ public class InboxService : IInboxService
             .Include(i => i.Attachments)
             .FirstOrDefaultAsync(i => i.Id == id);
 
-        return item == null ? null : MapToDto(item);
+        if (item != null)
+        {
+            PopulateComputed(item);
+        }
+
+        return item;
     }
 
-    public async Task<InboxItemDto> CreateAsync(string title, string? description = null)
+    public async Task<InboxItem> CreateAsync(string title, string? description = null)
     {
-        return await CreateAsync(new CreateInboxItemDto
+        return await CreateAsync(new InboxItem
         {
             Title = title,
             Description = description,
@@ -75,14 +90,14 @@ public class InboxService : IInboxService
         });
     }
 
-    public async Task<InboxItemDto> CreateAsync(CreateInboxItemDto dto)
+    public async Task<InboxItem> CreateAsync(InboxItem input)
     {
-        _logger.LogInformation("Creating new inbox item with title: {Title}, type: {Type}", dto.Title, dto.Type);
+        _logger.LogInformation("Creating new inbox item with title: {Title}, type: {Type}", input.Title, input.Type);
 
         // Parse inline metadata from title
         var contexts = await _contextService.GetActiveContextsAsync();
         var projects = await _projectService.GetActiveProjectsAsync();
-        var parseResult = _parser.Parse(dto.Title, contexts, projects);
+        var parseResult = _parser.Parse(input.Title, contexts, projects);
 
         _logger.LogDebug(
             "Parsed inbox item: cleaned='{CleanedTitle}', context={ContextId}, project={ProjectId}, pending={PendingProject}",
@@ -94,12 +109,12 @@ public class InboxService : IInboxService
         var item = new InboxItem
         {
             Title = parseResult.CleanedTitle,
-            RawTitle = dto.Title != parseResult.CleanedTitle ? dto.Title : null, // Only store if different
-            Description = dto.Description,
-            Type = dto.Type,
-            SourcePath = dto.SourcePath,
-            ExternalId = dto.ExternalId,
-            ExternalSource = dto.ExternalSource,
+            RawTitle = input.Title != parseResult.CleanedTitle ? input.Title : null, // Only store if different
+            Description = input.Description,
+            Type = input.Type,
+            SourcePath = input.SourcePath,
+            ExternalId = input.ExternalId,
+            ExternalSource = input.ExternalSource,
             CapturedAt = DateTime.UtcNow,
             // Parsed suggestions
             SuggestedContextId = parseResult.ContextId,
@@ -116,11 +131,12 @@ public class InboxService : IInboxService
 
         _logger.LogInformation("Created inbox item with ID: {InboxItemId}", item.Id);
 
-        // Reload with navigation properties for DTO mapping
+        // Reload with navigation properties
         await _context.Entry(item).Reference(i => i.SuggestedContext).LoadAsync();
         await _context.Entry(item).Reference(i => i.SuggestedProject).LoadAsync();
 
-        return MapToDto(item);
+        PopulateComputed(item);
+        return item;
     }
 
     public async Task DeleteAsync(Guid id)
@@ -145,25 +161,13 @@ public class InboxService : IInboxService
         return await _context.InboxItems.CountAsync();
     }
 
-    private static InboxItemDto MapToDto(InboxItem item) => new()
+    /// <summary>
+    /// Populates the computed [NotMapped] properties.
+    /// </summary>
+    private static void PopulateComputed(InboxItem item)
     {
-        Id = item.Id,
-        Title = item.Title,
-        Description = item.Description,
-        Type = item.Type.ToString(),
-        CapturedAt = item.CapturedAt,
-        SourcePath = item.SourcePath,
-        // Parsed suggestions
-        RawTitle = item.RawTitle,
-        SuggestedContextId = item.SuggestedContextId,
-        SuggestedContextName = item.SuggestedContext?.DisplayName,
-        SuggestedProjectId = item.SuggestedProjectId,
-        SuggestedProjectTitle = item.SuggestedProject?.Title,
-        PendingProjectName = item.PendingProjectName,
-        SuggestedPriority = item.SuggestedPriority,
-        SuggestedTimeMinutes = item.SuggestedTimeMinutes,
-        SuggestedDueDate = item.SuggestedDueDate,
-        SuggestedDestination = item.SuggestedDestination,
-        AttachmentCount = item.Attachments?.Count ?? 0
-    };
+        item.SuggestedContextName = item.SuggestedContext?.DisplayName;
+        item.SuggestedProjectTitle = item.SuggestedProject?.Title;
+        item.AttachmentCount = item.Attachments?.Count ?? 0;
+    }
 }

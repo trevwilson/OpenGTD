@@ -38,8 +38,47 @@ public class WeeklyReviewServiceTests : ServiceTestBase
             _loggerMock.Object);
     }
 
-    private static ActionItemDto CreateTestAction(bool isNextAction = false, ActionItemStatus status = ActionItemStatus.Active) =>
-        new() { Id = Guid.NewGuid(), Title = "Test Action", Status = status, IsNextAction = isNextAction };
+    private static Project CreateTestProject(string title, ProjectStatus status = ProjectStatus.Active)
+    {
+        var project = new Project
+        {
+            Id = Guid.NewGuid(),
+            Title = title,
+            Status = status,
+            CreatedAt = DateTime.UtcNow
+        };
+        return project;
+    }
+
+    private static ActionItem CreateTestAction(
+        string title,
+        ActionItemStatus status = ActionItemStatus.Active,
+        bool isNextAction = false,
+        bool isBlocked = false,
+        DateTime? deadline = null)
+    {
+        var action = new ActionItem
+        {
+            Id = Guid.NewGuid(),
+            Title = title,
+            Status = status,
+            IsNextAction = isNextAction,
+            Deadline = deadline,
+            CreatedAt = DateTime.UtcNow
+        };
+        // Note: IsBlocked is computed from Prerequisites, but for mocked data we set it up
+        // by ensuring Prerequisites collection reflects the blocked state
+        if (isBlocked)
+        {
+            // Add an incomplete prerequisite to make IsBlocked return true
+            var prereq = new ActionItem { Id = Guid.NewGuid(), Title = "Prereq", Status = ActionItemStatus.Active };
+            action.Prerequisites = new List<GTDApp.Features.Actions.Dependencies.TaskDependency>
+            {
+                new() { PrerequisiteTask = prereq, PrerequisiteTaskId = prereq.Id }
+            };
+        }
+        return action;
+    }
 
     [Test]
     public async Task GetReviewSummaryAsync_ReturnsCorrectInboxCount()
@@ -51,19 +90,19 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto>());
+            .ReturnsAsync(new List<ActionItem>());
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+            .ReturnsAsync(new List<SomedayMaybeItem>());
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
@@ -76,24 +115,17 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesProjectsWithoutNextActions()
     {
         // Arrange
-        var projectWithoutNextActionId = Guid.NewGuid();
-        var projectWithoutNextAction = new ProjectDto
+        var projectWithoutNextAction = CreateTestProject("Project Without Next Action");
+        // Add an action that is NOT a next action (so project has incomplete work but no next action)
+        projectWithoutNextAction.ActionItems = new List<ActionItem>
         {
-            Id = projectWithoutNextActionId,
-            Title = "Project Without Next Action",
-            Status = ProjectStatus.Active,
-            ActionItems = [],
-            NextActions = []
+            CreateTestAction("Regular Action", isNextAction: false)
         };
 
-        var nextAction = CreateTestAction(isNextAction: true);
-        var projectWithNextAction = new ProjectDto
+        var projectWithNextAction = CreateTestProject("Project With Next Action");
+        projectWithNextAction.ActionItems = new List<ActionItem>
         {
-            Id = Guid.NewGuid(),
-            Title = "Project With Next Action",
-            Status = ProjectStatus.Active,
-            ActionItems = [nextAction],
-            NextActions = [nextAction]
+            CreateTestAction("Next Action", isNextAction: true)
         };
 
         _inboxServiceMock
@@ -102,26 +134,26 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto> { projectWithoutNextAction, projectWithNextAction });
+            .ReturnsAsync(new List<Project> { projectWithoutNextAction, projectWithNextAction });
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto>());
+            .ReturnsAsync(new List<ActionItem>());
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+            .ReturnsAsync(new List<SomedayMaybeItem>());
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
 
         // Assert
         result.ProjectsNeedingAttention.Should().HaveCount(1);
-        result.ProjectsNeedingAttention[0].Id.Should().Be(projectWithoutNextActionId);
+        result.ProjectsNeedingAttention[0].Id.Should().Be(projectWithoutNextAction.Id);
         result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("No next actions");
         result.ActiveProjectsWithoutNextActions.Should().Be(1);
     }
@@ -130,15 +162,7 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesProjectsOnHold()
     {
         // Arrange
-        var onHoldProjectId = Guid.NewGuid();
-        var onHoldProject = new ProjectDto
-        {
-            Id = onHoldProjectId,
-            Title = "On Hold Project",
-            Status = ProjectStatus.OnHold,
-            ActionItems = [],
-            NextActions = []
-        };
+        var onHoldProject = CreateTestProject("On Hold Project", ProjectStatus.OnHold);
 
         _inboxServiceMock
             .Setup(x => x.GetUnprocessedCountAsync())
@@ -146,26 +170,26 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto> { onHoldProject });
+            .ReturnsAsync(new List<Project> { onHoldProject });
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto>());
+            .ReturnsAsync(new List<ActionItem>());
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+            .ReturnsAsync(new List<SomedayMaybeItem>());
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
 
         // Assert
         result.ProjectsNeedingAttention.Should().HaveCount(1);
-        result.ProjectsNeedingAttention[0].Id.Should().Be(onHoldProjectId);
+        result.ProjectsNeedingAttention[0].Id.Should().Be(onHoldProject.Id);
         result.ProjectsNeedingAttention[0].Status.Should().Be(ProjectStatus.OnHold);
         result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("on hold");
     }
@@ -174,15 +198,10 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesProjectsWithAllTasksCompleted()
     {
         // Arrange
-        var projectId = Guid.NewGuid();
-        var completedAction = CreateTestAction(status: ActionItemStatus.Completed);
-        var projectWithAllCompleted = new ProjectDto
+        var projectWithAllCompleted = CreateTestProject("All Done Project");
+        projectWithAllCompleted.ActionItems = new List<ActionItem>
         {
-            Id = projectId,
-            Title = "All Done Project",
-            Status = ProjectStatus.Active,
-            ActionItems = [completedAction],
-            NextActions = []
+            CreateTestAction("Completed Action", ActionItemStatus.Completed)
         };
 
         _inboxServiceMock
@@ -191,26 +210,26 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto> { projectWithAllCompleted });
+            .ReturnsAsync(new List<Project> { projectWithAllCompleted });
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto>());
+            .ReturnsAsync(new List<ActionItem>());
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+            .ReturnsAsync(new List<SomedayMaybeItem>());
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
 
         // Assert
         result.ProjectsNeedingAttention.Should().HaveCount(1);
-        result.ProjectsNeedingAttention[0].Id.Should().Be(projectId);
+        result.ProjectsNeedingAttention[0].Id.Should().Be(projectWithAllCompleted.Id);
         result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("All tasks completed");
         result.ProjectsNeedingAttention[0].HasAllTasksCompleted.Should().BeTrue();
     }
@@ -219,15 +238,10 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesProjectsWithAllTasksWaiting()
     {
         // Arrange
-        var projectId = Guid.NewGuid();
-        var waitingAction = CreateTestAction(status: ActionItemStatus.Waiting);
-        var projectWithAllWaiting = new ProjectDto
+        var projectWithAllWaiting = CreateTestProject("All Waiting Project");
+        projectWithAllWaiting.ActionItems = new List<ActionItem>
         {
-            Id = projectId,
-            Title = "All Waiting Project",
-            Status = ProjectStatus.Active,
-            ActionItems = [waitingAction],
-            NextActions = []
+            CreateTestAction("Waiting Action", ActionItemStatus.Waiting)
         };
 
         _inboxServiceMock
@@ -236,26 +250,26 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto> { projectWithAllWaiting });
+            .ReturnsAsync(new List<Project> { projectWithAllWaiting });
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto>());
+            .ReturnsAsync(new List<ActionItem>());
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+            .ReturnsAsync(new List<SomedayMaybeItem>());
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
 
         // Assert
         result.ProjectsNeedingAttention.Should().HaveCount(1);
-        result.ProjectsNeedingAttention[0].Id.Should().Be(projectId);
+        result.ProjectsNeedingAttention[0].Id.Should().Be(projectWithAllWaiting.Id);
         result.ProjectsNeedingAttention[0].ReviewNote.Should().Contain("All tasks waiting");
         result.ProjectsNeedingAttention[0].HasOnlyWaitingTasks.Should().BeTrue();
     }
@@ -264,15 +278,12 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesProjectsApproachingDeadline()
     {
         // Arrange
-        var nextAction = CreateTestAction(isNextAction: true);
-        var projectApproachingDeadline = new ProjectDto
+        var projectApproachingDeadline = CreateTestProject("Project Approaching Deadline");
+        projectApproachingDeadline.Deadline = DateTime.UtcNow.AddDays(5); // Within 7 days
+        // Add a next action so it doesn't trigger "no next actions"
+        projectApproachingDeadline.ActionItems = new List<ActionItem>
         {
-            Id = Guid.NewGuid(),
-            Title = "Project Approaching Deadline",
-            Status = ProjectStatus.Active,
-            ActionItems = [nextAction],
-            NextActions = [nextAction],
-            Deadline = DateTime.UtcNow.AddDays(5) // Within 7 days
+            CreateTestAction("Next Action", isNextAction: true)
         };
 
         _inboxServiceMock
@@ -281,19 +292,19 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto> { projectApproachingDeadline });
+            .ReturnsAsync(new List<Project> { projectApproachingDeadline });
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto>());
+            .ReturnsAsync(new List<ActionItem>());
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+            .ReturnsAsync(new List<SomedayMaybeItem>());
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
@@ -308,22 +319,8 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesOverdueActions()
     {
         // Arrange
-        var overdueActionId = Guid.NewGuid();
-        var overdueAction = new ActionItemDto
-        {
-            Id = overdueActionId,
-            Title = "Overdue Action",
-            Status = ActionItemStatus.Active,
-            Deadline = DateTime.UtcNow.AddDays(-5) // Past deadline
-        };
-
-        var futureAction = new ActionItemDto
-        {
-            Id = Guid.NewGuid(),
-            Title = "Future Action",
-            Status = ActionItemStatus.Active,
-            Deadline = DateTime.UtcNow.AddDays(5) // Future deadline
-        };
+        var overdueAction = CreateTestAction("Overdue Action", deadline: DateTime.UtcNow.AddDays(-5));
+        var futureAction = CreateTestAction("Future Action", deadline: DateTime.UtcNow.AddDays(5));
 
         _inboxServiceMock
             .Setup(x => x.GetUnprocessedCountAsync())
@@ -331,26 +328,26 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto> { overdueAction, futureAction });
+            .ReturnsAsync(new List<ActionItem> { overdueAction, futureAction });
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+            .ReturnsAsync(new List<SomedayMaybeItem>());
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
 
         // Assert
         result.OverdueActions.Should().HaveCount(1);
-        result.OverdueActions[0].Id.Should().Be(overdueActionId);
+        result.OverdueActions[0].Id.Should().Be(overdueAction.Id);
         result.OverdueActions[0].Title.Should().Be("Overdue Action");
     }
 
@@ -358,22 +355,8 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_IdentifiesBlockedActions()
     {
         // Arrange
-        var blockedActionId = Guid.NewGuid();
-        var blockedAction = new ActionItemDto
-        {
-            Id = blockedActionId,
-            Title = "Blocked Action",
-            Status = ActionItemStatus.Active,
-            IsBlocked = true
-        };
-
-        var unblockedAction = new ActionItemDto
-        {
-            Id = Guid.NewGuid(),
-            Title = "Unblocked Action",
-            Status = ActionItemStatus.Active,
-            IsBlocked = false
-        };
+        var blockedAction = CreateTestAction("Blocked Action", isBlocked: true);
+        var unblockedAction = CreateTestAction("Unblocked Action", isBlocked: false);
 
         _inboxServiceMock
             .Setup(x => x.GetUnprocessedCountAsync())
@@ -381,26 +364,26 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto> { blockedAction, unblockedAction });
+            .ReturnsAsync(new List<ActionItem> { blockedAction, unblockedAction });
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+            .ReturnsAsync(new List<SomedayMaybeItem>());
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
 
         // Assert
         result.BlockedActions.Should().HaveCount(1);
-        result.BlockedActions[0].Id.Should().Be(blockedActionId);
+        result.BlockedActions[0].Id.Should().Be(blockedAction.Id);
         result.BlockedActions[0].Title.Should().Be("Blocked Action");
     }
 
@@ -408,10 +391,9 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetReviewSummaryAsync_ReturnsSomedayMaybeItemsDueForReview()
     {
         // Arrange
-        var itemId = Guid.NewGuid();
-        var itemDueForReview = new SomedayMaybeItemDto
+        var itemDueForReview = new SomedayMaybeItem
         {
-            Id = itemId,
+            Id = Guid.NewGuid(),
             Title = "Item Due for Review",
             ReviewDate = DateTime.UtcNow.AddDays(-1)
         };
@@ -422,33 +404,33 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto>());
+            .ReturnsAsync(new List<ActionItem>());
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto> { itemDueForReview });
+            .ReturnsAsync(new List<SomedayMaybeItem> { itemDueForReview });
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
 
         // Assert
         result.ItemsDueForReview.Should().HaveCount(1);
-        result.ItemsDueForReview[0].Id.Should().Be(itemId);
+        result.ItemsDueForReview[0].Id.Should().Be(itemDueForReview.Id);
         result.ItemsDueForReview[0].Title.Should().Be("Item Due for Review");
     }
 
     [Test]
     public async Task GetReviewSummaryAsync_ReturnsLastReviewDate()
     {
-        // Arrange
+        // Arrange - add review logs to actual database (not mocked)
         var reviewLog1 = new ReviewLog
         {
             Id = Guid.NewGuid(),
@@ -472,19 +454,19 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto>());
+            .ReturnsAsync(new List<ActionItem>());
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+            .ReturnsAsync(new List<SomedayMaybeItem>());
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
@@ -504,19 +486,19 @@ public class WeeklyReviewServiceTests : ServiceTestBase
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _actionServiceMock
             .Setup(x => x.GetAllActionsAsync(It.IsAny<ActionFilterDto>()))
-            .ReturnsAsync(new List<ActionItemDto>());
+            .ReturnsAsync(new List<ActionItem>());
 
         _somedayMaybeServiceMock
             .Setup(x => x.GetItemsDueForReviewAsync())
-            .ReturnsAsync(new List<SomedayMaybeItemDto>());
+            .ReturnsAsync(new List<SomedayMaybeItem>());
 
         // Act
         var result = await _service.GetReviewSummaryAsync();
@@ -529,53 +511,36 @@ public class WeeklyReviewServiceTests : ServiceTestBase
     public async Task GetProjectsNeedingAttentionAsync_ReturnsOnlyProjectsNeedingAttention()
     {
         // Arrange
-        var projectId1 = Guid.NewGuid();
-        var projectWithoutNextAction = new ProjectDto
+        var projectWithoutNextAction = CreateTestProject("No Next Action");
+        projectWithoutNextAction.ActionItems = new List<ActionItem>
         {
-            Id = projectId1,
-            Title = "No Next Action",
-            Status = ProjectStatus.Active,
-            ActionItems = [],
-            NextActions = []
+            CreateTestAction("Regular Action", isNextAction: false)
         };
 
-        var projectId2 = Guid.NewGuid();
-        var nextAction = CreateTestAction(isNextAction: true);
-        var projectWithNextAction = new ProjectDto
+        var projectWithNextAction = CreateTestProject("Has Next Action");
+        projectWithNextAction.ActionItems = new List<ActionItem>
         {
-            Id = projectId2,
-            Title = "Has Next Action",
-            Status = ProjectStatus.Active,
-            ActionItems = [nextAction],
-            NextActions = [nextAction]
+            CreateTestAction("Next Action", isNextAction: true)
         };
 
-        var projectId3 = Guid.NewGuid();
-        var onHoldProject = new ProjectDto
-        {
-            Id = projectId3,
-            Title = "On Hold",
-            Status = ProjectStatus.OnHold,
-            ActionItems = [],
-            NextActions = []
-        };
+        var onHoldProject = CreateTestProject("On Hold", ProjectStatus.OnHold);
 
         _projectServiceMock
             .Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto> { projectWithoutNextAction, projectWithNextAction });
+            .ReturnsAsync(new List<Project> { projectWithoutNextAction, projectWithNextAction });
 
         _projectServiceMock
             .Setup(x => x.GetAllProjectsAsync(ProjectStatus.OnHold))
-            .ReturnsAsync(new List<ProjectDto> { onHoldProject });
+            .ReturnsAsync(new List<Project> { onHoldProject });
 
         // Act
         var result = await _service.GetProjectsNeedingAttentionAsync();
 
         // Assert
         result.Should().HaveCount(2);
-        result.Should().Contain(p => p.Id == projectId1);
-        result.Should().Contain(p => p.Id == projectId3);
-        result.Should().NotContain(p => p.Id == projectId2);
+        result.Should().Contain(p => p.Id == projectWithoutNextAction.Id);
+        result.Should().Contain(p => p.Id == onHoldProject.Id);
+        result.Should().NotContain(p => p.Id == projectWithNextAction.Id);
     }
 
     [Test]
@@ -585,10 +550,8 @@ public class WeeklyReviewServiceTests : ServiceTestBase
         await _service.MarkReviewCompleteAsync();
 
         // Assert
-        var assertContext = Context;
-        var reviewLogs = await assertContext.ReviewLogs.ToListAsync();
+        var reviewLogs = await Context.ReviewLogs.ToListAsync();
         reviewLogs.Should().HaveCount(1);
         reviewLogs[0].ReviewDate.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
     }
 }
-

@@ -36,7 +36,7 @@ public partial class InboxParserService : IInboxParserService
     [GeneratedRegex(@"\bdue:(\S+)", RegexOptions.IgnoreCase)]
     private static partial Regex DueDatePattern();
 
-    public ParseResult Parse(string rawInput, IEnumerable<ContextDto> contexts, IEnumerable<ProjectDto> projects)
+    public ParseResult Parse(string rawInput, IEnumerable<Context> contexts, IEnumerable<Project> projects)
     {
         if (string.IsNullOrWhiteSpace(rawInput))
         {

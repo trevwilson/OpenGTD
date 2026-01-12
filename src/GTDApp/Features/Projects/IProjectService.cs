@@ -2,11 +2,11 @@ namespace GTDApp.Features.Projects;
 
 public interface IProjectService
 {
-    Task<List<ProjectDto>> GetActiveProjectsAsync();
-    Task<List<ProjectDto>> GetAllProjectsAsync(ProjectStatus? status = null);
-    Task<ProjectDto?> GetByIdAsync(Guid id);
-    Task<ProjectDto> CreateAsync(CreateProjectDto dto);
-    Task<ProjectDto> UpdateAsync(Guid id, UpdateProjectDto dto);
+    Task<List<Project>> GetActiveProjectsAsync();
+    Task<List<Project>> GetAllProjectsAsync(ProjectStatus? status = null);
+    Task<Project?> GetByIdAsync(Guid id);
+    Task<Project> CreateAsync(Project input);
+    Task<Project> UpdateAsync(Guid id, Project input);
     Task CompleteAsync(Guid id);
     Task DeleteAsync(Guid id);
 }

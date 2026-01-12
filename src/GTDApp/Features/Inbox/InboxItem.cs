@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
 using GTDApp.Features.Projects;
@@ -88,18 +90,43 @@ public class InboxItem : BaseEntity
 
     #endregion
 
+    #region Computed Properties (not persisted)
+
+    /// <summary>
+    /// Name of suggested context. Populated from SuggestedContext navigation.
+    /// </summary>
+    [NotMapped]
+    public string? SuggestedContextName { get; set; }
+
+    /// <summary>
+    /// Title of suggested project. Populated from SuggestedProject navigation.
+    /// </summary>
+    [NotMapped]
+    public string? SuggestedProjectTitle { get; set; }
+
+    /// <summary>
+    /// Count of attachments. Computed from Attachments collection.
+    /// </summary>
+    [NotMapped]
+    public int AttachmentCount { get; set; }
+
+    #endregion
+
     #region Navigation Properties
 
+    [JsonIgnore]
     public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
 
     /// <summary>
     /// Navigation property for suggested context.
     /// </summary>
+    [JsonIgnore]
     public Context? SuggestedContext { get; set; }
 
     /// <summary>
     /// Navigation property for suggested project.
     /// </summary>
+    [JsonIgnore]
     public Project? SuggestedProject { get; set; }
 
     #endregion

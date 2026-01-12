@@ -36,13 +36,13 @@ public static class SomedayMaybeEndpoints
             return item is null ? Results.NotFound() : Results.Ok(item);
         });
 
-        somedayMaybe.MapPost("/", async ([FromBody] UpdateSomedayMaybeDto dto, ISomedayMaybeService service) =>
+        somedayMaybe.MapPost("/", async ([FromBody] SomedayMaybeItem dto, ISomedayMaybeService service) =>
         {
             var item = await service.CreateAsync(dto);
             return Results.Created($"/api/someday-maybe/{item.Id}", item);
         });
 
-        somedayMaybe.MapPut("/{id:guid}", async (Guid id, [FromBody] UpdateSomedayMaybeDto dto, ISomedayMaybeService service) =>
+        somedayMaybe.MapPut("/{id:guid}", async (Guid id, [FromBody] SomedayMaybeItem dto, ISomedayMaybeService service) =>
         {
             var item = await service.UpdateAsync(id, dto);
             return Results.Ok(item);

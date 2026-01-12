@@ -164,13 +164,13 @@ public static class TestDataBuilder
     }
 
     /// <summary>
-    /// Creates a test CreateProjectDto.
+    /// Creates a test Project for create/update operations.
     /// </summary>
-    public static CreateProjectDto CreateCreateProjectDto(
+    public static Project CreateProjectInput(
         string title = "New Project",
         string? initialActionTitle = null)
     {
-        return new CreateProjectDto
+        return new Project
         {
             Title = title,
             Description = "Test description",

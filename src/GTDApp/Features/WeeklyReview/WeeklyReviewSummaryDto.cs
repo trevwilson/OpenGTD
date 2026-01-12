@@ -10,9 +10,9 @@ public class WeeklyReviewSummaryDto
 {
     public int UnprocessedInboxCount { get; set; }
     public List<ProjectReviewItemDto> ProjectsNeedingAttention { get; set; } = new();
-    public List<SomedayMaybeItemDto> ItemsDueForReview { get; set; } = new();
-    public List<ActionItemDto> OverdueActions { get; set; } = new();
-    public List<ActionItemDto> BlockedActions { get; set; } = new();
+    public List<SomedayMaybeItem> ItemsDueForReview { get; set; } = new();
+    public List<ActionItem> OverdueActions { get; set; } = new();
+    public List<ActionItem> BlockedActions { get; set; } = new();
     public int ActiveProjectsWithoutNextActions { get; set; }
     public DateTime? LastReviewDate { get; set; }
 }

@@ -37,7 +37,7 @@ public static class InboxEndpoints
             return item is null ? Results.NotFound() : Results.Ok(item);
         });
 
-        inbox.MapPost("/", async ([FromBody] CreateInboxItemDto dto, IInboxService service) =>
+        inbox.MapPost("/", async ([FromBody] InboxItem dto, IInboxService service) =>
         {
             var item = await service.CreateAsync(dto);
             return Results.Created($"/api/inbox/{item.Id}", item);

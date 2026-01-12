@@ -4,6 +4,7 @@ using GTDApp.Features.Projects;
 using GTDApp.Shared.Exceptions;
 using GTDApp.Tests.Helpers;
 using Microsoft.Extensions.Logging;
+using GtdContext = GTDApp.Features.Contexts.Context;
 
 namespace GTDApp.Tests.Features.Inbox;
 
@@ -28,9 +29,9 @@ public class InboxServiceTests : ServiceTestBase
 
         // Setup mock returns for empty lists (no contexts/projects by default)
         _contextServiceMock.Setup(x => x.GetActiveContextsAsync())
-            .ReturnsAsync(new List<ContextDto>());
+            .ReturnsAsync(new List<GtdContext>());
         _projectServiceMock.Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _service = new InboxService(
             Context,
@@ -155,7 +156,7 @@ public class InboxServiceTests : ServiceTestBase
         result.Should().NotBeNull();
         result.Title.Should().Be("New Item");
         result.Description.Should().Be("Description");
-        result.Type.Should().Be(InboxItemType.Note.ToString());
+        result.Type.Should().Be(InboxItemType.Note);
 
         var savedItem = await Context.InboxItems.FindAsync(result.Id);
         savedItem.Should().NotBeNull();

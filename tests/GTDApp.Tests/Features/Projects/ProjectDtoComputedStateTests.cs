@@ -4,11 +4,11 @@ using GTDApp.Features.Projects;
 namespace GTDApp.Tests.Features.Projects;
 
 /// <summary>
-/// Unit tests for ProjectDto computed state properties.
+/// Unit tests for Project computed state properties.
 /// </summary>
-public class ProjectDtoComputedStateTests
+public class ProjectComputedStateTests
 {
-    private static ActionItemDto CreateAction(ActionItemStatus status, bool isNextAction = false) =>
+    private static ActionItem CreateAction(ActionItemStatus status, bool isNextAction = false) =>
         new() { Status = status, IsNextAction = isNextAction };
 
     #region Computed Counts
@@ -16,18 +16,18 @@ public class ProjectDtoComputedStateTests
     [Test]
     public void ActionItemCount_ReturnsCorrectCount()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems = [CreateAction(ActionItemStatus.Active), CreateAction(ActionItemStatus.Waiting)]
         };
 
-        dto.ActionItemCount.Should().Be(2);
+        project.ActionItemCount.Should().Be(2);
     }
 
     [Test]
     public void CompletedActionItemCount_ReturnsCorrectCount()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems =
             [
@@ -37,27 +37,44 @@ public class ProjectDtoComputedStateTests
             ]
         };
 
-        dto.CompletedActionItemCount.Should().Be(2);
+        project.CompletedActionItemCount.Should().Be(2);
     }
 
     [Test]
     public void NextActionCount_ReturnsCorrectCount()
     {
-        var next1 = CreateAction(ActionItemStatus.Active, isNextAction: true);
-        var next2 = CreateAction(ActionItemStatus.Active, isNextAction: true);
-        var dto = new ProjectDto
+        var project = new Project
         {
-            ActionItems = [next1, next2, CreateAction(ActionItemStatus.Active)],
-            NextActions = [next1, next2]
+            ActionItems =
+            [
+                CreateAction(ActionItemStatus.Active, isNextAction: true),
+                CreateAction(ActionItemStatus.Active, isNextAction: true),
+                CreateAction(ActionItemStatus.Active) // Not a next action
+            ]
         };
 
-        dto.NextActionCount.Should().Be(2);
+        project.NextActionCount.Should().Be(2);
+    }
+
+    [Test]
+    public void NextActionCount_ExcludesCompletedNextActions()
+    {
+        var project = new Project
+        {
+            ActionItems =
+            [
+                CreateAction(ActionItemStatus.Active, isNextAction: true),
+                CreateAction(ActionItemStatus.Completed, isNextAction: true) // Completed, shouldn't count
+            ]
+        };
+
+        project.NextActionCount.Should().Be(1);
     }
 
     [Test]
     public void ActiveActionCount_ReturnsCorrectCount()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems =
             [
@@ -67,13 +84,13 @@ public class ProjectDtoComputedStateTests
             ]
         };
 
-        dto.ActiveActionCount.Should().Be(2);
+        project.ActiveActionCount.Should().Be(2);
     }
 
     [Test]
     public void WaitingActionCount_ReturnsCorrectCount()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems =
             [
@@ -83,7 +100,7 @@ public class ProjectDtoComputedStateTests
             ]
         };
 
-        dto.WaitingActionCount.Should().Be(2);
+        project.WaitingActionCount.Should().Be(2);
     }
 
     #endregion
@@ -94,46 +111,46 @@ public class ProjectDtoComputedStateTests
     public void HasNoNextActions_WithNoActions_ReturnsTrue()
     {
         // Empty project needs a next action created
-        var dto = new ProjectDto { ActionItems = [], NextActions = [] };
+        var project = new Project { ActionItems = [] };
 
-        dto.HasNoNextActions.Should().BeTrue();
+        project.HasNoNextActions.Should().BeTrue();
     }
 
     [Test]
     public void HasNoNextActions_WithDesignatedNextAction_ReturnsFalse()
     {
-        var nextAction = CreateAction(ActionItemStatus.Active, isNextAction: true);
-        var dto = new ProjectDto
+        var project = new Project
         {
-            ActionItems = [nextAction, CreateAction(ActionItemStatus.Active)],
-            NextActions = [nextAction]
+            ActionItems =
+            [
+                CreateAction(ActionItemStatus.Active, isNextAction: true),
+                CreateAction(ActionItemStatus.Active)
+            ]
         };
 
-        dto.HasNoNextActions.Should().BeFalse();
+        project.HasNoNextActions.Should().BeFalse();
     }
 
     [Test]
     public void HasNoNextActions_WithActionsButNoDesignatedNext_ReturnsTrue()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
-            ActionItems = [CreateAction(ActionItemStatus.Active), CreateAction(ActionItemStatus.Waiting)],
-            NextActions = []
+            ActionItems = [CreateAction(ActionItemStatus.Active), CreateAction(ActionItemStatus.Waiting)]
         };
 
-        dto.HasNoNextActions.Should().BeTrue();
+        project.HasNoNextActions.Should().BeTrue();
     }
 
     [Test]
     public void HasNoNextActions_WithOnlyCompletedActions_ReturnsTrue()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
-            ActionItems = [CreateAction(ActionItemStatus.Completed)],
-            NextActions = []
+            ActionItems = [CreateAction(ActionItemStatus.Completed)]
         };
 
-        dto.HasNoNextActions.Should().BeTrue();
+        project.HasNoNextActions.Should().BeTrue();
     }
 
     #endregion
@@ -144,64 +161,64 @@ public class ProjectDtoComputedStateTests
     public void HasNoIncompleteActions_WithNoActions_ReturnsFalse()
     {
         // Empty project doesn't count as "all done"
-        var dto = new ProjectDto { ActionItems = [] };
+        var project = new Project { ActionItems = [] };
 
-        dto.HasNoIncompleteActions.Should().BeFalse();
+        project.HasNoIncompleteActions.Should().BeFalse();
     }
 
     [Test]
     public void HasNoIncompleteActions_WithAllCompleted_ReturnsTrue()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems = [CreateAction(ActionItemStatus.Completed), CreateAction(ActionItemStatus.Completed)]
         };
 
-        dto.HasNoIncompleteActions.Should().BeTrue();
+        project.HasNoIncompleteActions.Should().BeTrue();
     }
 
     [Test]
     public void HasNoIncompleteActions_WithAllCancelled_ReturnsTrue()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems = [CreateAction(ActionItemStatus.Cancelled)]
         };
 
-        dto.HasNoIncompleteActions.Should().BeTrue();
+        project.HasNoIncompleteActions.Should().BeTrue();
     }
 
     [Test]
     public void HasNoIncompleteActions_WithMixedCompletedAndCancelled_ReturnsTrue()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems = [CreateAction(ActionItemStatus.Completed), CreateAction(ActionItemStatus.Cancelled)]
         };
 
-        dto.HasNoIncompleteActions.Should().BeTrue();
+        project.HasNoIncompleteActions.Should().BeTrue();
     }
 
     [Test]
     public void HasNoIncompleteActions_WithActiveAction_ReturnsFalse()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems = [CreateAction(ActionItemStatus.Active)]
         };
 
-        dto.HasNoIncompleteActions.Should().BeFalse();
+        project.HasNoIncompleteActions.Should().BeFalse();
     }
 
     [Test]
     public void HasNoIncompleteActions_WithWaitingAction_ReturnsFalse()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems = [CreateAction(ActionItemStatus.Waiting)]
         };
 
-        dto.HasNoIncompleteActions.Should().BeFalse();
+        project.HasNoIncompleteActions.Should().BeFalse();
     }
 
     #endregion
@@ -211,27 +228,27 @@ public class ProjectDtoComputedStateTests
     [Test]
     public void HasOnlyWaitingActions_WithNoActions_ReturnsFalse()
     {
-        var dto = new ProjectDto { ActionItems = [] };
+        var project = new Project { ActionItems = [] };
 
-        dto.HasOnlyWaitingActions.Should().BeFalse();
+        project.HasOnlyWaitingActions.Should().BeFalse();
     }
 
     [Test]
     public void HasOnlyWaitingActions_WithAllWaiting_ReturnsTrue()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems = [CreateAction(ActionItemStatus.Waiting), CreateAction(ActionItemStatus.Waiting)]
         };
 
-        dto.HasOnlyWaitingActions.Should().BeTrue();
+        project.HasOnlyWaitingActions.Should().BeTrue();
     }
 
     [Test]
     public void HasOnlyWaitingActions_WithSomeCompletedRestWaiting_ReturnsTrue()
     {
         // All incomplete actions are waiting, so this should be true
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems =
             [
@@ -241,24 +258,24 @@ public class ProjectDtoComputedStateTests
             ]
         };
 
-        dto.HasOnlyWaitingActions.Should().BeTrue();
+        project.HasOnlyWaitingActions.Should().BeTrue();
     }
 
     [Test]
     public void HasOnlyWaitingActions_WithActiveAction_ReturnsFalse()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems = [CreateAction(ActionItemStatus.Active)]
         };
 
-        dto.HasOnlyWaitingActions.Should().BeFalse();
+        project.HasOnlyWaitingActions.Should().BeFalse();
     }
 
     [Test]
     public void HasOnlyWaitingActions_WithMixedWaitingAndActive_ReturnsFalse()
     {
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems =
             [
@@ -267,19 +284,19 @@ public class ProjectDtoComputedStateTests
             ]
         };
 
-        dto.HasOnlyWaitingActions.Should().BeFalse();
+        project.HasOnlyWaitingActions.Should().BeFalse();
     }
 
     [Test]
     public void HasOnlyWaitingActions_WithAllCompleted_ReturnsFalse()
     {
         // No incomplete actions means not "only waiting"
-        var dto = new ProjectDto
+        var project = new Project
         {
             ActionItems = [CreateAction(ActionItemStatus.Completed)]
         };
 
-        dto.HasOnlyWaitingActions.Should().BeFalse();
+        project.HasOnlyWaitingActions.Should().BeFalse();
     }
 
     #endregion

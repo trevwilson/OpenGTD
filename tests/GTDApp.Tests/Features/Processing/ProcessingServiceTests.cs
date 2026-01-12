@@ -8,6 +8,7 @@ using GTDApp.Shared;
 using GTDApp.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using GtdContext = GTDApp.Features.Contexts.Context;
 
 namespace GTDApp.Tests.Features.Processing;
 
@@ -20,7 +21,7 @@ public class ProcessingServiceTests : ServiceTestBase
     private Mock<IContextService> _contextServiceMock = null!;
     private Mock<IProjectService> _projectServiceMock = null!;
     private IInboxService _inboxService = null!;
-    private IValidator<ActionItemDto> _actionValidator = null!;
+    private IValidator<ActionItem> _actionValidator = null!;
     private ProcessingService _service = null!;
 
     [Before(Test)]
@@ -32,9 +33,9 @@ public class ProcessingServiceTests : ServiceTestBase
 
         // Setup mock returns for empty lists (no contexts/projects by default)
         _contextServiceMock.Setup(x => x.GetActiveContextsAsync())
-            .ReturnsAsync(new List<ContextDto>());
+            .ReturnsAsync(new List<GtdContext>());
         _projectServiceMock.Setup(x => x.GetActiveProjectsAsync())
-            .ReturnsAsync(new List<ProjectDto>());
+            .ReturnsAsync(new List<Project>());
 
         _inboxService = new InboxService(
             Context,
@@ -42,7 +43,7 @@ public class ProcessingServiceTests : ServiceTestBase
             _contextServiceMock.Object,
             _projectServiceMock.Object,
             Mock.Of<ILogger<InboxService>>());
-        _actionValidator = new ActionItemDtoValidator();
+        _actionValidator = new ActionItemValidator();
         _service = new ProcessingService(Context, _inboxService, _actionValidator, _loggerMock.Object);
     }
 
@@ -574,12 +575,12 @@ public class ProcessingServiceTests : ServiceTestBase
         Context.ActionItems.Add(actionItem);
         await Context.SaveChangesAsync();
 
-        var originalInboxDto = new InboxItemDto
+        var originalInboxDto = new InboxItem
         {
             Id = Guid.NewGuid(),
             Title = "Original Inbox Item",
             Description = "Original description",
-            Type = "Note",
+            Type = InboxItemType.Note,
             CapturedAt = DateTime.UtcNow.AddDays(-1),
             SourcePath = "https://example.com",
             RawTitle = "raw title"
@@ -599,7 +600,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Should().NotBeNull();
         result!.Title.Should().Be("Original Inbox Item");
         result.Description.Should().Be("Original description");
-        result.Type.Should().Be("Note");
+        result.Type.Should().Be(InboxItemType.Note);
 
         var assertContext = Context;
 
@@ -625,11 +626,11 @@ public class ProcessingServiceTests : ServiceTestBase
         Context.ActionItems.Add(initialAction);
         await Context.SaveChangesAsync();
 
-        var originalInboxDto = new InboxItemDto
+        var originalInboxDto = new InboxItem
         {
             Id = Guid.NewGuid(),
             Title = "Original Project Inbox",
-            Type = "Note",
+            Type = InboxItemType.Note,
             CapturedAt = DateTime.UtcNow.AddDays(-1)
         };
 
@@ -670,11 +671,11 @@ public class ProcessingServiceTests : ServiceTestBase
         Context.SomedayMaybeItems.Add(somedayItem);
         await Context.SaveChangesAsync();
 
-        var originalInboxDto = new InboxItemDto
+        var originalInboxDto = new InboxItem
         {
             Id = Guid.NewGuid(),
             Title = "Original Someday Inbox",
-            Type = "Note",
+            Type = InboxItemType.Note,
             CapturedAt = DateTime.UtcNow.AddDays(-1)
         };
 
@@ -722,11 +723,11 @@ public class ProcessingServiceTests : ServiceTestBase
         Context.ReferenceTags.Add(referenceTag);
         await Context.SaveChangesAsync();
 
-        var originalInboxDto = new InboxItemDto
+        var originalInboxDto = new InboxItem
         {
             Id = Guid.NewGuid(),
             Title = "Original Reference Inbox",
-            Type = "Note",
+            Type = InboxItemType.Note,
             CapturedAt = DateTime.UtcNow.AddDays(-1)
         };
 
@@ -775,11 +776,11 @@ public class ProcessingServiceTests : ServiceTestBase
         Context.Attachments.AddRange(attachment1, attachment2);
         await Context.SaveChangesAsync();
 
-        var originalInboxDto = new InboxItemDto
+        var originalInboxDto = new InboxItem
         {
             Id = Guid.NewGuid(),
             Title = "Original Inbox with Attachments",
-            Type = "Note",
+            Type = InboxItemType.Note,
             CapturedAt = DateTime.UtcNow.AddDays(-1)
         };
 
@@ -835,11 +836,11 @@ public class ProcessingServiceTests : ServiceTestBase
         Context.Attachments.AddRange(attachment1, attachment2);
         await Context.SaveChangesAsync();
 
-        var originalInboxDto = new InboxItemDto
+        var originalInboxDto = new InboxItem
         {
             Id = Guid.NewGuid(),
             Title = "Original Inbox with Attachments",
-            Type = "Note",
+            Type = InboxItemType.Note,
             CapturedAt = DateTime.UtcNow.AddDays(-1)
         };
 
@@ -881,12 +882,12 @@ public class ProcessingServiceTests : ServiceTestBase
     public async Task UndoProcessingAsync_UndoDeleted_RecreatesInboxItemWithoutEntityDeletion()
     {
         // Arrange - No entity was created when deleting
-        var originalInboxDto = new InboxItemDto
+        var originalInboxDto = new InboxItem
         {
             Id = Guid.NewGuid(),
             Title = "Deleted Inbox Item",
             Description = "Was deleted",
-            Type = "Note",
+            Type = InboxItemType.Note,
             CapturedAt = DateTime.UtcNow.AddDays(-1),
             SuggestedPriority = Priority.High,
             SuggestedTimeMinutes = 30
@@ -922,11 +923,11 @@ public class ProcessingServiceTests : ServiceTestBase
         Context.ActionItems.Add(delegatedAction);
         await Context.SaveChangesAsync();
 
-        var originalInboxDto = new InboxItemDto
+        var originalInboxDto = new InboxItem
         {
             Id = Guid.NewGuid(),
             Title = "Delegated Inbox Item",
-            Type = "Note",
+            Type = InboxItemType.Note,
             CapturedAt = DateTime.UtcNow.AddDays(-1)
         };
 
@@ -954,12 +955,12 @@ public class ProcessingServiceTests : ServiceTestBase
     {
         // Arrange - Test that all fields are properly restored
         // Note: Don't set SuggestedContextId/SuggestedProjectId to avoid FK constraint issues
-        var originalInboxDto = new InboxItemDto
+        var originalInboxDto = new InboxItem
         {
             Id = Guid.NewGuid(),
             Title = "Full Fields Item",
             Description = "Test description",
-            Type = "Note", // Use valid InboxItemType
+            Type = InboxItemType.Note, // Use valid InboxItemType
             CapturedAt = new DateTime(2025, 1, 1, 12, 0, 0, DateTimeKind.Utc),
             SourcePath = "/path/to/source",
             RawTitle = "Raw: Full Fields Item",
@@ -984,7 +985,7 @@ public class ProcessingServiceTests : ServiceTestBase
         result.Should().NotBeNull();
         result!.Title.Should().Be("Full Fields Item");
         result.Description.Should().Be("Test description");
-        result.Type.Should().Be("Note");
+        result.Type.Should().Be(InboxItemType.Note);
         result.CapturedAt.Should().Be(new DateTime(2025, 1, 1, 12, 0, 0, DateTimeKind.Utc));
         result.SourcePath.Should().Be("/path/to/source");
         result.RawTitle.Should().Be("Raw: Full Fields Item");
@@ -999,11 +1000,11 @@ public class ProcessingServiceTests : ServiceTestBase
     public async Task UndoProcessingAsync_EntityNotFound_StillRecreatesInboxItem()
     {
         // Arrange - Entity was already deleted (e.g., by user)
-        var originalInboxDto = new InboxItemDto
+        var originalInboxDto = new InboxItem
         {
             Id = Guid.NewGuid(),
             Title = "Already Deleted Entity",
-            Type = "Note",
+            Type = InboxItemType.Note,
             CapturedAt = DateTime.UtcNow.AddDays(-1)
         };
 

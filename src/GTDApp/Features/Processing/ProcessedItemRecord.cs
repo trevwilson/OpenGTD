@@ -11,7 +11,7 @@ public record ProcessedItemRecord(
     /// The original inbox item data before processing.
     /// Used to recreate the inbox item on undo.
     /// </summary>
-    InboxItemDto OriginalItem,
+    InboxItem OriginalItem,
 
     /// <summary>
     /// What the item was converted to.

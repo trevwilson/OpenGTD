@@ -10,7 +10,7 @@ public interface ISomedayMaybeService
     /// <summary>
     /// Gets all someday/maybe items, optionally filtered by category.
     /// </summary>
-    Task<List<SomedayMaybeItemDto>> GetAllAsync(string? category = null);
+    Task<List<SomedayMaybeItem>> GetAllAsync(string? category = null);
 
     /// <summary>
     /// Gets all unique categories from someday/maybe items.
@@ -20,22 +20,22 @@ public interface ISomedayMaybeService
     /// <summary>
     /// Gets items that are due for review (ReviewDate <= today).
     /// </summary>
-    Task<List<SomedayMaybeItemDto>> GetItemsDueForReviewAsync();
+    Task<List<SomedayMaybeItem>> GetItemsDueForReviewAsync();
 
     /// <summary>
     /// Gets a specific someday/maybe item by ID.
     /// </summary>
-    Task<SomedayMaybeItemDto?> GetByIdAsync(Guid id);
+    Task<SomedayMaybeItem?> GetByIdAsync(Guid id);
 
     /// <summary>
     /// Creates a new someday/maybe item.
     /// </summary>
-    Task<SomedayMaybeItemDto> CreateAsync(UpdateSomedayMaybeDto dto);
+    Task<SomedayMaybeItem> CreateAsync(SomedayMaybeItem input);
 
     /// <summary>
     /// Updates an existing someday/maybe item.
     /// </summary>
-    Task<SomedayMaybeItemDto> UpdateAsync(Guid id, UpdateSomedayMaybeDto dto);
+    Task<SomedayMaybeItem> UpdateAsync(Guid id, SomedayMaybeItem input);
 
     /// <summary>
     /// Deletes a someday/maybe item.
@@ -45,5 +45,5 @@ public interface ISomedayMaybeService
     /// <summary>
     /// Converts a someday/maybe item to an action item and deletes the original item.
     /// </summary>
-    Task<ActionItemDto> ConvertToActionAsync(Guid id, ConvertSomedayMaybeToActionDto dto);
+    Task<ActionItem> ConvertToActionAsync(Guid id, ConvertSomedayMaybeToActionDto dto);
 }

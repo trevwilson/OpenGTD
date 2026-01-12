@@ -21,7 +21,7 @@ public class InboxEndpointsTests : IntegrationTestBase
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var items = await response.Content.ReadFromJsonAsync<List<InboxItemDto>>();
+        var items = await response.Content.ReadFromJsonAsync<List<InboxItem>>();
         items.Should().BeEmpty();
     }
 
@@ -29,15 +29,15 @@ public class InboxEndpointsTests : IntegrationTestBase
     public async Task GetInboxItems_ReturnsAllItems_WhenItemsExist()
     {
         // Arrange
-        await Client.PostAsJsonAsync("/api/inbox", new CreateInboxItemDto { Title = "Item 1" });
-        await Client.PostAsJsonAsync("/api/inbox", new CreateInboxItemDto { Title = "Item 2" });
+        await Client.PostAsJsonAsync("/api/inbox", new InboxItem { Title = "Item 1" });
+        await Client.PostAsJsonAsync("/api/inbox", new InboxItem { Title = "Item 2" });
 
         // Act
         var response = await Client.GetAsync("/api/inbox");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var items = await response.Content.ReadFromJsonAsync<List<InboxItemDto>>();
+        var items = await response.Content.ReadFromJsonAsync<List<InboxItem>>();
         items.Should().HaveCount(2);
     }
 
@@ -61,9 +61,9 @@ public class InboxEndpointsTests : IntegrationTestBase
     public async Task GetInboxCount_ReturnsCorrectCount_WhenItemsExist()
     {
         // Arrange
-        await Client.PostAsJsonAsync("/api/inbox", new CreateInboxItemDto { Title = "Item 1" });
-        await Client.PostAsJsonAsync("/api/inbox", new CreateInboxItemDto { Title = "Item 2" });
-        await Client.PostAsJsonAsync("/api/inbox", new CreateInboxItemDto { Title = "Item 3" });
+        await Client.PostAsJsonAsync("/api/inbox", new InboxItem { Title = "Item 1" });
+        await Client.PostAsJsonAsync("/api/inbox", new InboxItem { Title = "Item 2" });
+        await Client.PostAsJsonAsync("/api/inbox", new InboxItem { Title = "Item 3" });
 
         // Act
         var response = await Client.GetAsync("/api/inbox/count");
@@ -94,16 +94,16 @@ public class InboxEndpointsTests : IntegrationTestBase
     public async Task GetNextItem_ReturnsOldestItem_WhenItemsExist()
     {
         // Arrange
-        await Client.PostAsJsonAsync("/api/inbox", new CreateInboxItemDto { Title = "First" });
+        await Client.PostAsJsonAsync("/api/inbox", new InboxItem { Title = "First" });
         await Task.Delay(10); // Ensure different timestamps
-        await Client.PostAsJsonAsync("/api/inbox", new CreateInboxItemDto { Title = "Second" });
+        await Client.PostAsJsonAsync("/api/inbox", new InboxItem { Title = "Second" });
 
         // Act
         var response = await Client.GetAsync("/api/inbox/next");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var item = await response.Content.ReadFromJsonAsync<InboxItemDto>();
+        var item = await response.Content.ReadFromJsonAsync<InboxItem>();
         item!.Title.Should().Be("First");
     }
 
@@ -125,15 +125,15 @@ public class InboxEndpointsTests : IntegrationTestBase
     public async Task GetById_ReturnsItem_WhenExists()
     {
         // Arrange
-        var createResponse = await Client.PostAsJsonAsync("/api/inbox", new CreateInboxItemDto { Title = "Test Item" });
-        var created = await createResponse.Content.ReadFromJsonAsync<InboxItemDto>();
+        var createResponse = await Client.PostAsJsonAsync("/api/inbox", new InboxItem { Title = "Test Item" });
+        var created = await createResponse.Content.ReadFromJsonAsync<InboxItem>();
 
         // Act
         var response = await Client.GetAsync($"/api/inbox/{created!.Id}");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var item = await response.Content.ReadFromJsonAsync<InboxItemDto>();
+        var item = await response.Content.ReadFromJsonAsync<InboxItem>();
         item!.Id.Should().Be(created.Id);
         item.Title.Should().Be("Test Item");
     }
@@ -146,7 +146,7 @@ public class InboxEndpointsTests : IntegrationTestBase
     public async Task CreateItem_ReturnsCreated_WithLocationHeader()
     {
         // Arrange
-        var dto = new CreateInboxItemDto { Title = "New Item", Description = "Test description" };
+        var dto = new InboxItem { Title = "New Item", Description = "Test description" };
 
         // Act
         var response = await Client.PostAsJsonAsync("/api/inbox", dto);
@@ -155,7 +155,7 @@ public class InboxEndpointsTests : IntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         response.Headers.Location.Should().NotBeNull();
 
-        var item = await response.Content.ReadFromJsonAsync<InboxItemDto>();
+        var item = await response.Content.ReadFromJsonAsync<InboxItem>();
         item!.Title.Should().Be("New Item");
         item.Description.Should().Be("Test description");
         item.Id.Should().NotBeEmpty();
@@ -165,17 +165,17 @@ public class InboxEndpointsTests : IntegrationTestBase
     public async Task CreateItem_PersistsToDatabase()
     {
         // Arrange
-        var dto = new CreateInboxItemDto { Title = "Persistent Item" };
+        var dto = new InboxItem { Title = "Persistent Item" };
 
         // Act
         var createResponse = await Client.PostAsJsonAsync("/api/inbox", dto);
-        var created = await createResponse.Content.ReadFromJsonAsync<InboxItemDto>();
+        var created = await createResponse.Content.ReadFromJsonAsync<InboxItem>();
 
         // Assert - verify via separate GET
         var getResponse = await Client.GetAsync($"/api/inbox/{created!.Id}");
         getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var fetched = await getResponse.Content.ReadFromJsonAsync<InboxItemDto>();
+        var fetched = await getResponse.Content.ReadFromJsonAsync<InboxItem>();
         fetched!.Title.Should().Be("Persistent Item");
     }
 
@@ -187,8 +187,8 @@ public class InboxEndpointsTests : IntegrationTestBase
     public async Task DeleteItem_ReturnsNoContent_WhenExists()
     {
         // Arrange
-        var createResponse = await Client.PostAsJsonAsync("/api/inbox", new CreateInboxItemDto { Title = "To Delete" });
-        var created = await createResponse.Content.ReadFromJsonAsync<InboxItemDto>();
+        var createResponse = await Client.PostAsJsonAsync("/api/inbox", new InboxItem { Title = "To Delete" });
+        var created = await createResponse.Content.ReadFromJsonAsync<InboxItem>();
 
         // Act
         var response = await Client.DeleteAsync($"/api/inbox/{created!.Id}");
@@ -201,8 +201,8 @@ public class InboxEndpointsTests : IntegrationTestBase
     public async Task DeleteItem_RemovesFromDatabase()
     {
         // Arrange
-        var createResponse = await Client.PostAsJsonAsync("/api/inbox", new CreateInboxItemDto { Title = "To Delete" });
-        var created = await createResponse.Content.ReadFromJsonAsync<InboxItemDto>();
+        var createResponse = await Client.PostAsJsonAsync("/api/inbox", new InboxItem { Title = "To Delete" });
+        var created = await createResponse.Content.ReadFromJsonAsync<InboxItem>();
 
         // Act
         await Client.DeleteAsync($"/api/inbox/{created!.Id}");

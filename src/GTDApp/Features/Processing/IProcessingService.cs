@@ -15,5 +15,5 @@ public interface IProcessingService
     /// </summary>
     /// <param name="record">The record of the processed item to undo.</param>
     /// <returns>The recreated inbox item, or null if undo failed.</returns>
-    Task<InboxItemDto?> UndoProcessingAsync(ProcessedItemRecord record);
+    Task<InboxItem?> UndoProcessingAsync(ProcessedItemRecord record);
 }

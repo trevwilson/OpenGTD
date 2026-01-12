@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GTDApp.Features.Attachments;
 using GTDApp.Shared;
 
@@ -17,6 +18,7 @@ public class SomedayMaybeItem : BaseEntity
     /// Source tracking metadata copied from the inbox item.
     /// Preserved even if the original inbox item is cleaned up.
     /// </summary>
+    [JsonIgnore]
     public SourceMetadata Source { get; set; } = new();
 
     /// <summary>
@@ -32,5 +34,6 @@ public class SomedayMaybeItem : BaseEntity
     /// <summary>
     /// File attachments associated with this item.
     /// </summary>
+    [JsonIgnore]
     public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
 }

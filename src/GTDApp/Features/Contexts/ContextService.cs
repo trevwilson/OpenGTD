@@ -15,12 +15,12 @@ public class ContextService : IContextService
         _logger = logger;
     }
 
-    public async Task<List<ContextDto>> GetActiveContextsAsync()
+    public async Task<List<Context>> GetActiveContextsAsync()
     {
         return await _context.Contexts
             .Where(c => c.IsActive)
             .OrderBy(c => c.SortOrder)
-            .Select(c => new ContextDto
+            .Select(c => new Context
             {
                 Id = c.Id,
                 Name = c.Name,
@@ -29,16 +29,18 @@ public class ContextService : IContextService
                 Icon = c.Icon,
                 IsActive = c.IsActive,
                 SortOrder = c.SortOrder,
+                CreatedAt = c.CreatedAt,
+                ModifiedAt = c.ModifiedAt,
                 ActiveActionCount = _context.ActionItems.Count(a => a.ContextId == c.Id && a.Status == Actions.ActionItemStatus.Active)
             })
             .ToListAsync();
     }
 
-    public async Task<List<ContextDto>> GetAllAsync()
+    public async Task<List<Context>> GetAllAsync()
     {
         return await _context.Contexts
             .OrderBy(c => c.SortOrder)
-            .Select(c => new ContextDto
+            .Select(c => new Context
             {
                 Id = c.Id,
                 Name = c.Name,
@@ -47,12 +49,14 @@ public class ContextService : IContextService
                 Icon = c.Icon,
                 IsActive = c.IsActive,
                 SortOrder = c.SortOrder,
+                CreatedAt = c.CreatedAt,
+                ModifiedAt = c.ModifiedAt,
                 ActiveActionCount = _context.ActionItems.Count(a => a.ContextId == c.Id && a.Status == Actions.ActionItemStatus.Active)
             })
             .ToListAsync();
     }
 
-    public async Task<ContextDto?> GetByIdAsync(Guid id)
+    public async Task<Context?> GetByIdAsync(Guid id)
     {
         var contextEntity = await _context.Contexts.FindAsync(id);
         if (contextEntity == null)
@@ -60,53 +64,42 @@ public class ContextService : IContextService
             return null;
         }
 
-        var actionCount = await _context.ActionItems
+        contextEntity.ActiveActionCount = await _context.ActionItems
             .CountAsync(a => a.ContextId == id && a.Status == Actions.ActionItemStatus.Active);
 
-        return new ContextDto
-        {
-            Id = contextEntity.Id,
-            Name = contextEntity.Name,
-            DisplayName = contextEntity.DisplayName,
-            Description = contextEntity.Description,
-            Icon = contextEntity.Icon,
-            IsActive = contextEntity.IsActive,
-            SortOrder = contextEntity.SortOrder,
-            ActiveActionCount = actionCount
-        };
+        return contextEntity;
     }
 
-    public async Task<ContextDto> CreateAsync(CreateContextDto dto)
+    public async Task<Context> CreateAsync(Context input)
     {
-
         // Auto-generate DisplayName if not provided
-        var displayName = dto.DisplayName;
+        var displayName = input.DisplayName;
         if (string.IsNullOrWhiteSpace(displayName))
         {
-            displayName = dto.Name.StartsWith('@') ? dto.Name : $"@{dto.Name}";
+            displayName = input.Name.StartsWith('@') ? input.Name : $"@{input.Name}";
         }
 
         // Auto-calculate SortOrder if not provided
         int sortOrder;
-        if (dto.SortOrder.HasValue)
+        if (input.SortOrder.HasValue)
         {
-            sortOrder = dto.SortOrder.Value;
+            sortOrder = input.SortOrder.Value;
         }
         else
         {
             var maxSortOrder = await _context.Contexts
-                .Select(c => (int?)c.SortOrder)
+                .Select(c => c.SortOrder)
                 .MaxAsync();
             sortOrder = (maxSortOrder ?? 0) + 1;
         }
 
         var contextEntity = new Context
         {
-            Name = dto.Name,
+            Name = input.Name,
             DisplayName = displayName,
-            Description = dto.Description,
-            Icon = dto.Icon,
-            IsActive = dto.IsActive,
+            Description = input.Description,
+            Icon = input.Icon,
+            IsActive = input.IsActive,
             SortOrder = sortOrder
         };
 
@@ -115,21 +108,12 @@ public class ContextService : IContextService
 
         _logger.LogInformation("Created context with ID {ContextId} and name {Name}", contextEntity.Id, contextEntity.Name);
 
-        
-        return new ContextDto
-        {
-            Id = contextEntity.Id,
-            Name = contextEntity.Name,
-            DisplayName = contextEntity.DisplayName,
-            Description = contextEntity.Description,
-            Icon = contextEntity.Icon,
-            IsActive = contextEntity.IsActive,
-            SortOrder = contextEntity.SortOrder,
-            ActiveActionCount = 0 // New contexts have no actions yet
-        };
+        // New contexts have no actions yet
+        contextEntity.ActiveActionCount = 0;
+        return contextEntity;
     }
 
-    public async Task<ContextDto> UpdateAsync(Guid id, UpdateContextDto dto)
+    public async Task<Context> UpdateAsync(Guid id, Context input)
     {
         var contextEntity = await _context.Contexts.FindAsync(id);
         if (contextEntity == null)
@@ -138,40 +122,30 @@ public class ContextService : IContextService
         }
 
         // Auto-generate DisplayName if not provided
-        var displayName = dto.DisplayName;
+        var displayName = input.DisplayName;
         if (string.IsNullOrWhiteSpace(displayName))
         {
-            displayName = dto.Name.StartsWith('@') ? dto.Name : $"@{dto.Name}";
+            displayName = input.Name.StartsWith('@') ? input.Name : $"@{input.Name}";
         }
 
-        contextEntity.Name = dto.Name;
+        contextEntity.Name = input.Name;
         contextEntity.DisplayName = displayName;
-        contextEntity.Description = dto.Description;
-        contextEntity.Icon = dto.Icon;
-        contextEntity.IsActive = dto.IsActive;
-        if (dto.SortOrder.HasValue)
+        contextEntity.Description = input.Description;
+        contextEntity.Icon = input.Icon;
+        contextEntity.IsActive = input.IsActive;
+        if (input.SortOrder.HasValue)
         {
-            contextEntity.SortOrder = dto.SortOrder.Value;
+            contextEntity.SortOrder = input.SortOrder.Value;
         }
 
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Updated context with ID {ContextId}", id);
 
-        var actionCount = await _context.ActionItems
+        contextEntity.ActiveActionCount = await _context.ActionItems
             .CountAsync(a => a.ContextId == id && a.Status == Actions.ActionItemStatus.Active);
 
-        return new ContextDto
-        {
-            Id = contextEntity.Id,
-            Name = contextEntity.Name,
-            DisplayName = contextEntity.DisplayName,
-            Description = contextEntity.Description,
-            Icon = contextEntity.Icon,
-            IsActive = contextEntity.IsActive,
-            SortOrder = contextEntity.SortOrder,
-            ActiveActionCount = actionCount
-        };
+        return contextEntity;
     }
 
     public async Task DeleteAsync(Guid id)
@@ -205,6 +179,5 @@ public class ContextService : IContextService
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Deleted context with ID {ContextId} and name {Name}", id, contextEntity.Name);
-
-            }
+    }
 }

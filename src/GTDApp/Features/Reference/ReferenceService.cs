@@ -18,7 +18,7 @@ public class ReferenceService : IReferenceService
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862:Use the 'StringComparison' method overloads to perform case-insensitive string comparisons", Justification = "EFCore query")]
-    public async Task<List<ReferenceItemDto>> GetAllAsync(string? tagFilter = null, string? searchText = null)
+    public async Task<List<ReferenceItem>> GetAllAsync(string? tagFilter = null, string? searchText = null)
     {
         var query = _context.ReferenceItems
             .Include(r => r.ReferenceTags)
@@ -32,11 +32,6 @@ public class ReferenceService : IReferenceService
 
         if (!string.IsNullOrWhiteSpace(searchText))
         {
-            // Note: ToLower() prevents index usage (full table scan). At scale, consider:
-            // - Column-level COLLATE NOCASE (but SQLite COLLATE doesn't work with LIKE/Contains)
-            // - Full-text search index
-            // - Application-side filtering after indexed date-range query
-            // For now, acceptable for low-thousands of reference items.
             var search = searchText.ToLower();
             query = query.Where(r =>
                 r.Title.ToLower().Contains(search) ||
@@ -44,23 +39,20 @@ public class ReferenceService : IReferenceService
                 r.ReferenceTags.Any(rt => rt.Tag.Name.ToLower().Contains(search)));
         }
 
-        return await query
+        var items = await query
             .OrderByDescending(r => r.ModifiedAt ?? r.CreatedAt)
-            .Select(r => new ReferenceItemDto
-            {
-                Id = r.Id,
-                Title = r.Title,
-                Description = r.Description,
-                FilePath = r.FilePath,
-                Tags = r.ReferenceTags.Select(rt => rt.Tag.Name).OrderBy(n => n).ToList(),
-                SourceDescription = FormatSource(r.Source.ExternalSource, r.Source.SourcePath),
-                CreatedAt = r.CreatedAt,
-                ModifiedAt = r.ModifiedAt
-            })
             .ToListAsync();
+
+        // Populate computed properties
+        foreach (var item in items)
+        {
+            PopulateComputed(item);
+        }
+
+        return items;
     }
 
-    public async Task<ReferenceItemDto?> GetByIdAsync(Guid id)
+    public async Task<ReferenceItem?> GetByIdAsync(Guid id)
     {
         var item = await _context.ReferenceItems
             .Include(r => r.ReferenceTags)
@@ -72,41 +64,31 @@ public class ReferenceService : IReferenceService
             return null;
         }
 
-        return new ReferenceItemDto
-        {
-            Id = item.Id,
-            Title = item.Title,
-            Description = item.Description,
-            FilePath = item.FilePath,
-            Tags = item.ReferenceTags.Select(rt => rt.Tag.Name).OrderBy(n => n).ToList(),
-            SourceDescription = FormatSource(item.Source.ExternalSource, item.Source.SourcePath),
-            CreatedAt = item.CreatedAt,
-            ModifiedAt = item.ModifiedAt
-        };
+        PopulateComputed(item);
+        return item;
     }
 
-    public async Task<ReferenceItemDto> CreateAsync(UpdateReferenceItemDto dto)
+    public async Task<ReferenceItem> CreateAsync(ReferenceItem input)
     {
         var item = new ReferenceItem
         {
-            Title = dto.Title,
-            Description = dto.Description,
-            FilePath = dto.FilePath
+            Title = input.Title,
+            Description = input.Description,
+            FilePath = input.FilePath
         };
 
         _context.ReferenceItems.Add(item);
         await _context.SaveChangesAsync();
 
         // Handle tags
-        await SyncTagsAsync(_context, item.Id, dto.Tags);
+        await SyncTagsAsync(_context, item.Id, input.Tags);
 
         _logger.LogInformation("Created reference item with ID {ItemId}", item.Id);
 
-        
         return (await GetByIdAsync(item.Id))!;
     }
 
-    public async Task<ReferenceItemDto> UpdateAsync(Guid id, UpdateReferenceItemDto dto)
+    public async Task<ReferenceItem> UpdateAsync(Guid id, ReferenceItem input)
     {
         var item = await _context.ReferenceItems.FindAsync(id);
         if (item == null)
@@ -114,18 +96,17 @@ public class ReferenceService : IReferenceService
             throw new EntityNotFoundException("ReferenceItem", id);
         }
 
-        item.Title = dto.Title;
-        item.Description = dto.Description;
-        item.FilePath = dto.FilePath;
+        item.Title = input.Title;
+        item.Description = input.Description;
+        item.FilePath = input.FilePath;
 
         await _context.SaveChangesAsync();
 
         // Handle tags
-        await SyncTagsAsync(_context, id, dto.Tags);
+        await SyncTagsAsync(_context, id, input.Tags);
 
         _logger.LogInformation("Updated reference item with ID {ItemId}", id);
 
-        
         return (await GetByIdAsync(id))!;
     }
 
@@ -147,8 +128,7 @@ public class ReferenceService : IReferenceService
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Deleted reference item with ID {ItemId} and title {Title}", id, item.Title);
-
-            }
+    }
 
     public async Task<List<TagDto>> GetAllTagsAsync()
     {
@@ -165,8 +145,16 @@ public class ReferenceService : IReferenceService
     }
 
     /// <summary>
+    /// Populates the computed [NotMapped] properties (Tags, SourceDescription).
+    /// </summary>
+    private static void PopulateComputed(ReferenceItem item)
+    {
+        item.Tags = item.ReferenceTags.Select(rt => rt.Tag.Name).OrderBy(n => n).ToList();
+        item.SourceDescription = FormatSource(item.Source.ExternalSource, item.Source.SourcePath);
+    }
+
+    /// <summary>
     /// Syncs tags for a reference item - creates new tags as needed, removes old associations.
-    /// Uses same pattern as ProcessingService for consistency.
     /// </summary>
     private static async Task SyncTagsAsync(GTDDbContext context, Guid referenceItemId, List<string> tagNames)
     {
@@ -228,7 +216,6 @@ public class ReferenceService : IReferenceService
         }
         if (!string.IsNullOrEmpty(sourcePath))
         {
-            // Extract filename or domain from path/URL
             try
             {
                 if (Uri.TryCreate(sourcePath, UriKind.Absolute, out var uri))

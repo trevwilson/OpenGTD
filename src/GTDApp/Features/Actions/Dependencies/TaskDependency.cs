@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace GTDApp.Features.Actions.Dependencies;
 
 /// <summary>
@@ -10,12 +12,16 @@ public class TaskDependency
     /// The task that depends on another task being completed.
     /// </summary>
     public Guid DependentTaskId { get; set; }
+
+    [JsonIgnore]
     public ActionItem DependentTask { get; set; } = null!;
 
     /// <summary>
     /// The task that must be completed first.
     /// </summary>
     public Guid PrerequisiteTaskId { get; set; }
+
+    [JsonIgnore]
     public ActionItem PrerequisiteTask { get; set; } = null!;
 
     /// <summary>

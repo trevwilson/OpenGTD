@@ -4,18 +4,18 @@ using GTDApp.Features.Actions;
 namespace GTDApp.Tests.Features.Actions;
 
 /// <summary>
-/// Unit tests for ActionItemDtoValidator.
+/// Unit tests for ActionItemValidator.
 /// </summary>
-public class ActionItemDtoValidatorTests
+public class ActionItemValidatorTests
 {
-    private readonly ActionItemDtoValidator _validator = new();
+    private readonly ActionItemValidator _validator = new();
 
     #region Title Validation
 
     [Test]
     public void Title_WhenEmpty_ShouldHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = "" };
+        var dto = new ActionItem { Title = "" };
         var result = _validator.TestValidate(dto);
         result.ShouldHaveValidationErrorFor(x => x.Title)
             .WithErrorMessage("Title is required");
@@ -24,7 +24,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void Title_WhenNull_ShouldHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = null! };
+        var dto = new ActionItem { Title = null! };
         var result = _validator.TestValidate(dto);
         result.ShouldHaveValidationErrorFor(x => x.Title);
     }
@@ -32,7 +32,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void Title_WhenTooLong_ShouldHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = new string('a', 501) };
+        var dto = new ActionItem { Title = new string('a', 501) };
         var result = _validator.TestValidate(dto);
         result.ShouldHaveValidationErrorFor(x => x.Title)
             .WithErrorMessage("Title cannot exceed 500 characters");
@@ -41,7 +41,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void Title_WhenValid_ShouldNotHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = "Valid Title" };
+        var dto = new ActionItem { Title = "Valid Title" };
         var result = _validator.TestValidate(dto);
         result.ShouldNotHaveValidationErrorFor(x => x.Title);
     }
@@ -49,7 +49,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void Title_WhenAtMaxLength_ShouldNotHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = new string('a', 500) };
+        var dto = new ActionItem { Title = new string('a', 500) };
         var result = _validator.TestValidate(dto);
         result.ShouldNotHaveValidationErrorFor(x => x.Title);
     }
@@ -61,7 +61,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void Description_WhenTooLong_ShouldHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = "Valid", Description = new string('a', 4001) };
+        var dto = new ActionItem { Title = "Valid", Description = new string('a', 4001) };
         var result = _validator.TestValidate(dto);
         result.ShouldHaveValidationErrorFor(x => x.Description)
             .WithErrorMessage("Description cannot exceed 4000 characters");
@@ -70,7 +70,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void Description_WhenNull_ShouldNotHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = "Valid", Description = null };
+        var dto = new ActionItem { Title = "Valid", Description = null };
         var result = _validator.TestValidate(dto);
         result.ShouldNotHaveValidationErrorFor(x => x.Description);
     }
@@ -78,7 +78,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void Description_WhenAtMaxLength_ShouldNotHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = "Valid", Description = new string('a', 4000) };
+        var dto = new ActionItem { Title = "Valid", Description = new string('a', 4000) };
         var result = _validator.TestValidate(dto);
         result.ShouldNotHaveValidationErrorFor(x => x.Description);
     }
@@ -90,7 +90,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void StartDate_WhenAfterDueDate_ShouldHaveValidationError()
     {
-        var dto = new ActionItemDto
+        var dto = new ActionItem
         {
             Title = "Valid",
             StartDate = new DateTime(2025, 1, 15),
@@ -104,7 +104,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void StartDate_WhenAfterDeadline_ShouldHaveValidationError()
     {
-        var dto = new ActionItemDto
+        var dto = new ActionItem
         {
             Title = "Valid",
             StartDate = new DateTime(2025, 1, 15),
@@ -118,7 +118,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void DueDate_WhenAfterDeadline_ShouldHaveValidationError()
     {
-        var dto = new ActionItemDto
+        var dto = new ActionItem
         {
             Title = "Valid",
             DueDate = new DateTime(2025, 1, 15),
@@ -132,7 +132,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void Dates_WhenAllInOrder_ShouldNotHaveValidationError()
     {
-        var dto = new ActionItemDto
+        var dto = new ActionItem
         {
             Title = "Valid",
             StartDate = new DateTime(2025, 1, 1),
@@ -148,7 +148,7 @@ public class ActionItemDtoValidatorTests
     public void Dates_WhenEqual_ShouldNotHaveValidationError()
     {
         var sameDate = new DateTime(2025, 1, 15);
-        var dto = new ActionItemDto
+        var dto = new ActionItem
         {
             Title = "Valid",
             StartDate = sameDate,
@@ -163,7 +163,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void Dates_WhenOnlyStartDateSet_ShouldNotHaveValidationError()
     {
-        var dto = new ActionItemDto
+        var dto = new ActionItem
         {
             Title = "Valid",
             StartDate = new DateTime(2025, 1, 15)
@@ -175,7 +175,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void Dates_WhenOnlyDeadlineSet_ShouldNotHaveValidationError()
     {
-        var dto = new ActionItemDto
+        var dto = new ActionItem
         {
             Title = "Valid",
             Deadline = new DateTime(2025, 1, 15)
@@ -191,7 +191,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void EstimatedMinutes_WhenZero_ShouldHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = "Valid", EstimatedMinutes = 0 };
+        var dto = new ActionItem { Title = "Valid", EstimatedMinutes = 0 };
         var result = _validator.TestValidate(dto);
         result.ShouldHaveValidationErrorFor(x => x.EstimatedMinutes)
             .WithErrorMessage("Estimated minutes must be positive");
@@ -200,7 +200,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void EstimatedMinutes_WhenNegative_ShouldHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = "Valid", EstimatedMinutes = -5 };
+        var dto = new ActionItem { Title = "Valid", EstimatedMinutes = -5 };
         var result = _validator.TestValidate(dto);
         result.ShouldHaveValidationErrorFor(x => x.EstimatedMinutes)
             .WithErrorMessage("Estimated minutes must be positive");
@@ -209,7 +209,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void EstimatedMinutes_WhenPositive_ShouldNotHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = "Valid", EstimatedMinutes = 30 };
+        var dto = new ActionItem { Title = "Valid", EstimatedMinutes = 30 };
         var result = _validator.TestValidate(dto);
         result.ShouldNotHaveValidationErrorFor(x => x.EstimatedMinutes);
     }
@@ -217,7 +217,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void EstimatedMinutes_WhenNull_ShouldNotHaveValidationError()
     {
-        var dto = new ActionItemDto { Title = "Valid", EstimatedMinutes = null };
+        var dto = new ActionItem { Title = "Valid", EstimatedMinutes = null };
         var result = _validator.TestValidate(dto);
         result.ShouldNotHaveValidationErrorFor(x => x.EstimatedMinutes);
     }
@@ -229,7 +229,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void ValidDto_ShouldPassValidation()
     {
-        var dto = new ActionItemDto
+        var dto = new ActionItem
         {
             Title = "Buy groceries",
             Description = "Get milk, bread, eggs",
@@ -246,7 +246,7 @@ public class ActionItemDtoValidatorTests
     [Test]
     public void MinimalValidDto_ShouldPassValidation()
     {
-        var dto = new ActionItemDto { Title = "Simple task" };
+        var dto = new ActionItem { Title = "Simple task" };
 
         var result = _validator.TestValidate(dto);
         result.ShouldNotHaveAnyValidationErrors();

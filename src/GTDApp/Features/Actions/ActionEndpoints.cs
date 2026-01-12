@@ -32,13 +32,13 @@ public static class ActionEndpoints
             return action is null ? Results.NotFound() : Results.Ok(action);
         });
 
-        actions.MapPost("/", async ([FromBody] ActionItemDto dto, IActionService service) =>
+        actions.MapPost("/", async ([FromBody] ActionItem dto, IActionService service) =>
         {
             var action = await service.CreateAsync(dto);
             return Results.Created($"/api/actions/{action.Id}", action);
         });
 
-        actions.MapPut("/{id:guid}", async (Guid id, [FromBody] ActionItemDto dto, IActionService service) =>
+        actions.MapPut("/{id:guid}", async (Guid id, [FromBody] ActionItem dto, IActionService service) =>
         {
             var action = await service.UpdateAsync(id, dto);
             return Results.Ok(action);

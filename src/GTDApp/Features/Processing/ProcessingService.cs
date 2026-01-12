@@ -16,13 +16,13 @@ public class ProcessingService : IProcessingService
 {
     private readonly GTDDbContext _context;
     private readonly IInboxService _inboxService;
-    private readonly IValidator<ActionItemDto> _actionValidator;
+    private readonly IValidator<ActionItem> _actionValidator;
     private readonly ILogger<ProcessingService> _logger;
 
     public ProcessingService(
         GTDDbContext context,
         IInboxService inboxService,
-        IValidator<ActionItemDto> actionValidator,
+        IValidator<ActionItem> actionValidator,
         ILogger<ProcessingService> logger)
     {
         _context = context;
@@ -93,7 +93,7 @@ public class ProcessingService : IProcessingService
         _logger.LogInformation("Converting inbox item {InboxItemId} to action: {Title}", dto.InboxItemId, dto.Title);
 
         // Validate the action data before proceeding
-        var actionDto = new ActionItemDto
+        var actionInput = new ActionItem
         {
             Title = dto.Title,
             Description = dto.Description,
@@ -108,7 +108,7 @@ public class ProcessingService : IProcessingService
             Deadline = dto.Deadline
         };
 
-        var validationResult = await _actionValidator.ValidateAsync(actionDto);
+        var validationResult = await _actionValidator.ValidateAsync(actionInput);
         if (!validationResult.IsValid)
         {
             var fieldErrors = ValidationErrorHelper.ToFieldErrors(validationResult.Errors);
@@ -461,7 +461,7 @@ public class ProcessingService : IProcessingService
         }
     }
 
-    public async Task<InboxItemDto?> UndoProcessingAsync(ProcessedItemRecord record)
+    public async Task<InboxItem?> UndoProcessingAsync(ProcessedItemRecord record)
     {
         _logger.LogInformation("Undoing processing: {Outcome} for item '{Title}'",
             record.Outcome, record.OriginalItem.Title);
@@ -474,7 +474,7 @@ public class ProcessingService : IProcessingService
             {
                 Title = original.Title,
                 Description = original.Description,
-                Type = Enum.TryParse<InboxItemType>(original.Type, out var type) ? type : InboxItemType.Note,
+                Type = original.Type,
                 CapturedAt = original.CapturedAt,
                 SourcePath = original.SourcePath,
                 RawTitle = original.RawTitle,
@@ -573,25 +573,9 @@ public class ProcessingService : IProcessingService
 
             _logger.LogInformation("Successfully undid processing, recreated inbox item {Id}", inboxItem.Id);
 
-            // Return the recreated item as DTO
-            return new InboxItemDto
-            {
-                Id = inboxItem.Id,
-                Title = inboxItem.Title,
-                Description = inboxItem.Description,
-                Type = inboxItem.Type.ToString(),
-                CapturedAt = inboxItem.CapturedAt,
-                SourcePath = inboxItem.SourcePath,
-                RawTitle = inboxItem.RawTitle,
-                SuggestedContextId = inboxItem.SuggestedContextId,
-                SuggestedProjectId = inboxItem.SuggestedProjectId,
-                PendingProjectName = inboxItem.PendingProjectName,
-                SuggestedPriority = inboxItem.SuggestedPriority,
-                SuggestedTimeMinutes = inboxItem.SuggestedTimeMinutes,
-                SuggestedDueDate = inboxItem.SuggestedDueDate,
-                SuggestedDestination = inboxItem.SuggestedDestination,
-                AttachmentCount = await _context.Attachments.CountAsync(a => a.InboxItemId == inboxItem.Id)
-            };
+            // Populate computed properties and return
+            inboxItem.AttachmentCount = await _context.Attachments.CountAsync(a => a.InboxItemId == inboxItem.Id);
+            return inboxItem;
         }
         catch (Exception ex)
         {

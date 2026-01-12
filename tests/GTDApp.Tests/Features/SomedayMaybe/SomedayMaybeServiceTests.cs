@@ -238,7 +238,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
         Context.SomedayMaybeItems.Add(item);
         await Context.SaveChangesAsync();
 
-        var dto = new UpdateSomedayMaybeDto
+        var dto = new SomedayMaybeItem
         {
             Title = "Updated Title",
             Description = "Updated Description",
@@ -268,7 +268,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
     public async Task UpdateAsync_ThrowsException_WhenNotFound()
     {
         // Arrange
-        var dto = new UpdateSomedayMaybeDto
+        var dto = new SomedayMaybeItem
         {
             Title = "Test",
             Description = "Test"
@@ -316,7 +316,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
     public async Task CreateAsync_ValidDto_ReturnsCreatedItem()
     {
         // Arrange
-        var dto = new UpdateSomedayMaybeDto
+        var dto = new SomedayMaybeItem
         {
             Title = "New Idea",
             Description = "Description of the idea",
@@ -348,7 +348,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
     public async Task CreateAsync_MinimalDto_ReturnsItemWithDefaults()
     {
         // Arrange - only required field
-        var dto = new UpdateSomedayMaybeDto
+        var dto = new SomedayMaybeItem
         {
             Title = "Simple Idea"
         };
@@ -394,7 +394,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
         };
 
         var expectedActionId = Guid.NewGuid();
-        var expectedAction = new ActionItemDto
+        var expectedAction = new ActionItem
         {
             Id = expectedActionId,
             Title = "Someday Item",
@@ -408,7 +408,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
         };
 
         _actionServiceMock
-            .Setup(x => x.CreateAsync(It.Is<ActionItemDto>(a =>
+            .Setup(x => x.CreateAsync(It.Is<ActionItem>(a =>
                 a.Title == "Someday Item" &&
                 a.Description == "Someday Description" &&
                 a.ContextId == context.Id &&
@@ -429,7 +429,7 @@ public class SomedayMaybeServiceTests : ServiceTestBase
         var deletedItem = await assertContext.SomedayMaybeItems.FindAsync(item.Id);
         deletedItem.Should().BeNull();
 
-        _actionServiceMock.Verify(x => x.CreateAsync(It.IsAny<ActionItemDto>()), Times.Once);
+        _actionServiceMock.Verify(x => x.CreateAsync(It.IsAny<ActionItem>()), Times.Once);
     }
 
     [Test]
@@ -446,6 +446,6 @@ public class SomedayMaybeServiceTests : ServiceTestBase
 
         // Assert
         await act.Should().ThrowAsync<EntityNotFoundException>();
-        _actionServiceMock.Verify(x => x.CreateAsync(It.IsAny<ActionItemDto>()), Times.Never);
+        _actionServiceMock.Verify(x => x.CreateAsync(It.IsAny<ActionItem>()), Times.Never);
     }
 }

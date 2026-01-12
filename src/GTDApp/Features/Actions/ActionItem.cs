@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 using GTDApp.Features.Actions.Dependencies;
 using GTDApp.Features.Attachments;
 using GTDApp.Features.Contexts;
@@ -70,34 +72,54 @@ public class ActionItem : BaseEntity
     /// The context in which this task can be performed.
     /// </summary>
     public Guid? ContextId { get; set; }
+
+    [JsonIgnore]
     public Context? Context { get; set; }
 
     /// <summary>
     /// The project this task belongs to (if any).
     /// </summary>
     public Guid? ProjectId { get; set; }
+
+    [JsonIgnore]
     public Project? Project { get; set; }
 
     /// <summary>
     /// Source tracking metadata copied from the inbox item.
     /// Preserved even if the original inbox item is cleaned up.
     /// </summary>
+    [JsonIgnore]
     public SourceMetadata Source { get; set; } = new();
 
     /// <summary>
     /// Tasks that must be completed before this one can be worked on.
     /// </summary>
+    [JsonIgnore]
     public ICollection<TaskDependency> Prerequisites { get; set; } = new List<TaskDependency>();
 
     /// <summary>
     /// Tasks that depend on this one being completed.
     /// </summary>
+    [JsonIgnore]
     public ICollection<TaskDependency> Dependents { get; set; } = new List<TaskDependency>();
 
     /// <summary>
     /// File/link attachments associated with this task.
     /// </summary>
+    [JsonIgnore]
     public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
+
+    #endregion
+
+    #region Computed Properties (not persisted)
+
+    /// <summary>
+    /// Whether this task is blocked by incomplete prerequisites.
+    /// Truly computed from loaded Prerequisites navigation property.
+    /// </summary>
+    [NotMapped]
+    public bool IsBlocked => Prerequisites?.Any(p =>
+        p.PrerequisiteTask?.Status != ActionItemStatus.Completed) ?? false;
 
     #endregion
 

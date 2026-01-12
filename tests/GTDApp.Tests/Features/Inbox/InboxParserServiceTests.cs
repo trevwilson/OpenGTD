@@ -2,6 +2,7 @@ using GTDApp.Features.Contexts;
 using GTDApp.Features.Inbox;
 using GTDApp.Features.Projects;
 using GTDApp.Shared;
+using GtdContext = GTDApp.Features.Contexts.Context;
 
 namespace GTDApp.Tests.Features.Inbox;
 
@@ -11,8 +12,8 @@ namespace GTDApp.Tests.Features.Inbox;
 public class InboxParserServiceTests
 {
     private readonly InboxParserService _parser;
-    private readonly List<ContextDto> _contexts;
-    private readonly List<ProjectDto> _projects;
+    private readonly List<GtdContext> _contexts;
+    private readonly List<Project> _projects;
 
     // Context GUIDs matching the seed data pattern
     private static readonly Guid ContextPhoneId = Guid.Parse("10000000-0000-0000-0000-000000000001");
@@ -30,7 +31,7 @@ public class InboxParserServiceTests
     {
         _parser = new InboxParserService();
 
-        _contexts = new List<ContextDto>
+        _contexts = new List<GtdContext>
         {
             new() { Id = ContextPhoneId, Name = "phone", DisplayName = "@phone" },
             new() { Id = ContextComputerId, Name = "computer", DisplayName = "@computer" },
@@ -39,7 +40,7 @@ public class InboxParserServiceTests
             new() { Id = ContextOfficeId, Name = "office", DisplayName = "@office" }
         };
 
-        _projects = new List<ProjectDto>
+        _projects = new List<Project>
         {
             new() { Id = ProjectFinanceId, Title = "Finance" },
             new() { Id = ProjectWebsiteRedesignId, Title = "Website Redesign" },

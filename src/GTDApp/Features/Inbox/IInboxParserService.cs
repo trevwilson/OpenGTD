@@ -61,5 +61,5 @@ public interface IInboxParserService
     /// <param name="contexts">Available contexts for matching @context tokens.</param>
     /// <param name="projects">Available projects for matching +project tokens.</param>
     /// <returns>Parse result with cleaned title and extracted metadata.</returns>
-    ParseResult Parse(string rawInput, IEnumerable<ContextDto> contexts, IEnumerable<ProjectDto> projects);
+    ParseResult Parse(string rawInput, IEnumerable<Context> contexts, IEnumerable<Project> projects);
 }

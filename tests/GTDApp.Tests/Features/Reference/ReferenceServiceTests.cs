@@ -249,7 +249,7 @@ public class ReferenceServiceTests : ServiceTestBase
         var testId = Guid.NewGuid().ToString("N")[..8];
         var tag1Name = $"tag1-{testId}";
         var tag2Name = $"tag2-{testId}";
-        var dto = new UpdateReferenceItemDto
+        var dto = new ReferenceItem
         {
             Title = "New Reference",
             Description = "A new reference item",
@@ -280,7 +280,7 @@ public class ReferenceServiceTests : ServiceTestBase
     public async Task CreateAsync_CreatesItemWithoutTags()
     {
         // Arrange
-        var dto = new UpdateReferenceItemDto
+        var dto = new ReferenceItem
         {
             Title = "Simple Reference"
         };
@@ -305,7 +305,7 @@ public class ReferenceServiceTests : ServiceTestBase
         Context.Tags.Add(existingTag);
         await Context.SaveChangesAsync();
 
-        var dto = new UpdateReferenceItemDto
+        var dto = new ReferenceItem
         {
             Title = "Reference",
             Tags = new List<string> { existingTagName, newTagName }
@@ -340,7 +340,7 @@ public class ReferenceServiceTests : ServiceTestBase
         Context.ReferenceItems.Add(item);
         await Context.SaveChangesAsync();
 
-        var dto = new UpdateReferenceItemDto
+        var dto = new ReferenceItem
         {
             Title = "Updated",
             Description = "Updated Description",
@@ -384,7 +384,7 @@ public class ReferenceServiceTests : ServiceTestBase
         );
         await Context.SaveChangesAsync();
 
-        var dto = new UpdateReferenceItemDto
+        var dto = new ReferenceItem
         {
             Title = "Reference",
             Tags = new List<string> { keepTagName, newTagName }  // Remove old-tag, keep keep-tag, add new-tag
@@ -404,7 +404,7 @@ public class ReferenceServiceTests : ServiceTestBase
     public async Task UpdateAsync_ThrowsException_WhenNotFound()
     {
         // Arrange
-        var dto = new UpdateReferenceItemDto { Title = "Test" };
+        var dto = new ReferenceItem { Title = "Test" };
 
         // Act
         var act = async () => await _service.UpdateAsync(Guid.NewGuid(), dto);

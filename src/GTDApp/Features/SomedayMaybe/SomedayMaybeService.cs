@@ -21,10 +21,8 @@ public class SomedayMaybeService : ISomedayMaybeService
         _actionService = actionService;
     }
 
-    public async Task<List<SomedayMaybeItemDto>> GetAllAsync(string? category = null)
+    public async Task<List<SomedayMaybeItem>> GetAllAsync(string? category = null)
     {
-        
-
         var query = _context.SomedayMaybeItems.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(category))
@@ -36,23 +34,11 @@ public class SomedayMaybeService : ISomedayMaybeService
             .OrderBy(s => s.Category ?? "zzz") // Items without category go to the end
             .ThenBy(s => s.ReviewDate ?? DateTime.MaxValue) // Items without review date go to the end
             .ThenBy(s => s.CreatedAt)
-            .Select(s => new SomedayMaybeItemDto
-            {
-                Id = s.Id,
-                Title = s.Title,
-                Description = s.Description,
-                Category = s.Category,
-                ReviewDate = s.ReviewDate,
-                CreatedAt = s.CreatedAt,
-                ModifiedAt = s.ModifiedAt
-            })
             .ToListAsync();
     }
 
     public async Task<List<string>> GetCategoriesAsync()
     {
-        
-
         return await _context.SomedayMaybeItems
             .Where(s => s.Category != null && s.Category != string.Empty)
             .Select(s => s.Category!)
@@ -61,60 +47,30 @@ public class SomedayMaybeService : ISomedayMaybeService
             .ToListAsync();
     }
 
-    public async Task<List<SomedayMaybeItemDto>> GetItemsDueForReviewAsync()
+    public async Task<List<SomedayMaybeItem>> GetItemsDueForReviewAsync()
     {
-        
         var today = DateTime.UtcNow.Date;
 
         return await _context.SomedayMaybeItems
             .Where(s => s.ReviewDate != null && s.ReviewDate.Value.Date <= today)
             .OrderBy(s => s.ReviewDate)
             .ThenBy(s => s.CreatedAt)
-            .Select(s => new SomedayMaybeItemDto
-            {
-                Id = s.Id,
-                Title = s.Title,
-                Description = s.Description,
-                Category = s.Category,
-                ReviewDate = s.ReviewDate,
-                CreatedAt = s.CreatedAt,
-                ModifiedAt = s.ModifiedAt
-            })
             .ToListAsync();
     }
 
-    public async Task<SomedayMaybeItemDto?> GetByIdAsync(Guid id)
+    public async Task<SomedayMaybeItem?> GetByIdAsync(Guid id)
     {
-        
-
-        var item = await _context.SomedayMaybeItems.FindAsync(id);
-        if (item == null)
-        {
-            return null;
-        }
-
-        return new SomedayMaybeItemDto
-        {
-            Id = item.Id,
-            Title = item.Title,
-            Description = item.Description,
-            Category = item.Category,
-            ReviewDate = item.ReviewDate,
-            CreatedAt = item.CreatedAt,
-            ModifiedAt = item.ModifiedAt
-        };
+        return await _context.SomedayMaybeItems.FindAsync(id);
     }
 
-    public async Task<SomedayMaybeItemDto> CreateAsync(UpdateSomedayMaybeDto dto)
+    public async Task<SomedayMaybeItem> CreateAsync(SomedayMaybeItem input)
     {
-        
-
         var item = new SomedayMaybeItem
         {
-            Title = dto.Title,
-            Description = dto.Description,
-            Category = dto.Category,
-            ReviewDate = dto.ReviewDate
+            Title = input.Title,
+            Description = input.Description,
+            Category = input.Category,
+            ReviewDate = input.ReviewDate
         };
 
         _context.SomedayMaybeItems.Add(item);
@@ -122,54 +78,31 @@ public class SomedayMaybeService : ISomedayMaybeService
 
         _logger.LogInformation("Created someday/maybe item with ID {ItemId}", item.Id);
 
-        
-        return new SomedayMaybeItemDto
-        {
-            Id = item.Id,
-            Title = item.Title,
-            Description = item.Description,
-            Category = item.Category,
-            ReviewDate = item.ReviewDate,
-            CreatedAt = item.CreatedAt,
-            ModifiedAt = item.ModifiedAt
-        };
+        return item;
     }
 
-    public async Task<SomedayMaybeItemDto> UpdateAsync(Guid id, UpdateSomedayMaybeDto dto)
+    public async Task<SomedayMaybeItem> UpdateAsync(Guid id, SomedayMaybeItem input)
     {
-        
         var item = await _context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
         {
             throw new EntityNotFoundException("SomedayMaybeItem", id);
         }
 
-        item.Title = dto.Title;
-        item.Description = dto.Description;
-        item.Category = dto.Category;
-        item.ReviewDate = dto.ReviewDate;
-        // ModifiedAt is set automatically by BaseEntity
+        item.Title = input.Title;
+        item.Description = input.Description;
+        item.Category = input.Category;
+        item.ReviewDate = input.ReviewDate;
 
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Updated someday/maybe item with ID {ItemId}", id);
 
-        
-        return new SomedayMaybeItemDto
-        {
-            Id = item.Id,
-            Title = item.Title,
-            Description = item.Description,
-            Category = item.Category,
-            ReviewDate = item.ReviewDate,
-            CreatedAt = item.CreatedAt,
-            ModifiedAt = item.ModifiedAt
-        };
+        return item;
     }
 
     public async Task DeleteAsync(Guid id)
     {
-        
         var item = await _context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
         {
@@ -180,12 +113,10 @@ public class SomedayMaybeService : ISomedayMaybeService
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Deleted someday/maybe item with ID {ItemId} and title {Title}", id, item.Title);
+    }
 
-            }
-
-    public async Task<ActionItemDto> ConvertToActionAsync(Guid id, ConvertSomedayMaybeToActionDto dto)
+    public async Task<ActionItem> ConvertToActionAsync(Guid id, ConvertSomedayMaybeToActionDto dto)
     {
-        
         var item = await _context.SomedayMaybeItems.FindAsync(id);
         if (item == null)
         {
@@ -193,7 +124,7 @@ public class SomedayMaybeService : ISomedayMaybeService
         }
 
         // Create action item using the service
-        var actionDto = new ActionItemDto
+        var actionInput = new ActionItem
         {
             Title = item.Title,
             Description = item.Description,
@@ -209,7 +140,7 @@ public class SomedayMaybeService : ISomedayMaybeService
             Status = ActionItemStatus.Active
         };
 
-        var createdAction = await _actionService.CreateAsync(actionDto);
+        var createdAction = await _actionService.CreateAsync(actionInput);
 
         // Delete the someday/maybe item
         _context.SomedayMaybeItems.Remove(item);
@@ -219,7 +150,6 @@ public class SomedayMaybeService : ISomedayMaybeService
             "Converted someday/maybe item {ItemId} ({Title}) to action item {ActionId}",
             id, item.Title, createdAction.Id);
 
-        
         return createdAction;
     }
 }

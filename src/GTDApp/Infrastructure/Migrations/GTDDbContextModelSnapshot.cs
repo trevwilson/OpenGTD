@@ -256,7 +256,7 @@ namespace GTDApp.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<int>("SortOrder")
+                    b.Property<int?>("SortOrder")
                         .HasColumnType("integer");
 
                     b.Property<int?>("UserId")

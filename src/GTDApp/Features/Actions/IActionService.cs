@@ -1,18 +1,20 @@
+using GTDApp.Features.Actions.Dependencies;
+
 namespace GTDApp.Features.Actions;
 
 public interface IActionService
 {
-    Task<List<ActionItemDto>> GetNextActionsAsync();
-    Task<List<ActionItemDto>> GetNextActionsAsync(ActionFilterDto filter);
-    Task<List<ActionItemDto>> GetAllActionsAsync(ActionFilterDto filter);
-    Task<ActionItemDto?> GetByIdAsync(Guid id);
-    Task<ActionItemDto> CreateAsync(ActionItemDto dto);
-    Task<ActionItemDto> UpdateAsync(Guid id, ActionItemDto dto);
+    Task<List<ActionItem>> GetNextActionsAsync();
+    Task<List<ActionItem>> GetNextActionsAsync(ActionFilterDto filter);
+    Task<List<ActionItem>> GetAllActionsAsync(ActionFilterDto filter);
+    Task<ActionItem?> GetByIdAsync(Guid id);
+    Task<ActionItem> CreateAsync(ActionItem input);
+    Task<ActionItem> UpdateAsync(Guid id, ActionItem input);
     Task CompleteAsync(Guid id);
 
     // Dependency management
-    Task<TaskDependencyDto> AddDependencyAsync(Guid dependentTaskId, Guid prerequisiteTaskId);
+    Task<TaskDependency> AddDependencyAsync(Guid dependentTaskId, Guid prerequisiteTaskId);
     Task RemoveDependencyAsync(Guid dependentTaskId, Guid prerequisiteTaskId);
-    Task<List<TaskDependencyDto>> GetDependenciesAsync(Guid taskId);
+    Task<List<TaskDependency>> GetDependenciesAsync(Guid taskId);
     Task<bool> DetectCircularDependencyAsync(Guid taskId1, Guid taskId2);
 }

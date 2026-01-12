@@ -49,27 +49,22 @@ public class WeeklyReviewService : IWeeklyReviewService
         // Get someday/maybe items due for review
         summary.ItemsDueForReview = await _somedayMaybeService.GetItemsDueForReviewAsync();
 
-        // Get overdue actions
-        var actionFilter = new ActionFilterDto
-        {
-            Status = ActionItemStatus.Active
-        };
+        // Get overdue and blocked actions via service
+        var actionFilter = new ActionFilterDto { Status = ActionItemStatus.Active };
         var allActiveActions = await _actionService.GetAllActionsAsync(actionFilter);
         var now = DateTime.UtcNow;
+
         summary.OverdueActions = allActiveActions
             .Where(a => a.Deadline.HasValue && a.Deadline.Value < now)
             .OrderBy(a => a.Deadline)
             .ToList();
 
-        // Get blocked actions
         summary.BlockedActions = allActiveActions
             .Where(a => a.IsBlocked)
-            .OrderBy(a => a.ProjectTitle ?? "")
-            .ThenBy(a => a.Title)
+            .OrderBy(a => a.Title)
             .ToList();
 
-        // Get last review date
-        
+        // Get last review date (still direct DB - no service for ReviewLogs)
         var lastReview = await _context.ReviewLogs
             .OrderByDescending(r => r.ReviewDate)
             .FirstOrDefaultAsync();
@@ -92,11 +87,12 @@ public class WeeklyReviewService : IWeeklyReviewService
         var now = DateTime.UtcNow;
         var sevenDaysFromNow = now.AddDays(7);
 
-        // Get active projects
+        // Get active projects via service (includes ActionItems with computed properties)
         var activeProjects = await _projectService.GetActiveProjectsAsync();
+
         foreach (var project in activeProjects)
         {
-            // Check if project needs attention
+            // Use computed properties from the entity
             var needsAttention = false;
             var reviewNote = new List<string>();
 
@@ -136,25 +132,58 @@ public class WeeklyReviewService : IWeeklyReviewService
 
             if (needsAttention)
             {
-                var reviewItem = MapToProjectReviewItem(project);
-                reviewItem.ReviewNote = string.Join(", ", reviewNote);
-                reviewItem.IsApproachingDeadline = project.Deadline.HasValue &&
-                    project.Deadline.Value > now &&
-                    project.Deadline.Value <= sevenDaysFromNow;
-                reviewItem.IsOverdue = project.Deadline.HasValue && project.Deadline.Value < now;
-                reviewItem.HasAllTasksCompleted = project.HasNoIncompleteActions;
-                reviewItem.HasOnlyWaitingTasks = project.HasOnlyWaitingActions;
-                projectsNeedingAttention.Add(reviewItem);
+                projectsNeedingAttention.Add(new ProjectReviewItemDto
+                {
+                    Id = project.Id,
+                    Title = project.Title,
+                    Description = project.Description,
+                    DesiredOutcome = project.DesiredOutcome,
+                    Status = project.Status,
+                    Priority = project.Priority,
+                    StartDate = project.StartDate,
+                    DueDate = project.DueDate,
+                    Deadline = project.Deadline,
+                    CompletedAt = project.CompletedAt,
+                    CreatedAt = project.CreatedAt,
+                    ActionItemCount = project.ActionItemCount,
+                    CompletedActionItemCount = project.CompletedActionItemCount,
+                    NextActionCount = project.NextActionCount,
+                    HasNextAction = project.NextActionCount > 0,
+                    ReviewNote = string.Join(", ", reviewNote),
+                    IsApproachingDeadline = project.Deadline.HasValue &&
+                        project.Deadline.Value > now &&
+                        project.Deadline.Value <= sevenDaysFromNow,
+                    IsOverdue = project.Deadline.HasValue && project.Deadline.Value < now,
+                    HasAllTasksCompleted = project.HasNoIncompleteActions,
+                    HasOnlyWaitingTasks = project.HasOnlyWaitingActions
+                });
             }
         }
 
         // Get projects on hold (for potential reactivation review)
         var onHoldProjects = await _projectService.GetAllProjectsAsync(ProjectStatus.OnHold);
+
         foreach (var project in onHoldProjects)
         {
-            var reviewItem = MapToProjectReviewItem(project);
-            reviewItem.ReviewNote = "Project on hold - consider reactivating";
-            projectsNeedingAttention.Add(reviewItem);
+            projectsNeedingAttention.Add(new ProjectReviewItemDto
+            {
+                Id = project.Id,
+                Title = project.Title,
+                Description = project.Description,
+                DesiredOutcome = project.DesiredOutcome,
+                Status = project.Status,
+                Priority = project.Priority,
+                StartDate = project.StartDate,
+                DueDate = project.DueDate,
+                Deadline = project.Deadline,
+                CompletedAt = project.CompletedAt,
+                CreatedAt = project.CreatedAt,
+                ActionItemCount = project.ActionItemCount,
+                CompletedActionItemCount = project.CompletedActionItemCount,
+                NextActionCount = project.NextActionCount,
+                HasNextAction = project.NextActionCount > 0,
+                ReviewNote = "Project on hold - consider reactivating"
+            });
         }
 
         return projectsNeedingAttention;
@@ -164,7 +193,6 @@ public class WeeklyReviewService : IWeeklyReviewService
     {
         _logger.LogInformation("Marking weekly review as complete");
 
-        
         var reviewLog = new ReviewLog
         {
             ReviewDate = DateTime.UtcNow
@@ -174,27 +202,5 @@ public class WeeklyReviewService : IWeeklyReviewService
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Weekly review marked as complete on {ReviewDate}", reviewLog.ReviewDate);
-    }
-
-    private static ProjectReviewItemDto MapToProjectReviewItem(ProjectDto project)
-    {
-        return new ProjectReviewItemDto
-        {
-            Id = project.Id,
-            Title = project.Title,
-            Description = project.Description,
-            DesiredOutcome = project.DesiredOutcome,
-            Status = project.Status,
-            Priority = project.Priority,
-            StartDate = project.StartDate,
-            DueDate = project.DueDate,
-            Deadline = project.Deadline,
-            CompletedAt = project.CompletedAt,
-            CreatedAt = project.CreatedAt,
-            ActionItemCount = project.ActionItemCount,
-            CompletedActionItemCount = project.CompletedActionItemCount,
-            NextActionCount = project.NextActionCount,
-            HasNextAction = project.NextActionCount > 0
-        };
     }
 }

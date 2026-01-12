@@ -9,12 +9,12 @@ namespace GTDApp.Features.Actions;
 public class ActionService : IActionService
 {
     private readonly GTDDbContext _context;
-    private readonly IValidator<ActionItemDto> _validator;
+    private readonly IValidator<ActionItem> _validator;
     private readonly ILogger<ActionService> _logger;
 
     public ActionService(
         GTDDbContext context,
-        IValidator<ActionItemDto> validator,
+        IValidator<ActionItem> validator,
         ILogger<ActionService> logger)
     {
         _context = context;
@@ -22,12 +22,12 @@ public class ActionService : IActionService
         _logger = logger;
     }
 
-    public async Task<List<ActionItemDto>> GetNextActionsAsync()
+    public async Task<List<ActionItem>> GetNextActionsAsync()
     {
         return await GetNextActionsAsync(new ActionFilterDto());
     }
 
-    public async Task<List<ActionItemDto>> GetNextActionsAsync(ActionFilterDto filter)
+    public async Task<List<ActionItem>> GetNextActionsAsync(ActionFilterDto filter)
     {
         // Override the IsNextAction filter to true for Next Actions view
         var nextActionFilter = new ActionFilterDto
@@ -46,22 +46,18 @@ public class ActionService : IActionService
         return await GetActionsInternalAsync(nextActionFilter);
     }
 
-    public async Task<List<ActionItemDto>> GetAllActionsAsync(ActionFilterDto filter)
+    public async Task<List<ActionItem>> GetAllActionsAsync(ActionFilterDto filter)
     {
         return await GetActionsInternalAsync(filter);
     }
 
-    private async Task<List<ActionItemDto>> GetActionsInternalAsync(ActionFilterDto filter)
+    private async Task<List<ActionItem>> GetActionsInternalAsync(ActionFilterDto filter)
     {
         _logger.LogInformation("Getting actions with filter: {@Filter}", filter);
 
         var query = _context.ActionItems
-            .Include(a => a.Context)
-            .Include(a => a.Project)
             .Include(a => a.Prerequisites)
                 .ThenInclude(p => p.PrerequisiteTask)
-            .Include(a => a.Dependents)
-                .ThenInclude(d => d.DependentTask)
             .AsQueryable();
 
         // Apply status filter (default to Active if not specified)
@@ -124,9 +120,7 @@ public class ActionService : IActionService
             var searchLower = filter.SearchText.ToLower();
             query = query.Where(a =>
                 a.Title.ToLower().Contains(searchLower) ||
-                (a.Description != null && a.Description.ToLower().Contains(searchLower)) ||
-                (a.Context != null && a.Context.Name.ToLower().Contains(searchLower)) ||
-                (a.Project != null && a.Project.Title.ToLower().Contains(searchLower)));
+                (a.Description != null && a.Description.ToLower().Contains(searchLower)));
 #pragma warning restore CA1862
         }
 
@@ -143,72 +137,52 @@ public class ActionService : IActionService
                      .ThenBy(a => a.CreatedAt);
 
         var actions = await query.ToListAsync();
-        var results = actions.Select(a => MapToDto(a)).ToList();
 
-        _logger.LogInformation("Found {Count} next actions", results.Count);
-        return results;
+        _logger.LogInformation("Found {Count} actions", actions.Count);
+        return actions;
     }
 
-    public async Task<ActionItemDto?> GetByIdAsync(Guid id)
+    public async Task<ActionItem?> GetByIdAsync(Guid id)
     {
-        var action = await _context.ActionItems
-            .Include(a => a.Context)
-            .Include(a => a.Project)
-            .Include(a => a.Prerequisites)
-                .ThenInclude(p => p.PrerequisiteTask)
-            .Include(a => a.Dependents)
-                .ThenInclude(d => d.DependentTask)
-            .FirstOrDefaultAsync(a => a.Id == id);
-
-        return action == null ? null : MapToDto(action);
+        return await _context.ActionItems.FindAsync(id);
     }
 
-    public async Task<ActionItemDto> CreateAsync(ActionItemDto dto)
+    public async Task<ActionItem> CreateAsync(ActionItem input)
     {
-        _logger.LogInformation("Creating new action item: {Title}", dto.Title);
+        _logger.LogInformation("Creating new action item: {Title}", input.Title);
 
         // Validate before persisting
-        await _validator.ValidateAndThrowAsync(dto);
+        await _validator.ValidateAndThrowAsync(input);
 
         var action = new ActionItem
         {
-            Title = dto.Title,
-            Description = dto.Description,
-            ContextId = dto.ContextId,
-            ProjectId = dto.ProjectId,
-            Status = dto.Status != default ? dto.Status : ActionItemStatus.Active,
-            Priority = dto.Priority,
-            EnergyLevel = dto.EnergyLevel,
-            EstimatedMinutes = dto.EstimatedMinutes,
-            StartDate = dto.StartDate,
-            DueDate = dto.DueDate,
-            Deadline = dto.Deadline,
-            IsNextAction = dto.IsNextAction
+            Title = input.Title,
+            Description = input.Description,
+            ContextId = input.ContextId,
+            ProjectId = input.ProjectId,
+            Status = input.Status != default ? input.Status : ActionItemStatus.Active,
+            Priority = input.Priority,
+            EnergyLevel = input.EnergyLevel,
+            EstimatedMinutes = input.EstimatedMinutes,
+            StartDate = input.StartDate,
+            DueDate = input.DueDate,
+            Deadline = input.Deadline,
+            IsNextAction = input.IsNextAction
         };
 
         _context.ActionItems.Add(action);
         await _context.SaveChangesAsync();
 
-        // Reload with includes to get related data
-        action = await _context.ActionItems
-            .Include(a => a.Context)
-            .Include(a => a.Project)
-            .Include(a => a.Prerequisites)
-                .ThenInclude(p => p.PrerequisiteTask)
-            .Include(a => a.Dependents)
-                .ThenInclude(d => d.DependentTask)
-            .FirstOrDefaultAsync(a => a.Id == action.Id);
-
-        _logger.LogInformation("Action item {Id} created successfully", action!.Id);
-                return MapToDto(action);
+        _logger.LogInformation("Action item {Id} created successfully", action.Id);
+        return action;
     }
 
-    public async Task<ActionItemDto> UpdateAsync(Guid id, ActionItemDto dto)
+    public async Task<ActionItem> UpdateAsync(Guid id, ActionItem input)
     {
         _logger.LogInformation("Updating action item {Id}", id);
 
         // Validate before persisting
-        await _validator.ValidateAndThrowAsync(dto);
+        await _validator.ValidateAndThrowAsync(input);
 
         var action = await _context.ActionItems.FindAsync(id);
         if (action == null)
@@ -216,23 +190,23 @@ public class ActionService : IActionService
             throw new EntityNotFoundException("ActionItem", id);
         }
 
-        action.Title = dto.Title;
-        action.Description = dto.Description;
-        action.ContextId = dto.ContextId;
-        action.ProjectId = dto.ProjectId;
-        action.Status = dto.Status;
-        action.Priority = dto.Priority;
-        action.EnergyLevel = dto.EnergyLevel;
-        action.EstimatedMinutes = dto.EstimatedMinutes;
-        action.StartDate = dto.StartDate;
-        action.DueDate = dto.DueDate;
-        action.Deadline = dto.Deadline;
-        action.IsNextAction = dto.IsNextAction;
+        action.Title = input.Title;
+        action.Description = input.Description;
+        action.ContextId = input.ContextId;
+        action.ProjectId = input.ProjectId;
+        action.Status = input.Status;
+        action.Priority = input.Priority;
+        action.EnergyLevel = input.EnergyLevel;
+        action.EstimatedMinutes = input.EstimatedMinutes;
+        action.StartDate = input.StartDate;
+        action.DueDate = input.DueDate;
+        action.Deadline = input.Deadline;
+        action.IsNextAction = input.IsNextAction;
 
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Action item {Id} updated successfully", id);
-                return MapToDto(action);
+        return action;
     }
 
     public async Task CompleteAsync(Guid id)
@@ -253,57 +227,11 @@ public class ActionService : IActionService
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Action item {Id} marked as completed", id);
-            }
-
-    private static ActionItemDto MapToDto(ActionItem action)
-    {
-        var dto = new ActionItemDto
-        {
-            Id = action.Id,
-            Title = action.Title,
-            Description = action.Description,
-            ContextId = action.ContextId,
-            ContextName = action.Context?.Name,
-            ProjectId = action.ProjectId,
-            ProjectTitle = action.Project?.Title,
-            Status = action.Status,
-            Priority = action.Priority,
-            EnergyLevel = action.EnergyLevel,
-            EstimatedMinutes = action.EstimatedMinutes,
-            StartDate = action.StartDate,
-            DueDate = action.DueDate,
-            Deadline = action.Deadline,
-            IsNextAction = action.IsNextAction,
-            CreatedAt = action.CreatedAt,
-            CompletedAt = action.CompletedAt,
-            Prerequisites = action.Prerequisites.Select(p => new TaskDependencyDto
-            {
-                DependentTaskId = p.DependentTaskId,
-                DependentTaskTitle = action.Title,
-                PrerequisiteTaskId = p.PrerequisiteTaskId,
-                PrerequisiteTaskTitle = p.PrerequisiteTask.Title,
-                CreatedAt = p.CreatedAt
-            }).ToList(),
-            Dependents = action.Dependents.Select(d => new TaskDependencyDto
-            {
-                DependentTaskId = d.DependentTaskId,
-                DependentTaskTitle = d.DependentTask.Title,
-                PrerequisiteTaskId = d.PrerequisiteTaskId,
-                PrerequisiteTaskTitle = action.Title,
-                CreatedAt = d.CreatedAt
-            }).ToList()
-        };
-
-        // Calculate IsBlocked: true if any prerequisite is not completed
-        dto.IsBlocked = dto.Prerequisites.Count != 0 &&
-            action.Prerequisites.Any(p => p.PrerequisiteTask.Status != ActionItemStatus.Completed);
-
-        return dto;
     }
 
     // Dependency management methods
 
-    public async Task<TaskDependencyDto> AddDependencyAsync(Guid dependentTaskId, Guid prerequisiteTaskId)
+    public async Task<TaskDependency> AddDependencyAsync(Guid dependentTaskId, Guid prerequisiteTaskId)
     {
         _logger.LogInformation("Adding dependency: Task {DependentId} depends on Task {PrerequisiteId}",
             dependentTaskId, prerequisiteTaskId);
@@ -359,15 +287,7 @@ public class ActionService : IActionService
         _logger.LogInformation("Dependency added successfully: Task {DependentId} -> Task {PrerequisiteId}",
             dependentTaskId, prerequisiteTaskId);
 
-        
-        return new TaskDependencyDto
-        {
-            DependentTaskId = dependentTaskId,
-            DependentTaskTitle = dependentTask.Title,
-            PrerequisiteTaskId = prerequisiteTaskId,
-            PrerequisiteTaskTitle = prerequisiteTask.Title,
-            CreatedAt = dependency.CreatedAt
-        };
+        return dependency;
     }
 
     public async Task RemoveDependencyAsync(Guid dependentTaskId, Guid prerequisiteTaskId)
@@ -390,26 +310,14 @@ public class ActionService : IActionService
 
         _logger.LogInformation("Dependency removed successfully: Task {DependentId} -> Task {PrerequisiteId}",
             dependentTaskId, prerequisiteTaskId);
+    }
 
-            }
-
-    public async Task<List<TaskDependencyDto>> GetDependenciesAsync(Guid taskId)
+    public async Task<List<TaskDependency>> GetDependenciesAsync(Guid taskId)
     {
         // Get all dependencies where this task is either the dependent or prerequisite
-        var dependencies = await _context.TaskDependencies
-            .Include(td => td.DependentTask)
-            .Include(td => td.PrerequisiteTask)
+        return await _context.TaskDependencies
             .Where(td => td.DependentTaskId == taskId || td.PrerequisiteTaskId == taskId)
             .ToListAsync();
-
-        return dependencies.Select(d => new TaskDependencyDto
-        {
-            DependentTaskId = d.DependentTaskId,
-            DependentTaskTitle = d.DependentTask.Title,
-            PrerequisiteTaskId = d.PrerequisiteTaskId,
-            PrerequisiteTaskTitle = d.PrerequisiteTask.Title,
-            CreatedAt = d.CreatedAt
-        }).ToList();
     }
 
     public async Task<bool> DetectCircularDependencyAsync(Guid taskId1, Guid taskId2)
@@ -424,15 +332,11 @@ public class ActionService : IActionService
             .ToListAsync();
 
         // Build adjacency list: for each task (DependentTaskId), what are its prerequisites (PrerequisiteTaskId)
-        // Example: If we have 1 -> 2 (task 2 depends on task 1), then:
-        //   DependentTaskId = 2, PrerequisiteTaskId = 1
-        //   prerequisitesMap[2] = [1]
         var prerequisitesMap = allDependencies
             .GroupBy(td => td.DependentTaskId)
             .ToDictionary(g => g.Key, g => g.Select(td => td.PrerequisiteTaskId).ToList());
 
         // Use BFS to check if taskId2 can reach taskId1 through existing dependencies
-        // Start from taskId2 and traverse backwards through prerequisites
         var visited = new HashSet<Guid>();
         var queue = new Queue<Guid>();
         queue.Enqueue(taskId2);
@@ -457,12 +361,10 @@ public class ActionService : IActionService
             visited.Add(currentTaskId);
 
             // Get all tasks that currentTaskId depends on (prerequisites)
-            // Follow the dependency chain backwards: if A depends on B, then B is a prerequisite of A
             if (prerequisitesMap.TryGetValue(currentTaskId, out var prerequisites))
             {
                 foreach (var prerequisiteId in prerequisites)
                 {
-                    // Only enqueue if not already visited
                     if (!visited.Contains(prerequisiteId))
                     {
                         queue.Enqueue(prerequisiteId);
@@ -471,7 +373,7 @@ public class ActionService : IActionService
             }
         }
 
-        // No cycle detected - taskId2 cannot reach taskId1
+        // No cycle detected
         return false;
     }
 }
