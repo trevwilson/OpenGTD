@@ -33,5 +33,30 @@ public interface IReferenceService
     /// <summary>
     /// Gets all tags with their reference counts.
     /// </summary>
-    Task<List<TagDto>> GetAllTagsAsync();
+    Task<List<Tag>> GetAllTagsAsync();
+
+    /// <summary>
+    /// Gets a tag by ID.
+    /// </summary>
+    Task<Tag?> GetTagByIdAsync(Guid id);
+
+    /// <summary>
+    /// Creates a new tag.
+    /// </summary>
+    Task<Tag> CreateTagAsync(Tag input);
+
+    /// <summary>
+    /// Updates an existing tag.
+    /// </summary>
+    Task<Tag> UpdateTagAsync(Guid id, Tag input);
+
+    /// <summary>
+    /// Deletes a tag.
+    /// </summary>
+    Task DeleteTagAsync(Guid id);
+
+    /// <summary>
+    /// Gets all reference-tag associations.
+    /// </summary>
+    Task<List<ReferenceTag>> GetAllReferenceTagsAsync();
 }

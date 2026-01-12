@@ -35,6 +35,14 @@ const Priority = z.union([
   z.literal(4),
 ]);
 const EnergyLevel = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+const SourceMetadata = z
+  .object({
+    sourcePath: z.string().nullable(),
+    externalId: z.string().nullable(),
+    externalSource: z.string().nullable(),
+    hasSourceInfo: z.boolean(),
+  })
+  .partial();
 const ActionItem = BaseEntity.and(
   z.object({
     title: z.string().min(0).max(500),
@@ -50,11 +58,19 @@ const ActionItem = BaseEntity.and(
     completedAt: z.iso.datetime().nullish(),
     contextId: z.string().nullish(),
     projectId: z.string().nullish(),
+    source: SourceMetadata.optional(),
     isBlocked: z.boolean(),
     waitingFor: z.string().min(0).max(200).nullish(),
     waitingStartedAt: z.iso.datetime().nullish(),
   })
 );
+const TaskDependency = z
+  .object({
+    dependentTaskId: z.string(),
+    prerequisiteTaskId: z.string(),
+    createdAt: z.iso.datetime(),
+  })
+  .partial();
 const ProjectStatus = z.union([
   z.literal(0),
   z.literal(1),
@@ -73,6 +89,7 @@ const Project = BaseEntity.and(
     dueDate: z.iso.datetime().nullish(),
     deadline: z.iso.datetime().nullish(),
     completedAt: z.iso.datetime().nullish(),
+    source: SourceMetadata.optional(),
     initialActionTitle: z.string().nullish(),
     actionItemCount: z.number().int(),
     completedActionItemCount: z.number().int(),
@@ -137,16 +154,28 @@ const ReferenceItem = BaseEntity.and(
       title: z.string(),
       description: z.string().nullable(),
       filePath: z.string().nullable(),
+      source: SourceMetadata,
       tags: z.array(z.string()),
       sourceDescription: z.string().nullable(),
     })
     .partial()
 );
+const Tag = BaseEntity.and(
+  z.object({
+    name: z.string().max(100).optional(),
+    description: z.string().max(500).nullish(),
+    referenceCount: z.number().int(),
+  })
+);
+const ReferenceTag = z
+  .object({ referenceItemId: z.string(), tagId: z.string() })
+  .partial();
 const SomedayMaybeItem = BaseEntity.and(
   z
     .object({
       title: z.string(),
       description: z.string().nullable(),
+      source: SourceMetadata,
       reviewDate: z.iso.datetime().nullable(),
       category: z.string().nullable(),
     })
@@ -166,6 +195,25 @@ const ConvertSomedayMaybeToActionDto =
       deadline: z.iso.datetime().nullable(),
     })
     .partial();
+const AttachmentType = z.union([z.literal(0), z.literal(1), z.literal(2)]);
+const Attachment = BaseEntity.and(
+  z
+    .object({
+      fileName: z.string().max(500),
+      filePath: z.string().max(2000),
+      type: AttachmentType,
+      mimeType: z.string().max(200).nullable(),
+      fileSize: z.number().int().nullable(),
+      notes: z.string().max(2000).nullable(),
+      externalId: z.string().max(500).nullable(),
+      actionItemId: z.string().nullable(),
+      projectId: z.string().nullable(),
+      inboxItemId: z.string().nullable(),
+      referenceItemId: z.string().nullable(),
+      somedayMaybeItemId: z.string().nullable(),
+    })
+    .partial()
+);
 const CreateAttachmentFromSyncDto = z
   .object({
     id: z.string(),
@@ -206,7 +254,9 @@ export const schemas = {
   BaseEntity,
   Priority,
   EnergyLevel,
+  SourceMetadata,
   ActionItem,
+  TaskDependency,
   ProjectStatus,
   status__2,
   Project,
@@ -215,8 +265,12 @@ export const schemas = {
   ProcessingDestination,
   InboxItem,
   ReferenceItem,
+  Tag,
+  ReferenceTag,
   SomedayMaybeItem,
   ConvertSomedayMaybeToActionDto,
+  AttachmentType,
+  Attachment,
   CreateAttachmentFromSyncDto,
   UpdateAttachmentFromSyncDto,
 };

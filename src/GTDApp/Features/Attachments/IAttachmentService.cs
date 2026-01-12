@@ -3,6 +3,11 @@ namespace GTDApp.Features.Attachments;
 public interface IAttachmentService
 {
     /// <summary>
+    /// Gets all attachments (for sync purposes).
+    /// </summary>
+    Task<List<Attachment>> GetAllAsync();
+
+    /// <summary>
     /// Creates an attachment record in the database.
     /// </summary>
     Task<AttachmentDto> CreateAsync(CreateAttachmentDto dto);

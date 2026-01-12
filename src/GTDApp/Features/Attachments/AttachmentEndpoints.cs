@@ -1,4 +1,3 @@
-using GTDApp.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GTDApp.Features.Attachments;
@@ -14,6 +13,12 @@ public static class AttachmentEndpoints
     public static void MapAttachmentEndpoints(this RouteGroupBuilder group)
     {
         var attachments = group.MapGroup("/attachments");
+
+        // Get all attachments (for sync)
+        attachments.MapGet("/", async (IAttachmentService service) =>
+        {
+            return Results.Ok(await service.GetAllAsync());
+        }).Produces<List<Attachment>>();
 
         // Get attachments for an inbox item
         attachments.MapGet("/inbox/{inboxItemId:guid}", async (Guid inboxItemId, IAttachmentService service) =>

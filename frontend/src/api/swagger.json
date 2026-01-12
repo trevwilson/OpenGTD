@@ -165,6 +165,110 @@
         }
       }
     },
+    "/api/dependencies": {
+      "get": {
+        "operationId": "GetApiDependencies",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskDependency"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "PostApiDependencies",
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskDependency"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/dependencies/{taskId}": {
+      "get": {
+        "operationId": "GetApiDependencies2",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskDependency"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dependencies/{dependentTaskId}/{prerequisiteTaskId}": {
+      "delete": {
+        "operationId": "DeleteApiDependencies",
+        "parameters": [
+          {
+            "name": "dependentTaskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "prerequisiteTaskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/projects": {
       "get": {
         "operationId": "GetApiProjects",
@@ -572,16 +676,6 @@
         }
       }
     },
-    "/api/reference/tags": {
-      "get": {
-        "operationId": "GetApiReferenceTags",
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        }
-      }
-    },
     "/api/reference/{id}": {
       "get": {
         "operationId": "GetApiReference2",
@@ -652,6 +746,147 @@
         "responses": {
           "200": {
             "description": ""
+          }
+        }
+      }
+    },
+    "/api/tags": {
+      "get": {
+        "operationId": "GetApiTagsAll",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Tag"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "PostApiTags",
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tag"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/tags/{id}": {
+      "get": {
+        "operationId": "GetApiTags",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "PutApiTags",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tag"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "DeleteApiTags",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/tags/associations": {
+      "get": {
+        "operationId": "GetApiTagsAssociations",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReferenceTag"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -907,6 +1142,46 @@
         }
       }
     },
+    "/api/attachments": {
+      "get": {
+        "operationId": "GetApiAttachments",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Attachment"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "PostApiAttachments",
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAttachmentFromSyncDto"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/attachments/inbox/{inboxItemId}": {
       "get": {
         "operationId": "GetApiAttachmentsInbox",
@@ -1020,28 +1295,6 @@
     "/api/attachments/upload": {
       "post": {
         "operationId": "PostApiAttachmentsUpload",
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        }
-      }
-    },
-    "/api/attachments": {
-      "post": {
-        "operationId": "PostApiAttachments",
-        "requestBody": {
-          "x-name": "dto",
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAttachmentFromSyncDto"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
         "responses": {
           "200": {
             "description": ""
@@ -1244,6 +1497,14 @@
                 "format": "guid",
                 "nullable": true
               },
+              "source": {
+                "description": "Source tracking metadata copied from the inbox item.\nPreserved even if the original inbox item is cleaned up.",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SourceMetadata"
+                  }
+                ]
+              },
               "isBlocked": {
                 "type": "boolean",
                 "description": "Whether this task is blocked by incomplete prerequisites.\nTruly computed from loaded Prerequisites navigation property."
@@ -1297,6 +1558,32 @@
           3
         ]
       },
+      "SourceMetadata": {
+        "type": "object",
+        "description": "Value object representing the origin/source of an item.\nUsed to track where items came from (URLs, external systems, etc.)\nand maintain traceability even if the original inbox item is cleaned up.",
+        "additionalProperties": false,
+        "properties": {
+          "sourcePath": {
+            "type": "string",
+            "description": "Path to source file or URL where the item originated.",
+            "nullable": true
+          },
+          "externalId": {
+            "type": "string",
+            "description": "External system identifier (e.g., email Message-ID, Outlook item ID).",
+            "nullable": true
+          },
+          "externalSource": {
+            "type": "string",
+            "description": "External system source (e.g., \"IMAP:account@email.com\", \"Outlook\").",
+            "nullable": true
+          },
+          "hasSourceInfo": {
+            "type": "boolean",
+            "description": "Returns true if any source tracking information is present."
+          }
+        }
+      },
       "BaseEntity": {
         "type": "object",
         "description": "Base class for all entities providing common properties.",
@@ -1327,6 +1614,28 @@
             "description": "Reserved for future multi-user support.\nCurrently nullable as this is a single-user application.",
             "format": "int32",
             "nullable": true
+          }
+        }
+      },
+      "TaskDependency": {
+        "type": "object",
+        "description": "Represents a dependency relationship between two tasks.\nThe dependent task cannot be worked on until the prerequisite is completed.",
+        "additionalProperties": false,
+        "properties": {
+          "dependentTaskId": {
+            "type": "string",
+            "description": "The task that depends on another task being completed.",
+            "format": "guid"
+          },
+          "prerequisiteTaskId": {
+            "type": "string",
+            "description": "The task that must be completed first.",
+            "format": "guid"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When this dependency was created.",
+            "format": "date-time"
           }
         }
       },
@@ -1415,6 +1724,14 @@
                 "type": "string",
                 "format": "date-time",
                 "nullable": true
+              },
+              "source": {
+                "description": "Source tracking metadata copied from the inbox item.\nPreserved even if the original inbox item is cleaned up.",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SourceMetadata"
+                  }
+                ]
               },
               "initialActionTitle": {
                 "type": "string",
@@ -1708,6 +2025,14 @@
                 "description": "Path or URL to the reference material.",
                 "nullable": true
               },
+              "source": {
+                "description": "Source tracking metadata copied from the inbox item.\nPreserved even if the original inbox item is cleaned up.",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SourceMetadata"
+                  }
+                ]
+              },
               "tags": {
                 "type": "array",
                 "description": "Tag names for input/output. Not persisted - mapped to/from ReferenceTags.",
@@ -1723,6 +2048,52 @@
             }
           }
         ]
+      },
+      "Tag": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "description": "A tag for categorizing reference materials.",
+            "additionalProperties": false,
+            "required": [
+              "referenceCount"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 500,
+                "nullable": true
+              },
+              "referenceCount": {
+                "type": "integer",
+                "description": "Number of reference items using this tag. Computed at query time.",
+                "format": "int32"
+              }
+            }
+          }
+        ]
+      },
+      "ReferenceTag": {
+        "type": "object",
+        "description": "Many-to-many relationship between ReferenceItem and Tag.",
+        "additionalProperties": false,
+        "properties": {
+          "referenceItemId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "tagId": {
+            "type": "string",
+            "format": "guid"
+          }
+        }
       },
       "SomedayMaybeItem": {
         "allOf": [
@@ -1740,6 +2111,14 @@
               "description": {
                 "type": "string",
                 "nullable": true
+              },
+              "source": {
+                "description": "Source tracking metadata copied from the inbox item.\nPreserved even if the original inbox item is cleaned up.",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SourceMetadata"
+                  }
+                ]
               },
               "reviewDate": {
                 "type": "string",
@@ -1806,6 +2185,101 @@
             "nullable": true
           }
         }
+      },
+      "Attachment": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "description": "A file or link reference attached to a task, project, or inbox item.\nBy default, stores references (paths/URLs) rather than file content.",
+            "additionalProperties": false,
+            "properties": {
+              "fileName": {
+                "type": "string",
+                "description": "Display name for the attachment.",
+                "maxLength": 500
+              },
+              "filePath": {
+                "type": "string",
+                "description": "Full path (for files) or URL (for links).",
+                "maxLength": 2000
+              },
+              "type": {
+                "description": "Type of attachment.",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AttachmentType"
+                  }
+                ]
+              },
+              "mimeType": {
+                "type": "string",
+                "description": "MIME type if known (e.g., \"application/pdf\").",
+                "maxLength": 200,
+                "nullable": true
+              },
+              "fileSize": {
+                "type": "integer",
+                "description": "File size in bytes if known.",
+                "format": "int64",
+                "nullable": true
+              },
+              "notes": {
+                "type": "string",
+                "description": "Optional notes about this attachment.",
+                "maxLength": 2000,
+                "nullable": true
+              },
+              "externalId": {
+                "type": "string",
+                "description": "External system identifier (e.g., for email attachments).",
+                "maxLength": 500,
+                "nullable": true
+              },
+              "actionItemId": {
+                "type": "string",
+                "format": "guid",
+                "nullable": true
+              },
+              "projectId": {
+                "type": "string",
+                "format": "guid",
+                "nullable": true
+              },
+              "inboxItemId": {
+                "type": "string",
+                "format": "guid",
+                "nullable": true
+              },
+              "referenceItemId": {
+                "type": "string",
+                "format": "guid",
+                "nullable": true
+              },
+              "somedayMaybeItemId": {
+                "type": "string",
+                "format": "guid",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
+      "AttachmentType": {
+        "type": "integer",
+        "description": "Type of attachment.",
+        "x-enumNames": [
+          "File",
+          "Link",
+          "Email"
+        ],
+        "enum": [
+          0,
+          1,
+          2
+        ]
       },
       "CreateAttachmentFromSyncDto": {
         "type": "object",

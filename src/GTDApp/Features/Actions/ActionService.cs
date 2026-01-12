@@ -320,6 +320,11 @@ public class ActionService : IActionService
             .ToListAsync();
     }
 
+    public async Task<List<TaskDependency>> GetAllDependenciesAsync()
+    {
+        return await _context.TaskDependencies.ToListAsync();
+    }
+
     public async Task<bool> DetectCircularDependencyAsync(Guid taskId1, Guid taskId2)
     {
         // Check if adding taskId1 -> taskId2 would create a cycle

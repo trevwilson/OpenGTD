@@ -130,18 +130,90 @@ public class ReferenceService : IReferenceService
         _logger.LogInformation("Deleted reference item with ID {ItemId} and title {Title}", id, item.Title);
     }
 
-    public async Task<List<TagDto>> GetAllTagsAsync()
+    public async Task<List<Tag>> GetAllTagsAsync()
     {
-        return await _context.Tags
-            .Select(t => new TagDto
-            {
-                Id = t.Id,
-                Name = t.Name,
-                Description = t.Description,
-                ReferenceCount = t.ReferenceTags.Count
-            })
+        var tags = await _context.Tags
+            .Include(t => t.ReferenceTags)
             .OrderBy(t => t.Name)
             .ToListAsync();
+
+        foreach (var tag in tags)
+        {
+            tag.ReferenceCount = tag.ReferenceTags.Count;
+        }
+
+        return tags;
+    }
+
+    public async Task<Tag?> GetTagByIdAsync(Guid id)
+    {
+        var tag = await _context.Tags
+            .Include(t => t.ReferenceTags)
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (tag != null)
+        {
+            tag.ReferenceCount = tag.ReferenceTags.Count;
+        }
+
+        return tag;
+    }
+
+    public async Task<Tag> CreateTagAsync(Tag input)
+    {
+        var tag = new Tag
+        {
+            Name = input.Name.Trim(),
+            Description = input.Description?.Trim()
+        };
+
+        _context.Tags.Add(tag);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Created tag with ID {TagId}", tag.Id);
+        return tag;
+    }
+
+    public async Task<Tag> UpdateTagAsync(Guid id, Tag input)
+    {
+        var tag = await _context.Tags.FindAsync(id);
+        if (tag == null)
+        {
+            throw new EntityNotFoundException("Tag", id);
+        }
+
+        tag.Name = input.Name.Trim();
+        tag.Description = input.Description?.Trim();
+
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Updated tag with ID {TagId}", id);
+        return (await GetTagByIdAsync(id))!;
+    }
+
+    public async Task DeleteTagAsync(Guid id)
+    {
+        var tag = await _context.Tags.FindAsync(id);
+        if (tag == null)
+        {
+            throw new EntityNotFoundException("Tag", id);
+        }
+
+        // Remove all reference-tag associations first
+        var referenceTags = await _context.ReferenceTags
+            .Where(rt => rt.TagId == id)
+            .ToListAsync();
+        _context.ReferenceTags.RemoveRange(referenceTags);
+
+        _context.Tags.Remove(tag);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Deleted tag with ID {TagId}", id);
+    }
+
+    public async Task<List<ReferenceTag>> GetAllReferenceTagsAsync()
+    {
+        return await _context.ReferenceTags.ToListAsync();
     }
 
     /// <summary>

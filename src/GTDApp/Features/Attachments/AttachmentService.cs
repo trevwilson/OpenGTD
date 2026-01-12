@@ -19,6 +19,11 @@ public class AttachmentService : IAttachmentService
         _logger = logger;
     }
 
+    public async Task<List<Attachment>> GetAllAsync()
+    {
+        return await _context.Attachments.ToListAsync();
+    }
+
     public async Task<AttachmentDto> CreateAsync(CreateAttachmentDto dto)
     {
         _logger.LogInformation("Creating attachment: {FileName}", dto.FileName);

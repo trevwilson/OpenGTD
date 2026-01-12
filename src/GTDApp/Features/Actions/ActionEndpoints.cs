@@ -1,4 +1,4 @@
-using GTDApp.Web;
+using GTDApp.Features.Actions.Dependencies;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GTDApp.Features.Actions;
@@ -47,6 +47,32 @@ public static class ActionEndpoints
         actions.MapPost("/{id:guid}/complete", async (Guid id, IActionService service) =>
         {
             await service.CompleteAsync(id);
+            return Results.NoContent();
+        });
+
+        // Task dependency endpoints
+        var dependencies = group.MapGroup("/dependencies");
+
+        dependencies.MapGet("/", async (IActionService service) =>
+        {
+            return Results.Ok(await service.GetAllDependenciesAsync());
+        }).Produces<List<TaskDependency>>();
+
+        dependencies.MapGet("/{taskId:guid}", async (Guid taskId, IActionService service) =>
+        {
+            return Results.Ok(await service.GetDependenciesAsync(taskId));
+        }).Produces<List<TaskDependency>>();
+
+        dependencies.MapPost("/", async ([FromBody] TaskDependency dto, IActionService service) =>
+        {
+            var dependency = await service.AddDependencyAsync(dto.DependentTaskId, dto.PrerequisiteTaskId);
+            return Results.Created($"/api/dependencies/{dto.DependentTaskId}/{dto.PrerequisiteTaskId}", dependency);
+        });
+
+        dependencies.MapDelete("/{dependentTaskId:guid}/{prerequisiteTaskId:guid}",
+            async (Guid dependentTaskId, Guid prerequisiteTaskId, IActionService service) =>
+        {
+            await service.RemoveDependencyAsync(dependentTaskId, prerequisiteTaskId);
             return Results.NoContent();
         });
     }

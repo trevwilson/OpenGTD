@@ -16,5 +16,6 @@ public interface IActionService
     Task<TaskDependency> AddDependencyAsync(Guid dependentTaskId, Guid prerequisiteTaskId);
     Task RemoveDependencyAsync(Guid dependentTaskId, Guid prerequisiteTaskId);
     Task<List<TaskDependency>> GetDependenciesAsync(Guid taskId);
+    Task<List<TaskDependency>> GetAllDependenciesAsync();
     Task<bool> DetectCircularDependencyAsync(Guid taskId1, Guid taskId2);
 }

@@ -18,7 +18,6 @@ public class SomedayMaybeItem : BaseEntity
     /// Source tracking metadata copied from the inbox item.
     /// Preserved even if the original inbox item is cleaned up.
     /// </summary>
-    [JsonIgnore]
     public SourceMetadata Source { get; set; } = new();
 
     /// <summary>
