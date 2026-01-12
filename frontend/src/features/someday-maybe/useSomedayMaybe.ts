@@ -1,6 +1,7 @@
-import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
+import { usePowerSync, useQuery } from '@powersync/react'
 import { useState } from 'react'
 import type { SomedayMaybeItem, CreateSomedayMaybeItem, UpdateSomedayMaybeItem, CreateActionItem } from '@/types'
+import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
 
 interface SomedayMaybeRow {
   id: string
@@ -38,7 +39,9 @@ export function useSomedayMaybeItems(category?: string) {
 
   query += ' ORDER BY createdAt DESC'
 
-  const { data, isLoading, error } = usePowerSyncQuery<SomedayMaybeRow>(query, params)
+  const { data, isLoading, error } = useQuery<SomedayMaybeRow>(query, params, {
+    rowComparator: defaultRowComparator,
+  })
 
   const items: SomedayMaybeItem[] = (data ?? []).map(mapRowToDto)
 
@@ -52,11 +55,16 @@ export function useSomedayMaybeItems(category?: string) {
 /**
  * Hook to fetch distinct categories.
  */
+// Category comparator uses the category value itself as the key
+const categoryComparator = createRowComparator<{ category: string }>((item) => item.category)
+
 export function useSomedayMaybeCategories() {
-  const { data, isLoading, error } = usePowerSyncQuery<{ category: string }>(
+  const { data, isLoading, error } = useQuery<{ category: string }>(
     `SELECT DISTINCT category FROM SomedayMaybeItems
      WHERE category IS NOT NULL AND category != ''
-     ORDER BY category ASC`
+     ORDER BY category ASC`,
+    [],
+    { rowComparator: categoryComparator }
   )
 
   const categories: string[] = (data ?? []).map((row) => row.category)
@@ -74,11 +82,12 @@ export function useSomedayMaybeCategories() {
 export function useSomedayMaybeItemsDueForReview() {
   const today = new Date().toISOString().split('T')[0]
 
-  const { data, isLoading, error } = usePowerSyncQuery<SomedayMaybeRow>(
+  const { data, isLoading, error } = useQuery<SomedayMaybeRow>(
     `SELECT * FROM SomedayMaybeItems
      WHERE reviewDate IS NOT NULL AND reviewDate <= ?
      ORDER BY reviewDate ASC`,
-    [today]
+    [today],
+    { rowComparator: defaultRowComparator }
   )
 
   const items: SomedayMaybeItem[] = (data ?? []).map(mapRowToDto)
@@ -94,9 +103,10 @@ export function useSomedayMaybeItemsDueForReview() {
  * Hook to fetch a single someday/maybe item by ID.
  */
 export function useSomedayMaybeItem(id: string) {
-  const { data, isLoading, error } = usePowerSyncQuery<SomedayMaybeRow>(
+  const { data, isLoading, error } = useQuery<SomedayMaybeRow>(
     'SELECT * FROM SomedayMaybeItems WHERE id = ?',
-    [id]
+    [id],
+    { rowComparator: defaultRowComparator }
   )
 
   const item: SomedayMaybeItem | null = data?.[0] ? mapRowToDto(data[0]) : null

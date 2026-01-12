@@ -1,6 +1,7 @@
-import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
+import { usePowerSync, useQuery } from '@powersync/react'
 import { useState } from 'react'
 import type { Context, CreateContext, UpdateContext } from '@/types'
+import { defaultRowComparator } from '@/lib/powersync'
 
 interface ContextRow {
   id: string
@@ -42,7 +43,9 @@ export function useContexts(activeOnly = false) {
   }
   query += ' ORDER BY c.sortOrder ASC, c.name ASC'
 
-  const { data, isLoading, error } = usePowerSyncQuery<ContextRow>(query)
+  const { data, isLoading, error } = useQuery<ContextRow>(query, [], {
+    rowComparator: defaultRowComparator,
+  })
 
   const contexts: Context[] = (data ?? []).map(mapRowToDto)
 
@@ -64,11 +67,12 @@ export function useActiveContexts() {
  * Hook to fetch a single context by ID.
  */
 export function useContext(id: string) {
-  const { data, isLoading, error } = usePowerSyncQuery<ContextRow>(
+  const { data, isLoading, error } = useQuery<ContextRow>(
     `SELECT c.*,
       (SELECT COUNT(*) FROM ActionItems a WHERE a.contextId = c.id AND a.status = 0) as activeActionCount
     FROM Contexts c WHERE c.id = ?`,
-    [id]
+    [id],
+    { rowComparator: defaultRowComparator }
   )
 
   const context: Context | null = data?.[0] ? mapRowToDto(data[0]) : null

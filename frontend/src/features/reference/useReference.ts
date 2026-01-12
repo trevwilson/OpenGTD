@@ -1,6 +1,7 @@
-import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
+import { usePowerSync, useQuery } from '@powersync/react'
 import { useState } from 'react'
 import type { ReferenceItem, CreateReferenceItem, UpdateReferenceItem, Tag } from '@/types'
+import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
 
 interface ReferenceItemRow {
   id: string
@@ -23,6 +24,11 @@ interface ReferenceTagRow {
   tagName: string
 }
 
+// Custom comparator for ReferenceTagRow (composite key)
+const referenceTagComparator = createRowComparator<ReferenceTagRow>(
+  (item) => `${item.referenceItemId}-${item.tagId}`
+)
+
 /**
  * Hook to fetch all reference items with their tags.
  */
@@ -38,13 +44,17 @@ export function useReferenceItems(searchTerm?: string, tag?: string) {
 
   query += ' ORDER BY createdAt DESC'
 
-  const { data: itemsData, isLoading: itemsLoading, error: itemsError } = usePowerSyncQuery<ReferenceItemRow>(query, params)
+  const { data: itemsData, isLoading: itemsLoading, error: itemsError } = useQuery<ReferenceItemRow>(query, params, {
+    rowComparator: defaultRowComparator,
+  })
 
   // Get all reference-tag associations with tag names
-  const { data: tagsData } = usePowerSyncQuery<ReferenceTagRow>(
+  const { data: tagsData } = useQuery<ReferenceTagRow>(
     `SELECT rt.referenceItemId, rt.tagId, t.name as tagName
      FROM ReferenceTags rt
-     JOIN Tags t ON rt.tagId = t.id`
+     JOIN Tags t ON rt.tagId = t.id`,
+    [],
+    { rowComparator: referenceTagComparator }
   )
 
   // Build a map of item ID to tag names
@@ -85,17 +95,19 @@ export function useReferenceItems(searchTerm?: string, tag?: string) {
  * Hook to fetch a single reference item by ID.
  */
 export function useReferenceItem(id: string) {
-  const { data: itemData, isLoading, error } = usePowerSyncQuery<ReferenceItemRow>(
+  const { data: itemData, isLoading, error } = useQuery<ReferenceItemRow>(
     'SELECT * FROM ReferenceItems WHERE id = ?',
-    [id]
+    [id],
+    { rowComparator: defaultRowComparator }
   )
 
-  const { data: tagsData } = usePowerSyncQuery<ReferenceTagRow>(
+  const { data: tagsData } = useQuery<ReferenceTagRow>(
     `SELECT rt.referenceItemId, rt.tagId, t.name as tagName
      FROM ReferenceTags rt
      JOIN Tags t ON rt.tagId = t.id
      WHERE rt.referenceItemId = ?`,
-    [id]
+    [id],
+    { rowComparator: referenceTagComparator }
   )
 
   const item: ReferenceItem | null = itemData?.[0]
@@ -121,12 +133,14 @@ export function useReferenceItem(id: string) {
  * Hook to fetch all tags with their reference counts.
  */
 export function useTags() {
-  const { data, isLoading, error } = usePowerSyncQuery<TagRow & { referenceCount: number }>(
+  const { data, isLoading, error } = useQuery<TagRow & { referenceCount: number }>(
     `SELECT t.*, COUNT(rt.referenceItemId) as referenceCount
      FROM Tags t
      LEFT JOIN ReferenceTags rt ON t.id = rt.tagId
      GROUP BY t.id
-     ORDER BY t.name ASC`
+     ORDER BY t.name ASC`,
+    [],
+    { rowComparator: defaultRowComparator }
   )
 
   const tags: Tag[] = (data ?? []).map((row) => ({

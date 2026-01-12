@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
-import { useQuery as usePowerSyncQuery, useStatus, usePowerSync } from '@powersync/react'
+import { useQuery, useStatus, usePowerSync } from '@powersync/react'
+import { createRowComparator } from '@/lib/powersync'
 
 const API_URL = '/api/admin'
 
@@ -61,8 +62,22 @@ const ACTION_STATUS_ACTIVE = 0
  * Hook to fetch database statistics from local PowerSync database.
  * Returns reactive counts that update when sync occurs.
  */
+// Stats comparator - use JSON serialization of all counts
+const statsComparator = createRowComparator<{
+  inboxItems: number
+  projects: number
+  activeProjects: number
+  actionItems: number
+  activeActions: number
+  nextActions: number
+  somedayMaybeItems: number
+  referenceItems: number
+  tags: number
+  taskDependencies: number
+}>((item) => JSON.stringify(item))
+
 export function useLocalDatabaseStats() {
-  const { data, isLoading, error } = usePowerSyncQuery<{
+  const { data, isLoading, error } = useQuery<{
     inboxItems: number
     projects: number
     activeProjects: number
@@ -73,8 +88,8 @@ export function useLocalDatabaseStats() {
     referenceItems: number
     tags: number
     taskDependencies: number
-  }>(`
-    SELECT
+  }>(
+    `SELECT
       (SELECT COUNT(*) FROM InboxItems) as inboxItems,
       (SELECT COUNT(*) FROM Projects) as projects,
       (SELECT COUNT(*) FROM Projects WHERE status = ${PROJECT_STATUS_ACTIVE}) as activeProjects,
@@ -84,8 +99,10 @@ export function useLocalDatabaseStats() {
       (SELECT COUNT(*) FROM SomedayMaybeItems) as somedayMaybeItems,
       (SELECT COUNT(*) FROM ReferenceItems) as referenceItems,
       (SELECT COUNT(*) FROM Tags) as tags,
-      (SELECT COUNT(*) FROM TaskDependencies) as taskDependencies
-  `)
+      (SELECT COUNT(*) FROM TaskDependencies) as taskDependencies`,
+    [],
+    { rowComparator: statsComparator }
+  )
 
   const row = data?.[0]
   const stats: DatabaseStats | null = row

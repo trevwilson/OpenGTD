@@ -1,7 +1,8 @@
-import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
+import { usePowerSync, useQuery } from '@powersync/react'
 import { useState } from 'react'
 import type { InboxItem, CreateInboxItem } from '@/types'
 import { InboxItemType } from '@/types'
+import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
 
 interface InboxItemRow {
   id: string
@@ -19,11 +20,13 @@ interface InboxItemRow {
  * Results are reactive and update when sync occurs.
  */
 export function useInboxItems() {
-  const { data, isLoading, error } = usePowerSyncQuery<InboxItemRow>(
+  const { data, isLoading, error } = useQuery<InboxItemRow>(
     `SELECT i.*,
       COALESCE((SELECT COUNT(*) FROM Attachments a WHERE a.inboxItemId = i.id), 0) as attachmentCount
     FROM InboxItems i
-    ORDER BY i.capturedAt DESC`
+    ORDER BY i.capturedAt DESC`,
+    [],
+    { rowComparator: defaultRowComparator }
   )
 
   const items: InboxItem[] = (data ?? []).map((row) => ({
@@ -47,9 +50,14 @@ export function useInboxItems() {
 /**
  * Hook to get inbox item count.
  */
+// Count comparator uses the count value itself as the key
+const countComparator = createRowComparator<{ count: number }>((item) => String(item.count))
+
 export function useInboxCount() {
-  const { data, isLoading, error } = usePowerSyncQuery<{ count: number }>(
-    'SELECT COUNT(*) as count FROM InboxItems'
+  const { data, isLoading, error } = useQuery<{ count: number }>(
+    'SELECT COUNT(*) as count FROM InboxItems',
+    [],
+    { rowComparator: countComparator }
   )
 
   return {
@@ -63,12 +71,13 @@ export function useInboxCount() {
  * Hook to fetch a single inbox item by ID.
  */
 export function useInboxItem(id: string) {
-  const { data, isLoading, error } = usePowerSyncQuery<InboxItemRow>(
+  const { data, isLoading, error } = useQuery<InboxItemRow>(
     `SELECT i.*,
       COALESCE((SELECT COUNT(*) FROM Attachments a WHERE a.inboxItemId = i.id), 0) as attachmentCount
     FROM InboxItems i
     WHERE i.id = ?`,
-    [id]
+    [id],
+    { rowComparator: defaultRowComparator }
   )
 
   const item: InboxItem | null = data?.[0]

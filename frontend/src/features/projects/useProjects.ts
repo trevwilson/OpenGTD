@@ -1,4 +1,5 @@
-import { useQuery as usePowerSyncQuery, usePowerSync } from '@powersync/react'
+import { useQuery, usePowerSync } from '@powersync/react'
+import { defaultRowComparator } from '@/lib/powersync'
 import { useState } from 'react'
 import type { Project, CreateProject, UpdateProject, ActionItem } from '@/types'
 import { ProjectStatus, ActionItemStatus } from '@/types'
@@ -98,7 +99,9 @@ export function useProjects(status?: ProjectStatus) {
 
   query += ' ORDER BY p.priority DESC, p.createdAt DESC'
 
-  const { data, isLoading, error } = usePowerSyncQuery<ProjectWithCountsRow>(query, params)
+  const { data, isLoading, error } = useQuery<ProjectWithCountsRow>(query, params, {
+    rowComparator: defaultRowComparator,
+  })
 
   const projects: Project[] = (data ?? []).map((row) => mapProjectRowToDto(row))
 
@@ -120,7 +123,7 @@ export function useActiveProjects() {
  * Hook to fetch a single project with its actions.
  */
 export function useProject(id: string) {
-  const { data: projectData, isLoading: projectLoading, error: projectError } = usePowerSyncQuery<ProjectWithCountsRow>(
+  const { data: projectData, isLoading: projectLoading, error: projectError } = useQuery<ProjectWithCountsRow>(
     `SELECT
       p.*,
       (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id) as actionItemCount,
@@ -130,16 +133,18 @@ export function useProject(id: string) {
       (SELECT COUNT(*) FROM ActionItems a WHERE a.projectId = p.id AND a.status = 1) as waitingActionCount
     FROM Projects p
     WHERE p.id = ?`,
-    [id]
+    [id],
+    { rowComparator: defaultRowComparator }
   )
 
-  const { data: actionsData } = usePowerSyncQuery<ActionItemRow>(
+  const { data: actionsData } = useQuery<ActionItemRow>(
     `SELECT a.*, c.name as contextName
      FROM ActionItems a
      LEFT JOIN Contexts c ON a.contextId = c.id
      WHERE a.projectId = ?
      ORDER BY a.status ASC, a.priority DESC`,
-    [id]
+    [id],
+    { rowComparator: defaultRowComparator }
   )
 
   const actionItems: ActionItem[] = (actionsData ?? []).map((row) => ({

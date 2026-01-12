@@ -1,7 +1,8 @@
-import { usePowerSync, useQuery as usePowerSyncQuery } from '@powersync/react'
+import { usePowerSync, useQuery } from '@powersync/react'
 import { useState, useEffect } from 'react'
 import type { Attachment } from '@/types'
 import { getAttachmentQueue } from '@/lib/powersync/client'
+import { defaultRowComparator } from '@/lib/powersync'
 import type { AttachmentQueue } from '@/lib/powersync/attachments'
 
 interface AttachmentRow {
@@ -32,11 +33,12 @@ function mapRowToDto(row: AttachmentRow): Attachment {
  * Hook to fetch attachments for an inbox item from local PowerSync database.
  */
 export function useInboxAttachments(inboxItemId: string | undefined) {
-  const { data, isLoading, error } = usePowerSyncQuery<AttachmentRow>(
+  const { data, isLoading, error } = useQuery<AttachmentRow>(
     inboxItemId
       ? `SELECT * FROM Attachments WHERE inboxItemId = ? ORDER BY createdAt DESC`
       : `SELECT * FROM Attachments WHERE 1 = 0`, // No results when no ID
-    inboxItemId ? [inboxItemId] : []
+    inboxItemId ? [inboxItemId] : [],
+    { rowComparator: defaultRowComparator }
   )
 
   return {
@@ -50,11 +52,12 @@ export function useInboxAttachments(inboxItemId: string | undefined) {
  * Hook to fetch attachments for an action item from local PowerSync database.
  */
 export function useActionAttachments(actionItemId: string | undefined) {
-  const { data, isLoading, error } = usePowerSyncQuery<AttachmentRow>(
+  const { data, isLoading, error } = useQuery<AttachmentRow>(
     actionItemId
       ? `SELECT * FROM Attachments WHERE actionItemId = ? ORDER BY createdAt DESC`
       : `SELECT * FROM Attachments WHERE 1 = 0`,
-    actionItemId ? [actionItemId] : []
+    actionItemId ? [actionItemId] : [],
+    { rowComparator: defaultRowComparator }
   )
 
   return {
@@ -68,11 +71,12 @@ export function useActionAttachments(actionItemId: string | undefined) {
  * Hook to fetch attachments for a project from local PowerSync database.
  */
 export function useProjectAttachments(projectId: string | undefined) {
-  const { data, isLoading, error } = usePowerSyncQuery<AttachmentRow>(
+  const { data, isLoading, error } = useQuery<AttachmentRow>(
     projectId
       ? `SELECT * FROM Attachments WHERE projectId = ? ORDER BY createdAt DESC`
       : `SELECT * FROM Attachments WHERE 1 = 0`,
-    projectId ? [projectId] : []
+    projectId ? [projectId] : [],
+    { rowComparator: defaultRowComparator }
   )
 
   return {
@@ -86,11 +90,12 @@ export function useProjectAttachments(projectId: string | undefined) {
  * Hook to fetch attachments for a reference item from local PowerSync database.
  */
 export function useReferenceAttachments(referenceItemId: string | undefined) {
-  const { data, isLoading, error } = usePowerSyncQuery<AttachmentRow>(
+  const { data, isLoading, error } = useQuery<AttachmentRow>(
     referenceItemId
       ? `SELECT * FROM Attachments WHERE referenceItemId = ? ORDER BY createdAt DESC`
       : `SELECT * FROM Attachments WHERE 1 = 0`,
-    referenceItemId ? [referenceItemId] : []
+    referenceItemId ? [referenceItemId] : [],
+    { rowComparator: defaultRowComparator }
   )
 
   return {
@@ -104,11 +109,12 @@ export function useReferenceAttachments(referenceItemId: string | undefined) {
  * Hook to fetch attachments for a someday/maybe item from local PowerSync database.
  */
 export function useSomedayMaybeAttachments(somedayMaybeItemId: string | undefined) {
-  const { data, isLoading, error } = usePowerSyncQuery<AttachmentRow>(
+  const { data, isLoading, error } = useQuery<AttachmentRow>(
     somedayMaybeItemId
       ? `SELECT * FROM Attachments WHERE somedayMaybeItemId = ? ORDER BY createdAt DESC`
       : `SELECT * FROM Attachments WHERE 1 = 0`,
-    somedayMaybeItemId ? [somedayMaybeItemId] : []
+    somedayMaybeItemId ? [somedayMaybeItemId] : [],
+    { rowComparator: defaultRowComparator }
   )
 
   return {

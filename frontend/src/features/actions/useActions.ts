@@ -1,4 +1,5 @@
-import { useQuery as usePowerSyncQuery, usePowerSync } from '@powersync/react'
+import { useQuery, usePowerSync } from '@powersync/react'
+import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
 import { useState } from 'react'
 import type {
   ActionItem,
@@ -112,7 +113,9 @@ export function useActions(filters?: ActionFilter) {
 
   query += ' ORDER BY a.priority DESC, a.createdAt DESC'
 
-  const { data, isLoading, error } = usePowerSyncQuery<ActionItemRow>(query, params)
+  const { data, isLoading, error } = useQuery<ActionItemRow>(query, params, {
+    rowComparator: defaultRowComparator,
+  })
 
   // For simplicity, we don't fetch dependencies in the list view
   // They would require additional queries per action
@@ -150,7 +153,9 @@ export function useNextActions() {
     ORDER BY a.priority DESC, a.createdAt DESC
   `
 
-  const { data, isLoading, error } = usePowerSyncQuery<ActionItemRow>(query)
+  const { data, isLoading, error } = useQuery<ActionItemRow>(query, [], {
+    rowComparator: defaultRowComparator,
+  })
 
   const actions: ActionItem[] = (data ?? []).map((row) =>
     mapRowToDto(row, { prerequisites: [], dependents: [] })
@@ -167,7 +172,7 @@ export function useNextActions() {
  * Hook to fetch a single action by ID with full dependencies.
  */
 export function useAction(id: string) {
-  const { data: actionData, isLoading: actionLoading, error: actionError } = usePowerSyncQuery<ActionItemRow>(
+  const { data: actionData, isLoading: actionLoading, error: actionError } = useQuery<ActionItemRow>(
     `SELECT
       a.*,
       c.name as contextName,
@@ -176,29 +181,36 @@ export function useAction(id: string) {
     LEFT JOIN Contexts c ON a.contextId = c.id
     LEFT JOIN Projects p ON a.projectId = p.id
     WHERE a.id = ?`,
-    [id]
+    [id],
+    { rowComparator: defaultRowComparator }
   )
 
-  const { data: prereqData } = usePowerSyncQuery<TaskDependencyRow>(
+  const dependencyComparator = createRowComparator<TaskDependencyRow>(
+    (item) => `${item.dependentTaskId}-${item.prerequisiteTaskId}`
+  )
+
+  const { data: prereqData } = useQuery<TaskDependencyRow>(
     `SELECT td.*, prereq.title as prerequisiteTitle
      FROM TaskDependencies td
      JOIN ActionItems prereq ON td.prerequisiteTaskId = prereq.id
      WHERE td.dependentTaskId = ?`,
-    [id]
+    [id],
+    { rowComparator: dependencyComparator }
   )
 
-  const { data: depData } = usePowerSyncQuery<TaskDependencyRow>(
+  const { data: depData } = useQuery<TaskDependencyRow>(
     `SELECT td.*, dep.title as dependentTitle
      FROM TaskDependencies td
      JOIN ActionItems dep ON td.dependentTaskId = dep.id
      WHERE td.prerequisiteTaskId = ?`,
-    [id]
+    [id],
+    { rowComparator: dependencyComparator }
   )
 
   const action: ActionItem | null = actionData?.[0]
     ? mapRowToDto(actionData[0], {
-        prerequisites: prereqData ?? [],
-        dependents: depData ?? [],
+        prerequisites: [...(prereqData ?? [])],
+        dependents: [...(depData ?? [])],
       })
     : null
 
