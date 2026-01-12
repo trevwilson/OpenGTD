@@ -73,6 +73,39 @@ dotnet test --project tests/GTDApp.Tests --treenode-filter "/*/*/InboxServiceTes
 - **Integration tests** (`GTDApp.IntegrationTests`) - Slower (~5s). Run before committing.
 - **E2E tests** (`GTDApp.E2E`) - Slowest (~35s). Run before committing.
 
+## OpenAPI and TypeScript Types
+
+The backend generates an OpenAPI spec via NSwag. The frontend uses `openapi-typescript` to generate TypeScript types from this spec.
+
+```bash
+# With backend running (F5 or dotnet run):
+cd frontend
+
+# Export OpenAPI spec from running backend
+npm run openapi:export
+
+# Generate TypeScript types from spec
+npm run openapi:generate
+
+# Do both in one command
+npm run openapi:sync
+```
+
+**When to regenerate types:**
+- After adding/modifying API endpoints
+- After changing entity properties or DTOs
+- After adding DataAnnotations (affects schema constraints)
+
+**Files:**
+- `frontend/src/api/swagger.json` - OpenAPI spec (committed, source of truth)
+- `frontend/src/generated/api-types.ts` - Generated types (committed)
+- `frontend/src/generated/index.ts` - Convenience re-exports
+
+**Usage:**
+```typescript
+import { ActionItem, Project, Priority } from '@/generated';
+```
+
 ## Architecture Overview
 
 **Vertical Slice Architecture (VSA)** with React frontend and .NET 10 API backend implementing GTD methodology. Uses PowerSync for offline-first sync.
@@ -99,6 +132,7 @@ frontend/                      # React Frontend
 ├── src/
 │   ├── components/            # Shared UI components
 │   ├── features/              # Feature-specific components and hooks
+│   ├── generated/             # Auto-generated TypeScript types from OpenAPI
 │   ├── hooks/                 # Shared React hooks
 │   ├── lib/                   # PowerSync setup, utilities
 │   └── types/                 # TypeScript types

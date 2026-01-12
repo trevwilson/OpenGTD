@@ -17,7 +17,9 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "openapi:export": "curl -s http://localhost:5272/swagger/v1/swagger.json -o src/api/swagger.json && echo 'OpenAPI spec exported to src/api/swagger.json'"
+    "openapi:export": "curl -s http://localhost:5272/swagger/v1/swagger.json -o src/api/swagger.json && echo 'OpenAPI spec exported to src/api/swagger.json'",
+    "openapi:generate": "openapi-typescript src/api/swagger.json -o src/generated/api-types.ts",
+    "openapi:sync": "npm run openapi:export && npm run openapi:generate"
   },
   "dependencies": {
     "@powersync/attachments": "^2.4.1",
@@ -52,6 +54,7 @@
     "eslint-plugin-react-refresh": "^0.4.24",
     "globals": "^16.5.0",
     "jsdom": "^27.4.0",
+    "openapi-typescript": "^7.10.1",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "^7.3.1",
