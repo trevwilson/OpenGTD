@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Attachment } from '@/types'
 import { useUploadAttachment, useDeleteAttachment } from './useAttachments'
+import { formatFileSize } from './attachmentUtils'
 
 interface AttachmentListProps {
   attachments: Attachment[]
@@ -13,13 +14,6 @@ interface AttachmentListProps {
   referenceItemId?: string
   somedayMaybeItemId?: string
   onDelete?: (attachment: Attachment) => void
-}
-
-function formatFileSize(bytes: number): string {
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  if (bytes === 0) return '0 B'
-  const i = Math.floor(Math.log(bytes) / Math.log(1024))
-  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${sizes[i]}`
 }
 
 export function AttachmentList({

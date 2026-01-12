@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { parseInboxText, formatTime, getPriorityName } from './inboxParser'
-import { Priority } from '@/types'
+import { parseInboxText, formatTime, getPriorityName, getDestinationName, getEnergyLevelName } from './inboxParser'
+import { Priority, ProcessingDestination, EnergyLevel } from '@/types'
 
 describe('parseInboxText', () => {
   describe('basic parsing', () => {
@@ -204,5 +204,53 @@ describe('getPriorityName', () => {
 
   it('returns Low for Low priority', () => {
     expect(getPriorityName(Priority.Low)).toBe('Low')
+  })
+
+  it('returns None for None priority', () => {
+    expect(getPriorityName(Priority.None)).toBe('None')
+  })
+})
+
+describe('getDestinationName', () => {
+  it('returns Action for Action destination', () => {
+    expect(getDestinationName(ProcessingDestination.Action)).toBe('Action')
+  })
+
+  it('returns Project for Project destination', () => {
+    expect(getDestinationName(ProcessingDestination.Project)).toBe('Project')
+  })
+
+  it('returns Someday/Maybe for SomedayMaybe destination', () => {
+    expect(getDestinationName(ProcessingDestination.SomedayMaybe)).toBe('Someday/Maybe')
+  })
+
+  it('returns Reference for Reference destination', () => {
+    expect(getDestinationName(ProcessingDestination.Reference)).toBe('Reference')
+  })
+
+  it('returns Trash for Trash destination', () => {
+    expect(getDestinationName(ProcessingDestination.Trash)).toBe('Trash')
+  })
+
+  it('returns string representation for Delegate (no custom mapping)', () => {
+    expect(getDestinationName(ProcessingDestination.Delegate)).toBe('3')
+  })
+})
+
+describe('getEnergyLevelName', () => {
+  it('returns High for High energy', () => {
+    expect(getEnergyLevelName(EnergyLevel.High)).toBe('High')
+  })
+
+  it('returns Medium for Medium energy', () => {
+    expect(getEnergyLevelName(EnergyLevel.Medium)).toBe('Medium')
+  })
+
+  it('returns Low for Low energy', () => {
+    expect(getEnergyLevelName(EnergyLevel.Low)).toBe('Low')
+  })
+
+  it('returns Unknown for invalid energy value', () => {
+    expect(getEnergyLevelName(999 as EnergyLevel)).toBe('Unknown')
   })
 })

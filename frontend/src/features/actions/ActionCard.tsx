@@ -1,6 +1,7 @@
 import { IrCard, IrBadge, IrTag } from '@/components/ir'
 import { ActionItemStatus, EnergyLevel } from '@/types'
 import type { ActionItem } from '@/types'
+import { formatDuration, formatDeadline } from './actionUtils'
 
 export interface ActionCardProps {
   action: ActionItem
@@ -11,22 +12,6 @@ export interface ActionCardProps {
   showProjectTag?: boolean
   /** Whether to show completed/done badge. Default false. */
   showCompletedBadge?: boolean
-}
-
-function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`
-  const hours = Math.floor(minutes / 60)
-  const remaining = minutes % 60
-  if (remaining === 0) return `${hours}h`
-  return `${hours}h ${remaining}m`
-}
-
-function formatDeadline(dateStr: string): { text: string; isUrgent: boolean } {
-  const date = new Date(dateStr)
-  const now = new Date()
-  const daysUntil = Math.floor((date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-  const text = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  return { text: daysUntil < 1 ? `${text} !` : text, isUrgent: daysUntil < 1 }
 }
 
 export function ActionCard({
@@ -62,7 +47,7 @@ export function ActionCard({
         <IrTag type="project">{action.projectTitle}</IrTag>
       )}
       {action.energyLevel != null && (
-        <IrTag type="energy">~{EnergyLevel[action.energyLevel]?.toLowerCase()}</IrTag>
+        <IrTag type="energy">~{EnergyLevel[action.energyLevel].toLowerCase()}</IrTag>
       )}
       {action.estimatedMinutes && <IrTag>{formatDuration(action.estimatedMinutes)}</IrTag>}
     </>

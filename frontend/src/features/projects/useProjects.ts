@@ -3,6 +3,7 @@ import { defaultRowComparator } from '@/lib/powersync'
 import { useState } from 'react'
 import type { Project, CreateProject, UpdateProject, ActionItem } from '@/types'
 import { ProjectStatus, ActionItemStatus } from '@/types'
+import { calculateProjectStatusFlags } from './projectUtils'
 
 interface ProjectRow {
   id: string
@@ -50,6 +51,14 @@ function mapProjectRowToDto(row: ProjectWithCountsRow, actionItems: ActionItem[]
     (a) => a.status === ActionItemStatus.Active && a.isNextAction
   )
 
+  const statusFlags = calculateProjectStatusFlags({
+    actionItemCount: row.actionItemCount,
+    completedActionItemCount: row.completedActionItemCount,
+    nextActionCount: row.nextActionCount,
+    activeActionCount: row.activeActionCount,
+    waitingActionCount: row.waitingActionCount,
+  })
+
   return {
     id: row.id,
     title: row.title,
@@ -69,9 +78,7 @@ function mapProjectRowToDto(row: ProjectWithCountsRow, actionItems: ActionItem[]
     nextActionCount: row.nextActionCount,
     activeActionCount: row.activeActionCount,
     waitingActionCount: row.waitingActionCount,
-    hasNoNextActions: row.nextActionCount === 0 && row.activeActionCount > 0,
-    hasNoIncompleteActions: row.actionItemCount === row.completedActionItemCount,
-    hasOnlyWaitingActions: row.waitingActionCount > 0 && row.activeActionCount === 0,
+    ...statusFlags,
   }
 }
 
@@ -115,7 +122,7 @@ export function useProjects(status?: ProjectStatus) {
     rowComparator: defaultRowComparator,
   })
 
-  const projects: Project[] = (data ?? []).map((row) => mapProjectRowToDto(row))
+  const projects: Project[] = data.map((row) => mapProjectRowToDto(row))
 
   return {
     projects,
@@ -172,7 +179,7 @@ export function useProject(id: string) {
     { rowComparator: defaultRowComparator }
   )
 
-  const actionItems: ActionItem[] = (actionsData ?? []).map((row) => ({
+  const actionItems: ActionItem[] = actionsData.map((row) => ({
     id: row.id,
     title: row.title,
     description: row.description ?? undefined,
@@ -194,7 +201,7 @@ export function useProject(id: string) {
     isBlocked: false,
   }))
 
-  const project: Project | null = projectData?.[0]
+  const project: Project | null = projectData[0]
     ? mapProjectRowToDto(projectData[0], actionItems)
     : null
 

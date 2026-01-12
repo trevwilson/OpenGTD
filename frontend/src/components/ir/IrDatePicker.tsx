@@ -1,52 +1,12 @@
 import { useState, useCallback, useRef, useEffect, useImperativeHandle, forwardRef, type HTMLAttributes, type KeyboardEvent, type Ref } from 'react'
 import { clsx } from 'clsx'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { defaultPresets, type DatePreset } from './datePresets'
+import { formatDateSmart, parseDate, isSameDay } from './dateUtils'
 
 export type IrDatePickerMode = 'input' | 'tag'
-
-export interface DatePreset {
-  label: string
-  getDate: () => Date
-}
-
-// Default presets matching Blazor
-export const defaultPresets: DatePreset[] = [
-  { label: 'Today', getDate: () => new Date() },
-  { label: 'Tomorrow', getDate: () => { const d = new Date(); d.setDate(d.getDate() + 1); return d } },
-  { label: 'Next Monday', getDate: () => getNextWeekday(1) },
-  { label: 'In 1 week', getDate: () => { const d = new Date(); d.setDate(d.getDate() + 7); return d } },
-  { label: 'In 1 month', getDate: () => { const d = new Date(); d.setMonth(d.getMonth() + 1); return d } },
-]
-
-// Preset factories for custom presets
-export const DatePresets = {
-  today: (): DatePreset => ({ label: 'Today', getDate: () => new Date() }),
-  tomorrow: (): DatePreset => ({ label: 'Tomorrow', getDate: () => { const d = new Date(); d.setDate(d.getDate() + 1); return d } }),
-  nextMonday: (): DatePreset => ({ label: 'Next Monday', getDate: () => getNextWeekday(1) }),
-  endOfWeek: (): DatePreset => ({ label: 'End of week', getDate: () => getNextWeekday(0) }),
-  daysFromNow: (days: number, label?: string): DatePreset => ({
-    label: label ?? `In ${days} days`,
-    getDate: () => { const d = new Date(); d.setDate(d.getDate() + days); return d }
-  }),
-  weeksFromNow: (weeks: number, label?: string): DatePreset => ({
-    label: label ?? `In ${weeks} week${weeks === 1 ? '' : 's'}`,
-    getDate: () => { const d = new Date(); d.setDate(d.getDate() + weeks * 7); return d }
-  }),
-  monthsFromNow: (months: number, label?: string): DatePreset => ({
-    label: label ?? `In ${months} month${months === 1 ? '' : 's'}`,
-    getDate: () => { const d = new Date(); d.setMonth(d.getMonth() + months); return d }
-  }),
-}
-
-function getNextWeekday(dayOfWeek: number): Date {
-  const today = new Date()
-  const currentDay = today.getDay()
-  let daysUntil = (dayOfWeek - currentDay + 7) % 7
-  if (daysUntil === 0) daysUntil = 7
-  const result = new Date()
-  result.setDate(today.getDate() + daysUntil)
-  return result
-}
+export type { DatePreset }
+export { defaultPresets, DatePresets } from './datePresets'
 
 export interface IrDatePickerHandle {
   toggle: () => void
@@ -65,114 +25,9 @@ interface IrDatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChan
   onChange?: (date: Date | null) => void
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
-
-// Smart date formatting like Blazor
-function formatDateSmart(date: Date): string {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const targetDate = new Date(date)
-  targetDate.setHours(0, 0, 0, 0)
-
-  const diffDays = Math.round((targetDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-
-  if (diffDays === 0) return 'Today'
-  if (diffDays === 1) return 'Tomorrow'
-  if (diffDays === -1) return 'Yesterday'
-  if (diffDays > 1 && diffDays <= 7) {
-    return date.toLocaleDateString('en-US', { weekday: 'long' })
-  }
-  if (date.getFullYear() === today.getFullYear()) {
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  }
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
-
-// Flexible date parser supporting multiple formats
-function parseDate(input: string): Date | null {
-  if (!input || !input.trim()) return null
-  input = input.trim()
-
-  // ISO format: YYYY-MM-DD
-  let match = input.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
-  if (match) {
-    const [, year, month, day] = match
-    return createDateIfValid(parseInt(year), parseInt(month), parseInt(day))
-  }
-
-  // M/D/YYYY or M-D-YYYY
-  match = input.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/)
-  if (match) {
-    const [, month, day, yearStr] = match
-    let year = parseInt(yearStr)
-    if (yearStr.length === 2) year = 2000 + year
-    return createDateIfValid(year, parseInt(month), parseInt(day))
-  }
-
-  // M/D or M-D (no year - use smart year)
-  match = input.match(/^(\d{1,2})[/-](\d{1,2})$/)
-  if (match) {
-    const [, month, day] = match
-    return createDateWithSmartYear(parseInt(month), parseInt(day))
-  }
-
-  // Month name formats: "Jan 15", "January 15"
-  match = input.match(/^([a-zA-Z]+)\s+(\d{1,2})$/)
-  if (match) {
-    const [, monthName, day] = match
-    const month = parseMonthName(monthName)
-    if (month !== null) {
-      return createDateWithSmartYear(month, parseInt(day))
-    }
-  }
-
-  // Day Month: "15 Jan", "15 January"
-  match = input.match(/^(\d{1,2})\s+([a-zA-Z]+)$/)
-  if (match) {
-    const [, day, monthName] = match
-    const month = parseMonthName(monthName)
-    if (month !== null) {
-      return createDateWithSmartYear(month, parseInt(day))
-    }
-  }
-
-  return null
-}
-
-function parseMonthName(name: string): number | null {
-  const lower = name.toLowerCase()
-  const index = MONTHS.findIndex(m => m.toLowerCase() === lower)
-  if (index !== -1) return index + 1
-  const fullIndex = MONTHS_FULL.findIndex(m => m.toLowerCase() === lower)
-  if (fullIndex !== -1) return fullIndex + 1
-  // Partial match
-  const partialIndex = MONTHS_FULL.findIndex(m => m.toLowerCase().startsWith(lower))
-  if (partialIndex !== -1) return partialIndex + 1
-  return null
-}
-
-function createDateIfValid(year: number, month: number, day: number): Date | null {
-  if (month < 1 || month > 12) return null
-  if (day < 1) return null
-  const daysInMonth = new Date(year, month, 0).getDate()
-  if (day > daysInMonth) return null
-  return new Date(year, month - 1, day)
-}
-
-function createDateWithSmartYear(month: number, day: number): Date | null {
-  const today = new Date()
-  const thisYear = today.getFullYear()
-  const dateThisYear = createDateIfValid(thisYear, month, day)
-  if (!dateThisYear) return null
-
-  // If date is in the past, use next year
-  if (dateThisYear < today) {
-    return createDateIfValid(thisYear + 1, month, day)
-  }
-  return dateThisYear
-}
 
 function getDaysInMonth(year: number, month: number): Date[] {
   const days: Date[] = []
@@ -194,14 +49,6 @@ function getDaysInMonth(year: number, month: number): Date[] {
   }
 
   return days
-}
-
-function isSameDay(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  )
 }
 
 export const IrDatePicker = forwardRef(function IrDatePicker(
@@ -240,6 +87,8 @@ export const IrDatePicker = forwardRef(function IrDatePicker(
   const parsedSearchDate = parseDate(searchText)
   const showPresets = !parsedSearchDate && filteredPresets.length > 0
 
+  // Sync internal state when controlled value changes
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     if (value) {
       setViewDate(value)
@@ -253,6 +102,12 @@ export const IrDatePicker = forwardRef(function IrDatePicker(
     }
   }, [isOpen])
 
+  const closePicker = useCallback(() => {
+    setIsOpen(false)
+    setSearchText('')
+    setShowMonthSelector(false)
+  }, [])
+
   useEffect(() => {
     if (!isOpen) return
 
@@ -264,7 +119,7 @@ export const IrDatePicker = forwardRef(function IrDatePicker(
 
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [isOpen])
+  }, [isOpen, closePicker])
 
   const openPicker = useCallback(() => {
     if (readOnly || disabled) return
@@ -275,12 +130,6 @@ export const IrDatePicker = forwardRef(function IrDatePicker(
     setHighlightedDate(value || null)
     setViewDate(value || new Date())
   }, [value, readOnly, disabled])
-
-  const closePicker = useCallback(() => {
-    setIsOpen(false)
-    setSearchText('')
-    setShowMonthSelector(false)
-  }, [])
 
   const togglePicker = useCallback(() => {
     if (isOpen) {
