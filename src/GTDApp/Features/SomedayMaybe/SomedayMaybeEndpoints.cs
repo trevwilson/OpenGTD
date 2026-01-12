@@ -13,7 +13,8 @@ public static class SomedayMaybeEndpoints
     /// </summary>
     public static void MapSomedayMaybeEndpoints(this RouteGroupBuilder group)
     {
-        var somedayMaybe = group.MapGroup("/someday-maybe");
+        var somedayMaybe = group.MapGroup("/someday-maybe")
+            .WithTags("Someday/Maybe");
 
         somedayMaybe.MapGet("/", async (ISomedayMaybeService service, [FromQuery] string? category) =>
         {

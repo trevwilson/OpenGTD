@@ -13,7 +13,8 @@ public static class ActionEndpoints
     /// </summary>
     public static void MapActionsEndpoints(this RouteGroupBuilder group)
     {
-        var actions = group.MapGroup("/actions");
+        var actions = group.MapGroup("/actions")
+            .WithTags("Actions");
 
         actions.MapGet("/", async (IActionService service, [FromQuery] ActionItemStatus? status) =>
         {
@@ -51,7 +52,8 @@ public static class ActionEndpoints
         });
 
         // Task dependency endpoints
-        var dependencies = group.MapGroup("/dependencies");
+        var dependencies = group.MapGroup("/dependencies")
+            .WithTags("Dependencies");
 
         dependencies.MapGet("/", async (IActionService service) =>
         {

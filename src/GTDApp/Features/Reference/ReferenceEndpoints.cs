@@ -12,7 +12,8 @@ public static class ReferenceEndpoints
     /// </summary>
     public static void MapReferenceEndpoints(this RouteGroupBuilder group)
     {
-        var reference = group.MapGroup("/reference");
+        var reference = group.MapGroup("/reference")
+            .WithTags("Reference");
 
         reference.MapGet("/", async (IReferenceService service, [FromQuery] string? tag, [FromQuery] string? search) =>
         {
@@ -44,7 +45,8 @@ public static class ReferenceEndpoints
         });
 
         // Tag endpoints
-        var tags = group.MapGroup("/tags");
+        var tags = group.MapGroup("/tags")
+            .WithTags("Tags");
 
         tags.MapGet("/", async (IReferenceService service) =>
         {

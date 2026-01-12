@@ -13,7 +13,8 @@ public static class ProjectEndpoints
     /// </summary>
     public static void MapProjectsEndpoints(this RouteGroupBuilder group)
     {
-        var projects = group.MapGroup("/projects");
+        var projects = group.MapGroup("/projects")
+            .WithTags("Projects");
 
         projects.MapGet("/", async (IProjectService service, [FromQuery] ProjectStatus? status) =>
         {

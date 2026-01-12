@@ -13,7 +13,8 @@ public static class ContextEndpoints
     /// </summary>
     public static void MapContextsEndpoints(this RouteGroupBuilder group)
     {
-        var contexts = group.MapGroup("/contexts");
+        var contexts = group.MapGroup("/contexts")
+            .WithTags("Contexts");
 
         contexts.MapGet("/", async (IContextService service) =>
         {

@@ -12,7 +12,8 @@ public static class AttachmentEndpoints
     /// </summary>
     public static void MapAttachmentEndpoints(this RouteGroupBuilder group)
     {
-        var attachments = group.MapGroup("/attachments");
+        var attachments = group.MapGroup("/attachments")
+            .WithTags("Attachments");
 
         // Get all attachments (for sync)
         attachments.MapGet("/", async (IAttachmentService service) =>

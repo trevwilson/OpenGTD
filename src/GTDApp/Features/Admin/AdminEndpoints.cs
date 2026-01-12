@@ -12,7 +12,8 @@ public static class AdminEndpoints
     /// </summary>
     public static void MapAdminEndpoints(this RouteGroupBuilder group)
     {
-        var admin = group.MapGroup("/admin");
+        var admin = group.MapGroup("/admin")
+            .WithTags("Admin");
 
         admin.MapGet("/stats", async (DatabaseSeeder seeder) =>
         {

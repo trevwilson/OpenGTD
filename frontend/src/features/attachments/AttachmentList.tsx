@@ -126,7 +126,7 @@ export function AttachmentList({
       {attachments.map((attachment) => (
         <div key={attachment.id} className="attachment-item">
           <a
-            href={`/attachments/${attachment.id}`}
+            href={`/api/attachments/${attachment.id}/download`}
             className="attachment-link"
             target="_blank"
             rel="noopener noreferrer"

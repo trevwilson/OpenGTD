@@ -13,7 +13,8 @@ public static class InboxEndpoints
     /// </summary>
     public static void MapInboxEndpoints(this RouteGroupBuilder group)
     {
-        var inbox = group.MapGroup("/inbox");
+        var inbox = group.MapGroup("/inbox")
+            .WithTags("Inbox");
 
         inbox.MapGet("/", async (IInboxService service) =>
         {
