@@ -209,8 +209,8 @@ export function useAction(id: string) {
 
   const action: ActionItem | null = actionData[0]
     ? mapRowToDto(actionData[0], {
-        prerequisites: prereqData,
-        dependents: depData,
+        prerequisites: [...prereqData],
+        dependents: [...depData],
       })
     : null
 
