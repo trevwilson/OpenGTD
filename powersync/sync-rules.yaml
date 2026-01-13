@@ -1,0 +1,158 @@
+# AUTO-GENERATED PowerSync Sync Rules - DO NOT EDIT
+#
+# Generated from Zod schemas via: npm run powersync:sync-rules
+# Source: frontend/src/generated/zod-schemas.ts
+#
+# Type flow: C# Entities → OpenAPI → Zod Schemas → This file
+#
+# To regenerate: npm run openapi:sync
+
+bucket_definitions:
+  global:
+    data:
+          # ActionItem
+          - SELECT
+              "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
+              "Title" as title,
+              "Description" as description,
+              "Status" as status,
+              "Priority" as priority,
+              "IsNextAction" as "isNextAction",
+              "EnergyLevel" as "energyLevel",
+              "EstimatedMinutes" as "estimatedMinutes",
+              "StartDate" as "startDate",
+              "DueDate" as "dueDate",
+              "Deadline" as deadline,
+              "CompletedAt" as "completedAt",
+              "ContextId" as "contextId",
+              "ProjectId" as "projectId",
+              "Source_SourcePath" as "source_sourcePath",
+              "Source_ExternalId" as "source_externalId",
+              "Source_ExternalSource" as "source_externalSource",
+              "WaitingFor" as "waitingFor",
+              "WaitingStartedAt" as "waitingStartedAt"
+            FROM "ActionItems"
+
+          # Project
+          - SELECT
+              "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
+              "Title" as title,
+              "Description" as description,
+              "DesiredOutcome" as "desiredOutcome",
+              "Status" as status,
+              "Priority" as priority,
+              "StartDate" as "startDate",
+              "DueDate" as "dueDate",
+              "Deadline" as deadline,
+              "CompletedAt" as "completedAt",
+              "Source_SourcePath" as "source_sourcePath",
+              "Source_ExternalId" as "source_externalId",
+              "Source_ExternalSource" as "source_externalSource"
+            FROM "Projects"
+
+          # Context
+          - SELECT
+              "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
+              "Name" as name,
+              "DisplayName" as "displayName",
+              "Description" as description,
+              "Icon" as icon,
+              "SortOrder" as "sortOrder",
+              "IsActive" as "isActive"
+            FROM "Contexts"
+
+          # InboxItem
+          - SELECT
+              "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
+              "Title" as title,
+              "Description" as description,
+              "Type" as type,
+              "CapturedAt" as "capturedAt",
+              "SourcePath" as "sourcePath",
+              "ExternalId" as "externalId",
+              "ExternalSource" as "externalSource",
+              "RawTitle" as "rawTitle",
+              "SuggestedContextId" as "suggestedContextId",
+              "SuggestedProjectId" as "suggestedProjectId",
+              "PendingProjectName" as "pendingProjectName",
+              "SuggestedPriority" as "suggestedPriority",
+              "SuggestedTimeMinutes" as "suggestedTimeMinutes",
+              "SuggestedDueDate" as "suggestedDueDate",
+              "SuggestedDestination" as "suggestedDestination"
+            FROM "InboxItems"
+
+          # ReferenceItem
+          - SELECT
+              "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
+              "Title" as title,
+              "Description" as description,
+              "FilePath" as "filePath",
+              "Source_SourcePath" as "source_sourcePath",
+              "Source_ExternalId" as "source_externalId",
+              "Source_ExternalSource" as "source_externalSource"
+            FROM "ReferenceItems"
+
+          # SomedayMaybeItem
+          - SELECT
+              "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
+              "Title" as title,
+              "Description" as description,
+              "Source_SourcePath" as "source_sourcePath",
+              "Source_ExternalId" as "source_externalId",
+              "Source_ExternalSource" as "source_externalSource",
+              "ReviewDate" as "reviewDate",
+              "Category" as category
+            FROM "SomedayMaybeItems"
+
+          # Tag
+          - SELECT
+              "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
+              "Name" as name,
+              "Description" as description
+            FROM "Tags"
+
+          # ReferenceTag
+          - SELECT
+              "ReferenceItemId" as "referenceItemId",
+              "TagId" as "tagId"
+            FROM "ReferenceTags"
+
+          # TaskDependency
+          - SELECT
+              "DependentTaskId" as "dependentTaskId",
+              "PrerequisiteTaskId" as "prerequisiteTaskId",
+              "CreatedAt" as "createdAt"
+            FROM "TaskDependencies"
+
+          # Attachment
+          - SELECT
+              "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
+              "FileName" as "fileName",
+              "FilePath" as "filePath",
+              "Type" as type,
+              "MimeType" as "mimeType",
+              "FileSize" as "fileSize",
+              "Notes" as notes,
+              "ExternalId" as "externalId",
+              "ActionItemId" as "actionItemId",
+              "ProjectId" as "projectId",
+              "InboxItemId" as "inboxItemId",
+              "ReferenceItemId" as "referenceItemId",
+              "SomedayMaybeItemId" as "somedayMaybeItemId"
+            FROM "Attachments"
