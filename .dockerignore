@@ -1,0 +1,51 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.vs
+.vscode
+.idea
+*.user
+*.suo
+
+# Build artifacts
+**/bin
+**/obj
+**/out
+**/publish
+
+# Test results
+TestResults
+coverage
+
+# Logs
+logs
+*.log
+
+# Frontend (not needed for backend container)
+frontend
+
+# Node
+node_modules
+
+# Documentation
+docs
+*.md
+!README.md
+
+# Local development
+.env*
+appsettings.*.local.json
+secrets.json
+
+# Worktrees
+.worktrees
+
+# Beads
+.beads
+
+# Other
+.serena
+.claude
+.doppler
