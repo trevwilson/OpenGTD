@@ -109,3 +109,6 @@ merge-worktree
 
 # Private documentation (review notes, personal notes)
 docs/private/
+
+# Doppler local state
+.doppler/

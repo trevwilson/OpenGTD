@@ -41,6 +41,43 @@ Press **F5** in VS Code to start the full stack:
 
 Backend and frontend terminals appear side-by-side. The frontend proxies `/api` requests to the backend.
 
+### Secrets Management (Doppler)
+
+Secrets (database connection strings, API keys) are managed via [Doppler](https://doppler.com). This provides centralized secrets with audit logging and environment separation.
+
+**First-time setup:**
+```bash
+# Install Doppler CLI
+brew install dopplerhq/cli/doppler   # macOS
+# or: curl -Ls https://cli.doppler.com/install.sh | sh
+
+# Login and link project
+doppler login
+doppler setup   # Select 'opengtd' project, 'dev' config
+```
+
+**Running with secrets:**
+```bash
+# Backend only (secrets injected from Doppler)
+./scripts/dev-backend.sh
+
+# Full stack (backend with Doppler + frontend)
+./scripts/dev-full.sh
+
+# Or manually
+doppler run -- dotnet run --project src/GTDApp
+```
+
+**Required secrets (configured in Doppler dashboard):**
+| Secret | Description |
+|--------|-------------|
+| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string |
+| `Authentication__ApiKey` | API key for production auth |
+
+**Environments:**
+- `dev` - Local development (can use local DB or Neon)
+- `prod` - Production deployment
+
 ## Build and Test Commands
 
 ```bash
