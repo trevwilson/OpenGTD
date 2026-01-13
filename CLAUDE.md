@@ -50,8 +50,18 @@ dotnet build
 # Run backend only (auto-applies migrations)
 dotnet run --project src/GTDApp
 
-# Run frontend only
+# Run frontend only (web)
 cd frontend && npm run dev
+
+# Run frontend (Electron desktop)
+cd frontend && npm run dev:electron
+
+# Build Electron app
+cd frontend
+npm run build:electron           # Build only
+npm run build:win                # Build + package for Windows
+npm run build:mac                # Build + package for macOS
+npm run build:linux              # Build + package for Linux
 
 # Run unit tests (~4s for 345 tests) - uses TUnit, not xUnit
 dotnet test --project tests/GTDApp.Tests
@@ -148,6 +158,12 @@ frontend/                      # React Frontend
 │   ├── hooks/                 # Shared React hooks
 │   ├── lib/                   # PowerSync setup, utilities
 │   └── types/                 # TypeScript types
+├── electron/                  # Electron desktop app
+│   ├── main.ts                # Main process (window creation, IPC)
+│   ├── preload.ts             # Preload script (exposes APIs to renderer)
+│   ├── tray.ts                # System tray with inbox badge
+│   ├── shortcuts.ts           # Global keyboard shortcuts
+│   └── window.ts              # Window state persistence
 └── public/                    # Static assets, PWA icons
 ```
 

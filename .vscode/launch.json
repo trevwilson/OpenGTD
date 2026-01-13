@@ -27,6 +27,15 @@
             "presentation": {
                 "order": 3
             }
+        },
+        {
+            "name": "Full Stack Electron",
+            "configurations": ["Attach to Backend"],
+            "preLaunchTask": "start-full-stack-electron",
+            "stopAll": true,
+            "presentation": {
+                "order": 4
+            }
         }
     ],
     "configurations": [
@@ -36,7 +45,7 @@
             "request": "attach",
             "processName": "GTDApp",
             "presentation": {
-                "order": 4
+                "order": 5
             }
         }
     ]

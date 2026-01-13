@@ -4,11 +4,7 @@ interface ShortcutCallbacks {
   onQuickCapture: () => void
 }
 
-let registeredCallbacks: ShortcutCallbacks | null = null
-
 export function registerGlobalShortcuts(callbacks: ShortcutCallbacks): void {
-  registeredCallbacks = callbacks
-
   // Quick capture shortcut - Ctrl+Shift+Space (Windows/Linux) or Cmd+Shift+Space (Mac)
   const registered = globalShortcut.register('CmdOrCtrl+Shift+Space', () => {
     callbacks.onQuickCapture()
@@ -26,7 +22,6 @@ export function registerGlobalShortcuts(callbacks: ShortcutCallbacks): void {
 
 export function unregisterGlobalShortcuts(): void {
   globalShortcut.unregisterAll()
-  registeredCallbacks = null
 }
 
 export function isQuickCaptureShortcutRegistered(): boolean {

@@ -1,7 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 // Expose protected methods that allow the renderer process to use
-// the ipcRenderer without exposing the entire object
+// the ipcRenderer without exposing the entire object.
+// Type declaration for the renderer is in src/lib/electron.ts
 contextBridge.exposeInMainWorld('electronAPI', {
   // Set the badge count for the app icon / tray
   setBadgeCount: (count: number) => ipcRenderer.send('set-badge-count', count),
@@ -26,17 +27,3 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Check if running in Electron
   isElectron: true,
 })
-
-// Type declaration for the exposed API
-declare global {
-  interface Window {
-    electronAPI?: {
-      setBadgeCount: (count: number) => void
-      minimizeToTray: () => void
-      closeQuickCapture: () => void
-      getPlatform: () => Promise<NodeJS.Platform>
-      onQuickCapture: (callback: () => void) => () => void
-      isElectron: boolean
-    }
-  }
-}

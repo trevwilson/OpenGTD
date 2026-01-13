@@ -1,6 +1,6 @@
 # GTD App
 
-A personal Getting Things Done (GTD) application built with .NET 10, React 19, and Entity Framework Core. Uses PowerSync for offline-first real-time synchronization.
+A personal Getting Things Done (GTD) application built with .NET 10, React 19, and Entity Framework Core. Uses PowerSync for offline-first real-time synchronization. Available as a web app (PWA) or native desktop app (Electron).
 
 ## Documentation
 
@@ -11,12 +11,31 @@ A personal Getting Things Done (GTD) application built with .NET 10, React 19, a
 
 ## Quick Start
 
+### Web Development
 1. Build the solution: `dotnet build`
 2. Run migrations: The app automatically applies migrations on startup
 3. Run the app: Press **F5** in VS Code to start both backend and frontend with hot reload
    - Backend API: `http://localhost:5272` (or HTTPS on 7027)
    - Frontend dev server: `http://localhost:3000`
    - Frontend proxies `/api` requests to the backend
+
+### Electron Desktop App
+```bash
+cd frontend
+
+# Development (with hot reload)
+npm run dev:electron
+
+# Build for your platform
+npm run build:win     # Windows (.exe)
+npm run build:mac     # macOS (.dmg)
+npm run build:linux   # Linux (.AppImage, .deb)
+```
+
+The Electron app includes:
+- System tray with inbox count badge
+- Global quick capture shortcut (Ctrl/Cmd+Shift+Space)
+- Window state persistence
 
 ## Project Structure
 
@@ -29,6 +48,7 @@ A personal Getting Things Done (GTD) application built with .NET 10, React 19, a
   - `src/components/` - Shared UI components
   - `src/features/` - Feature-specific components and hooks
   - `src/lib/powersync/` - PowerSync setup for offline-first sync
+  - `electron/` - Electron main/preload processes (tray, shortcuts, window management)
 - `tests/GTDApp.Tests/` - Unit tests (TUnit, Testcontainers PostgreSQL)
 
 See [CLAUDE.md](CLAUDE.md) for detailed architecture documentation and development workflow.

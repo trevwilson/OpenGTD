@@ -1,7 +1,8 @@
 import { resolve } from 'path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import wasm from 'vite-plugin-wasm'
+import topLevelAwait from 'vite-plugin-top-level-await'
 
 export default defineConfig({
   main: {
@@ -25,18 +26,26 @@ export default defineConfig({
     },
   },
   renderer: {
+    root: '.',
     resolve: {
       alias: {
         '@': resolve('src'),
       },
     },
-    plugins: [react(), tailwindcss()],
+    plugins: [wasm(), topLevelAwait(), react()],
     build: {
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'index.html'),
         },
       },
+    },
+    worker: {
+      format: 'es',
+      plugins: () => [wasm(), topLevelAwait()],
+    },
+    optimizeDeps: {
+      exclude: ['@journeyapps/wa-sqlite', '@powersync/web'],
     },
   },
 })

@@ -189,6 +189,36 @@
             "problemMatcher": []
         },
         {
+            "label": "start-frontend-electron",
+            "type": "shell",
+            "command": "npm run dev:electron",
+            "options": {
+                "cwd": "${workspaceFolder}/frontend"
+            },
+            "isBackground": true,
+            "problemMatcher": {
+                "pattern": {
+                    "regexp": "^$"
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^.*electron-vite.*$",
+                    "endsPattern": "^.*starting electron app.*$"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated",
+                "group": "dev"
+            }
+        },
+        {
+            "label": "start-full-stack-electron",
+            "dependsOn": ["start-backend-watch", "start-frontend-electron"],
+            "dependsOrder": "parallel",
+            "problemMatcher": []
+        },
+        {
             "label": "publish",
             "command": "dotnet",
             "type": "process",
