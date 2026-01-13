@@ -78,6 +78,9 @@ using (var scope = app.Services.CreateScope())
 // Add global exception handling middleware
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
+// Add API key authentication (validates X-API-Key header)
+app.UseMiddleware<ApiKeyAuthenticationMiddleware>();
+
 // Compress responses to reduce bandwidth
 app.UseResponseCompression();
 
