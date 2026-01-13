@@ -9,6 +9,11 @@ namespace OpenGTD.Features.Actions.Dependencies;
 public class TaskDependency
 {
     /// <summary>
+    /// Unique identifier for this dependency relationship.
+    /// </summary>
+    public Guid Id { get; set; }
+
+    /// <summary>
     /// The task that depends on another task being completed.
     /// </summary>
     public Guid DependentTaskId { get; set; }

@@ -10,8 +10,15 @@ public class TaskDependencyConfiguration : IEntityTypeConfiguration<TaskDependen
     {
         builder.ToTable("TaskDependencies");
 
-        // Composite primary key
-        builder.HasKey(td => new { td.DependentTaskId, td.PrerequisiteTaskId });
+        // Primary key on Id (required for PowerSync)
+        builder.HasKey(td => td.Id);
+
+        // Database-generated UUID for new rows
+        builder.Property(td => td.Id)
+            .HasDefaultValueSql("gen_random_uuid()");
+
+        // Unique constraint on the composite (preserves business rule)
+        builder.HasIndex(td => new { td.DependentTaskId, td.PrerequisiteTaskId }).IsUnique();
 
         // Self-referencing many-to-many relationship
         builder.HasOne(td => td.DependentTask)

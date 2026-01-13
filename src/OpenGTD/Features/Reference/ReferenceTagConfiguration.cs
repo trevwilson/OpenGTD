@@ -9,8 +9,15 @@ public class ReferenceTagConfiguration : IEntityTypeConfiguration<ReferenceTag>
     {
         builder.ToTable("ReferenceTags");
 
-        // Composite primary key
-        builder.HasKey(rt => new { rt.ReferenceItemId, rt.TagId });
+        // Primary key on Id (required for PowerSync)
+        builder.HasKey(rt => rt.Id);
+
+        // Database-generated UUID for new rows
+        builder.Property(rt => rt.Id)
+            .HasDefaultValueSql("gen_random_uuid()");
+
+        // Unique constraint on the composite (preserves business rule)
+        builder.HasIndex(rt => new { rt.ReferenceItemId, rt.TagId }).IsUnique();
 
         builder.HasOne(rt => rt.ReferenceItem)
             .WithMany(r => r.ReferenceTags)

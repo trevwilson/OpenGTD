@@ -38,6 +38,17 @@ builder.Services.AddResponseCompression(options =>
     options.EnableForHttps = true;
 });
 
+// Add CORS for frontend access
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
 // Add API Explorer for minimal APIs (required by NSwag)
 builder.Services.AddEndpointsApiExplorer();
 
@@ -77,6 +88,9 @@ using (var scope = app.Services.CreateScope())
 // Configure the HTTP request pipeline.
 // Add global exception handling middleware
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
+
+// Enable CORS before authentication
+app.UseCors();
 
 // Add API key authentication (validates X-API-Key header)
 app.UseMiddleware<ApiKeyAuthenticationMiddleware>();

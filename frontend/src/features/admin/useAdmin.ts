@@ -2,7 +2,22 @@ import { useState, useCallback, useEffect } from 'react'
 import { useQuery, useStatus, usePowerSync } from '@powersync/react'
 import { createRowComparator } from '@/lib/powersync'
 
-const API_URL = '/api/admin'
+// Use configured API URL for admin endpoints
+const BASE_API_URL = import.meta.env.VITE_API_URL || '/api'
+const API_URL = `${BASE_API_URL}/admin`
+const API_KEY = import.meta.env.VITE_API_KEY || ''
+
+// Helper to build headers with API key
+function getHeaders(contentType?: string): HeadersInit {
+  const headers: Record<string, string> = {}
+  if (API_KEY) {
+    headers['X-API-Key'] = API_KEY
+  }
+  if (contentType) {
+    headers['Content-Type'] = contentType
+  }
+  return headers
+}
 
 export interface DatabaseStats {
   inboxItems: number
@@ -32,7 +47,7 @@ export function useDatabaseStats() {
     setIsLoading(true)
     setError(null)
     try {
-      const response = await fetch(`${API_URL}/stats`)
+      const response = await fetch(`${API_URL}/stats`, { headers: getHeaders() })
       if (!response.ok) throw new Error('Failed to fetch database stats')
       setStats(await response.json())
     } catch (e) {
@@ -174,9 +189,14 @@ export function useSyncStatus(): SyncStatusInfo {
     }
   }, [db])
 
+  // PowerSync Cloud may report connected=false even when synced
+  // Use hasSynced as a more reliable indicator
+  const isConnected = status.connected || status.hasSynced === true
+  const isConnecting = status.connecting && !status.hasSynced
+
   return {
-    connected: status.connected,
-    connecting: status.connecting,
+    connected: isConnected,
+    connecting: isConnecting,
     hasSynced: status.hasSynced,
     lastSyncedAt: status.lastSyncedAt,
     downloading: status.dataFlowStatus.downloading ?? false,
@@ -200,6 +220,7 @@ export function useSeedDatabase() {
     try {
       const response = await fetch(`${API_URL}/seed/${option}`, {
         method: 'POST',
+        headers: getHeaders(),
       })
       if (!response.ok) throw new Error(`Failed to seed database with ${option} data`)
       return response.json() as Promise<{ message: string }>
@@ -233,6 +254,7 @@ export function useClearDatabase() {
     try {
       const response = await fetch(`${API_URL}/clear`, {
         method: 'POST',
+        headers: getHeaders(),
       })
       if (!response.ok) throw new Error('Failed to clear database')
       return response.json() as Promise<{ message: string }>
@@ -266,6 +288,7 @@ export function useResetAndSeed() {
     try {
       const response = await fetch(`${API_URL}/reset/${option}`, {
         method: 'POST',
+        headers: getHeaders(),
       })
       if (!response.ok) throw new Error(`Failed to reset and seed with ${option} data`)
       return response.json() as Promise<{ message: string }>
@@ -297,7 +320,7 @@ export function useExportDatabase() {
     setIsPending(true)
     setError(null)
     try {
-      const response = await fetch(`${API_URL}/export`)
+      const response = await fetch(`${API_URL}/export`, { headers: getHeaders() })
       if (!response.ok) throw new Error('Failed to export database')
       const json = await response.text()
 
@@ -343,7 +366,7 @@ export function useImportDatabase() {
     try {
       const response = await fetch(`${API_URL}/import`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getHeaders('application/json'),
         body: jsonData,
       })
       if (!response.ok) throw new Error('Failed to import database')

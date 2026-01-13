@@ -8,14 +8,15 @@ import * as jose from 'jose'
 // Environment configuration
 const API_URL = import.meta.env.VITE_API_URL || '/api'
 const POWERSYNC_URL = import.meta.env.VITE_POWERSYNC_URL || 'http://localhost:8080'
+const API_KEY = import.meta.env.VITE_API_KEY || ''
 
-// Development JWT secret (must match powersync/config.yaml)
-// Base64url decode: "powersync-dev-secret-key-min-32-chars"
+// Development JWT secret (must match powersync/config.yaml for self-hosted)
 const DEV_JWT_SECRET = 'powersync-dev-secret-key-min-32-chars'
 
 export interface ConnectorConfig {
   apiUrl?: string
   powerSyncUrl?: string
+  apiKey?: string
 }
 
 /**
@@ -25,18 +26,30 @@ export interface ConnectorConfig {
 export class BackendConnector implements PowerSyncBackendConnector {
   private apiUrl: string
   private powerSyncUrl: string
+  private apiKey: string
 
   constructor(config: ConnectorConfig = {}) {
     this.apiUrl = config.apiUrl || API_URL
     this.powerSyncUrl = config.powerSyncUrl || POWERSYNC_URL
+    this.apiKey = config.apiKey || API_KEY
   }
 
   /**
    * Get credentials for PowerSync sync service.
-   * Returns endpoint and signed JWT token for authentication.
+   * For PowerSync Cloud: uses dev token from environment or generates with HS256 secret.
+   * For self-hosted: generates JWT locally with shared secret.
    */
   async fetchCredentials() {
-    // Generate a dev JWT signed with HS256
+    // If a static dev token is provided via env var, use it directly
+    const devToken = import.meta.env.VITE_POWERSYNC_DEV_TOKEN
+    if (devToken) {
+      return {
+        endpoint: this.powerSyncUrl,
+        token: devToken,
+      }
+    }
+
+    // Generate JWT with HS256 (works for both self-hosted and PowerSync Cloud with HS256 configured)
     const secret = new TextEncoder().encode(DEV_JWT_SECRET)
 
     const token = await new jose.SignJWT({ sub: 'dev-user' })
@@ -75,6 +88,12 @@ export class BackendConnector implements PowerSyncBackendConnector {
     const { table, op } = entry
     const endpoint = `${this.apiUrl}/${this.tableToEndpoint(table)}`
 
+    // Build headers with API key if configured
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (this.apiKey) {
+      headers['X-API-Key'] = this.apiKey
+    }
+
     let response: Response
 
     switch (op) {
@@ -85,7 +104,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
         const fullRecord = await this.getFullRecord(database, table, entry.id)
         response = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(fullRecord),
         })
         break
@@ -97,7 +116,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
         const fullRecord = await this.getFullRecord(database, table, entry.id)
         response = await fetch(`${endpoint}/${entry.id}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(fullRecord),
         })
         break
@@ -106,6 +125,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
       case UpdateType.DELETE:
         response = await fetch(`${endpoint}/${entry.id}`, {
           method: 'DELETE',
+          headers: this.apiKey ? { 'X-API-Key': this.apiKey } : {},
         })
         break
 

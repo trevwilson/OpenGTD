@@ -42,6 +42,8 @@ public static class DependencyInjection
                 npgsqlOptions.MigrationsAssembly(typeof(GTDDbContext).Assembly.FullName);
                 // Retry transient failures (connection drops, timeouts) - standard for cloud deployments
                 npgsqlOptions.EnableRetryOnFailure(maxRetryCount: 3);
+                // Longer command timeout for cloud databases with cold starts
+                npgsqlOptions.CommandTimeout(120);
             });
 
 #if DEBUG

@@ -7,6 +7,11 @@ namespace OpenGTD.Features.Reference;
 /// </summary>
 public class ReferenceTag
 {
+    /// <summary>
+    /// Unique identifier for this tag assignment.
+    /// </summary>
+    public Guid Id { get; set; }
+
     public Guid ReferenceItemId { get; set; }
 
     [JsonIgnore]
