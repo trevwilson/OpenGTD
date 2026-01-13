@@ -1,6 +1,6 @@
 {
-  "appId": "com.gtdapp.desktop",
-  "productName": "GTD App",
+  "appId": "com.opengtd.desktop",
+  "productName": "OpenGTD",
   "directories": {
     "buildResources": "public/icons",
     "output": "release"
@@ -24,7 +24,7 @@
   "nsis": {
     "oneClick": false,
     "allowToChangeInstallationDirectory": true,
-    "shortcutName": "GTD App"
+    "shortcutName": "OpenGTD"
   },
   "mac": {
     "target": [
@@ -53,6 +53,6 @@
   "publish": {
     "provider": "github",
     "owner": "your-github-username",
-    "repo": "gtd-app"
+    "repo": "opengtd"
   }
 }

@@ -22,7 +22,7 @@ echo ""
 
 # Run backend and frontend concurrently
 # Backend with Doppler, frontend without (it gets secrets via API proxy)
-doppler run -- dotnet run --project src/GTDApp &
+doppler run -- dotnet run --project src/OpenGTD &
 BACKEND_PID=$!
 
 cd frontend && npm run dev &

@@ -15,8 +15,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'robots.txt', 'icons/*.png'],
       manifest: {
-        name: 'GTD App',
-        short_name: 'GTD',
+        name: 'OpenGTD',
+        short_name: 'OpenGTD',
         description: 'Getting Things Done productivity app',
         theme_color: '#1a1a2e',
         background_color: '#0f0f1a',

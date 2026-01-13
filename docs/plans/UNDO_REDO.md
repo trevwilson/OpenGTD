@@ -26,7 +26,7 @@ User presses Ctrl+Z → UndoService.Undo() → Execute command's Undo() → Toas
 ### 1. IUndoableCommand Interface
 
 ```csharp
-namespace GTDApp.Shared.Undo;
+namespace OpenGTD.Shared.Undo;
 
 public interface IUndoableCommand
 {
@@ -50,7 +50,7 @@ public interface IUndoableCommand
 ### 2. UndoService
 
 ```csharp
-namespace GTDApp.Shared.Undo;
+namespace OpenGTD.Shared.Undo;
 
 public interface IUndoService
 {
@@ -230,7 +230,7 @@ window.registerGlobalKeyHandler = (dotNetRef) => {
 ### Delete Inbox Item Command
 
 ```csharp
-namespace GTDApp.Features.Inbox.Undo;
+namespace OpenGTD.Features.Inbox.Undo;
 
 public class DeleteInboxItemCommand : IUndoableCommand
 {
@@ -427,7 +427,7 @@ public async Task HandleDeleteInboxItem(DeleteInboxItemAction action, IDispatche
 ### Package: Blazored.Toast
 
 ```bash
-dotnet add src/GTDApp package Blazored.Toast
+dotnet add src/OpenGTD package Blazored.Toast
 ```
 
 ### Setup
@@ -522,7 +522,7 @@ Show "Ctrl+Z to undo" in toasts or as hints when actions are performed.
 ## File Structure
 
 ```
-src/GTDApp/
+src/OpenGTD/
 ├── Shared/
 │   └── Undo/
 │       ├── IUndoableCommand.cs

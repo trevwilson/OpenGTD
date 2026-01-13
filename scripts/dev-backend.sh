@@ -17,4 +17,4 @@ if ! doppler me &> /dev/null; then
 fi
 
 echo "Starting backend with Doppler secrets (config: $(doppler configure get config --plain))..."
-doppler run -- dotnet run --project src/GTDApp "$@"
+doppler run -- dotnet run --project src/OpenGTD "$@"

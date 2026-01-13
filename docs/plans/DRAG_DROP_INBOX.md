@@ -25,7 +25,7 @@
 
 ### Key Implementation Notes
 
-- Files stored in `{LocalApplicationData}/GTDApp/attachments/` organized by `YYYY/MM/guid_filename`
+- Files stored in `{LocalApplicationData}/OpenGTD/attachments/` organized by `YYYY/MM/guid_filename`
 - Source detection includes: LocalFiles, GmailUrl, OutlookUrl, WebUrl, PlainText, RichText
 - Multiple files dropped together → single inbox item with multiple attachments
 - Toast notifications provide user feedback
@@ -86,7 +86,7 @@ public interface IFileStorageService
 }
 ```
 
-Initial implementation: `LocalFileStorageService` storing in `{AppData}/GTDApp/attachments/`
+Initial implementation: `LocalFileStorageService` storing in `{AppData}/OpenGTD/attachments/`
 
 Future implementations: Azure Blob, S3, etc.
 

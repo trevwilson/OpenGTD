@@ -181,8 +181,8 @@ Purple:         #c4b5fd
 
 ## Files Modified
 
-- `src/GTDApp/wwwroot/app.css` - All prototype styles
-- `src/GTDApp/Features/Actions/UI/TasksPage.razor` - Cards v2 implementation
-- `src/GTDApp/Features/Actions/UI/NextActionsPage.razor` - Terminal theme (prototype)
-- `src/GTDApp/Features/Inbox/UI/InboxPage.razor` - Dense table (prototype)
-- `src/GTDApp/Features/Admin/UI/DesignShowcasePage.razor` - Showcase page for comparing directions
+- `src/OpenGTD/wwwroot/app.css` - All prototype styles
+- `src/OpenGTD/Features/Actions/UI/TasksPage.razor` - Cards v2 implementation
+- `src/OpenGTD/Features/Actions/UI/NextActionsPage.razor` - Terminal theme (prototype)
+- `src/OpenGTD/Features/Inbox/UI/InboxPage.razor` - Dense table (prototype)
+- `src/OpenGTD/Features/Admin/UI/DesignShowcasePage.razor` - Showcase page for comparing directions

@@ -18,7 +18,7 @@ export function createTray(callbacks: TrayCallbacks): void {
 
   updateTrayMenu(callbacks)
 
-  tray.setToolTip('GTD App')
+  tray.setToolTip('OpenGTD')
 
   tray.on('click', () => {
     callbacks.onOpenApp()
@@ -30,7 +30,7 @@ function updateTrayMenu(callbacks: TrayCallbacks): void {
 
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: 'Open GTD App',
+      label: 'Open OpenGTD',
       click: callbacks.onOpenApp,
     },
     {
@@ -61,7 +61,7 @@ export function updateTrayBadge(count: number): void {
   if (tray) {
     const title = count > 0 ? `(${count})` : ''
     tray.setTitle(title)
-    tray.setToolTip(count > 0 ? `GTD App - ${count} items in inbox` : 'GTD App')
+    tray.setToolTip(count > 0 ? `OpenGTD - ${count} items in inbox` : 'OpenGTD')
   }
 }
 

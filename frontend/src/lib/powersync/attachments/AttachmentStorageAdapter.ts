@@ -1,6 +1,6 @@
 import type { StorageAdapter, EncodingType } from '@powersync/attachments'
 
-const DB_NAME = 'gtd-attachments'
+const DB_NAME = 'opengtd-attachments'
 const DB_VERSION = 1
 const STORE_NAME = 'files'
 const API_URL = '/api/attachments'

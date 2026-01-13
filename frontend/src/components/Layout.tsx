@@ -53,7 +53,7 @@ export function Layout() {
       {/* Sidebar */}
       <aside className="ir-sidebar">
         <div className="nav-header">
-          <Link to="/" className="nav-brand">GTD App</Link>
+          <Link to="/" className="nav-brand">OpenGTD</Link>
         </div>
 
         <nav className="nav-scrollable">

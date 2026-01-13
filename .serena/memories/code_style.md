@@ -9,10 +9,10 @@
 
 ## Architecture
 - **Pattern**: Clean Architecture with 4 layers
-  - `GTDApp.Domain` - Entities, Enums, core interfaces
-  - `GTDApp.Application` - Services, DTOs, business logic
-  - `GTDApp.Infrastructure` - EF Core DbContext, repositories, migrations
-  - `GTDApp.Web` - Blazor components, pages, UI
+  - `OpenGTD.Domain` - Entities, Enums, core interfaces
+  - `OpenGTD.Application` - Services, DTOs, business logic
+  - `OpenGTD.Infrastructure` - EF Core DbContext, repositories, migrations
+  - `OpenGTD.Web` - Blazor components, pages, UI
 
 ## Data Layer Abstraction
 - Repository pattern with interfaces in Application layer

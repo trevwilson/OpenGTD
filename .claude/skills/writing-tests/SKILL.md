@@ -3,7 +3,7 @@ name: writing-tests
 description: Use when writing unit tests or component tests for the GTD app. Covers TUnit, bUnit, Moq patterns, and project-specific testing conventions.
 ---
 
-# Writing Tests for GTDApp
+# Writing Tests for OpenGTD
 
 This skill covers testing patterns specific to this .NET 10 Blazor Server application using TUnit, bUnit, Moq, and FluentAssertions.
 
@@ -32,13 +32,13 @@ public void CategorizedTest() { }
 
 ```bash
 # All tests
-dotnet test --project tests/GTDApp.Tests
+dotnet test --project tests/OpenGTD.Tests
 
 # Single test class (TUnit filter syntax)
-dotnet test --project tests/GTDApp.Tests -- --treenode-filter "/*/*/MyServiceTests/*"
+dotnet test --project tests/OpenGTD.Tests -- --treenode-filter "/*/*/MyServiceTests/*"
 
 # Single test method
-dotnet test --project tests/GTDApp.Tests -- --treenode-filter "/*/*/MyServiceTests/MyTest"
+dotnet test --project tests/OpenGTD.Tests -- --treenode-filter "/*/*/MyServiceTests/MyTest"
 ```
 
 ## Service Tests
@@ -259,7 +259,7 @@ Render<IrInlineSelect<Priority>>(p => p
 ## Test File Locations
 
 ```
-tests/GTDApp.Tests/
+tests/OpenGTD.Tests/
 ├── Features/           # Service tests mirror src structure
 │   ├── Actions/ActionServiceTests.cs
 │   ├── Inbox/InboxServiceTests.cs

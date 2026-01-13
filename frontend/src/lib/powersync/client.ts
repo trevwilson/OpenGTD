@@ -45,7 +45,7 @@ export async function getPowerSync(): Promise<PowerSyncDatabase> {
   powerSyncInstance = new PowerSyncDatabase({
     schema: AppSchema,
     database: {
-      dbFilename: isTestMode ? `gtd-e2e-${Date.now()}.db` : 'gtd-app.db',
+      dbFilename: isTestMode ? `opengtd-e2e-${Date.now()}.db` : 'opengtd.db',
       debugMode: isDev && !isTestMode, // Enables performance timeline logging
     },
   })

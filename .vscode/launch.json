@@ -43,7 +43,7 @@
             "name": "Attach to Backend",
             "type": "coreclr",
             "request": "attach",
-            "processName": "GTDApp",
+            "processName": "OpenGTD",
             "presentation": {
                 "order": 5
             }

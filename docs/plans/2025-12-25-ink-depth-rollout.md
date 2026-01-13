@@ -2,7 +2,7 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** Apply the Ink Depth Refined (IR) design system consistently across the entire GTDApp, with specialized treatment for Process (wizard) and Weekly Review (dashboard) pages.
+**Goal:** Apply the Ink Depth Refined (IR) design system consistently across the entire OpenGTD, with specialized treatment for Process (wizard) and Weekly Review (dashboard) pages.
 
 **Architecture:** The IR CSS is already complete in `app.css` (lines 3829+). We'll create Blazor wrapper components for reusability, update the layout shell, then systematically convert each page. Process and Weekly Review get theming but custom layouts suited to their workflows.
 
@@ -12,14 +12,14 @@
 
 ## Phase 1: Create IR Component Library
 
-**Location:** `src/GTDApp/Web/Components/IR/`
+**Location:** `src/OpenGTD/Web/Components/IR/`
 
 ### Task 1.1: Core Wrapper Components
 
 **Files:**
-- Create: `src/GTDApp/Web/Components/IR/IrPageWrapper.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrHeader.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrCardGrid.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrPageWrapper.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrHeader.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrCardGrid.razor`
 
 ```razor
 <!-- IrPageWrapper.razor -->
@@ -59,60 +59,60 @@
 ### Task 1.2: Card Component
 
 **Files:**
-- Create: `src/GTDApp/Web/Components/IR/IrCard.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrCard.razor`
 
 Parameters: `Priority` (enum), `Title`, `Description`, `BadgeText`, `Tags` (RenderFragment), `OnComplete` (EventCallback)
 
 ### Task 1.3: Tab Components
 
 **Files:**
-- Create: `src/GTDApp/Web/Components/IR/IrTabs.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrTab.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrTabs.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrTab.razor`
 
 ### Task 1.4: Filter Components
 
 **Files:**
-- Create: `src/GTDApp/Web/Components/IR/IrFilters.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrFilterGroup.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrSelect.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrFilters.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrFilterGroup.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrSelect.razor`
 
 ### Task 1.5: Button Component
 
 **Files:**
-- Create: `src/GTDApp/Web/Components/IR/IrButton.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrButton.razor`
 
 Parameters: `Variant` (Primary|Secondary|Danger|Ghost|Success), `Size` (Normal|Small), `IsIcon`, `Disabled`, `OnClick`, `Type`
 
 ### Task 1.6: Modal Component
 
 **Files:**
-- Create: `src/GTDApp/Web/Components/IR/IrModal.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrModal.razor`
 
 Parameters: `Title`, `Show`, `OnClose`, `Size`, `ChildContent`, `FooterContent`
 
 ### Task 1.7: Form Components
 
 **Files:**
-- Create: `src/GTDApp/Web/Components/IR/IrInput.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrTextarea.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrFormGroup.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrCheckbox.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrInput.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrTextarea.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrFormGroup.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrCheckbox.razor`
 
 ### Task 1.8: Utility Components
 
 **Files:**
-- Create: `src/GTDApp/Web/Components/IR/IrBadge.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrTag.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrEmpty.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrSpinner.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrAlert.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrBadge.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrTag.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrEmpty.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrSpinner.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrAlert.razor`
 
 ### Task 1.9: Register Components
 
 **Files:**
-- Modify: `src/GTDApp/_Imports.razor`
+- Modify: `src/OpenGTD/_Imports.razor`
 
-Add: `@using GTDApp.Web.Components.IR`
+Add: `@using OpenGTD.Web.Components.IR`
 
 ---
 
@@ -121,8 +121,8 @@ Add: `@using GTDApp.Web.Components.IR`
 ### Task 2.1: MainLayout Update
 
 **Files:**
-- Modify: `src/GTDApp/Web/Components/Layout/MainLayout.razor`
-- Modify: `src/GTDApp/Web/Components/Layout/MainLayout.razor.css`
+- Modify: `src/OpenGTD/Web/Components/Layout/MainLayout.razor`
+- Modify: `src/OpenGTD/Web/Components/Layout/MainLayout.razor.css`
 
 **Changes:**
 1. Wrap entire layout in `.theme-ink-refined`
@@ -134,8 +134,8 @@ Add: `@using GTDApp.Web.Components.IR`
 ### Task 2.2: NavMenu Update
 
 **Files:**
-- Modify: `src/GTDApp/Web/Components/Layout/NavMenu.razor`
-- Modify: `src/GTDApp/Web/Components/Layout/NavMenu.razor.css`
+- Modify: `src/OpenGTD/Web/Components/Layout/NavMenu.razor`
+- Modify: `src/OpenGTD/Web/Components/Layout/NavMenu.razor.css`
 
 **Changes:**
 1. Update sidebar background to `--ir-bg` (#121215)
@@ -146,7 +146,7 @@ Add: `@using GTDApp.Web.Components.IR`
 ### Task 2.3: Add IR Layout CSS
 
 **Files:**
-- Modify: `src/GTDApp/wwwroot/app.css`
+- Modify: `src/OpenGTD/wwwroot/app.css`
 
 Add to IR section:
 - `.ir-sidebar` styles
@@ -160,7 +160,7 @@ Add to IR section:
 ### Task 3.1: TasksPage (Template)
 
 **Files:**
-- Modify: `src/GTDApp/Features/Actions/UI/TasksPage.razor`
+- Modify: `src/OpenGTD/Features/Actions/UI/TasksPage.razor`
 
 **Changes:**
 1. Replace `.theme-cards-v2` with `<IrPageWrapper>`
@@ -172,7 +172,7 @@ Add to IR section:
 ### Task 3.2: NextActionsPage
 
 **Files:**
-- Modify: `src/GTDApp/Features/Actions/UI/NextActionsPage.razor`
+- Modify: `src/OpenGTD/Features/Actions/UI/NextActionsPage.razor`
 
 **Changes:**
 1. Replace `.theme-terminal` wrapper with `<IrPageWrapper>`
@@ -182,7 +182,7 @@ Add to IR section:
 ### Task 3.3: InboxPage
 
 **Files:**
-- Modify: `src/GTDApp/Features/Inbox/UI/InboxPage.razor`
+- Modify: `src/OpenGTD/Features/Inbox/UI/InboxPage.razor`
 
 **Changes:**
 1. Replace `.theme-dense` with `<IrPageWrapper>`
@@ -192,7 +192,7 @@ Add to IR section:
 ### Task 3.4: ProjectsPage
 
 **Files:**
-- Modify: `src/GTDApp/Features/Projects/UI/ProjectsPage.razor`
+- Modify: `src/OpenGTD/Features/Projects/UI/ProjectsPage.razor`
 
 **Changes:**
 1. Wrap in `<IrPageWrapper>`
@@ -203,7 +203,7 @@ Add to IR section:
 ### Task 3.5: ProjectDetailPage
 
 **Files:**
-- Modify: `src/GTDApp/Features/Projects/UI/ProjectDetailPage.razor`
+- Modify: `src/OpenGTD/Features/Projects/UI/ProjectDetailPage.razor`
 
 **Changes:**
 1. Wrap in `<IrPageWrapper>`
@@ -213,7 +213,7 @@ Add to IR section:
 ### Task 3.6: ContextsPage
 
 **Files:**
-- Modify: `src/GTDApp/Features/Contexts/UI/ContextsPage.razor`
+- Modify: `src/OpenGTD/Features/Contexts/UI/ContextsPage.razor`
 
 **Changes:**
 1. Wrap in `<IrPageWrapper>`
@@ -223,7 +223,7 @@ Add to IR section:
 ### Task 3.7: SomedayMaybePage
 
 **Files:**
-- Modify: `src/GTDApp/Features/SomedayMaybe/UI/SomedayMaybePage.razor`
+- Modify: `src/OpenGTD/Features/SomedayMaybe/UI/SomedayMaybePage.razor`
 
 **Changes:**
 1. Wrap in `<IrPageWrapper>`
@@ -233,7 +233,7 @@ Add to IR section:
 ### Task 3.8: Home Page
 
 **Files:**
-- Modify: `src/GTDApp/Web/Components/Pages/Home.razor`
+- Modify: `src/OpenGTD/Web/Components/Pages/Home.razor`
 
 **Changes:**
 1. Wrap in `<IrPageWrapper>`
@@ -247,9 +247,9 @@ Add to IR section:
 ### Task 4.1: ProcessPage - Wizard Components
 
 **Files:**
-- Create: `src/GTDApp/Web/Components/IR/IrWizardProgress.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrWizardStep.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrDecisionCard.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrWizardProgress.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrWizardStep.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrDecisionCard.razor`
 
 **IrWizardProgress:** Horizontal stepper showing current step in decision tree
 **IrWizardStep:** Wrapper for each step's content
@@ -258,7 +258,7 @@ Add to IR section:
 ### Task 4.2: ProcessPage - Apply Theming
 
 **Files:**
-- Modify: `src/GTDApp/Features/Processing/UI/ProcessPage.razor`
+- Modify: `src/OpenGTD/Features/Processing/UI/ProcessPage.razor`
 
 **Design:**
 - Wrap in `<IrPageWrapper>` (theming only, NOT card grid)
@@ -276,9 +276,9 @@ Add to IR section:
 ### Task 4.3: WeeklyReview - Dashboard Components
 
 **Files:**
-- Create: `src/GTDApp/Web/Components/IR/IrMetricCard.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrAccordion.razor`
-- Create: `src/GTDApp/Web/Components/IR/IrAccordionItem.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrMetricCard.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrAccordion.razor`
+- Create: `src/OpenGTD/Web/Components/IR/IrAccordionItem.razor`
 
 **IrMetricCard:** Large number with label, color-coded status
 **IrAccordion:** Expandable sections with IR styling
@@ -287,7 +287,7 @@ Add to IR section:
 ### Task 4.4: WeeklyReviewPage - Apply Theming
 
 **Files:**
-- Modify: `src/GTDApp/Features/WeeklyReview/UI/WeeklyReviewPage.razor`
+- Modify: `src/OpenGTD/Features/WeeklyReview/UI/WeeklyReviewPage.razor`
 
 **Design:**
 - Wrap in `<IrPageWrapper>` (theming only, NOT card grid)
@@ -304,7 +304,7 @@ Add to IR section:
 ### Task 5.1: EditActionModal
 
 **Files:**
-- Modify: `src/GTDApp/Features/Actions/UI/EditActionModal.razor`
+- Modify: `src/OpenGTD/Features/Actions/UI/EditActionModal.razor`
 
 **Changes:**
 1. Replace Bootstrap modal with `<IrModal>`
@@ -318,7 +318,7 @@ Add to IR section:
 ### Task 6.1: Remove Deprecated CSS
 
 **Files:**
-- Modify: `src/GTDApp/wwwroot/app.css`
+- Modify: `src/OpenGTD/wwwroot/app.css`
 
 **Remove:**
 - `.theme-terminal` and `.term-*` classes
@@ -330,7 +330,7 @@ Add to IR section:
 ### Task 6.2: Verify Font Loading
 
 **Files:**
-- Verify: `src/GTDApp/Web/Components/App.razor`
+- Verify: `src/OpenGTD/Web/Components/App.razor`
 
 Ensure Plus Jakarta Sans is loaded via Google Fonts or local file.
 
@@ -340,11 +340,11 @@ Ensure Plus Jakarta Sans is loaded via Google Fonts or local file.
 
 | File | Purpose |
 |------|---------|
-| `src/GTDApp/wwwroot/app.css` (lines 3829+) | IR CSS definitions - reference for all styling |
-| `src/GTDApp/Web/Components/Layout/MainLayout.razor` | Root layout - applies theme globally |
-| `src/GTDApp/Features/Actions/UI/NextActionsPage.razor` | Primary task view - template for card pages |
-| `src/GTDApp/Features/Processing/UI/ProcessPage.razor` | Wizard workflow - needs IrWizard components |
-| `src/GTDApp/Features/WeeklyReview/UI/WeeklyReviewPage.razor` | Dashboard - needs IrMetricCard, IrAccordion |
+| `src/OpenGTD/wwwroot/app.css` (lines 3829+) | IR CSS definitions - reference for all styling |
+| `src/OpenGTD/Web/Components/Layout/MainLayout.razor` | Root layout - applies theme globally |
+| `src/OpenGTD/Features/Actions/UI/NextActionsPage.razor` | Primary task view - template for card pages |
+| `src/OpenGTD/Features/Processing/UI/ProcessPage.razor` | Wizard workflow - needs IrWizard components |
+| `src/OpenGTD/Features/WeeklyReview/UI/WeeklyReviewPage.razor` | Dashboard - needs IrMetricCard, IrAccordion |
 
 ---
 

@@ -15,7 +15,7 @@ dotnet_diagnostic.CA1311.severity = none  # Specify a culture or use an invarian
 dotnet_diagnostic.CA1716.severity = none  # Avoid keywords in namespaces
 dotnet_diagnostic.CA1873.severity = none  # Guard logging evaluations behind isEnabled checks (or use LoggerMessage)
 
-[src/GTDApp/Infrastructure/Migrations/**]
+[src/OpenGTD/Infrastructure/Migrations/**]
 generated_code = true
 
 [tests/**/*.cs]

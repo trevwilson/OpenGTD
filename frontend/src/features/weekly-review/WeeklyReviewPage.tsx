@@ -25,7 +25,7 @@ interface ReviewSection {
   linkLabel?: string
 }
 
-const LAST_REVIEW_KEY = 'gtd-last-weekly-review'
+const LAST_REVIEW_KEY = 'opengtd-last-weekly-review'
 
 export function WeeklyReviewPage() {
   const { items: inboxItems, isLoading: inboxLoading } = useInboxItems()

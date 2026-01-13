@@ -2,7 +2,7 @@
 
 **Created**: 2025-12-27
 **Status**: Planning
-**Epic**: GTDApp-??? (TBD after plan approval)
+**Epic**: OpenGTD-??? (TBD after plan approval)
 
 ## Executive Summary
 

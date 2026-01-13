@@ -9,8 +9,8 @@
             <ModulePaths>
               <Exclude>
                 <!-- Exclude test assemblies from code coverage report -->
-                <!-- <ModulePath>.*GTDApp.Tests.*</ModulePath>
-                <ModulePath>.*GTDApp.E2E.*</ModulePath> -->
+                <!-- <ModulePath>.*OpenGTD.Tests.*</ModulePath>
+                <ModulePath>.*OpenGTD.E2E.*</ModulePath> -->
               </Exclude>
             </ModulePaths>
             <Sources>

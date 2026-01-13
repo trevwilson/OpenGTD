@@ -1,4 +1,4 @@
-# GTD App
+# OpenGTD
 
 A personal Getting Things Done (GTD) application built with .NET 10, React 19, and Entity Framework Core. Uses PowerSync for offline-first real-time synchronization. Available as a web app (PWA) or native desktop app (Electron).
 
@@ -39,7 +39,7 @@ The Electron app includes:
 
 ## Project Structure
 
-- `src/GTDApp/` - .NET 10 Backend (API)
+- `src/OpenGTD/` - .NET 10 Backend (API)
   - `Features/` - Feature folders using Vertical Slice Architecture (each slice self-contained)
   - `Shared/` - BaseEntity, Priority, Exceptions, Persistence
   - `Infrastructure/` - DI setup, migrations
@@ -49,7 +49,7 @@ The Electron app includes:
   - `src/features/` - Feature-specific components and hooks
   - `src/lib/powersync/` - PowerSync setup for offline-first sync
   - `electron/` - Electron main/preload processes (tray, shortcuts, window management)
-- `tests/GTDApp.Tests/` - Unit tests (TUnit, Testcontainers PostgreSQL)
+- `tests/OpenGTD.Tests/` - Unit tests (TUnit, Testcontainers PostgreSQL)
 
 See [CLAUDE.md](CLAUDE.md) for detailed architecture documentation and development workflow.
 

@@ -65,7 +65,7 @@ doppler setup   # Select 'opengtd' project, 'dev' config
 ./scripts/dev-full.sh
 
 # Or manually
-doppler run -- dotnet run --project src/GTDApp
+doppler run -- dotnet run --project src/OpenGTD
 ```
 
 **Required secrets (configured in Doppler dashboard):**
@@ -85,7 +85,7 @@ doppler run -- dotnet run --project src/GTDApp
 dotnet build
 
 # Run backend only (auto-applies migrations)
-dotnet run --project src/GTDApp
+dotnet run --project src/OpenGTD
 
 # Run frontend only (web)
 cd frontend && npm run dev
@@ -101,24 +101,24 @@ npm run build:mac                # Build + package for macOS
 npm run build:linux              # Build + package for Linux
 
 # Run unit tests (~4s for 345 tests) - uses TUnit, not xUnit
-dotnet test --project tests/GTDApp.Tests
+dotnet test --project tests/OpenGTD.Tests
 
 # Run integration tests (~5s for 15 tests) - requires Docker for Testcontainers
-dotnet test --project tests/GTDApp.IntegrationTests
+dotnet test --project tests/OpenGTD.IntegrationTests
 
 # Run all tests
 dotnet test
 
 # Run single test class
-dotnet test --project tests/GTDApp.Tests --treenode-filter "/*/*/InboxServiceTests/*"
+dotnet test --project tests/OpenGTD.Tests --treenode-filter "/*/*/InboxServiceTests/*"
 ```
 
 **TUnit differences from xUnit:** `[Test]` not `[Fact]`, `[Arguments]` not `[InlineData]`, `[Property]` not `[Trait]`.
 
 **When to run tests:**
-- **Unit tests** (`GTDApp.Tests`) - Fast (~4s). Run often while developing to verify changes.
-- **Integration tests** (`GTDApp.IntegrationTests`) - Slower (~5s). Run before committing.
-- **E2E tests** (`GTDApp.E2E`) - Slowest (~35s). Run before committing.
+- **Unit tests** (`OpenGTD.Tests`) - Fast (~4s). Run often while developing to verify changes.
+- **Integration tests** (`OpenGTD.IntegrationTests`) - Slower (~5s). Run before committing.
+- **E2E tests** (`OpenGTD.E2E`) - Slowest (~35s). Run before committing.
 
 ## OpenAPI and TypeScript Types
 
@@ -172,7 +172,7 @@ import { ActionItemSchema, ProjectSchema } from '@/types/schemas';
 ### Project Structure
 
 ```
-src/GTDApp/                    # .NET Backend (API)
+src/OpenGTD/                    # .NET Backend (API)
 ├── Features/                  # Feature folders (each slice self-contained)
 │   ├── Actions/               # Entity, DTOs, Service, Configuration
 │   ├── Contexts/              # (same pattern for all features)
@@ -206,9 +206,9 @@ frontend/                      # React Frontend
 
 ### Backend Namespace Conventions
 
-- `GTDApp.Features.{FeatureName}` - All feature code
-- `GTDApp.Shared` / `GTDApp.Shared.Persistence` - Shared types
-- `GTDApp.Infrastructure` - DI registration
+- `OpenGTD.Features.{FeatureName}` - All feature code
+- `OpenGTD.Shared` / `OpenGTD.Shared.Persistence` - Shared types
+- `OpenGTD.Infrastructure` - DI registration
 
 
 ### Service Pattern
@@ -236,7 +236,7 @@ Tests use Testcontainers PostgreSQL for production parity. Each test runs in a t
 
 ### Test Structure
 
-Tests mirror the feature structure in `tests/GTDApp.Tests/Features/`.
+Tests mirror the feature structure in `tests/OpenGTD.Tests/Features/`.
 
 ### Quick Reference
 

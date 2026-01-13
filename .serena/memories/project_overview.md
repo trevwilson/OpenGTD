@@ -206,7 +206,7 @@ A personal Getting Things Done (GTD) to-do application following David Allen's m
 
 ### Current Test Coverage
 - **Unit tests** for Infrastructure services: `InboxService`, `ContextService`, `ProcessingService`
-- Test project location: `tests/GTDApp.Tests/`
+- Test project location: `tests/OpenGTD.Tests/`
 - Tests organized by type: `Unit/Services/`, `Integration/` (placeholder)
 
 ### Testing Stack

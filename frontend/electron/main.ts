@@ -25,7 +25,7 @@ function createMainWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
     },
-    title: 'GTD App',
+    title: 'OpenGTD',
     icon: join(__dirname, '../../public/icons/icon.svg'),
   })
 
@@ -113,7 +113,7 @@ if (!gotTheLock) {
 
   app.whenReady().then(() => {
     // Set app user model id for Windows
-    electronApp.setAppUserModelId('com.gtdapp')
+    electronApp.setAppUserModelId('com.opengtd')
 
     // Default open or close DevTools by F12 in development
     app.on('browser-window-created', (_, window) => {
