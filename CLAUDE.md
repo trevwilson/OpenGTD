@@ -299,7 +299,7 @@ Set these in Cloudflare Pages dashboard or `.env.local` for local dev:
 | `VITE_POWERSYNC_URL` | PowerSync Cloud instance URL |
 | `VITE_API_URL` | Backend API URL (`https://opengtd.fly.dev/api`) |
 | `VITE_API_KEY` | API key for backend auth |
-| `VITE_POWERSYNC_DEV_TOKEN` | PowerSync dev token (temporary, expires 12h) |
+| `VITE_POWERSYNC_JWT_SECRET` | Shared secret for PowerSync HS256 JWT auth (must match PowerSync Cloud config) |
 
 ### Checking Logs
 
@@ -314,7 +314,7 @@ fly logs -a opengtd
 ### Notes
 
 - Free tiers have cold starts (~3-5s after inactivity)
-- PowerSync currently uses dev tokens (GTDApp-zy2c tracks HS256 auth setup)
+- PowerSync uses HS256 JWT authentication (secret must be configured in both frontend env and PowerSync Cloud dashboard)
 - Command timeout is 120s for cloud DB cold starts
 
 ## What NOT to Do

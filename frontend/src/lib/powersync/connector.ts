@@ -9,9 +9,11 @@ import * as jose from 'jose'
 const API_URL = import.meta.env.VITE_API_URL || '/api'
 const POWERSYNC_URL = import.meta.env.VITE_POWERSYNC_URL || 'http://localhost:8080'
 const API_KEY = import.meta.env.VITE_API_KEY || ''
+const JWT_SECRET = import.meta.env.VITE_POWERSYNC_JWT_SECRET || ''
 
-// Development JWT secret (must match powersync/config.yaml for self-hosted)
-const DEV_JWT_SECRET = 'powersync-dev-secret-key-min-32-chars'
+// Local development secret (must match powersync/config.yaml)
+// Base64url encoding of "powersync-dev-secret-key-min-32-chars"
+const LOCAL_DEV_SECRET = 'cG93ZXJzeW5jLWRldi1zZWNyZXQta2V5LW1pbi0zMi1jaGFycw'
 
 export interface ConnectorConfig {
   apiUrl?: string
@@ -36,24 +38,26 @@ export class BackendConnector implements PowerSyncBackendConnector {
 
   /**
    * Get credentials for PowerSync sync service.
-   * For PowerSync Cloud: uses dev token from environment or generates with HS256 secret.
-   * For self-hosted: generates JWT locally with shared secret.
+   * - For PowerSync Cloud: uses VITE_POWERSYNC_JWT_SECRET with kid 'opengtd'
+   * - For local development: uses hardcoded secret matching powersync/config.yaml
    */
   async fetchCredentials() {
-    // If a static dev token is provided via env var, use it directly
-    const devToken = import.meta.env.VITE_POWERSYNC_DEV_TOKEN
-    if (devToken) {
-      return {
-        endpoint: this.powerSyncUrl,
-        token: devToken,
-      }
+    const isLocalDev = this.powerSyncUrl.includes('localhost')
+
+    // Use configured secret for cloud, fallback to local dev secret
+    const secretBase64 = JWT_SECRET || (isLocalDev ? LOCAL_DEV_SECRET : '')
+    const kid = JWT_SECRET ? 'opengtd' : 'powersync-dev'
+
+    if (!secretBase64) {
+      throw new Error(
+        'PowerSync JWT secret not configured. Set VITE_POWERSYNC_JWT_SECRET environment variable.',
+      )
     }
 
-    // Generate JWT with HS256 (works for both self-hosted and PowerSync Cloud with HS256 configured)
-    const secret = new TextEncoder().encode(DEV_JWT_SECRET)
+    const secret = jose.base64url.decode(secretBase64)
 
-    const token = await new jose.SignJWT({ sub: 'dev-user' })
-      .setProtectedHeader({ alg: 'HS256', kid: 'powersync-dev' })
+    const token = await new jose.SignJWT({ sub: 'user' })
+      .setProtectedHeader({ alg: 'HS256', kid })
       .setAudience(this.powerSyncUrl)
       .setIssuedAt()
       .setExpirationTime('24h')
