@@ -285,21 +285,40 @@ fly deploy
 
 **Frontend (Cloudflare Pages):**
 ```bash
-cd frontend && npm run build && wrangler pages deploy dist --project-name=opengtd
+cd frontend && npm run build:dev && wrangler pages deploy dist --project-name=opengtd
 ```
 
 **Database migrations** are auto-applied on backend startup.
 
-### Environment Variables (Frontend)
+### Environment Modes (Frontend)
 
-Set these in Cloudflare Pages dashboard or `.env.local` for local dev:
+The frontend uses Vite's `--mode` flag to select environment configuration:
+
+| Mode | Env File | Use Case |
+|------|----------|----------|
+| (default) | `.env.development` | Local dev (F5), local prod builds |
+| `dev` | `.env.dev` | Dev cloud deployment (Fly.io, PowerSync Cloud) |
+| `prod` | `.env.prod` | Production deployment (future) |
+
+**Scripts:**
+- `npm run dev` / `npm run build` → default mode (localhost services)
+- `npm run dev:cloud` → dev server against cloud services (injects secrets via Doppler)
+- `npm run build:dev` → dev cloud build (injects secrets via Doppler)
+- `npm run build:prod` → production build (uses Doppler `prd` config)
+
+**Environment Variables:**
 
 | Variable | Description |
 |----------|-------------|
-| `VITE_POWERSYNC_URL` | PowerSync Cloud instance URL |
-| `VITE_API_URL` | Backend API URL (`https://opengtd.fly.dev/api`) |
+| `VITE_POWERSYNC_URL` | PowerSync instance URL (defaults to `localhost:8080`) |
+| `VITE_API_URL` | Backend API URL (defaults to `/api`, proxied by Vite) |
 | `VITE_API_KEY` | API key for backend auth |
-| `VITE_POWERSYNC_JWT_SECRET` | Shared secret for PowerSync HS256 JWT auth (must match PowerSync Cloud config) |
+| `VITE_POWERSYNC_JWT_SECRET` | Base64url-encoded secret for PowerSync HS256 JWT auth |
+| `VITE_POWERSYNC_JWT_KID` | Key ID for JWT (must match PowerSync config) |
+
+**Secrets:** URLs are in `.env.dev` (committed). Secrets come from:
+- **Local cloud builds:** Doppler (automatically injected by scripts)
+- **Cloudflare Pages:** Set in dashboard
 
 ### Checking Logs
 

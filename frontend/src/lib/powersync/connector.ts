@@ -5,15 +5,12 @@ import {
 import type { CrudEntry, PowerSyncBackendConnector } from '@powersync/web'
 import * as jose from 'jose'
 
-// Environment configuration
+// Environment configuration (from .env.development, .env.dev, or .env.prod)
 const API_URL = import.meta.env.VITE_API_URL || '/api'
 const POWERSYNC_URL = import.meta.env.VITE_POWERSYNC_URL || 'http://localhost:8080'
 const API_KEY = import.meta.env.VITE_API_KEY || ''
 const JWT_SECRET = import.meta.env.VITE_POWERSYNC_JWT_SECRET || ''
-
-// Local development secret (must match powersync/config.yaml)
-// Base64url encoding of "powersync-dev-secret-key-min-32-chars"
-const LOCAL_DEV_SECRET = 'cG93ZXJzeW5jLWRldi1zZWNyZXQta2V5LW1pbi0zMi1jaGFycw'
+const JWT_KID = import.meta.env.VITE_POWERSYNC_JWT_KID || ''
 
 export interface ConnectorConfig {
   apiUrl?: string
@@ -38,26 +35,22 @@ export class BackendConnector implements PowerSyncBackendConnector {
 
   /**
    * Get credentials for PowerSync sync service.
-   * - For PowerSync Cloud: uses VITE_POWERSYNC_JWT_SECRET with kid 'opengtd'
-   * - For local development: uses hardcoded secret matching powersync/config.yaml
+   * Uses VITE_POWERSYNC_JWT_SECRET and VITE_POWERSYNC_JWT_KID from environment.
    */
   async fetchCredentials() {
-    const isLocalDev = this.powerSyncUrl.includes('localhost')
-
-    // Use configured secret for cloud, fallback to local dev secret
-    const secretBase64 = JWT_SECRET || (isLocalDev ? LOCAL_DEV_SECRET : '')
-    const kid = JWT_SECRET ? 'opengtd' : 'powersync-dev'
-
-    if (!secretBase64) {
+    if (!JWT_SECRET || !JWT_KID) {
       throw new Error(
-        'PowerSync JWT secret not configured. Set VITE_POWERSYNC_JWT_SECRET environment variable.',
+        'PowerSync JWT not configured. Set VITE_POWERSYNC_JWT_SECRET and VITE_POWERSYNC_JWT_KID.',
       )
     }
 
-    const secret = jose.base64url.decode(secretBase64)
+    const secret = jose.base64url.decode(JWT_SECRET)
+    if (secret.length < 32) {
+      throw new Error('JWT secret must be at least 32 bytes for HS256')
+    }
 
     const token = await new jose.SignJWT({ sub: 'user' })
-      .setProtectedHeader({ alg: 'HS256', kid })
+      .setProtectedHeader({ alg: 'HS256', kid: JWT_KID })
       .setAudience(this.powerSyncUrl)
       .setIssuedAt()
       .setExpirationTime('24h')

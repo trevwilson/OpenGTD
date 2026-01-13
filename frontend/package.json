@@ -6,8 +6,11 @@
   "main": "out/main/index.js",
   "scripts": {
     "dev": "vite",
+    "dev:cloud": "doppler run -- vite --mode dev",
     "dev:electron": "electron-vite dev",
     "build": "tsc -b && vite build",
+    "build:dev": "doppler run -- sh -c 'tsc -b && vite build --mode dev'",
+    "build:prod": "doppler run --config prd -- sh -c 'tsc -b && vite build --mode prod'",
     "build:electron": "electron-vite build",
     "build:win": "npm run build:electron && electron-builder --win",
     "build:mac": "npm run build:electron && electron-builder --mac",
