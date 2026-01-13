@@ -24,7 +24,7 @@ function mapRowToDto(row: ContextRow): Context {
     icon: row.icon ?? undefined,
     isActive: row.isActive === 1,
     sortOrder: row.sortOrder,
-    activeActionCount: row.activeActionCount ?? 0,
+    activeActionCount: row.activeActionCount,
     createdAt: row.createdAt ?? new Date().toISOString(),
   }
 }
@@ -47,7 +47,7 @@ export function useContexts(activeOnly = false) {
     rowComparator: defaultRowComparator,
   })
 
-  const contexts: Context[] = (data ?? []).map(mapRowToDto)
+  const contexts: Context[] = data.map(mapRowToDto)
 
   return {
     contexts,
@@ -75,7 +75,7 @@ export function useContext(id: string) {
     { rowComparator: defaultRowComparator }
   )
 
-  const context: Context | null = data?.[0] ? mapRowToDto(data[0]) : null
+  const context: Context | null = data[0] ? mapRowToDto(data[0]) : null
 
   return {
     context,

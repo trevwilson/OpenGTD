@@ -104,7 +104,8 @@ export function useLocalDatabaseStats() {
     { rowComparator: statsComparator }
   )
 
-  const row = data?.[0]
+  const row = data[0]
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive runtime check
   const stats: DatabaseStats | null = row
     ? {
         inboxItems: row.inboxItems,
@@ -157,7 +158,7 @@ export function useSyncStatus(): SyncStatusInfo {
       try {
         const batch = await db.getCrudBatch(1000)
         if (mounted) {
-          setPendingUploads(batch?.crud?.length ?? 0)
+          setPendingUploads(batch?.crud.length ?? 0)
         }
       } catch {
         // Ignore errors - just means we can't check pending count

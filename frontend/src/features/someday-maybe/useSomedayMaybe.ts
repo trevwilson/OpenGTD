@@ -43,7 +43,7 @@ export function useSomedayMaybeItems(category?: string) {
     rowComparator: defaultRowComparator,
   })
 
-  const items: SomedayMaybeItem[] = (data ?? []).map(mapRowToDto)
+  const items: SomedayMaybeItem[] = data.map(mapRowToDto)
 
   return {
     items,
@@ -67,7 +67,7 @@ export function useSomedayMaybeCategories() {
     { rowComparator: categoryComparator }
   )
 
-  const categories: string[] = (data ?? []).map((row) => row.category)
+  const categories: string[] = data.map((row) => row.category)
 
   return {
     categories,
@@ -90,7 +90,7 @@ export function useSomedayMaybeItemsDueForReview() {
     { rowComparator: defaultRowComparator }
   )
 
-  const items: SomedayMaybeItem[] = (data ?? []).map(mapRowToDto)
+  const items: SomedayMaybeItem[] = data.map(mapRowToDto)
 
   return {
     items,
@@ -109,7 +109,7 @@ export function useSomedayMaybeItem(id: string) {
     { rowComparator: defaultRowComparator }
   )
 
-  const item: SomedayMaybeItem | null = data?.[0] ? mapRowToDto(data[0]) : null
+  const item: SomedayMaybeItem | null = data[0] ? mapRowToDto(data[0]) : null
 
   return {
     item,
@@ -206,6 +206,7 @@ export function useConvertToAction() {
         [id]
       )
       const item = items[0]
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive runtime check
       if (!item) throw new Error('Someday/Maybe item not found')
 
       // 2. Create the action item with data from someday/maybe + any overrides

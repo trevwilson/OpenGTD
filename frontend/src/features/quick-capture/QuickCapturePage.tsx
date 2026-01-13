@@ -44,7 +44,7 @@ export function QuickCapturePage() {
 
   const getContextDisplayName = (contextId: string) => {
     const context = contexts.find((c) => c.id === contextId)
-    return context?.displayName?.replace(/^@/, '') ?? 'Unknown'
+    return context?.displayName.replace(/^@/, '') ?? 'Unknown'
   }
 
   const getProjectName = (projectId: string) => {
@@ -69,7 +69,7 @@ export function QuickCapturePage() {
             .slice(0, 6)
             .map((c) => ({
               insertText: `@${c.name}`,
-              label: c.displayName ?? c.name,
+              label: c.displayName,
               icon: c.icon ?? undefined,
             }))
         },

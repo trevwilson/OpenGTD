@@ -29,7 +29,7 @@ export function useInboxItems() {
     { rowComparator: defaultRowComparator }
   )
 
-  const items: InboxItem[] = (data ?? []).map((row) => ({
+  const items: InboxItem[] = data.map((row) => ({
     id: row.id,
     title: row.title,
     description: row.description ?? undefined,
@@ -61,7 +61,7 @@ export function useInboxCount() {
   )
 
   return {
-    count: data?.[0]?.count ?? 0,
+    count: data[0]?.count ?? 0,
     isLoading,
     error,
   }
@@ -80,7 +80,7 @@ export function useInboxItem(id: string) {
     { rowComparator: defaultRowComparator }
   )
 
-  const item: InboxItem | null = data?.[0]
+  const item: InboxItem | null = data[0]
     ? {
         id: data[0].id,
         title: data[0].title,

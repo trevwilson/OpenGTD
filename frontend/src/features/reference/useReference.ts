@@ -59,14 +59,14 @@ export function useReferenceItems(searchTerm?: string, tag?: string) {
 
   // Build a map of item ID to tag names
   const tagsByItem = new Map<string, string[]>()
-  for (const row of tagsData ?? []) {
+  for (const row of tagsData) {
     const existing = tagsByItem.get(row.referenceItemId) ?? []
     existing.push(row.tagName)
     tagsByItem.set(row.referenceItemId, existing)
   }
 
   // Filter by tag if specified
-  let filteredItems = itemsData ?? []
+  let filteredItems = itemsData
   if (tag) {
     filteredItems = filteredItems.filter((item) => {
       const itemTags = tagsByItem.get(item.id) ?? []
@@ -110,13 +110,13 @@ export function useReferenceItem(id: string) {
     { rowComparator: referenceTagComparator }
   )
 
-  const item: ReferenceItem | null = itemData?.[0]
+  const item: ReferenceItem | null = itemData[0]
     ? {
         id: itemData[0].id,
         title: itemData[0].title,
         description: itemData[0].description ?? undefined,
         filePath: itemData[0].filePath ?? undefined,
-        tags: (tagsData ?? []).map((t) => t.tagName),
+        tags: tagsData.map((t) => t.tagName),
         createdAt: itemData[0].createdAt ?? new Date().toISOString(),
         modifiedAt: itemData[0].modifiedAt ?? undefined,
       }
@@ -143,7 +143,7 @@ export function useTags() {
     { rowComparator: defaultRowComparator }
   )
 
-  const tags: Tag[] = (data ?? []).map((row) => ({
+  const tags: Tag[] = data.map((row) => ({
     id: row.id,
     name: row.name,
     description: row.description ?? undefined,

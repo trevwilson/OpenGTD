@@ -159,8 +159,8 @@ export function ProcessPage() {
     projectDeadlineRef.current?.close()
   }, [])
 
-  // Get current item
-  const currentItem = items[currentIndex]
+  // Get current item (may be undefined if index is out of bounds)
+  const currentItem = items[currentIndex] as (typeof items)[number] | undefined
 
   // Get attachments for current item
   const { attachments } = useInboxAttachments(currentItem?.id)
@@ -510,6 +510,7 @@ export function ProcessPage() {
     } finally {
       setProcessing(false)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mutation functions have stable refs
   }, [currentItem, destination, actionForm, projectForm, processing, currentIndex, items.length])
 
   if (isLoading) {

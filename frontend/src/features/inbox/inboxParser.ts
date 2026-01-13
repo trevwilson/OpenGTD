@@ -54,7 +54,7 @@ export function parseInboxText(
   contexts?: Context[],
   projects?: Project[]
 ): ParseResult {
-  if (!rawInput?.trim()) {
+  if (!rawInput.trim()) {
     return { cleanedTitle: '' }
   }
 
@@ -369,12 +369,13 @@ function extractDueDate(text: string): [string | undefined, string] {
       parsed = new Date(today)
       parsed.setMonth(parsed.getMonth() + 1)
       break
-    default:
+    default: {
       // Try ISO date parse
       const tryParse = new Date(dateStr)
       if (!isNaN(tryParse.getTime())) {
         parsed = tryParse
       }
+    }
   }
 
   if (parsed) {

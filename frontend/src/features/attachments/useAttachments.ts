@@ -42,7 +42,7 @@ export function useInboxAttachments(inboxItemId: string | undefined) {
   )
 
   return {
-    attachments: (data ?? []).map(mapRowToDto),
+    attachments: data.map(mapRowToDto),
     isLoading,
     error,
   }
@@ -61,7 +61,7 @@ export function useActionAttachments(actionItemId: string | undefined) {
   )
 
   return {
-    attachments: (data ?? []).map(mapRowToDto),
+    attachments: data.map(mapRowToDto),
     isLoading,
     error,
   }
@@ -80,7 +80,7 @@ export function useProjectAttachments(projectId: string | undefined) {
   )
 
   return {
-    attachments: (data ?? []).map(mapRowToDto),
+    attachments: data.map(mapRowToDto),
     isLoading,
     error,
   }
@@ -99,7 +99,7 @@ export function useReferenceAttachments(referenceItemId: string | undefined) {
   )
 
   return {
-    attachments: (data ?? []).map(mapRowToDto),
+    attachments: data.map(mapRowToDto),
     isLoading,
     error,
   }
@@ -118,7 +118,7 @@ export function useSomedayMaybeAttachments(somedayMaybeItemId: string | undefine
   )
 
   return {
-    attachments: (data ?? []).map(mapRowToDto),
+    attachments: data.map(mapRowToDto),
     isLoading,
     error,
   }

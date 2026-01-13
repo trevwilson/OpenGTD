@@ -150,7 +150,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
     const excludeFields = ['modifiedAt']
 
     const transformed: Record<string, unknown> = {}
-    const tableBooleanFields = booleanFields[table] || []
+    const tableBooleanFields = booleanFields[table] ?? []
 
     for (const [key, value] of Object.entries(record)) {
       if (excludeFields.includes(key)) continue

@@ -20,7 +20,7 @@ export class AttachmentQueue extends AbstractAttachmentQueue {
       [],
       {
         onResult: (result) => {
-          const ids = result.rows?._array?.map((r: { id: string }) => r.id) ?? []
+          const ids = result.rows?._array.map((r: { id: string }) => r.id) ?? []
           onUpdate(ids)
         },
       }
@@ -44,7 +44,7 @@ export class AttachmentQueue extends AbstractAttachmentQueue {
         record.id,
       ])
 
-      if (attachment) {
+      if (attachment) { // eslint-disable-line @typescript-eslint/no-unnecessary-condition -- get() may throw or return null
         const extension = attachment.fileName.split('.').pop() || ''
         const filename = `${attachment.id}.${extension}`
 

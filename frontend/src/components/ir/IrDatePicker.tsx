@@ -6,7 +6,6 @@ import { formatDateSmart, parseDate, isSameDay } from './dateUtils'
 
 export type IrDatePickerMode = 'input' | 'tag'
 export type { DatePreset }
-export { defaultPresets, DatePresets } from './datePresets'
 
 export interface IrDatePickerHandle {
   toggle: () => void
@@ -88,13 +87,14 @@ export const IrDatePicker = forwardRef(function IrDatePicker(
   const showPresets = !parsedSearchDate && filteredPresets.length > 0
 
   // Sync internal state when controlled value changes
-  // eslint-disable-next-line react-hooks/set-state-in-effect
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (value) {
       setViewDate(value)
       setHighlightedDate(value)
     }
   }, [value])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (isOpen && inputRef.current) {

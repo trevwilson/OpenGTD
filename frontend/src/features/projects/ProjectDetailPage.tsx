@@ -131,7 +131,7 @@ export function ProjectDetailPage() {
   }
 
   // Filter and sort actions like Blazor
-  let filteredActions = [...(project.actionItems ?? [])]
+  let filteredActions = [...project.actionItems]
   if (statusFilter !== '') {
     filteredActions = filteredActions.filter((a) => a.status === statusFilter)
   }
@@ -356,7 +356,7 @@ export function ProjectDetailPage() {
           show={showEditModal}
           onClose={() => setShowEditModal(false)}
           actionId={editingActionId}
-          initialAction={editingActionId ? project.actionItems?.find(a => a.id === editingActionId) : null}
+          initialAction={editingActionId ? project.actionItems.find(a => a.id === editingActionId) : null}
           defaultProjectId={projectId}
           defaultIsNextAction={true}
         />

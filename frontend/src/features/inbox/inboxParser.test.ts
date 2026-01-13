@@ -83,23 +83,27 @@ describe('parseInboxText', () => {
   })
 
   describe('context parsing with lookup', () => {
+    // Partial context objects for testing - only fields needed by parseInboxText
     const contexts = [
       { id: 'ctx-1', name: 'phone', displayName: '@Phone' },
       { id: 'ctx-2', name: 'computer', displayName: '@Computer' },
     ]
 
     it('resolves context ID when match found', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- partial test fixture
       const result = parseInboxText('Call John @phone', contexts as any)
       expect(result.contextId).toBe('ctx-1')
       expect(result.contextHint).toBe('phone')
     })
 
     it('case insensitive context matching', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- partial test fixture
       const result = parseInboxText('Call John @PHONE', contexts as any)
       expect(result.contextId).toBe('ctx-1')
     })
 
     it('leaves context hint when no match found', () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- partial test fixture
       const result = parseInboxText('Task @unknown', contexts as any)
       expect(result.contextHint).toBe('unknown')
       expect(result.contextId).toBeUndefined()

@@ -303,7 +303,7 @@ export function SomedayMaybePage() {
 
           <IrFormGroup label="Description" hint="Why are you saving this? What's the potential?">
             <IrTextarea
-              value={form.description ?? ''}
+              value={form.description}
               onChange={(value) => setForm((f) => ({ ...f, description: value }))}
               rows={4}
               placeholder="Notes, context, or reasons..."
@@ -312,7 +312,7 @@ export function SomedayMaybePage() {
 
           <IrFormGroup label="Category" hint="Group similar ideas together">
             <IrInput
-              value={form.category ?? ''}
+              value={form.category}
               onChange={(value) => setForm((f) => ({ ...f, category: value }))}
               placeholder="e.g., Travel, Learning, Projects"
               list="categories-list"

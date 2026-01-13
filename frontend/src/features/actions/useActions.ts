@@ -119,7 +119,7 @@ export function useActions(filters?: ActionFilter) {
 
   // For simplicity, we don't fetch dependencies in the list view
   // They would require additional queries per action
-  const actions: ActionItem[] = (data ?? []).map((row) =>
+  const actions: ActionItem[] = data.map((row) =>
     mapRowToDto(row, { prerequisites: [], dependents: [] })
   )
 
@@ -157,7 +157,7 @@ export function useNextActions() {
     rowComparator: defaultRowComparator,
   })
 
-  const actions: ActionItem[] = (data ?? []).map((row) =>
+  const actions: ActionItem[] = data.map((row) =>
     mapRowToDto(row, { prerequisites: [], dependents: [] })
   )
 
@@ -207,10 +207,10 @@ export function useAction(id: string) {
     { rowComparator: dependencyComparator }
   )
 
-  const action: ActionItem | null = actionData?.[0]
+  const action: ActionItem | null = actionData[0]
     ? mapRowToDto(actionData[0], {
-        prerequisites: [...(prereqData ?? [])],
-        dependents: [...(depData ?? [])],
+        prerequisites: prereqData,
+        dependents: depData,
       })
     : null
 

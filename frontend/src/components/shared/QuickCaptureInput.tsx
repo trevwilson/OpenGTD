@@ -52,7 +52,7 @@ export function QuickCaptureInput({
   const getContextDisplayName = useCallback(
     (contextId: string) => {
       const context = contexts.find((c) => c.id === contextId)
-      return context?.displayName?.replace(/^@/, '') ?? 'Unknown'
+      return context?.displayName.replace(/^@/, '') ?? 'Unknown'
     },
     [contexts]
   )
@@ -77,7 +77,7 @@ export function QuickCaptureInput({
             .slice(0, 8)
             .map((c) => ({
               insertText: `@${c.name}`,
-              label: c.displayName ?? c.name,
+              label: c.displayName,
               icon: c.icon ?? undefined,
             }))
         },

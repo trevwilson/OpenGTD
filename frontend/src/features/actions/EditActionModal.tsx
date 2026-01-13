@@ -65,7 +65,7 @@ export function EditActionModal({
   // Only fetch if no pre-loaded data provided
   const { action: fetchedAction } = useAction(initialAction ? '' : (actionId ?? ''))
   const action = initialAction ?? fetchedAction
-  const { attachments } = useActionAttachments(isCreate ? undefined : actionId ?? undefined)
+  const { attachments } = useActionAttachments(isCreate ? undefined : actionId!)
   const { contexts } = useContexts(true)
   const { projects } = useActiveProjects()
   const createAction = useCreateAction()
@@ -73,6 +73,7 @@ export function EditActionModal({
 
   // Convert contexts and projects to rich select options
   // Include current selection from action data so it displays immediately
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- intentional partial deps
   const contextOptions = useMemo<IrRichSelectOption<string>[]>(() => {
     const options = contexts.map((ctx) => ({ value: ctx.id, label: `@${ctx.name}` }))
     // Add current selection if not in list yet (while full list loads)
@@ -82,6 +83,7 @@ export function EditActionModal({
     return options
   }, [contexts, action?.contextId, action?.contextName])
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- intentional partial deps
   const projectOptions = useMemo<IrRichSelectOption<string>[]>(() => {
     const options = projects.map((proj) => ({ value: proj.id, label: proj.title }))
     // Add current selection if not in list yet (while full list loads)
@@ -131,6 +133,7 @@ export function EditActionModal({
   }, [show])
 
   // Populate form only once when action data loads (not on every reactive update)
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!show) return
 
@@ -173,6 +176,7 @@ export function EditActionModal({
       formInitializedFor.current = targetId
     }
   }, [show, action, isCreate, actionId, defaultIsNextAction, defaultProjectId, defaultContextId])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Close all open dropdowns before opening a new one
   const closeAllDropdowns = useCallback(() => {
@@ -184,6 +188,45 @@ export function EditActionModal({
     dueDateRef.current?.close()
     deadlineRef.current?.close()
   }, [])
+
+  const handleSubmit = useCallback(async () => {
+    if (!form.title.trim()) return
+
+    if (isCreate) {
+      const dto: CreateActionItem = {
+        title: form.title,
+        description: form.description || undefined,
+        contextId: form.contextId,
+        projectId: form.projectId,
+        priority: form.priority,
+        energyLevel: form.energyLevel,
+        estimatedMinutes: form.estimatedMinutes,
+        isNextAction: form.isNextAction,
+        startDate: form.startDate?.toISOString(),
+        dueDate: form.dueDate?.toISOString(),
+        deadline: form.deadline?.toISOString(),
+      }
+      await createAction.mutateAsync(dto)
+    } else {
+      const dto: UpdateActionItem = {
+        id: actionId!,
+        title: form.title,
+        description: form.description || undefined,
+        contextId: form.contextId,
+        projectId: form.projectId,
+        priority: form.priority,
+        energyLevel: form.energyLevel,
+        estimatedMinutes: form.estimatedMinutes,
+        isNextAction: form.isNextAction,
+        startDate: form.startDate?.toISOString(),
+        dueDate: form.dueDate?.toISOString(),
+        deadline: form.deadline?.toISOString(),
+        status: form.status,
+      }
+      await updateAction.mutateAsync(dto)
+    }
+    onClose()
+  }, [form, isCreate, actionId, createAction, updateAction, onClose])
 
   // Keyboard shortcut handler
   useEffect(() => {
@@ -280,46 +323,7 @@ export function EditActionModal({
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [show, showHelp, form.title, onClose, closeAllDropdowns])
-
-  const handleSubmit = async () => {
-    if (!form.title.trim()) return
-
-    if (isCreate) {
-      const dto: CreateActionItem = {
-        title: form.title,
-        description: form.description || undefined,
-        contextId: form.contextId,
-        projectId: form.projectId,
-        priority: form.priority,
-        energyLevel: form.energyLevel,
-        estimatedMinutes: form.estimatedMinutes,
-        isNextAction: form.isNextAction,
-        startDate: form.startDate?.toISOString(),
-        dueDate: form.dueDate?.toISOString(),
-        deadline: form.deadline?.toISOString(),
-      }
-      await createAction.mutateAsync(dto)
-    } else {
-      const dto: UpdateActionItem = {
-        id: actionId!,
-        title: form.title,
-        description: form.description || undefined,
-        contextId: form.contextId,
-        projectId: form.projectId,
-        priority: form.priority,
-        energyLevel: form.energyLevel,
-        estimatedMinutes: form.estimatedMinutes,
-        isNextAction: form.isNextAction,
-        startDate: form.startDate?.toISOString(),
-        dueDate: form.dueDate?.toISOString(),
-        deadline: form.deadline?.toISOString(),
-        status: form.status,
-      }
-      await updateAction.mutateAsync(dto)
-    }
-    onClose()
-  }
+  }, [show, showHelp, form.title, onClose, closeAllDropdowns, handleSubmit])
 
   const isPending = createAction.isPending || updateAction.isPending
 

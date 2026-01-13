@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { clsx } from 'clsx'
 import {
@@ -33,13 +33,10 @@ export function WeeklyReviewPage() {
   const { projects, isLoading: projectsLoading } = useProjects()
   const { items: somedayItems, isLoading: somedayLoading } = useSomedayMaybeItems()
 
-  const [lastReviewDate, setLastReviewDate] = useState<string | null>(null)
+  const [lastReviewDate, setLastReviewDate] = useState<string | null>(
+    () => localStorage.getItem(LAST_REVIEW_KEY)
+  )
   const [showCompleted, setShowCompleted] = useState(false)
-
-  useEffect(() => {
-    const stored = localStorage.getItem(LAST_REVIEW_KEY)
-    if (stored) setLastReviewDate(stored)
-  }, [])
 
   const handleMarkComplete = () => {
     const now = new Date().toISOString()
