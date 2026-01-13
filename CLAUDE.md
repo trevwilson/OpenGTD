@@ -264,6 +264,59 @@ _logger.LogInformation("Operation with ID: {Id}", id);
 _logger.LogError(ex, "Error: {Message}", ex.Message);
 ```
 
+## Production Deployment
+
+The app is deployed across multiple platforms:
+
+| Component | Platform | URL |
+|-----------|----------|-----|
+| Frontend | Cloudflare Pages | `opengtd.pages.dev` |
+| Backend | Fly.io | `opengtd.fly.dev` |
+| Database | Neon | PostgreSQL (serverless) |
+| Sync | PowerSync Cloud | Dev instance |
+| Secrets | Doppler | `opengtd` project |
+
+### Deploying Changes
+
+**Backend (Fly.io):**
+```bash
+fly deploy
+```
+
+**Frontend (Cloudflare Pages):**
+```bash
+cd frontend && npm run build && wrangler pages deploy dist --project-name=opengtd
+```
+
+**Database migrations** are auto-applied on backend startup.
+
+### Environment Variables (Frontend)
+
+Set these in Cloudflare Pages dashboard or `.env.local` for local dev:
+
+| Variable | Description |
+|----------|-------------|
+| `VITE_POWERSYNC_URL` | PowerSync Cloud instance URL |
+| `VITE_API_URL` | Backend API URL (`https://opengtd.fly.dev/api`) |
+| `VITE_API_KEY` | API key for backend auth |
+| `VITE_POWERSYNC_DEV_TOKEN` | PowerSync dev token (temporary, expires 12h) |
+
+### Checking Logs
+
+```bash
+# Fly.io backend logs
+fly logs -a opengtd
+
+# Cloudflare Pages logs (via dashboard)
+# https://dash.cloudflare.com → Pages → opengtd → Deployments
+```
+
+### Notes
+
+- Free tiers have cold starts (~3-5s after inactivity)
+- PowerSync currently uses dev tokens (GTDApp-zy2c tracks HS256 auth setup)
+- Command timeout is 120s for cloud DB cold starts
+
 ## What NOT to Do
 
 - **Don't implement repository pattern** - DbContext already provides it
