@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { useInboxItems } from '@/features/inbox'
 import { useNextActions } from '@/features/actions'
 import { useActiveProjects } from '@/features/projects'
