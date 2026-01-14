@@ -79,7 +79,7 @@ public class ApiKeyAuthenticationMiddlewareTests
 
         context.Response.Body.Seek(0, SeekOrigin.Begin);
         var responseBody = await new StreamReader(context.Response.Body).ReadToEndAsync();
-        responseBody.Should().Contain("API key is required");
+        responseBody.Should().Contain("Authentication required");
     }
 
     [Test]
@@ -164,7 +164,7 @@ public class ApiKeyAuthenticationMiddlewareTests
     }
 
     [Test]
-    public async Task InvokeAsync_NoApiKeyConfigured_InProduction_Returns500()
+    public async Task InvokeAsync_NoApiKeyConfigured_InProduction_Returns401()
     {
         // Arrange
         _environmentMock.Setup(e => e.EnvironmentName).Returns("Production");
@@ -181,15 +181,15 @@ public class ApiKeyAuthenticationMiddlewareTests
         await middleware.InvokeAsync(context);
 
         // Assert
-        context.Response.StatusCode.Should().Be((int)HttpStatusCode.InternalServerError);
+        context.Response.StatusCode.Should().Be((int)HttpStatusCode.Unauthorized);
 
         context.Response.Body.Seek(0, SeekOrigin.Begin);
         var responseBody = await new StreamReader(context.Response.Body).ReadToEndAsync();
-        responseBody.Should().Contain("Server configuration error");
+        responseBody.Should().Contain("Authentication required");
     }
 
     [Test]
-    public async Task InvokeAsync_EmptyApiKeyConfigured_InProduction_Returns500()
+    public async Task InvokeAsync_EmptyApiKeyConfigured_InProduction_Returns401()
     {
         // Arrange
         _environmentMock.Setup(e => e.EnvironmentName).Returns("Production");
@@ -206,7 +206,7 @@ public class ApiKeyAuthenticationMiddlewareTests
         await middleware.InvokeAsync(context);
 
         // Assert
-        context.Response.StatusCode.Should().Be((int)HttpStatusCode.InternalServerError);
+        context.Response.StatusCode.Should().Be((int)HttpStatusCode.Unauthorized);
     }
 
     [Test]
