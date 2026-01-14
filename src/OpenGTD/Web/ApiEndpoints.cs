@@ -1,6 +1,7 @@
 using OpenGTD.Features.Actions;
 using OpenGTD.Features.Admin;
 using OpenGTD.Features.Attachments;
+using OpenGTD.Features.Auth;
 using OpenGTD.Features.Contexts;
 using OpenGTD.Features.Inbox;
 using OpenGTD.Features.Projects;
@@ -46,5 +47,8 @@ public static class ApiEndpoints
 
         // Attachments
         api.MapAttachmentEndpoints();
+
+        // Auth (Clerk JWT -> PowerSync token exchange)
+        api.MapAuthEndpoints();
     }
 }

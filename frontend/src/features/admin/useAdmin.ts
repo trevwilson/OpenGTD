@@ -6,13 +6,25 @@ import { createRowComparator } from '@/lib/powersync'
 const BASE_API_URL = import.meta.env.VITE_API_URL || '/api'
 const API_URL = `${BASE_API_URL}/admin`
 const API_KEY = import.meta.env.VITE_API_KEY || ''
+const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
 
-// Helper to build headers with API key
-function getHeaders(contentType?: string): HeadersInit {
+// Helper to build headers with authentication
+async function getHeaders(contentType?: string): Promise<HeadersInit> {
   const headers: Record<string, string> = {}
-  if (API_KEY) {
-    headers['X-API-Key'] = API_KEY
+
+  // Use API key in skip-auth mode, otherwise use Clerk Bearer token
+  if (SKIP_AUTH) {
+    if (API_KEY) {
+      headers['X-API-Key'] = API_KEY
+    }
+  } else {
+    // Get Clerk token for authenticated requests
+    const clerkToken = await window.Clerk?.session?.getToken()
+    if (clerkToken) {
+      headers['Authorization'] = `Bearer ${clerkToken}`
+    }
   }
+
   if (contentType) {
     headers['Content-Type'] = contentType
   }
@@ -47,7 +59,7 @@ export function useDatabaseStats() {
     setIsLoading(true)
     setError(null)
     try {
-      const response = await fetch(`${API_URL}/stats`, { headers: getHeaders() })
+      const response = await fetch(`${API_URL}/stats`, { headers: await getHeaders() })
       if (!response.ok) throw new Error('Failed to fetch database stats')
       setStats(await response.json())
     } catch (e) {
@@ -220,7 +232,7 @@ export function useSeedDatabase() {
     try {
       const response = await fetch(`${API_URL}/seed/${option}`, {
         method: 'POST',
-        headers: getHeaders(),
+        headers: await getHeaders(),
       })
       if (!response.ok) throw new Error(`Failed to seed database with ${option} data`)
       return response.json() as Promise<{ message: string }>
@@ -254,7 +266,7 @@ export function useClearDatabase() {
     try {
       const response = await fetch(`${API_URL}/clear`, {
         method: 'POST',
-        headers: getHeaders(),
+        headers: await getHeaders(),
       })
       if (!response.ok) throw new Error('Failed to clear database')
       return response.json() as Promise<{ message: string }>
@@ -288,7 +300,7 @@ export function useResetAndSeed() {
     try {
       const response = await fetch(`${API_URL}/reset/${option}`, {
         method: 'POST',
-        headers: getHeaders(),
+        headers: await getHeaders(),
       })
       if (!response.ok) throw new Error(`Failed to reset and seed with ${option} data`)
       return response.json() as Promise<{ message: string }>
@@ -320,7 +332,7 @@ export function useExportDatabase() {
     setIsPending(true)
     setError(null)
     try {
-      const response = await fetch(`${API_URL}/export`, { headers: getHeaders() })
+      const response = await fetch(`${API_URL}/export`, { headers: await getHeaders() })
       if (!response.ok) throw new Error('Failed to export database')
       const json = await response.text()
 
@@ -366,7 +378,7 @@ export function useImportDatabase() {
     try {
       const response = await fetch(`${API_URL}/import`, {
         method: 'POST',
-        headers: getHeaders('application/json'),
+        headers: await getHeaders('application/json'),
         body: jsonData,
       })
       if (!response.ok) throw new Error('Failed to import database')

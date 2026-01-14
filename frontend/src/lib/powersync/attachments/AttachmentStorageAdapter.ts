@@ -4,6 +4,24 @@ const DB_NAME = 'opengtd-attachments'
 const DB_VERSION = 1
 const STORE_NAME = 'files'
 const API_URL = '/api/attachments'
+const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
+const API_KEY = import.meta.env.VITE_API_KEY || ''
+
+// Get auth headers for API requests
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {}
+  if (SKIP_AUTH) {
+    if (API_KEY) {
+      headers['X-API-Key'] = API_KEY
+    }
+  } else {
+    const clerkToken = await window.Clerk?.session?.getToken()
+    if (clerkToken) {
+      headers['Authorization'] = `Bearer ${clerkToken}`
+    }
+  }
+  return headers
+}
 
 /**
  * Storage adapter for PowerSync attachments.
@@ -59,6 +77,7 @@ export class AttachmentStorageAdapter implements StorageAdapter {
 
     const response = await fetch(`${API_URL}/upload-sync`, {
       method: 'POST',
+      headers: await getAuthHeaders(),
       body: formData,
     })
 
@@ -77,7 +96,9 @@ export class AttachmentStorageAdapter implements StorageAdapter {
     const filename = filePath.split('/').pop() || filePath
     const attachmentId = filename.split('.')[0]
 
-    const response = await fetch(`${API_URL}/${attachmentId}/download`)
+    const response = await fetch(`${API_URL}/${attachmentId}/download`, {
+      headers: await getAuthHeaders(),
+    })
 
     if (!response.ok) {
       throw new Error(`Download failed: ${response.status}`)

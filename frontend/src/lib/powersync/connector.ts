@@ -5,12 +5,24 @@ import {
 import type { CrudEntry, PowerSyncBackendConnector } from '@powersync/web'
 import * as jose from 'jose'
 
+// Clerk types for window.Clerk
+declare global {
+  interface Window {
+    Clerk?: {
+      session?: {
+        getToken: () => Promise<string | null>
+      }
+    }
+  }
+}
+
 // Environment configuration (from .env.development, .env.dev, or .env.prod)
 const API_URL = import.meta.env.VITE_API_URL || '/api'
 const POWERSYNC_URL = import.meta.env.VITE_POWERSYNC_URL || 'http://localhost:8080'
 const API_KEY = import.meta.env.VITE_API_KEY || ''
 const JWT_SECRET = import.meta.env.VITE_POWERSYNC_JWT_SECRET || ''
 const JWT_KID = import.meta.env.VITE_POWERSYNC_JWT_KID || ''
+const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
 
 export interface ConnectorConfig {
   apiUrl?: string
@@ -35,9 +47,20 @@ export class BackendConnector implements PowerSyncBackendConnector {
 
   /**
    * Get credentials for PowerSync sync service.
-   * Uses VITE_POWERSYNC_JWT_SECRET and VITE_POWERSYNC_JWT_KID from environment.
+   * - Local dev (VITE_SKIP_AUTH=true): Generate token locally using env secret
+   * - Cloud: Fetch token from backend using Clerk authentication
    */
   async fetchCredentials() {
+    if (SKIP_AUTH) {
+      return this.getLocalCredentials()
+    }
+    return this.getCloudCredentials()
+  }
+
+  /**
+   * Generate PowerSync token locally for development.
+   */
+  private async getLocalCredentials() {
     if (!JWT_SECRET || !JWT_KID) {
       throw new Error(
         'PowerSync JWT not configured. Set VITE_POWERSYNC_JWT_SECRET and VITE_POWERSYNC_JWT_KID.',
@@ -49,13 +72,51 @@ export class BackendConnector implements PowerSyncBackendConnector {
       throw new Error('JWT secret must be at least 32 bytes for HS256')
     }
 
-    const token = await new jose.SignJWT({ sub: 'user' })
+    const token = await new jose.SignJWT({ sub: 'dev-user' })
       .setProtectedHeader({ alg: 'HS256', kid: JWT_KID })
       .setAudience(this.powerSyncUrl)
       .setIssuedAt()
       .setExpirationTime('24h')
       .sign(secret)
 
+    return {
+      endpoint: this.powerSyncUrl,
+      token,
+    }
+  }
+
+  /**
+   * Fetch PowerSync token from backend using Clerk authentication.
+   */
+  private async getCloudCredentials() {
+    // Get Clerk token from the current session
+    const clerk = window.Clerk
+    if (!clerk?.session) {
+      throw new Error('Not authenticated - please sign in')
+    }
+
+    const clerkToken = await clerk.session.getToken()
+    if (!clerkToken) {
+      throw new Error('Failed to get authentication token')
+    }
+
+    // Exchange Clerk token for PowerSync token
+    const response = await fetch(`${this.apiUrl}/auth/powersync-token`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${clerkToken}`,
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error('Authentication expired - please sign in again')
+      }
+      throw new Error(`Failed to get sync token: ${response.status}`)
+    }
+
+    const { token } = await response.json()
     return {
       endpoint: this.powerSyncUrl,
       token,

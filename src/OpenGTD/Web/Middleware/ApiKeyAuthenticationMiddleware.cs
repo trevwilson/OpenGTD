@@ -1,12 +1,16 @@
 namespace OpenGTD.Web.Middleware;
 
 /// <summary>
-/// Middleware that validates API key authentication for all requests.
-/// Expects the API key in the X-API-Key header.
+/// Middleware that validates API key OR Bearer token authentication.
+/// Supports two auth methods:
+/// - X-API-Key header: validated here
+/// - Authorization: Bearer token: passed through to JWT auth middleware
 /// </summary>
 public class ApiKeyAuthenticationMiddleware
 {
     private const string ApiKeyHeaderName = "X-API-Key";
+    private const string AuthorizationHeader = "Authorization";
+    private const string BearerPrefix = "Bearer ";
 
     private readonly RequestDelegate _next;
     private readonly ILogger<ApiKeyAuthenticationMiddleware> _logger;
@@ -14,7 +18,7 @@ public class ApiKeyAuthenticationMiddleware
     private readonly IWebHostEnvironment _environment;
 
     /// <summary>
-    /// Paths that bypass API key authentication.
+    /// Paths that bypass authentication entirely.
     /// </summary>
     private static readonly string[] _publicPaths =
     [
@@ -46,31 +50,41 @@ public class ApiKeyAuthenticationMiddleware
             return;
         }
 
-        // Check if API key authentication is enabled
+        // Check for Bearer token - if present, let JWT auth middleware handle it
+        if (context.Request.Headers.TryGetValue(AuthorizationHeader, out var authHeader) &&
+            authHeader.ToString().StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            // Bearer token present - pass through to JWT authentication
+            await _next(context);
+            return;
+        }
+
+        // Check for API key
         var configuredApiKey = _configuration["Authentication:ApiKey"];
 
+        // If no API key configured, check environment
         if (string.IsNullOrEmpty(configuredApiKey))
         {
-            // No API key configured - skip auth in development, reject in production
             if (_environment.IsDevelopment())
             {
-                _logger.LogDebug("API key authentication disabled (no key configured in Development)");
+                _logger.LogDebug("No API key configured, allowing request in Development");
                 await _next(context);
                 return;
             }
 
-            _logger.LogError("API key authentication is not configured in production");
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            await context.Response.WriteAsync("Server configuration error");
+            // In production, require some form of auth
+            _logger.LogWarning("No authentication provided for {Path}", path);
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsync("Authentication required");
             return;
         }
 
-        // Validate the API key
+        // Validate API key if provided
         if (!context.Request.Headers.TryGetValue(ApiKeyHeaderName, out var providedApiKey))
         {
-            _logger.LogWarning("API key missing from request to {Path}", path);
+            _logger.LogWarning("No authentication provided for {Path}", path);
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsync("API key is required");
+            await context.Response.WriteAsync("Authentication required (API key or Bearer token)");
             return;
         }
 

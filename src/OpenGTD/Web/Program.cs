@@ -1,8 +1,11 @@
+using OpenGTD.Features.Auth;
 using OpenGTD.Infrastructure;
 using OpenGTD.Shared.Persistence;
 using OpenGTD.Web;
 using OpenGTD.Web.Middleware;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -49,6 +52,41 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Add Clerk JWT authentication
+var clerkSecretKey = builder.Configuration["CLERK_SECRET_KEY"] ?? builder.Configuration["Clerk:SecretKey"];
+if (!string.IsNullOrEmpty(clerkSecretKey))
+{
+    // Clerk domain for JWKS URL
+    var clerkDomain = builder.Configuration["Clerk:Domain"]
+        ?? throw new InvalidOperationException("Clerk:Domain must be configured when using Clerk auth");
+
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
+        {
+            options.Authority = $"https://{clerkDomain}";
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateAudience = false, // Clerk doesn't use standard audience
+                NameClaimType = "sub"
+            };
+        });
+
+    builder.Services.AddAuthorization(options =>
+    {
+        options.AddPolicy("ClerkAuth", policy =>
+            policy.RequireAuthenticatedUser());
+    });
+}
+else if (builder.Environment.IsDevelopment())
+{
+    // In development without Clerk, allow anonymous access to auth endpoints
+    builder.Services.AddAuthorization(options =>
+    {
+        options.AddPolicy("ClerkAuth", policy =>
+            policy.RequireAssertion(_ => true)); // Always pass in dev
+    });
+}
+
 // Add API Explorer for minimal APIs (required by NSwag)
 builder.Services.AddEndpointsApiExplorer();
 
@@ -94,6 +132,10 @@ app.UseCors();
 
 // Add API key authentication (validates X-API-Key header)
 app.UseMiddleware<ApiKeyAuthenticationMiddleware>();
+
+// Add JWT authentication and authorization (for Clerk tokens)
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Compress responses to reduce bandwidth
 app.UseResponseCompression();

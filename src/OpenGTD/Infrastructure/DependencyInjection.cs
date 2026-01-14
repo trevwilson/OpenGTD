@@ -2,6 +2,7 @@ using FluentValidation;
 using OpenGTD.Features.Actions;
 using OpenGTD.Features.Admin;
 using OpenGTD.Features.Attachments;
+using OpenGTD.Features.Auth;
 using OpenGTD.Features.Contexts;
 using OpenGTD.Features.Inbox;
 using OpenGTD.Features.Processing;
@@ -81,6 +82,9 @@ public static class DependencyInjection
 
         // Register database seeder (scoped for use in admin pages)
         services.AddScoped<DatabaseSeeder>();
+
+        // Register auth services
+        services.AddScoped<IPowerSyncTokenService, PowerSyncTokenService>();
 
         return services;
     }

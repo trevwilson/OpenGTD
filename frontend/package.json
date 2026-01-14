@@ -27,6 +27,8 @@
     "powersync:sync-rules": "npx tsx scripts/generate-sync-rules.js"
   },
   "dependencies": {
+    "@clerk/clerk-react": "^5.59.3",
+    "@clerk/react-router": "^2.3.9",
     "@powersync/attachments": "^2.4.1",
     "@powersync/react": "^1.8.2",
     "@powersync/web": "^1.30.0",
