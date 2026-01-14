@@ -20,10 +20,10 @@ export function ProtectedLayout() {
   // Still loading Clerk
   if (!isLoaded) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto" />
-          <p className="mt-2 text-gray-600">Loading...</p>
+      <div className="theme-ink-refined ir-fullscreen-message">
+        <div className="ir-fullscreen-content">
+          <div className="ir-spinner ir-spinner-lg" style={{ margin: '0 auto 1rem' }} />
+          <p className="ir-fullscreen-text">Loading...</p>
         </div>
       </div>
     )

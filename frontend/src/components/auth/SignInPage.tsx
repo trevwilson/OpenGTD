@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useSignIn, useSignUp, useAuth } from '@clerk/clerk-react'
 import { Navigate, useNavigate } from 'react-router'
 import { getAndClearRedirectDestination } from './ProtectedLayout'
@@ -22,13 +22,23 @@ export function SignInPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
+  // Store redirect destination once on first render to avoid race conditions.
+  // After successful sign-in, Clerk's isSignedIn updates which triggers a re-render.
+  // Without this ref, getAndClearRedirectDestination() could be called twice
+  // (once in form handler, once in the isSignedIn check), losing the destination.
+  const redirectDestinationRef = useRef<string | undefined>(undefined)
+  if (redirectDestinationRef.current === undefined) {
+    redirectDestinationRef.current = getAndClearRedirectDestination()
+  }
+  const redirectDestination = redirectDestinationRef.current
+
   // Still loading Clerk
   if (!authLoaded || !signInLoaded || !signUpLoaded) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto" />
-          <p className="mt-2 text-gray-600">Loading...</p>
+      <div className="theme-ink-refined ir-fullscreen-message">
+        <div className="ir-fullscreen-content">
+          <div className="ir-spinner ir-spinner-lg" style={{ margin: '0 auto 1rem' }} />
+          <p className="ir-fullscreen-text">Loading...</p>
         </div>
       </div>
     )
@@ -36,8 +46,7 @@ export function SignInPage() {
 
   // Already signed in, redirect to stored destination
   if (isSignedIn) {
-    const destination = getAndClearRedirectDestination()
-    return <Navigate to={destination} replace />
+    return <Navigate to={redirectDestination} replace />
   }
 
   const handleSignIn = async (e: React.FormEvent) => {
@@ -53,19 +62,19 @@ export function SignInPage() {
 
       if (result.status === 'complete') {
         await setSignInActive({ session: result.createdSessionId })
-        const destination = getAndClearRedirectDestination()
-        navigate(destination, { replace: true })
+        navigate(redirectDestination, { replace: true })
       } else {
         // Handle other statuses (MFA, etc.)
         console.error('Unexpected sign-in status:', result.status)
         setError('Sign-in incomplete. Please try again.')
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Sign-in error:', err)
-      const message = err.errors?.[0]?.message || 'Sign-in failed. Please try again.'
+      const clerkError = err as { errors?: Array<{ message?: string; code?: string }> }
+      const message = clerkError.errors?.[0]?.message || 'Sign-in failed. Please try again.'
 
       // If account doesn't exist, suggest sign-up
-      if (err.errors?.[0]?.code === 'form_identifier_not_found') {
+      if (clerkError.errors?.[0]?.code === 'form_identifier_not_found') {
         setError('No account found with this email. Please sign up.')
       } else {
         setError(message)
@@ -88,8 +97,7 @@ export function SignInPage() {
 
       if (result.status === 'complete') {
         await setSignUpActive({ session: result.createdSessionId })
-        const destination = getAndClearRedirectDestination()
-        navigate(destination, { replace: true })
+        navigate(redirectDestination, { replace: true })
       } else if (result.status === 'missing_requirements') {
         // Email verification might be required
         // For now, check if we need to verify email
@@ -104,9 +112,10 @@ export function SignInPage() {
         console.error('Unexpected sign-up status:', result.status)
         setError('Sign-up incomplete. Please try again.')
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Sign-up error:', err)
-      const message = err.errors?.[0]?.message || 'Sign-up failed. Please try again.'
+      const clerkError = err as { errors?: Array<{ message?: string }> }
+      const message = clerkError.errors?.[0]?.message || 'Sign-up failed. Please try again.'
       setError(message)
     } finally {
       setLoading(false)
@@ -120,81 +129,103 @@ export function SignInPage() {
   }
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50">
-      <div className="w-full max-w-md p-8 bg-white rounded-lg shadow-md">
-        <h1 className="text-2xl font-semibold text-center text-gray-900 mb-6">
-          {mode === 'sign-in' ? 'Sign in to OpenGTD' : 'Create your account'}
-        </h1>
+    <div className="theme-ink-refined ir-auth-page">
+      <div className="ir-auth-container">
+        {/* Brand mark */}
+        <div className="ir-auth-brand">
+          <div className="ir-auth-logo">GTD</div>
+          <span className="ir-auth-brand-name">OpenGTD</span>
+        </div>
 
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm text-red-600">{error}</p>
+        {/* Auth card */}
+        <div className="ir-auth-card">
+          <div className="ir-auth-card-header">
+            <h1 className="ir-auth-title">
+              {mode === 'sign-in' ? 'Welcome back' : 'Create account'}
+            </h1>
+            <p className="ir-auth-subtitle">
+              {mode === 'sign-in'
+                ? 'Sign in to continue to your tasks'
+                : 'Start organizing your life'}
+            </p>
           </div>
-        )}
 
-        <form onSubmit={mode === 'sign-in' ? handleSignIn : handleSignUp}>
-          <div className="mb-4">
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-              Email address
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              required
-              autoFocus
+          {error && (
+            <div className="ir-alert ir-alert-danger" style={{ marginBottom: '1.25rem' }}>
+              <div className="ir-alert-content">
+                <p className="ir-alert-message">{error}</p>
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={mode === 'sign-in' ? handleSignIn : handleSignUp}>
+            <div className="ir-form-group">
+              <label htmlFor="email" className="ir-label">
+                Email address
+              </label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                required
+                autoFocus
+                disabled={loading}
+                className="ir-input"
+              />
+            </div>
+
+            <div className="ir-form-group">
+              <label htmlFor="password" className="ir-label">
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === 'sign-up' ? 'Create a password' : 'Enter your password'}
+                required
+                disabled={loading}
+                className="ir-input"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || !email || !password}
+              className="ir-btn ir-btn-primary ir-auth-submit"
+            >
+              {loading ? (
+                <>
+                  <span className="ir-spinner ir-spinner-sm" />
+                  {mode === 'sign-in' ? 'Signing in...' : 'Creating account...'}
+                </>
+              ) : (
+                mode === 'sign-in' ? 'Sign in' : 'Create account'
+              )}
+            </button>
+          </form>
+
+          <div className="ir-auth-switch">
+            <span>
+              {mode === 'sign-in' ? "Don't have an account?" : 'Already have an account?'}
+            </span>
+            <button
+              type="button"
+              onClick={switchMode}
               disabled={loading}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm
-                       focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
-                       disabled:bg-gray-100 disabled:cursor-not-allowed"
-            />
+              className="ir-auth-switch-link"
+            >
+              {mode === 'sign-in' ? 'Sign up' : 'Sign in'}
+            </button>
           </div>
+        </div>
 
-          <div className="mb-6">
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={mode === 'sign-up' ? 'Create a password' : 'Enter your password'}
-              required
-              disabled={loading}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm
-                       focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
-                       disabled:bg-gray-100 disabled:cursor-not-allowed"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || !email || !password}
-            className="w-full py-2 px-4 bg-blue-600 text-white font-medium rounded-md
-                     hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500
-                     disabled:bg-blue-400 disabled:cursor-not-allowed"
-          >
-            {loading
-              ? (mode === 'sign-in' ? 'Signing in...' : 'Creating account...')
-              : (mode === 'sign-in' ? 'Sign in' : 'Create account')}
-          </button>
-        </form>
-
-        <div className="mt-4 text-center text-sm">
-          <span className="text-gray-600">
-            {mode === 'sign-in' ? "Don't have an account? " : 'Already have an account? '}
-          </span>
-          <button
-            type="button"
-            onClick={switchMode}
-            disabled={loading}
-            className="text-blue-600 hover:text-blue-800 font-medium disabled:cursor-not-allowed"
-          >
-            {mode === 'sign-in' ? 'Sign up' : 'Sign in'}
-          </button>
+        {/* Footer */}
+        <div className="ir-auth-footer">
+          <p>Capture everything. Process with intention.</p>
         </div>
       </div>
     </div>
