@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.AspNetCore.Authentication;
 
 namespace OpenGTD.IntegrationTests;
 
@@ -44,6 +45,11 @@ public class OpenGTDWebApplicationFactory : WebApplicationFactory<Program>
             // Swap file storage for a test stub (avoids filesystem operations)
             services.RemoveAll<IFileStorageService>();
             services.AddSingleton<IFileStorageService, NullFileStorageService>();
+
+            // Use fake Auth provider
+            services.AddAuthentication(defaultScheme: "TestScheme")
+                    .AddScheme<AuthenticationSchemeOptions, FakeAuthHandler>(
+                        "TestScheme", options => { });
         });
     }
 

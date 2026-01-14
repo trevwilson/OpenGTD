@@ -8,6 +8,7 @@ using OpenGTD.Features.Reference;
 using OpenGTD.Features.SomedayMaybe;
 using OpenGTD.Features.WeeklyReview;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Authentication;
 
 namespace OpenGTD.IntegrationTests;
 
@@ -41,6 +42,7 @@ public class ProcessingWorkflowTests : IntegrationTestBase
         Services.GetRequiredService<IWeeklyReviewService>().Should().NotBeNull();
         Services.GetRequiredService<IAttachmentService>().Should().NotBeNull();
         Services.GetRequiredService<IFileStorageService>().Should().NotBeNull();
+        Services.GetRequiredService<IAuthenticationSchemeProvider>().Should().NotBeNull();
     }
 
     /// <summary>
