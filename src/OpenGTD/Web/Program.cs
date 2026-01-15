@@ -71,20 +71,16 @@ if (!string.IsNullOrEmpty(clerkSecretKey))
             };
         });
 
-    builder.Services.AddAuthorization(options =>
-    {
-        options.AddPolicy("ClerkAuth", policy =>
+    builder.Services.AddAuthorizationBuilder()
+        .AddPolicy("ClerkAuth", policy =>
             policy.RequireAuthenticatedUser());
-    });
 }
 else if (builder.Environment.IsDevelopment())
 {
     // In development without Clerk, allow anonymous access to auth endpoints
-    builder.Services.AddAuthorization(options =>
-    {
-        options.AddPolicy("ClerkAuth", policy =>
-            policy.RequireAssertion(_ => true)); // Always pass in dev
-    });
+    builder.Services.AddAuthorizationBuilder()
+        .AddPolicy("ClerkAuth", policy =>
+            policy.RequireAssertion(_ => true));
 }
 
 // Add API Explorer for minimal APIs (required by NSwag)
