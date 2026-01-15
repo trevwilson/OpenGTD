@@ -1,4 +1,4 @@
-import { PowerSyncDatabase } from '@powersync/web'
+import { PowerSyncDatabase, WASQLiteOpenFactory, WASQLiteVFS } from '@powersync/web'
 import { AppSchema } from './schema'
 import { BackendConnector } from './connector'
 import { AttachmentQueue, AttachmentStorageAdapter } from './attachments'
@@ -42,11 +42,24 @@ export async function getPowerSync(): Promise<PowerSyncDatabase> {
   // In test mode, use unique name to start fresh each test run
   // Enable debugMode in development to log SQL queries on Chrome's Performance timeline
   const isDev = import.meta.env.DEV
+  const dbFilename = isTestMode ? `opengtd-e2e-${Date.now()}.db` : 'opengtd.db'
+
+  // Use WASQLiteOpenFactory with OPFSCoopSyncVFS for multi-tab support
+  // This uses SharedWorker to coordinate database access across browser tabs
+  const enableMultiTabs = typeof SharedWorker !== 'undefined'
+
   powerSyncInstance = new PowerSyncDatabase({
     schema: AppSchema,
-    database: {
-      dbFilename: isTestMode ? `opengtd-e2e-${Date.now()}.db` : 'opengtd.db',
-      debugMode: isDev && !isTestMode, // Enables performance timeline logging
+    database: new WASQLiteOpenFactory({
+      dbFilename,
+      vfs: WASQLiteVFS.OPFSCoopSyncVFS,
+      flags: {
+        enableMultiTabs,
+      },
+      debugMode: isDev && !isTestMode,
+    }),
+    flags: {
+      enableMultiTabs,
     },
   })
 
