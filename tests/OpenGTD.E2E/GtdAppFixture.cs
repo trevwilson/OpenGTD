@@ -26,7 +26,9 @@ public class GtdAppFixture : IAsyncDisposable
 {
     private static PostgreSqlContainer? _sharedContainer;
     private static readonly SemaphoreSlim _containerLock = new(1, 1);
+    private static readonly SemaphoreSlim _frontendBuildLock = new(1, 1);
     private static string? _connectionString;
+    private static string? _frontendBuildDir;
 
     private WebApplication? _app;
 
@@ -85,13 +87,15 @@ public class GtdAppFixture : IAsyncDisposable
         var totalSw = Stopwatch.StartNew();
         var phaseSw = Stopwatch.StartNew();
 
+        // Build frontend for E2E tests (with auth disabled)
+        var reactBuildDir = await EnsureFrontendBuiltAsync();
+        Console.WriteLine($"[Fixture] Frontend ready: {phaseSw.ElapsedMilliseconds}ms");
+        phaseSw.Restart();
+
         // Get PostgreSQL connection string from shared container
         var connectionString = await GetConnectionStringAsync();
         Console.WriteLine($"[Fixture] Got connection string: {phaseSw.ElapsedMilliseconds}ms");
         phaseSw.Restart();
-
-        // Find the React build directory
-        var reactBuildDir = FindReactBuildDirectory();
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -208,28 +212,102 @@ public class GtdAppFixture : IAsyncDisposable
     }
 
     /// <summary>
-    /// Finds the React build directory (frontend/dist) by walking up from the current directory.
+    /// Finds the frontend directory by walking up from the current directory.
     /// </summary>
-    private static string FindReactBuildDirectory()
+    private static string FindFrontendDirectory()
     {
-        // Start from the test assembly location
         var dir = AppContext.BaseDirectory;
 
-        // Walk up looking for the frontend/dist directory
         while (dir != null)
         {
-            var distPath = Path.Combine(dir, "frontend", "dist");
-            if (Directory.Exists(distPath) && File.Exists(Path.Combine(distPath, "index.html")))
+            var frontendPath = Path.Combine(dir, "frontend");
+            if (Directory.Exists(frontendPath) && File.Exists(Path.Combine(frontendPath, "package.json")))
             {
-                return distPath;
+                return frontendPath;
             }
 
             dir = Directory.GetParent(dir)?.FullName;
         }
 
         throw new InvalidOperationException(
-            "Could not find frontend/dist directory. " +
-            "Make sure to run 'npm run build' in the frontend directory before running E2E tests. " +
+            "Could not find frontend directory. " +
             $"Started from: {AppContext.BaseDirectory}");
+    }
+
+    /// <summary>
+    /// Builds the frontend for E2E testing with auth disabled.
+    /// Uses a separate output directory (dist-e2e) to avoid interfering with dev builds.
+    /// Build is shared across all test classes via static lock.
+    /// </summary>
+    private static async Task<string> EnsureFrontendBuiltAsync()
+    {
+        if (_frontendBuildDir != null)
+            return _frontendBuildDir;
+
+        await _frontendBuildLock.WaitAsync();
+        try
+        {
+            if (_frontendBuildDir != null)
+                return _frontendBuildDir;
+
+            var frontendDir = FindFrontendDirectory();
+            var distE2eDir = Path.Combine(frontendDir, "dist-e2e");
+            var indexPath = Path.Combine(distE2eDir, "index.html");
+
+            // Reuse existing build if available (delete dist-e2e to force rebuild)
+            if (File.Exists(indexPath))
+            {
+                Console.WriteLine("[Fixture] Using existing frontend build (delete dist-e2e to rebuild)");
+                _frontendBuildDir = distE2eDir;
+                return _frontendBuildDir;
+            }
+
+            Console.WriteLine("[Fixture] Building frontend for E2E tests...");
+            var sw = Stopwatch.StartNew();
+
+            // Build with VITE_SKIP_AUTH=true to bypass Clerk authentication
+            var psi = new ProcessStartInfo
+            {
+                FileName = "npm",
+                Arguments = "run build -- --outDir dist-e2e",
+                WorkingDirectory = frontendDir,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            psi.Environment["VITE_SKIP_AUTH"] = "true";
+
+            using var process = Process.Start(psi)
+                ?? throw new InvalidOperationException("Failed to start npm build process");
+
+            var stdout = await process.StandardOutput.ReadToEndAsync();
+            var stderr = await process.StandardError.ReadToEndAsync();
+
+            await process.WaitForExitAsync();
+
+            if (process.ExitCode != 0)
+            {
+                throw new InvalidOperationException(
+                    $"Frontend build failed with exit code {process.ExitCode}.\n" +
+                    $"stdout: {stdout}\n" +
+                    $"stderr: {stderr}");
+            }
+
+            Console.WriteLine($"[Fixture] Frontend built: {sw.ElapsedMilliseconds}ms");
+
+            if (!File.Exists(Path.Combine(distE2eDir, "index.html")))
+            {
+                throw new InvalidOperationException(
+                    $"Frontend build completed but index.html not found in {distE2eDir}");
+            }
+
+            _frontendBuildDir = distE2eDir;
+            return _frontendBuildDir;
+        }
+        finally
+        {
+            _frontendBuildLock.Release();
+        }
     }
 }

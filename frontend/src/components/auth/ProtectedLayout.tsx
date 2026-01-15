@@ -9,13 +9,18 @@ const REDIRECT_KEY = 'auth_redirect_to'
  * Redirects to /sign-in if not authenticated, storing the intended destination.
  */
 export function ProtectedLayout() {
-  const { isLoaded, isSignedIn } = useAuth()
-  const location = useLocation()
-
-  // In skip-auth mode, always render children
+  // In skip-auth mode, bypass Clerk entirely (no ClerkProvider exists)
   if (SKIP_AUTH) {
     return <Outlet />
   }
+
+  return <ClerkProtectedLayout />
+}
+
+/** Inner component that uses Clerk hooks - only rendered when ClerkProvider exists */
+function ClerkProtectedLayout() {
+  const { isLoaded, isSignedIn } = useAuth()
+  const location = useLocation()
 
   // Still loading Clerk
   if (!isLoaded) {

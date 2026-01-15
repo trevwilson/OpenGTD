@@ -142,14 +142,32 @@ export class BackendConnector implements PowerSyncBackendConnector {
     }
   }
 
+  private async getAuthHeaders(): Promise<Record<string, string>> {
+    const headers: Record<string, string> = {}
+
+    if (SKIP_AUTH) {
+      if (this.apiKey) {
+        headers['X-API-Key'] = this.apiKey
+      }
+      return headers
+    }
+
+    const clerkToken = await window.Clerk?.session?.getToken()
+    if (clerkToken) {
+      headers['Authorization'] = `Bearer ${clerkToken}`
+    }
+
+    return headers
+  }
+
   private async uploadOperation(database: AbstractPowerSyncDatabase, entry: CrudEntry): Promise<void> {
     const { table, op } = entry
     const endpoint = `${this.apiUrl}/${this.tableToEndpoint(table)}`
 
-    // Build headers with API key if configured
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (this.apiKey) {
-      headers['X-API-Key'] = this.apiKey
+    const authHeaders = await this.getAuthHeaders()
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...authHeaders,
     }
 
     let response: Response
@@ -183,7 +201,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
       case UpdateType.DELETE:
         response = await fetch(`${endpoint}/${entry.id}`, {
           method: 'DELETE',
-          headers: this.apiKey ? { 'X-API-Key': this.apiKey } : {},
+          headers: authHeaders,
         })
         break
 
