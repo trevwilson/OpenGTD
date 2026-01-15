@@ -271,21 +271,33 @@ The app is deployed across multiple platforms:
 | Component | Platform | URL |
 |-----------|----------|-----|
 | Frontend | Cloudflare Pages | `opengtd.pages.dev` |
-| Backend | Fly.io | `opengtd.fly.dev` |
+| Backend | Azure Container Apps | `opengtd-api-staging.*.azurecontainerapps.io` |
 | Database | Neon | PostgreSQL (serverless) |
 | Sync | PowerSync Cloud | Dev instance |
 | Secrets | Doppler | `opengtd` project |
 
 ### Deploying Changes
 
-**Backend (Fly.io):**
+Use the deploy script for all deployments:
+
 ```bash
-fly deploy
+# Deploy to staging (default)
+./scripts/deploy.sh
+
+# Deploy to production (requires tests + confirmation)
+./scripts/deploy.sh --prod
+
+# Deploy specific component
+./scripts/deploy.sh backend
+./scripts/deploy.sh frontend
+
+# Preview what would be deployed
+./scripts/deploy.sh --dry-run
 ```
 
-**Frontend (Cloudflare Pages):**
+**First-time Azure setup:**
 ```bash
-cd frontend && npm run build:dev && wrangler pages deploy dist --project-name=opengtd
+./scripts/azure-setup.sh
 ```
 
 **Database migrations** are auto-applied on backend startup.
@@ -297,7 +309,7 @@ The frontend uses Vite's `--mode` flag to select environment configuration:
 | Mode | Env File | Use Case |
 |------|----------|----------|
 | (default) | `.env.development` | Local dev (F5), local prod builds |
-| `dev` | `.env.dev` | Dev cloud deployment (Fly.io, PowerSync Cloud) |
+| `dev` | `.env.dev` | Dev cloud deployment (Azure, PowerSync Cloud) |
 | `prod` | `.env.prod` | Production deployment (future) |
 
 **Scripts:**
@@ -323,8 +335,11 @@ The frontend uses Vite's `--mode` flag to select environment configuration:
 ### Checking Logs
 
 ```bash
-# Fly.io backend logs
-fly logs -a opengtd
+# Azure Container Apps backend logs
+az containerapp logs show -n opengtd-api-staging -g opengtd-rg --follow
+
+# Deployment history
+tail -20 .deploy-log
 
 # Cloudflare Pages logs (via dashboard)
 # https://dash.cloudflare.com → Pages → opengtd → Deployments
