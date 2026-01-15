@@ -317,7 +317,14 @@ export const IrDatePicker = forwardRef(function IrDatePicker(
 
       {isOpen && (
         <>
-          <div className="ir-date-picker__backdrop" onClick={closePicker} />
+          <div
+            className="ir-date-picker__backdrop"
+            onClick={closePicker}
+            onKeyDown={(e) => e.key === 'Escape' && closePicker()}
+            role="button"
+            tabIndex={-1}
+            aria-label="Close date picker"
+          />
           <div className="ir-date-picker__panel">
             {/* Input zone */}
             <div className="ir-date-picker__input-zone">

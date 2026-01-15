@@ -70,7 +70,7 @@ export function useDatabaseStats() {
   }, [])
 
   useEffect(() => {
-    refetch()
+    void refetch()
   }, [refetch])
 
   return {

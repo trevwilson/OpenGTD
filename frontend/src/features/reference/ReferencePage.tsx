@@ -101,7 +101,7 @@ export function ReferencePage() {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && e.ctrlKey && form.title.trim()) {
-      handleSave()
+      void handleSave()
     }
   }
 
@@ -179,7 +179,7 @@ export function ReferencePage() {
         onClose={() => setShowModal(false)}
         size="large"
       >
-        <div onKeyDown={handleKeyDown}>
+        <div onKeyDown={handleKeyDown} role="group">
           <IrFormGroup label="Title" required>
             <IrInput
               value={form.title}

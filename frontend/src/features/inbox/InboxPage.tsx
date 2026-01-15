@@ -80,7 +80,7 @@ export function InboxPage() {
   }, [items, searchText])
 
   const handleProcess = (id: string) => {
-    navigate(`/process/${id}`)
+    void navigate(`/process/${id}`)
   }
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
@@ -165,7 +165,13 @@ interface InboxCardProps {
 
 function InboxCard({ item, onProcess, onDelete }: InboxCardProps) {
   return (
-    <div className="ir-card ir-inbox-card" onClick={() => onProcess(item.id)}>
+    <div
+      className="ir-card ir-inbox-card"
+      onClick={() => onProcess(item.id)}
+      onKeyDown={(e) => e.key === 'Enter' && onProcess(item.id)}
+      role="button"
+      tabIndex={0}
+    >
       <div className="ir-card-header">
         <h3 className="ir-card-title">{item.title}</h3>
         {item.attachmentCount > 0 && (

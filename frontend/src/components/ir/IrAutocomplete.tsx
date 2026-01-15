@@ -242,13 +242,17 @@ export const IrAutocomplete = forwardRef<IrAutocompleteRef, IrAutocompleteProps>
         />
 
         {showDropdown && filteredOptions.length > 0 && (
-          <div className="ir-autocomplete-dropdown">
+          <div className="ir-autocomplete-dropdown" role="listbox">
             {filteredOptions.map((option, index) => (
               <div
                 key={option.insertText}
                 className={`ir-autocomplete-item ${index === selectedIndex ? 'ir-autocomplete-item-selected' : ''}`}
                 onClick={() => handleItemClick(option)}
+                onKeyDown={(e) => e.key === 'Enter' && handleItemClick(option)}
                 onMouseEnter={() => setSelectedIndex(index)}
+                role="option"
+                aria-selected={index === selectedIndex}
+                tabIndex={-1}
               >
                 {option.icon && <span className="ir-autocomplete-icon">{option.icon}</span>}
                 <span className="ir-autocomplete-label">{option.label}</span>

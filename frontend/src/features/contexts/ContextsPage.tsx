@@ -131,7 +131,7 @@ export function ContextsPage() {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && e.ctrlKey && form.name.trim()) {
-      handleSave()
+      void handleSave()
     }
   }
 
@@ -196,7 +196,7 @@ export function ContextsPage() {
         onClose={() => setShowModal(false)}
         size="medium"
       >
-        <div onKeyDown={handleKeyDown}>
+        <div onKeyDown={handleKeyDown} role="group">
           <IrFormGroup label="Name" required hint="Short identifier (e.g., 'phone', 'computer')">
             <IrInput
               value={form.name}

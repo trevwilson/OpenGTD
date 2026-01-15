@@ -38,7 +38,7 @@ export function AdminPage() {
     try {
       await seedMutation.mutateAsync(option)
       setMessage({ text: `${option} seed data added successfully!`, isError: false })
-      refetch()
+      void refetch()
     } catch {
       setMessage({ text: `Failed to seed with ${option} data`, isError: true })
     }
@@ -49,7 +49,7 @@ export function AdminPage() {
     try {
       await clearMutation.mutateAsync()
       setMessage({ text: 'Database cleared successfully!', isError: false })
-      refetch()
+      void refetch()
     } catch {
       setMessage({ text: 'Failed to clear database', isError: true })
     }
@@ -61,7 +61,7 @@ export function AdminPage() {
       await resetMutation.mutateAsync(option)
       const label = option === 'none' ? 'empty state' : `${option} data`
       setMessage({ text: `Database reset and seeded with ${label}!`, isError: false })
-      refetch()
+      void refetch()
     } catch {
       setMessage({ text: `Failed to reset and seed with ${option}`, isError: true })
     }
@@ -91,7 +91,7 @@ export function AdminPage() {
       setMessage({ text: 'Database imported successfully!', isError: false })
       setSelectedFile(null)
       if (fileInputRef.current) fileInputRef.current.value = ''
-      refetch()
+      void refetch()
     } catch {
       setMessage({ text: 'Failed to import database', isError: true })
     }

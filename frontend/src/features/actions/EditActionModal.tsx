@@ -258,7 +258,7 @@ export function EditActionModal({
       if (e.key === 'Enter' && e.altKey) {
         e.preventDefault()
         if (form.title.trim()) {
-          handleSubmit()
+          void handleSubmit()
         }
         return
       }

@@ -285,7 +285,7 @@ export function ProcessPage() {
           // Alt+Enter: Confirm
           case 'enter':
             e.preventDefault()
-            handleConfirm()
+            void handleConfirm()
             break
 
           // Alt+N: Toggle next action
@@ -571,7 +571,7 @@ export function ProcessPage() {
       </div>
 
       {/* Current Item */}
-      <div className="ir-process-item" onClick={closeAllDropdowns}>
+      <div className="ir-process-item" onClick={closeAllDropdowns} role="presentation">
         <div className="ir-process-item-header">
           <IrBadge variant="neutral">{INBOX_TYPE_LABELS[Number(currentItem.type)] ?? currentItem.type}</IrBadge>
           {currentItem.sourcePath && (

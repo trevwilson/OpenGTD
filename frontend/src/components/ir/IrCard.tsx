@@ -62,6 +62,7 @@ export function IrCard({
         onClick && 'ir-card-clickable',
         className
       )}
+      role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       onClick={onClick}
       onKeyDown={onClick ? handleKeyDown : undefined}

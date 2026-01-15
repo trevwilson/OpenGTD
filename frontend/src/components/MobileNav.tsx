@@ -30,7 +30,7 @@ export function MobileNav() {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
-      handleCapture()
+      void handleCapture()
     } else if (e.key === 'Escape') {
       setShowCapture(false)
     }
@@ -63,8 +63,15 @@ export function MobileNav() {
 
       {/* Quick capture overlay */}
       {showCapture && (
-        <div className="mobile-capture-overlay" onClick={() => setShowCapture(false)}>
-          <div className="mobile-capture-sheet" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="mobile-capture-overlay"
+          onClick={() => setShowCapture(false)}
+          onKeyDown={(e) => e.key === 'Escape' && setShowCapture(false)}
+          role="button"
+          tabIndex={-1}
+          aria-label="Close quick capture"
+        >
+          <div className="mobile-capture-sheet" role="presentation" onClick={(e) => e.stopPropagation()}>
             <input
               type="text"
               value={captureText}

@@ -156,7 +156,7 @@ export function QuickCapturePage() {
   }
 
   return (
-    <div className="theme-ink-refined ir-quick-capture-popup" onKeyDown={handleKeyDown}>
+    <div className="theme-ink-refined ir-quick-capture-popup" onKeyDown={handleKeyDown} role="group">
       <div className={`ir-capture-section ${captureSuccess ? 'ir-capture-flash' : ''}`}>
         <div className="ir-capture-row">
           <IrAutocomplete

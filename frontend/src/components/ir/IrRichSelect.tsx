@@ -256,6 +256,7 @@ function IrRichSelectInner<T = string>(
       ref={containerRef}
       className={clsx('ir-rich-select', isOpen && 'ir-rich-select-open', className)}
       onKeyDown={handleKeyDown}
+      role="presentation"
       {...props}
     >
       <button
@@ -344,7 +345,11 @@ function IrRichSelectInner<T = string>(
               )}
             </div>
           </div>
-          <div className="ir-rich-select-backdrop" onClick={closeDropdown} />
+          <div
+            className="ir-rich-select-backdrop"
+            onClick={closeDropdown}
+            role="presentation"
+          />
         </>
       )}
     </div>

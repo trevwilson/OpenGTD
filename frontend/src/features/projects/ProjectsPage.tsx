@@ -84,7 +84,7 @@ export function ProjectsPage() {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && e.ctrlKey && newProject.title.trim()) {
-      handleCreate()
+      void handleCreate()
     }
   }
 
@@ -166,7 +166,7 @@ export function ProjectsPage() {
         onClose={() => setShowCreateModal(false)}
         size="large"
       >
-        <div onKeyDown={handleKeyDown}>
+        <div onKeyDown={handleKeyDown} role="group">
           <IrFormGroup label="Project Title" required>
             <IrInput
               value={newProject.title}

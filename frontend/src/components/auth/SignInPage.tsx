@@ -72,7 +72,7 @@ export function SignInPage() {
 
       if (result.status === 'complete') {
         await setSignInActive({ session: result.createdSessionId })
-        navigate(redirectDestination, { replace: true })
+        void navigate(redirectDestination, { replace: true })
       } else {
         // Handle other statuses (MFA, etc.)
         console.error('Unexpected sign-in status:', result.status)
@@ -99,7 +99,7 @@ export function SignInPage() {
 
       if (result.status === 'complete') {
         await setSignUpActive({ session: result.createdSessionId })
-        navigate(redirectDestination, { replace: true })
+        void navigate(redirectDestination, { replace: true })
       } else if (result.status === 'missing_requirements') {
         // Note: email verification is not supported in this flow; ensure it is disabled in Clerk.
         if (result.unverifiedFields.includes('email_address')) {

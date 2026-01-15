@@ -58,6 +58,9 @@ export function IrTagInput({
     <div
       className={clsx('ir-tag-input', disabled && 'disabled', className)}
       onClick={handleContainerClick}
+      onKeyDown={(e) => e.key === 'Enter' && handleContainerClick()}
+      role="button"
+      tabIndex={0}
       {...props}
     >
       <div className="ir-tag-input-content">

@@ -234,6 +234,7 @@ export function QuickCaptureInput({
         onKeyDown={handleKeyDown}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
+        role="group"
       >
         <IrAutocomplete
           ref={autocompleteRef}

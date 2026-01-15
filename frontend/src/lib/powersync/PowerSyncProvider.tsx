@@ -27,7 +27,7 @@ export function PowerSyncProvider({ children }: PowerSyncProviderProps) {
       }
     }
 
-    init()
+    void init()
 
     return () => {
       mounted = false

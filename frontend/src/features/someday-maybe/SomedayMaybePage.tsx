@@ -191,13 +191,13 @@ export function SomedayMaybePage() {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && e.ctrlKey && form.title.trim()) {
-      handleSave()
+      void handleSave()
     }
   }
 
   const handleConvertKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && e.ctrlKey) {
-      handleConvert()
+      void handleConvert()
     }
   }
 
@@ -291,7 +291,7 @@ export function SomedayMaybePage() {
         onClose={() => setShowModal(false)}
         size="large"
       >
-        <div onKeyDown={handleKeyDown}>
+        <div onKeyDown={handleKeyDown} role="group">
           <IrFormGroup label="Title" required>
             <IrInput
               value={form.title}
@@ -363,7 +363,7 @@ export function SomedayMaybePage() {
         onClose={() => setShowConvertModal(null)}
         size="large"
       >
-        <div onKeyDown={handleConvertKeyDown}>
+        <div onKeyDown={handleConvertKeyDown} role="group">
           <IrAlert variant="info">
             Converting "<strong>{showConvertModal?.title}</strong>" to an action item.
             The original someday/maybe item will be deleted.
