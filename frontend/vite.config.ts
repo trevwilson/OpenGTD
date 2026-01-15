@@ -87,4 +87,15 @@ export default defineConfig({
     // https://github.com/vitejs/vite/issues/11672#issuecomment-1415820673
     exclude: ['@journeyapps/wa-sqlite', '@powersync/web'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router'],
+          'vendor-powersync': ['@powersync/web', '@powersync/react', '@powersync/attachments'],
+          'vendor-clerk': ['@clerk/clerk-react', '@clerk/react-router'],
+        },
+      },
+    },
+  },
 })
