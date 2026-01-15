@@ -17,7 +17,9 @@ public class InboxPage
     }
 
     // Selectors - the main value of this class
+    public ILocator Header => _page.Locator(".ir-page-title:has-text('Inbox')");
     public ILocator QuickCaptureInput => _page.Locator("input[placeholder*='Quick capture']");
+    public ILocator SearchInput => _page.Locator("input[placeholder='Search inbox...']");
     public ILocator AutocompleteDropdown => _page.Locator(".ir-autocomplete-dropdown");
     public ILocator AddButton => _page.Locator("button:has-text('Add')");
     public ILocator ProcessAllButton => _page.Locator("button:has-text('Process All')");
@@ -27,7 +29,7 @@ public class InboxPage
     public ILocator ItemCard(string titleFragment) =>
         _page.Locator($".ir-inbox-card:has-text('{titleFragment}')");
 
-    public ILocator ItemCount => _page.Locator(".ir-header-subtitle");
+    public ILocator ItemCount => _page.Locator(".ir-page-subtitle");
 
     // Navigation
     public async Task NavigateAsync()
