@@ -52,6 +52,9 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Add authorization services (policies configured below)
+var authBuilder = builder.Services.AddAuthorizationBuilder();
+
 // Add Clerk JWT authentication
 var clerkSecretKey = builder.Configuration["CLERK_SECRET_KEY"] ?? builder.Configuration["Clerk:SecretKey"];
 if (!string.IsNullOrEmpty(clerkSecretKey))
@@ -71,16 +74,14 @@ if (!string.IsNullOrEmpty(clerkSecretKey))
             };
         });
 
-    builder.Services.AddAuthorizationBuilder()
-        .AddPolicy("ClerkAuth", policy =>
-            policy.RequireAuthenticatedUser());
+    authBuilder.AddPolicy("ClerkAuth", policy =>
+        policy.RequireAuthenticatedUser());
 }
 else if (builder.Environment.IsDevelopment())
 {
     // In development without Clerk, allow anonymous access to auth endpoints
-    builder.Services.AddAuthorizationBuilder()
-        .AddPolicy("ClerkAuth", policy =>
-            policy.RequireAssertion(_ => true));
+    authBuilder.AddPolicy("ClerkAuth", policy =>
+        policy.RequireAssertion(_ => true));
 }
 
 // Add API Explorer for minimal APIs (required by NSwag)
@@ -126,11 +127,13 @@ app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 // Enable CORS before authentication
 app.UseCors();
 
+// Add JWT authentication (for Clerk tokens)
+app.UseAuthentication();
+
 // Add API key authentication (validates X-API-Key header)
 app.UseMiddleware<ApiKeyAuthenticationMiddleware>();
 
-// Add JWT authentication and authorization (for Clerk tokens)
-app.UseAuthentication();
+// Add authorization after authentication sources have run
 app.UseAuthorization();
 
 // Compress responses to reduce bandwidth

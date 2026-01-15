@@ -99,8 +99,7 @@ export function SignInPage() {
         await setSignUpActive({ session: result.createdSessionId })
         navigate(redirectDestination, { replace: true })
       } else if (result.status === 'missing_requirements') {
-        // Email verification might be required
-        // For now, check if we need to verify email
+        // Note: email verification is not supported in this flow; ensure it is disabled in Clerk.
         if (result.unverifiedFields?.includes('email_address')) {
           await signUp.prepareEmailAddressVerification({ strategy: 'email_code' })
           setError('Please check your email for a verification code. (Email verification not yet implemented in this form)')

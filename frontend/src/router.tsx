@@ -1,5 +1,4 @@
 import { createHashRouter } from 'react-router'
-import { RootLayout } from './components/RootLayout'
 import { ProtectedLayout } from './components/auth/ProtectedLayout'
 import { SignInPage } from './components/auth/SignInPage'
 import { Layout } from './components/Layout'
@@ -19,15 +18,13 @@ import { QuickCapturePage } from './features/quick-capture/QuickCapturePage'
 
 // Use HashRouter for Electron compatibility (file:// protocol doesn't work with BrowserRouter)
 // Structure:
-//   RootLayout - provides ClerkProvider + PowerSyncProvider
-//   ├── /sign-in - public sign-in page
-//   └── ProtectedLayout - requires auth, redirects to /sign-in if not
+//   /sign-in - public sign-in page
+//   ProtectedLayout - requires auth, redirects to /sign-in if not, provides PowerSyncProvider
 //       ├── /quick-capture
 //       └── / (Layout with sidebar)
 //           └── all app routes
 export const router = createHashRouter([
   {
-    element: <RootLayout />,
     children: [
       // Public routes
       {

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using System.Security.Claims;
 
 namespace OpenGTD.Tests.Web.Middleware;
 
@@ -51,6 +52,35 @@ public class ApiKeyAuthenticationMiddlewareTests
         var context = new DefaultHttpContext();
         context.Request.Path = "/api/inbox";
         context.Request.Headers["X-API-Key"] = apiKey;
+
+        // Act
+        await middleware.InvokeAsync(context);
+
+        // Assert
+        nextCalled.Should().BeTrue();
+        context.User.Identity?.IsAuthenticated.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task InvokeAsync_AuthenticatedUser_PassesThroughToNext()
+    {
+        // Arrange
+        var config = CreateConfiguration("test-api-key-123");
+
+        var nextCalled = false;
+        RequestDelegate next = _ =>
+        {
+            nextCalled = true;
+            return Task.CompletedTask;
+        };
+
+        var middleware = new ApiKeyAuthenticationMiddleware(next, _loggerMock.Object, config, _environmentMock.Object);
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/api/inbox";
+        context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, "user-123")
+        }, "Bearer"));
 
         // Act
         await middleware.InvokeAsync(context);
@@ -161,6 +191,7 @@ public class ApiKeyAuthenticationMiddlewareTests
 
         // Assert
         nextCalled.Should().BeTrue("development should allow requests without configured API key");
+        context.User.Identity?.IsAuthenticated.Should().BeTrue();
     }
 
     [Test]

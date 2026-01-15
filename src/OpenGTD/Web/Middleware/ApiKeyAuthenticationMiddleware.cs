@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace OpenGTD.Web.Middleware;
 
 /// <summary>
@@ -9,9 +11,6 @@ namespace OpenGTD.Web.Middleware;
 public class ApiKeyAuthenticationMiddleware
 {
     private const string ApiKeyHeaderName = "X-API-Key";
-    private const string AuthorizationHeader = "Authorization";
-    private const string BearerPrefix = "Bearer ";
-
     private readonly RequestDelegate _next;
     private readonly ILogger<ApiKeyAuthenticationMiddleware> _logger;
     private readonly IConfiguration _configuration;
@@ -50,11 +49,9 @@ public class ApiKeyAuthenticationMiddleware
             return;
         }
 
-        // Check for Bearer token - if present, let JWT auth middleware handle it
-        if (context.Request.Headers.TryGetValue(AuthorizationHeader, out var authHeader) &&
-            authHeader.ToString().StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase))
+        // Allow authenticated requests (e.g., valid Bearer token)
+        if (context.User.Identity?.IsAuthenticated == true)
         {
-            // Bearer token present - pass through to JWT authentication
             await _next(context);
             return;
         }
@@ -68,6 +65,7 @@ public class ApiKeyAuthenticationMiddleware
             if (_environment.IsDevelopment())
             {
                 _logger.LogDebug("No API key configured, allowing request in Development");
+                SetAuthenticatedPrincipal(context, "Development");
                 await _next(context);
                 return;
             }
@@ -96,6 +94,7 @@ public class ApiKeyAuthenticationMiddleware
             return;
         }
 
+        SetAuthenticatedPrincipal(context, "ApiKey");
         await _next(context);
     }
 
@@ -109,5 +108,14 @@ public class ApiKeyAuthenticationMiddleware
             }
         }
         return false;
+    }
+
+    private static void SetAuthenticatedPrincipal(HttpContext context, string authType)
+    {
+        var identity = new ClaimsIdentity(new[]
+        {
+            new Claim(ClaimTypes.Name, authType),
+        }, authType);
+        context.User = new ClaimsPrincipal(identity);
     }
 }

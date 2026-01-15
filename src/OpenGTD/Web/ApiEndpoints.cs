@@ -22,7 +22,8 @@ public static class ApiEndpoints
     /// </summary>
     public static void MapApiEndpoints(this WebApplication app)
     {
-        var api = app.MapGroup("/api");
+        var api = app.MapGroup("/api")
+            .RequireAuthorization();
 
         // Actions
         api.MapActionsEndpoints();

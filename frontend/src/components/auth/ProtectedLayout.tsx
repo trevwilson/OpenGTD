@@ -1,5 +1,6 @@
 import { useAuth } from '@clerk/clerk-react'
 import { Navigate, Outlet, useLocation } from 'react-router'
+import { PowerSyncProvider } from '@/lib/powersync'
 
 const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
 const REDIRECT_KEY = 'auth_redirect_to'
@@ -11,7 +12,11 @@ const REDIRECT_KEY = 'auth_redirect_to'
 export function ProtectedLayout() {
   // In skip-auth mode, bypass Clerk entirely (no ClerkProvider exists)
   if (SKIP_AUTH) {
-    return <Outlet />
+    return (
+      <PowerSyncProvider>
+        <Outlet />
+      </PowerSyncProvider>
+    )
   }
 
   return <ClerkProtectedLayout />
@@ -43,7 +48,11 @@ function ClerkProtectedLayout() {
     return <Navigate to="/sign-in" replace />
   }
 
-  return <Outlet />
+  return (
+    <PowerSyncProvider>
+      <Outlet />
+    </PowerSyncProvider>
+  )
 }
 
 /** Get and clear the stored redirect destination */
