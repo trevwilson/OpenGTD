@@ -337,18 +337,32 @@ fi
 if [[ "$DEPLOY_BACKEND" == true ]]; then
     log_info "Deploying backend to Azure Container Apps..."
 
-    # Build image in ACR
-    log_info "Building container image in ACR (tag: $IMAGE_TAG)..."
-    if ! az acr build \
-        --registry "$ACR_NAME" \
-        --image "opengtd-api:$IMAGE_TAG" \
-        --file Dockerfile \
-        . ; then
+    # Build and push image locally (ACR Tasks not available on Basic SKU)
+    ACR_SERVER="$ACR_NAME.azurecr.io"
+    FULL_IMAGE="$ACR_SERVER/opengtd-api:$IMAGE_TAG"
+
+    log_info "Logging into ACR..."
+    if ! az acr login --name "$ACR_NAME" --output none; then
+        log_error "ACR login failed"
+        log_deployment "FAILED (acr login)"
+        exit 1
+    fi
+
+    log_info "Building container image locally (tag: $IMAGE_TAG)..."
+    if ! docker build -t "$FULL_IMAGE" -f Dockerfile . ; then
         log_error "Container build failed"
         log_deployment "FAILED (container build)"
         exit 1
     fi
     log_success "Container image built"
+
+    log_info "Pushing image to ACR..."
+    if ! docker push "$FULL_IMAGE"; then
+        log_error "Image push failed"
+        log_deployment "FAILED (image push)"
+        exit 1
+    fi
+    log_success "Image pushed to ACR"
 
     # Update container app with new image
     log_info "Updating container app with new image..."
@@ -363,29 +377,42 @@ if [[ "$DEPLOY_BACKEND" == true ]]; then
     fi
     log_success "Container app updated"
 
+    # Ensure ingress target port matches the app (8080)
+    log_info "Configuring ingress for port 8080..."
+    if ! az containerapp ingress update \
+        --name "${ACA_APP[$ENVIRONMENT]}" \
+        --resource-group "$RESOURCE_GROUP" \
+        --target-port 8080 \
+        --output none; then
+        log_error "Ingress update failed"
+        log_deployment "FAILED (ingress update)"
+        exit 1
+    fi
+    log_success "Ingress configured"
+
     # Inject secrets from Doppler
     log_info "Syncing secrets from Doppler (config: ${DOPPLER_CONFIG[$ENVIRONMENT]})..."
 
-    # Get secrets from Doppler and format for Azure
-    # Filter to only the secrets we need (connection strings, auth keys, etc.)
-    SECRETS=$(doppler secrets download \
-        --config "${DOPPLER_CONFIG[$ENVIRONMENT]}" \
-        --format env-no-quotes \
-        --no-file 2>/dev/null | grep -E '^(ConnectionStrings__|Authentication__|ASPNETCORE_)' || true)
+    # Get secrets from Doppler - handle values with spaces by setting each individually
+    SECRET_KEYS="CONNECTIONSTRINGS__DEFAULTCONNECTION AUTHENTICATION__APIKEY CLERK_SECRET_KEY VITE_POWERSYNC_JWT_SECRET VITE_POWERSYNC_JWT_KID"
+    SECRETS_SET=false
 
-    if [[ -n "$SECRETS" ]]; then
-        # Convert to space-separated KEY=value format for az cli
-        ENV_VARS=$(echo "$SECRETS" | tr '\n' ' ')
-
-        if ! az containerapp update \
-            --name "${ACA_APP[$ENVIRONMENT]}" \
-            --resource-group "$RESOURCE_GROUP" \
-            --set-env-vars $ENV_VARS \
-            --output none; then
-            log_error "Failed to update environment variables"
-            log_deployment "FAILED (secrets)"
-            exit 1
+    for key in $SECRET_KEYS; do
+        value=$(doppler secrets get "$key" --plain --config "${DOPPLER_CONFIG[$ENVIRONMENT]}" 2>/dev/null || true)
+        if [[ -n "$value" ]]; then
+            if ! az containerapp update \
+                --name "${ACA_APP[$ENVIRONMENT]}" \
+                --resource-group "$RESOURCE_GROUP" \
+                --set-env-vars "$key=$value" \
+                --output none 2>/dev/null; then
+                log_warn "Failed to set $key"
+            else
+                SECRETS_SET=true
+            fi
         fi
+    done
+
+    if [[ "$SECRETS_SET" == true ]]; then
         log_success "Secrets synced"
     else
         log_warn "No matching secrets found in Doppler"
@@ -424,7 +451,7 @@ if [[ "$DEPLOY_FRONTEND" == true ]]; then
     fi
 
     log_info "Uploading to Cloudflare Pages..."
-    if ! wrangler pages deploy dist --project-name=opengtd; then
+    if ! wrangler pages deploy dist --project-name=opengtd --branch=react-rewrite; then
         log_error "Frontend deployment failed"
         log_deployment "FAILED (frontend upload)"
         exit 1

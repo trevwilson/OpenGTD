@@ -98,6 +98,14 @@ check_app_operation() {
     echo "$state"
 }
 
+# Check if revision is healthy (fallback when app-level state lags)
+check_revision_health() {
+    local app_name=$1
+    local health=$(az containerapp revision list --name "$app_name" --resource-group "$RESOURCE_GROUP" \
+        --query "[0].properties.healthState" -o tsv 2>/dev/null || echo "Unknown")
+    echo "$health"
+}
+
 # Wait for container app operation to complete
 wait_for_app() {
     local app_name=$1
@@ -115,6 +123,13 @@ wait_for_app() {
                 return 1
                 ;;
             "InProgress"|"Updating"|"Creating")
+                # Check if revision is actually healthy (Azure status can lag)
+                local rev_health=$(check_revision_health "$app_name")
+                if [[ "$rev_health" == "Healthy" ]]; then
+                    echo ""
+                    log_warn "App state is '$state' but revision is healthy - proceeding"
+                    return 0
+                fi
                 echo -ne "\r  Waiting for $app_name... ($state) ${waited}s"
                 sleep 5
                 waited=$((waited + 5))
@@ -344,11 +359,11 @@ for APP in "$APP_STAGING" "$APP_PROD"; do
                 --environment "$ENV_NAME" \
                 --image "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest" \
                 --ingress external \
-                --target-port 8080 \
+                --target-port 80 \
                 --min-replicas 0 \
                 --max-replicas 2 \
-                --cpu 0.25 \
-                --memory 0.5Gi \
+                --cpu 0.5 \
+                --memory 1Gi \
                 --output none
 
             # Wait for creation to complete before configuring registry
@@ -395,9 +410,11 @@ if [[ "$DRY_RUN" == false ]]; then
                 --resource-group "$RESOURCE_GROUP" \
                 --server "$ACR_SERVER" \
                 --identity system \
+                --no-wait \
                 --output none
 
-            # Wait for the registry update
+            # Brief pause then check with our smarter wait function
+            sleep 5
             wait_for_app "$APP"
             echo ""
             log_success "ACR access configured for '$APP'"
