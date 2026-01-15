@@ -26,11 +26,14 @@ public class GtdAppFixture : IAsyncDisposable
 {
     private static PostgreSqlContainer? _sharedContainer;
     private static readonly SemaphoreSlim _containerLock = new(1, 1);
-    private static readonly SemaphoreSlim _frontendBuildLock = new(1, 1);
+    private static readonly SemaphoreSlim _viteServerLock = new(1, 1);
     private static string? _connectionString;
-    private static string? _frontendBuildDir;
+    private static Process? _viteProcess;
+    private static int _vitePort;
+    private static int _viteRefCount;
 
     private WebApplication? _app;
+    private string? _apiBaseUrl;
 
     /// <summary>
     /// The base URL where the test server is running (e.g., "http://localhost:5123").
@@ -81,16 +84,12 @@ public class GtdAppFixture : IAsyncDisposable
 
     /// <summary>
     /// Starts the application server. Call this before running tests.
+    /// Uses Vite dev server for frontend (~200ms startup vs 18s build).
     /// </summary>
     public async Task StartAsync()
     {
         var totalSw = Stopwatch.StartNew();
         var phaseSw = Stopwatch.StartNew();
-
-        // Build frontend for E2E tests (with auth disabled)
-        var reactBuildDir = await EnsureFrontendBuiltAsync();
-        Console.WriteLine($"[Fixture] Frontend ready: {phaseSw.ElapsedMilliseconds}ms");
-        phaseSw.Restart();
 
         // Get PostgreSQL connection string from shared container
         var connectionString = await GetConnectionStringAsync();
@@ -102,7 +101,7 @@ public class GtdAppFixture : IAsyncDisposable
             EnvironmentName = "Development"
         });
 
-        // Use port 0 to let the OS assign an available port - avoids race conditions in parallel tests
+        // Use port 0 to let the OS assign an available port
         builder.WebHost.UseUrls("http://127.0.0.1:0");
 
         // Override connection string to use test database
@@ -126,13 +125,13 @@ public class GtdAppFixture : IAsyncDisposable
         Console.WriteLine($"[Fixture] App built: {phaseSw.ElapsedMilliseconds}ms");
         phaseSw.Restart();
 
-        // Apply migrations (required for PostgreSQL, unlike EnsureCreated for SQLite)
+        // Apply migrations
         using (var scope = _app.Services.CreateScope())
         {
             var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
             await dbContext.Database.MigrateAsync();
 
-            // Clear data from previous test runs (container is reused with --reuse)
+            // Clear data from previous test runs (container is reused)
             await dbContext.Database.ExecuteSqlRawAsync(@"
                 TRUNCATE TABLE ""Attachments"", ""ActionItems"", ""Projects"",
                              ""SomedayMaybeItems"", ""ReferenceItems"", ""InboxItems"",
@@ -143,34 +142,27 @@ public class GtdAppFixture : IAsyncDisposable
         Console.WriteLine($"[Fixture] Database migrated and cleared: {phaseSw.ElapsedMilliseconds}ms");
         phaseSw.Restart();
 
-        // For E2E tests, use developer exception page to see actual errors (don't use GlobalExceptionHandler)
+        // For E2E tests, use developer exception page
         _app.UseDeveloperExceptionPage();
 
-        // Serve static files from React build directory
-        _app.UseStaticFiles(new StaticFileOptions
-        {
-            FileProvider = new PhysicalFileProvider(reactBuildDir)
-        });
-
-        // Map API endpoints
+        // API endpoints only - frontend served by Vite dev server
         _app.MapApiEndpoints();
-
-        // SPA fallback - serve index.html for all non-API routes
-        _app.MapFallbackToFile("index.html", new StaticFileOptions
-        {
-            FileProvider = new PhysicalFileProvider(reactBuildDir)
-        });
 
         await _app.StartAsync();
 
-        Console.WriteLine($"[Fixture] App started: {phaseSw.ElapsedMilliseconds}ms");
-        phaseSw.Restart();
-
-        // Discover the actual port assigned by the OS
+        // Get API server address
         var server = _app.Services.GetRequiredService<IServer>();
         var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
-        BaseUrl = addresses?.FirstOrDefault() ?? throw new InvalidOperationException("Could not determine server address");
+        _apiBaseUrl = addresses?.FirstOrDefault() ?? throw new InvalidOperationException("Could not determine API server address");
 
+        Console.WriteLine($"[Fixture] API server started: {phaseSw.ElapsedMilliseconds}ms at {_apiBaseUrl}");
+        phaseSw.Restart();
+
+        // Start shared Vite dev server (or get existing one)
+        var viteUrl = await EnsureViteServerAsync(_apiBaseUrl);
+        Console.WriteLine($"[Fixture] Vite ready: {phaseSw.ElapsedMilliseconds}ms");
+
+        BaseUrl = viteUrl;
         Console.WriteLine($"[Fixture] Total StartAsync: {totalSw.ElapsedMilliseconds}ms, BaseUrl: {BaseUrl}");
     }
 
@@ -235,41 +227,38 @@ public class GtdAppFixture : IAsyncDisposable
     }
 
     /// <summary>
-    /// Builds the frontend for E2E testing with auth disabled.
-    /// Uses a separate output directory (dist-e2e) to avoid interfering with dev builds.
-    /// Build is shared across all test classes via static lock.
+    /// Starts or reuses the shared Vite dev server for E2E testing.
+    /// Much faster than building (~200ms vs ~18s).
+    /// Server is shared across all test classes via reference counting.
     /// </summary>
-    private static async Task<string> EnsureFrontendBuiltAsync()
+    private static async Task<string> EnsureViteServerAsync(string apiUrl)
     {
-        if (_frontendBuildDir != null)
-            return _frontendBuildDir;
-
-        await _frontendBuildLock.WaitAsync();
+        await _viteServerLock.WaitAsync();
         try
         {
-            if (_frontendBuildDir != null)
-                return _frontendBuildDir;
+            _viteRefCount++;
 
-            var frontendDir = FindFrontendDirectory();
-            var distE2eDir = Path.Combine(frontendDir, "dist-e2e");
-            var indexPath = Path.Combine(distE2eDir, "index.html");
-
-            // Reuse existing build if available (delete dist-e2e to force rebuild)
-            if (File.Exists(indexPath))
+            if (_viteProcess != null && !_viteProcess.HasExited)
             {
-                Console.WriteLine("[Fixture] Using existing frontend build (delete dist-e2e to rebuild)");
-                _frontendBuildDir = distE2eDir;
-                return _frontendBuildDir;
+                Console.WriteLine($"[Fixture] Reusing Vite dev server on port {_vitePort}");
+                return $"http://localhost:{_vitePort}";
             }
 
-            Console.WriteLine("[Fixture] Building frontend for E2E tests...");
+            var frontendDir = FindFrontendDirectory();
+
+            // Find an available port
+            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            listener.Start();
+            _vitePort = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            listener.Stop();
+
+            Console.WriteLine($"[Fixture] Starting Vite dev server on port {_vitePort}, proxying /api to {apiUrl}");
             var sw = Stopwatch.StartNew();
 
-            // Build with VITE_SKIP_AUTH=true to bypass Clerk authentication
             var psi = new ProcessStartInfo
             {
-                FileName = "npm",
-                Arguments = "run build -- --outDir dist-e2e",
+                FileName = "npx",
+                Arguments = $"vite --port {_vitePort} --strictPort",
                 WorkingDirectory = frontendDir,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
@@ -277,37 +266,62 @@ public class GtdAppFixture : IAsyncDisposable
                 CreateNoWindow = true
             };
             psi.Environment["VITE_SKIP_AUTH"] = "true";
+            psi.Environment["VITE_API_URL"] = apiUrl;
 
-            using var process = Process.Start(psi)
-                ?? throw new InvalidOperationException("Failed to start npm build process");
+            _viteProcess = Process.Start(psi)
+                ?? throw new InvalidOperationException("Failed to start Vite dev server");
 
-            var stdout = await process.StandardOutput.ReadToEndAsync();
-            var stderr = await process.StandardError.ReadToEndAsync();
+            // Wait for Vite to be ready by polling the URL
+            var viteUrl = $"http://localhost:{_vitePort}";
+            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(1) };
 
-            await process.WaitForExitAsync();
-
-            if (process.ExitCode != 0)
+            for (var i = 0; i < 30; i++) // Max 30 seconds
             {
-                throw new InvalidOperationException(
-                    $"Frontend build failed with exit code {process.ExitCode}.\n" +
-                    $"stdout: {stdout}\n" +
-                    $"stderr: {stderr}");
+                await Task.Delay(100);
+                try
+                {
+                    var response = await httpClient.GetAsync(viteUrl);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        Console.WriteLine($"[Fixture] Vite dev server ready: {sw.ElapsedMilliseconds}ms");
+                        return viteUrl;
+                    }
+                }
+                catch
+                {
+                    // Not ready yet
+                }
             }
 
-            Console.WriteLine($"[Fixture] Frontend built: {sw.ElapsedMilliseconds}ms");
-
-            if (!File.Exists(Path.Combine(distE2eDir, "index.html")))
-            {
-                throw new InvalidOperationException(
-                    $"Frontend build completed but index.html not found in {distE2eDir}");
-            }
-
-            _frontendBuildDir = distE2eDir;
-            return _frontendBuildDir;
+            throw new InvalidOperationException("Vite dev server failed to start within 30 seconds");
         }
         finally
         {
-            _frontendBuildLock.Release();
+            _viteServerLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Decrements Vite server reference count and stops it when no longer needed.
+    /// </summary>
+    private static async Task ReleaseViteServerAsync()
+    {
+        await _viteServerLock.WaitAsync();
+        try
+        {
+            _viteRefCount--;
+            if (_viteRefCount <= 0 && _viteProcess != null && !_viteProcess.HasExited)
+            {
+                Console.WriteLine("[Fixture] Stopping Vite dev server");
+                _viteProcess.Kill(entireProcessTree: true);
+                await _viteProcess.WaitForExitAsync();
+                _viteProcess.Dispose();
+                _viteProcess = null;
+            }
+        }
+        finally
+        {
+            _viteServerLock.Release();
         }
     }
 }
