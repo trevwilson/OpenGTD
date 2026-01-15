@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Microsoft.Playwright;
 using OpenGTD.E2E.Pages;
 
 namespace OpenGTD.E2E;

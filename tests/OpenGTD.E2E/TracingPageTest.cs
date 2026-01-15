@@ -1,4 +1,3 @@
-using Microsoft.Playwright;
 using Microsoft.Playwright.MSTest;
 
 namespace OpenGTD.E2E;

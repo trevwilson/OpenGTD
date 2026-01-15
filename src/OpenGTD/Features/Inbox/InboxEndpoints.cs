@@ -1,4 +1,3 @@
-using OpenGTD.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace OpenGTD.Features.Inbox;

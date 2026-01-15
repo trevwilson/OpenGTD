@@ -1,5 +1,4 @@
 using OpenGTD.E2E.Pages;
-using Microsoft.Playwright;
 
 namespace OpenGTD.E2E;
 

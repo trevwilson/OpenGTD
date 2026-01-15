@@ -1,4 +1,3 @@
-using OpenGTD.Features.Auth;
 using OpenGTD.Infrastructure;
 using OpenGTD.Shared.Persistence;
 using OpenGTD.Web;

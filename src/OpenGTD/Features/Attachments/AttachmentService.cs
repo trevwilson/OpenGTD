@@ -28,7 +28,7 @@ public class AttachmentService : IAttachmentService
     {
         _logger.LogInformation("Creating attachment: {FileName}", dto.FileName);
 
-        
+
 
         var attachment = new Attachment
         {
@@ -55,7 +55,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByInboxItemIdAsync(Guid inboxItemId)
     {
-        
+
         return await _context.Attachments
             .Where(a => a.InboxItemId == inboxItemId)
             .OrderBy(a => a.CreatedAt)
@@ -65,7 +65,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByActionItemIdAsync(Guid actionItemId)
     {
-        
+
         return await _context.Attachments
             .Where(a => a.ActionItemId == actionItemId)
             .OrderBy(a => a.CreatedAt)
@@ -75,7 +75,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByProjectIdAsync(Guid projectId)
     {
-        
+
         return await _context.Attachments
             .Where(a => a.ProjectId == projectId)
             .OrderBy(a => a.CreatedAt)
@@ -85,7 +85,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetByReferenceItemIdAsync(Guid referenceItemId)
     {
-        
+
         return await _context.Attachments
             .Where(a => a.ReferenceItemId == referenceItemId)
             .OrderBy(a => a.CreatedAt)
@@ -95,7 +95,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<List<AttachmentDto>> GetBySomedayMaybeItemIdAsync(Guid somedayMaybeItemId)
     {
-        
+
         return await _context.Attachments
             .Where(a => a.SomedayMaybeItemId == somedayMaybeItemId)
             .OrderBy(a => a.CreatedAt)
@@ -105,7 +105,7 @@ public class AttachmentService : IAttachmentService
 
     public async Task<AttachmentDto?> GetByIdAsync(Guid id)
     {
-        
+
         var attachment = await _context.Attachments.FindAsync(id);
         return attachment is null ? null : MapToDto(attachment);
     }
@@ -114,7 +114,7 @@ public class AttachmentService : IAttachmentService
     {
         _logger.LogInformation("Deleting attachment with ID: {AttachmentId}", id);
 
-        
+
         var attachment = await _context.Attachments.FindAsync(id);
 
         if (attachment == null)

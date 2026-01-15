@@ -8,7 +8,7 @@ namespace OpenGTD.IntegrationTests;
 
 public class FakeAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
-    public FakeAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, 
+    public FakeAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options,
         ILoggerFactory logger, UrlEncoder encoder)
         : base(options, logger, encoder)
     {

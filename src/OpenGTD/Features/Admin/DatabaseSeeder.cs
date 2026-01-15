@@ -35,7 +35,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Clearing all data from database...");
 
-        
+
 
         // Delete in order to respect foreign key constraints
         _context.ReferenceTags.RemoveRange(_context.ReferenceTags);
@@ -60,7 +60,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with minimal test data...");
 
-        
+
 
         MinimalSeedData.Seed(_context);
         await _context.SaveChangesAsync();
@@ -75,7 +75,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with comprehensive test data...");
 
-        
+
 
         ComprehensiveSeedData.Seed(_context);
         await _context.SaveChangesAsync();
@@ -90,7 +90,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with UI testing data...");
 
-        
+
 
         UITestingSeedData.Seed(_context);
         await _context.SaveChangesAsync();
@@ -105,7 +105,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Seeding database with load testing data...");
 
-        
+
 
         LoadTestingSeedData.Seed(_context);
         await _context.SaveChangesAsync();
@@ -151,7 +151,7 @@ public class DatabaseSeeder
     /// </summary>
     public async Task<DatabaseStats> GetStatsAsync()
     {
-        
+
 
         return new DatabaseStats
         {
@@ -177,7 +177,7 @@ public class DatabaseSeeder
     {
         _logger.LogInformation("Exporting database state to JSON...");
 
-        
+
 
         var exportData = new DatabaseExport
         {
@@ -226,7 +226,7 @@ public class DatabaseSeeder
         // Clear existing data
         await ClearAllDataAsync();
 
-        
+
 
         // Import in order to respect foreign key constraints
         // 1. Tags (no dependencies)

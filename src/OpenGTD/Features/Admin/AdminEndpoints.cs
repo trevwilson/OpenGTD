@@ -1,5 +1,3 @@
-using OpenGTD.Web;
-
 namespace OpenGTD.Features.Admin;
 
 /// <summary>

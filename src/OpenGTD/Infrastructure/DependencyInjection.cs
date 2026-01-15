@@ -10,7 +10,6 @@ using OpenGTD.Features.Projects;
 using OpenGTD.Features.Reference;
 using OpenGTD.Features.SomedayMaybe;
 using OpenGTD.Features.WeeklyReview;
-using OpenGTD.Shared;
 using OpenGTD.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;

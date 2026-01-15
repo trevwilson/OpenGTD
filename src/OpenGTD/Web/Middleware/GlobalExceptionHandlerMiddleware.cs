@@ -16,7 +16,7 @@ public class GlobalExceptionHandlerMiddleware
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };  
+    };
 
     public GlobalExceptionHandlerMiddleware(
         RequestDelegate next,
