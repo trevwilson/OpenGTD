@@ -1,8 +1,4 @@
 using System.Diagnostics;
-using OpenGTD.Infrastructure;
-using OpenGTD.Shared.Persistence;
-using OpenGTD.Web;
-using OpenGTD.Web.Middleware;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -10,9 +6,11 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using OpenGTD.Infrastructure;
+using OpenGTD.Shared.Persistence;
+using OpenGTD.Web;
 using Testcontainers.PostgreSql;
 
 namespace OpenGTD.E2E;
@@ -30,10 +28,8 @@ public class GtdAppFixture : IAsyncDisposable
     private static string? _connectionString;
     private static Process? _viteProcess;
     private static int _vitePort;
-    private static int _viteRefCount;
 
     private WebApplication? _app;
-    private string? _apiBaseUrl;
 
     /// <summary>
     /// The base URL where the test server is running (e.g., "http://localhost:5123").
@@ -153,13 +149,13 @@ public class GtdAppFixture : IAsyncDisposable
         // Get API server address
         var server = _app.Services.GetRequiredService<IServer>();
         var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
-        _apiBaseUrl = addresses?.FirstOrDefault() ?? throw new InvalidOperationException("Could not determine API server address");
+        var apiBaseUrl = addresses?.FirstOrDefault() ?? throw new InvalidOperationException("Could not determine API server address");
 
-        Console.WriteLine($"[Fixture] API server started: {phaseSw.ElapsedMilliseconds}ms at {_apiBaseUrl}");
+        Console.WriteLine($"[Fixture] API server started: {phaseSw.ElapsedMilliseconds}ms at {apiBaseUrl}");
         phaseSw.Restart();
 
         // Start shared Vite dev server (or get existing one)
-        var viteUrl = await EnsureViteServerAsync(_apiBaseUrl);
+        var viteUrl = await EnsureViteServerAsync(apiBaseUrl);
         Console.WriteLine($"[Fixture] Vite ready: {phaseSw.ElapsedMilliseconds}ms");
 
         BaseUrl = viteUrl;
@@ -229,15 +225,13 @@ public class GtdAppFixture : IAsyncDisposable
     /// <summary>
     /// Starts or reuses the shared Vite dev server for E2E testing.
     /// Much faster than building (~200ms vs ~18s).
-    /// Server is shared across all test classes via reference counting.
+    /// Server is shared across all test classes.
     /// </summary>
     private static async Task<string> EnsureViteServerAsync(string apiUrl)
     {
         await _viteServerLock.WaitAsync();
         try
         {
-            _viteRefCount++;
-
             if (_viteProcess != null && !_viteProcess.HasExited)
             {
                 Console.WriteLine($"[Fixture] Reusing Vite dev server on port {_vitePort}");
@@ -301,27 +295,4 @@ public class GtdAppFixture : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// Decrements Vite server reference count and stops it when no longer needed.
-    /// </summary>
-    private static async Task ReleaseViteServerAsync()
-    {
-        await _viteServerLock.WaitAsync();
-        try
-        {
-            _viteRefCount--;
-            if (_viteRefCount <= 0 && _viteProcess != null && !_viteProcess.HasExited)
-            {
-                Console.WriteLine("[Fixture] Stopping Vite dev server");
-                _viteProcess.Kill(entireProcessTree: true);
-                await _viteProcess.WaitForExitAsync();
-                _viteProcess.Dispose();
-                _viteProcess = null;
-            }
-        }
-        finally
-        {
-            _viteServerLock.Release();
-        }
-    }
 }

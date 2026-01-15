@@ -16,87 +16,43 @@ import { WeeklyReviewPage } from './features/weekly-review/WeeklyReviewPage'
 import { AdminPage } from './features/admin/AdminPage'
 import { QuickCapturePage } from './features/quick-capture/QuickCapturePage'
 
-// Use HashRouter for Electron compatibility (file:// protocol doesn't work with BrowserRouter)
+// HashRouter for Electron compatibility (file:// protocol doesn't work with BrowserRouter)
 // Structure:
 //   /sign-in - public sign-in page
 //   ProtectedLayout - requires auth, redirects to /sign-in if not, provides PowerSyncProvider
-//       ├── /quick-capture
-//       └── / (Layout with sidebar)
-//           └── all app routes
+//       ├── /quick-capture - standalone capture window
+//       └── / (Layout with sidebar) - all app routes
 export const router = createHashRouter([
+  // Public routes
   {
+    path: '/sign-in',
+    element: <SignInPage />,
+  },
+  // Protected routes
+  {
+    element: <ProtectedLayout />,
     children: [
-      // Public routes
       {
-        path: '/sign-in',
-        element: <SignInPage />,
+        path: '/quick-capture',
+        element: <QuickCapturePage />,
       },
-      // Protected routes
       {
-        element: <ProtectedLayout />,
+        path: '/',
+        element: <Layout />,
         children: [
-          {
-            path: '/quick-capture',
-            element: <QuickCapturePage />,
-          },
-          {
-            path: '/',
-            element: <Layout />,
-            children: [
-              {
-                index: true,
-                element: <HomePage />,
-              },
-              {
-                path: 'inbox',
-                element: <InboxPage />,
-              },
-              {
-                path: 'process',
-                element: <ProcessPage />,
-              },
-              {
-                path: 'process/:id',
-                element: <ProcessPage />,
-              },
-              {
-                path: 'next-actions',
-                element: <NextActionsPage />,
-              },
-              {
-                path: 'tasks',
-                element: <TasksPage />,
-              },
-              {
-                path: 'projects',
-                element: <ProjectsPage />,
-              },
-              {
-                path: 'projects/:id',
-                element: <ProjectDetailPage />,
-              },
-              {
-                path: 'contexts',
-                element: <ContextsPage />,
-              },
-              {
-                path: 'someday-maybe',
-                element: <SomedayMaybePage />,
-              },
-              {
-                path: 'reference',
-                element: <ReferencePage />,
-              },
-              {
-                path: 'weekly-review',
-                element: <WeeklyReviewPage />,
-              },
-              {
-                path: 'admin',
-                element: <AdminPage />,
-              },
-            ],
-          },
+          { index: true, element: <HomePage /> },
+          { path: 'inbox', element: <InboxPage /> },
+          { path: 'process', element: <ProcessPage /> },
+          { path: 'process/:id', element: <ProcessPage /> },
+          { path: 'next-actions', element: <NextActionsPage /> },
+          { path: 'tasks', element: <TasksPage /> },
+          { path: 'projects', element: <ProjectsPage /> },
+          { path: 'projects/:id', element: <ProjectDetailPage /> },
+          { path: 'contexts', element: <ContextsPage /> },
+          { path: 'someday-maybe', element: <SomedayMaybePage /> },
+          { path: 'reference', element: <ReferencePage /> },
+          { path: 'weekly-review', element: <WeeklyReviewPage /> },
+          { path: 'admin', element: <AdminPage /> },
         ],
       },
     ],

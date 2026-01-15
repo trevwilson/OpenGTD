@@ -5,6 +5,16 @@ import { getAndClearRedirectDestination } from './ProtectedLayout'
 
 type Mode = 'sign-in' | 'sign-up'
 
+/** Extract error message from Clerk error response */
+function getClerkErrorMessage(err: unknown, defaultMessage: string): string {
+  const clerkError = err as { errors?: Array<{ message?: string; code?: string }> }
+  const firstError = clerkError.errors?.[0]
+  if (firstError?.code === 'form_identifier_not_found') {
+    return 'No account found with this email. Please sign up.'
+  }
+  return firstError?.message || defaultMessage
+}
+
 /**
  * Custom auth page using Clerk's headless hooks.
  * Supports both sign-in and sign-up with email/password.
@@ -70,15 +80,7 @@ export function SignInPage() {
       }
     } catch (err: unknown) {
       console.error('Sign-in error:', err)
-      const clerkError = err as { errors?: Array<{ message?: string; code?: string }> }
-      const message = clerkError.errors?.[0]?.message || 'Sign-in failed. Please try again.'
-
-      // If account doesn't exist, suggest sign-up
-      if (clerkError.errors?.[0]?.code === 'form_identifier_not_found') {
-        setError('No account found with this email. Please sign up.')
-      } else {
-        setError(message)
-      }
+      setError(getClerkErrorMessage(err, 'Sign-in failed. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -113,9 +115,7 @@ export function SignInPage() {
       }
     } catch (err: unknown) {
       console.error('Sign-up error:', err)
-      const clerkError = err as { errors?: Array<{ message?: string }> }
-      const message = clerkError.errors?.[0]?.message || 'Sign-up failed. Please try again.'
-      setError(message)
+      setError(getClerkErrorMessage(err, 'Sign-up failed. Please try again.'))
     } finally {
       setLoading(false)
     }
