@@ -10,14 +10,14 @@ import {
   IrButton,
   IrDatePicker,
 } from '@/components/ir'
-import type { IrRichSelectOption, IrRichSelectHandle } from '@/components/ir/IrRichSelect'
 import type { IrDatePickerHandle } from '@/components/ir/IrDatePicker'
-import { useAction, useCreateAction, useUpdateAction } from './useActions'
+import type { IrRichSelectOption, IrRichSelectHandle } from '@/components/ir/IrRichSelect'
+import { AttachmentList, useActionAttachments } from '@/features/attachments'
 import { useContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
-import { AttachmentList, useActionAttachments } from '@/features/attachments'
 import { Priority, EnergyLevel, ActionItemStatus } from '@/types'
 import type { ActionItem, CreateActionItem, UpdateActionItem } from '@/types'
+import { useAction, useCreateAction, useUpdateAction } from './useActions'
 
 const TIME_OPTIONS: IrRichSelectOption<number>[] = [
   { value: 5, label: '5 min' },

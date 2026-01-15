@@ -9,8 +9,8 @@
  * To regenerate: npm run openapi:sync
  */
 
-import { column, Schema, Table } from '@powersync/web';
 import { AttachmentTable } from '@powersync/attachments';
+import { column, Schema, Table } from '@powersync/web';
 
 const ActionItems = new Table({
   createdAt: column.text,

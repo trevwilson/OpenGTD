@@ -10,8 +10,8 @@ import {
   IrLoading,
   IrAlert,
 } from '@/components/ir'
-import { useInboxItems } from '@/features/inbox'
 import { useActions } from '@/features/actions'
+import { useInboxItems } from '@/features/inbox'
 import { useProjects } from '@/features/projects'
 import { useSomedayMaybeItems } from '@/features/someday-maybe'
 import { ActionItemStatus, ProjectStatus } from '@/types'

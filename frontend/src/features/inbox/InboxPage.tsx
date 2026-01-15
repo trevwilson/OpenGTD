@@ -13,9 +13,9 @@ import {
   IrLoading,
 } from '@/components/ir'
 import { QuickCaptureInput } from '@/components/shared/QuickCaptureInput'
-import { useInboxItems, useDeleteInboxItem } from './useInbox'
 import type { InboxItem } from '@/types'
 import { InboxItemType } from '@/types'
+import { useInboxItems, useDeleteInboxItem } from './useInbox'
 
 function getTypeLabel(type: InboxItemType): string {
   switch (type) {

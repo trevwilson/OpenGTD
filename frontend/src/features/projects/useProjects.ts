@@ -1,6 +1,6 @@
+import { useState } from 'react'
 import { useQuery, usePowerSync } from '@powersync/react'
 import { defaultRowComparator } from '@/lib/powersync'
-import { useState } from 'react'
 import type { Project, CreateProject, UpdateProject, ActionItem } from '@/types'
 import { ProjectStatus, ActionItemStatus } from '@/types'
 import { calculateProjectStatusFlags } from './projectUtils'

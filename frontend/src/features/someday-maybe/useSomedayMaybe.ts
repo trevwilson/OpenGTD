@@ -1,7 +1,7 @@
-import { usePowerSync, useQuery } from '@powersync/react'
 import { useState } from 'react'
-import type { SomedayMaybeItem, CreateSomedayMaybeItem, UpdateSomedayMaybeItem, CreateActionItem } from '@/types'
+import { usePowerSync, useQuery } from '@powersync/react'
 import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
+import type { SomedayMaybeItem, CreateSomedayMaybeItem, UpdateSomedayMaybeItem, CreateActionItem } from '@/types'
 
 interface SomedayMaybeRow {
   id: string

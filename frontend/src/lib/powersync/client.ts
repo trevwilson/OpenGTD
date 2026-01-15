@@ -1,7 +1,7 @@
 import { PowerSyncDatabase, WASQLiteOpenFactory, WASQLiteVFS } from '@powersync/web'
-import { AppSchema } from './schema'
-import { BackendConnector } from './connector'
 import { AttachmentQueue, AttachmentStorageAdapter } from './attachments'
+import { BackendConnector } from './connector'
+import { AppSchema } from './schema'
 
 let powerSyncInstance: PowerSyncDatabase | null = null
 let attachmentQueueInstance: AttachmentQueue | null = null

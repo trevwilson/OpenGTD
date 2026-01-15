@@ -20,8 +20,8 @@ import {
   IrTabs,
   IrTab,
 } from '@/components/ir'
-import { useContexts, useCreateContext, useUpdateContext, useDeleteContext } from './useContexts'
 import type { Context, CreateContext, UpdateContext } from '@/types'
+import { useContexts, useCreateContext, useUpdateContext, useDeleteContext } from './useContexts'
 
 export function ContextsPage() {
   const { contexts, isLoading } = useContexts()

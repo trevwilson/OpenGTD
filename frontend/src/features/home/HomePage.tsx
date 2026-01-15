@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router'
-import { useInboxItems } from '@/features/inbox'
-import { useNextActions } from '@/features/actions'
-import { useActiveProjects } from '@/features/projects'
 import { IrPageWrapper, IrHeader } from '@/components/ir'
 import { QuickCaptureInput } from '@/components/shared/QuickCaptureInput'
+import { useNextActions } from '@/features/actions'
+import { useInboxItems } from '@/features/inbox'
+import { useActiveProjects } from '@/features/projects'
 
 export function HomePage() {
   const navigate = useNavigate()

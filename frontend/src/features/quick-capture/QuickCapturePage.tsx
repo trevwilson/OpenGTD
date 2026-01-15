@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { IrAutocomplete, type AutocompleteConfig, type AutocompleteOption, type IrAutocompleteRef } from '@/components/ir/IrAutocomplete'
+import { useActiveContexts } from '@/features/contexts'
 import {
   useCreateInboxItem,
   parseInboxText,
@@ -6,9 +8,7 @@ import {
   getPriorityName,
   getDestinationName,
 } from '@/features/inbox'
-import { useActiveContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
-import { IrAutocomplete, type AutocompleteConfig, type AutocompleteOption, type IrAutocompleteRef } from '@/components/ir/IrAutocomplete'
 
 /**
  * Standalone quick capture popup for Electron global shortcut.

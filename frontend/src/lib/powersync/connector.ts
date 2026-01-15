@@ -1,8 +1,7 @@
 import {
   type AbstractPowerSyncDatabase,
-  UpdateType,
+  UpdateType, type CrudEntry, type PowerSyncBackendConnector 
 } from '@powersync/web'
-import type { CrudEntry, PowerSyncBackendConnector } from '@powersync/web'
 import * as jose from 'jose'
 
 // Clerk types for window.Clerk

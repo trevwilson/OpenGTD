@@ -1,5 +1,5 @@
-import { useAuth } from '@clerk/clerk-react'
 import { Navigate, Outlet, useLocation } from 'react-router'
+import { useAuth } from '@clerk/clerk-react'
 import { PowerSyncProvider } from '@/lib/powersync'
 import { storeRedirectDestination } from './authUtils'
 

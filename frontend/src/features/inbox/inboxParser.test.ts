@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { parseInboxText, formatTime, getPriorityName, getDestinationName, getEnergyLevelName } from './inboxParser'
 import { Priority, ProcessingDestination, EnergyLevel } from '@/types'
+import { parseInboxText, formatTime, getPriorityName, getDestinationName, getEnergyLevelName } from './inboxParser'
 
 describe('parseInboxText', () => {
   describe('basic parsing', () => {

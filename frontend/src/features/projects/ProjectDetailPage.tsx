@@ -15,13 +15,13 @@ import {
   IrFilterGroup,
   IrSelect,
 } from '@/components/ir'
+import { useCompleteAction, useToggleNextAction } from '@/features/actions'
 import { ActionCard } from '@/features/actions/ActionCard'
 import { EditActionModal } from '@/features/actions/EditActionModal'
-import { useProject, useUpdateProject } from './useProjects'
-import { useCompleteAction, useToggleNextAction } from '@/features/actions'
 import { AttachmentList, useProjectAttachments } from '@/features/attachments'
 import { ProjectStatus, ActionItemStatus, Priority } from '@/types'
 import type { ActionItem } from '@/types'
+import { useProject, useUpdateProject } from './useProjects'
 
 function getPriorityVariant(priority: Priority): 'urgent' | 'high' | 'normal' | 'low' | 'priority' {
   switch (priority) {

@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router'
+import { useState } from 'react'
 import {
   InboxFill,
   Check2Square,
@@ -6,7 +6,7 @@ import {
   FolderFill,
   PlusLg,
 } from 'react-bootstrap-icons'
-import { useState } from 'react'
+import { NavLink } from 'react-router'
 import { useCreateInboxItem } from '@/features/inbox'
 
 const mobileNavItems = [

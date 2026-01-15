@@ -13,12 +13,12 @@ import {
   IrEmpty,
   IrLoading,
 } from '@/components/ir'
-import { ActionCard } from './ActionCard'
-import { EditActionModal } from './EditActionModal'
-import { useActions, useCompleteAction } from './useActions'
 import { useContexts } from '@/features/contexts'
 import { ActionItemStatus, Priority, EnergyLevel } from '@/types'
 import type { ActionFilter } from '@/types'
+import { ActionCard } from './ActionCard'
+import { EditActionModal } from './EditActionModal'
+import { useActions, useCompleteAction } from './useActions'
 
 export function TasksPage() {
   const { contexts } = useContexts()

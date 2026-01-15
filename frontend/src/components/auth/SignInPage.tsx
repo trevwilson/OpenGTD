@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
-import { useSignIn, useSignUp, useAuth } from '@clerk/clerk-react'
 import { Navigate, useNavigate } from 'react-router'
+import { useSignIn, useSignUp, useAuth } from '@clerk/clerk-react'
 import { getAndClearRedirectDestination } from './authUtils'
 
 type Mode = 'sign-in' | 'sign-up'

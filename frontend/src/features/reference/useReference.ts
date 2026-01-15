@@ -1,7 +1,7 @@
-import { usePowerSync, useQuery } from '@powersync/react'
 import { useState } from 'react'
-import type { ReferenceItem, CreateReferenceItem, UpdateReferenceItem, Tag } from '@/types'
+import { usePowerSync, useQuery } from '@powersync/react'
 import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
+import type { ReferenceItem, CreateReferenceItem, UpdateReferenceItem, Tag } from '@/types'
 
 interface ReferenceItemRow {
   id: string

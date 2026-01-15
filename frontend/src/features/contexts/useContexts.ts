@@ -1,7 +1,7 @@
-import { usePowerSync, useQuery } from '@powersync/react'
 import { useState } from 'react'
-import type { Context, CreateContext, UpdateContext } from '@/types'
+import { usePowerSync, useQuery } from '@powersync/react'
 import { defaultRowComparator } from '@/lib/powersync'
+import type { Context, CreateContext, UpdateContext } from '@/types'
 
 interface ContextRow {
   id: string

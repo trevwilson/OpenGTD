@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Attachment } from '@/types'
-import { useUploadAttachment, useDeleteAttachment } from './useAttachments'
 import { formatFileSize } from './attachmentUtils'
+import { useUploadAttachment, useDeleteAttachment } from './useAttachments'
 
 interface AttachmentListProps {
   attachments: Attachment[]

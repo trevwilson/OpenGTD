@@ -20,9 +20,9 @@ import {
   IrEmpty,
   IrLoading,
 } from '@/components/ir'
-import { useProjects, useCreateProject, useCompleteProject } from './useProjects'
 import { ProjectStatus, Priority } from '@/types'
 import type { Project, CreateProject } from '@/types'
+import { useProjects, useCreateProject, useCompleteProject } from './useProjects'
 
 function getStatusVariant(status: ProjectStatus): 'success' | 'warning' | 'neutral' | 'info' {
   switch (status) {

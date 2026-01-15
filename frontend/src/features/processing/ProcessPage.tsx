@@ -17,16 +17,15 @@ import {
   IrInlineText,
 } from '@/components/ir'
 import type { IrRichSelectOption, IrRichSelectHandle, IrDatePickerHandle, IrInlineTextHandle } from '@/components/ir'
-import { useInboxItems, useDeleteInboxItem } from '@/features/inbox'
 import { useCreateAction } from '@/features/actions'
-import { useCreateProject, useActiveProjects } from '@/features/projects'
-import { useContexts } from '@/features/contexts'
 import { AttachmentList, useInboxAttachments } from '@/features/attachments'
+import { useContexts } from '@/features/contexts'
+import { useInboxItems, useDeleteInboxItem, useInboxParser  } from '@/features/inbox'
+import { useCreateProject, useActiveProjects } from '@/features/projects'
 import { useCreateReferenceItem } from '@/features/reference'
 import { useCreateSomedayMaybeItem } from '@/features/someday-maybe'
 import { ProcessingDestination, Priority, EnergyLevel, InboxItemType } from '@/types'
 import type { CreateActionItem, CreateProject, CreateReferenceItem, CreateSomedayMaybeItem } from '@/types'
-import { useInboxParser } from '@/features/inbox'
 
 const TIME_OPTIONS: IrRichSelectOption<number>[] = [
   { value: 5, label: '5 min' },

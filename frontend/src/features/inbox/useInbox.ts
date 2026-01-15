@@ -1,8 +1,8 @@
-import { usePowerSync, useQuery } from '@powersync/react'
 import { useState } from 'react'
+import { usePowerSync, useQuery } from '@powersync/react'
+import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
 import type { InboxItem, CreateInboxItem } from '@/types'
 import { InboxItemType } from '@/types'
-import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
 
 interface InboxItemRow {
   id: string

@@ -1,9 +1,9 @@
-import { usePowerSync, useQuery } from '@powersync/react'
 import { useState, useEffect } from 'react'
-import type { Attachment } from '@/types'
-import { getAttachmentQueue } from '@/lib/powersync/client'
+import { usePowerSync, useQuery } from '@powersync/react'
 import { defaultRowComparator } from '@/lib/powersync'
 import type { AttachmentQueue } from '@/lib/powersync/attachments'
+import { getAttachmentQueue } from '@/lib/powersync/client'
+import type { Attachment } from '@/types'
 
 interface AttachmentRow {
   id: string

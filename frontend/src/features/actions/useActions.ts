@@ -1,6 +1,6 @@
+import { useState } from 'react'
 import { useQuery, usePowerSync } from '@powersync/react'
 import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
-import { useState } from 'react'
 import type {
   ActionItem,
   CreateActionItem,

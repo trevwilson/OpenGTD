@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { Outlet, NavLink, Link } from 'react-router'
 import {
   HouseDoorFill,
   InboxFill,
@@ -13,6 +12,7 @@ import {
   CalendarCheck,
   Database,
 } from 'react-bootstrap-icons'
+import { Outlet, NavLink, Link } from 'react-router'
 import { clsx } from 'clsx'
 import { useInboxItems } from '@/features/inbox'
 import { setBadgeCount, isElectron } from '@/lib/electron'

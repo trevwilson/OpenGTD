@@ -17,9 +17,9 @@ import {
   IrEmpty,
   IrLoading,
 } from '@/components/ir'
-import { useReferenceItems, useTags, useCreateReferenceItem, useUpdateReferenceItem, useDeleteReferenceItem } from './useReference'
 import { AttachmentList, useReferenceAttachments } from '@/features/attachments'
 import type { ReferenceItem, CreateReferenceItem, UpdateReferenceItem } from '@/types'
+import { useReferenceItems, useTags, useCreateReferenceItem, useUpdateReferenceItem, useDeleteReferenceItem } from './useReference'
 
 export function ReferencePage() {
   const [searchText, setSearchText] = useState('')

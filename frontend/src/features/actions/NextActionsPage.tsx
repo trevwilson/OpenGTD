@@ -12,11 +12,11 @@ import {
   IrEmpty,
   IrLoading,
 } from '@/components/ir'
+import { useContexts } from '@/features/contexts'
+import { EnergyLevel, Priority } from '@/types'
 import { ActionCard } from './ActionCard'
 import { EditActionModal } from './EditActionModal'
 import { useNextActions, useCompleteAction } from './useActions'
-import { useContexts } from '@/features/contexts'
-import { EnergyLevel, Priority } from '@/types'
 
 export function NextActionsPage() {
   const { actions, isLoading } = useNextActions()
