@@ -79,7 +79,9 @@ if (!string.IsNullOrEmpty(clerkSecretKey))
 }
 else if (builder.Environment.IsDevelopment())
 {
-    // In development without Clerk, allow anonymous access to auth endpoints
+    // In development without Clerk, register auth services (required by middleware)
+    // but allow anonymous access via policy
+    builder.Services.AddAuthentication();
     authBuilder.AddPolicy("ClerkAuth", policy =>
         policy.RequireAssertion(_ => true));
 }
