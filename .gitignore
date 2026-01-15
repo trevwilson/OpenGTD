@@ -112,3 +112,6 @@ docs/private/
 
 # Doppler local state
 .doppler/
+
+# Deployment log
+.deploy-log
