@@ -1,5 +1,5 @@
 import {
-  AbstractPowerSyncDatabase,
+  type AbstractPowerSyncDatabase,
   UpdateType,
 } from '@powersync/web'
 import type { CrudEntry, PowerSyncBackendConnector } from '@powersync/web'

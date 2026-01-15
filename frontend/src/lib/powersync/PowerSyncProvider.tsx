@@ -1,5 +1,5 @@
 import { PowerSyncContext } from '@powersync/react'
-import { PowerSyncDatabase } from '@powersync/web'
+import { type PowerSyncDatabase } from '@powersync/web'
 import { type ReactNode, useEffect, useState } from 'react'
 import { getPowerSync } from './client'
 

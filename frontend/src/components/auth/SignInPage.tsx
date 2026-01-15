@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { useSignIn, useSignUp, useAuth } from '@clerk/clerk-react'
 import { Navigate, useNavigate } from 'react-router'
-import { getAndClearRedirectDestination } from './ProtectedLayout'
+import { getAndClearRedirectDestination } from './authUtils'
 
 type Mode = 'sign-in' | 'sign-up'
 
@@ -102,7 +102,7 @@ export function SignInPage() {
         navigate(redirectDestination, { replace: true })
       } else if (result.status === 'missing_requirements') {
         // Note: email verification is not supported in this flow; ensure it is disabled in Clerk.
-        if (result.unverifiedFields?.includes('email_address')) {
+        if (result.unverifiedFields.includes('email_address')) {
           await signUp.prepareEmailAddressVerification({ strategy: 'email_code' })
           setError('Please check your email for a verification code. (Email verification not yet implemented in this form)')
         } else {

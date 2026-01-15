@@ -136,7 +136,7 @@ export class AttachmentStorageAdapter implements StorageAdapter {
    */
   async readFile(
     fileUri: string,
-    _options?: { encoding?: EncodingType; mediaType?: string } // eslint-disable-line @typescript-eslint/no-unused-vars
+    _options?: { encoding?: EncodingType; mediaType?: string }
   ): Promise<ArrayBuffer> {
     const db = await this.getDb()
 
@@ -159,7 +159,7 @@ export class AttachmentStorageAdapter implements StorageAdapter {
   /**
    * Delete file from local IndexedDB storage.
    */
-  async deleteFile(uri: string, _options?: { filename?: string }): Promise<void> { // eslint-disable-line @typescript-eslint/no-unused-vars
+  async deleteFile(uri: string, _options?: { filename?: string }): Promise<void> {
     const db = await this.getDb()
 
     return new Promise((resolve, reject) => {
@@ -191,7 +191,7 @@ export class AttachmentStorageAdapter implements StorageAdapter {
   /**
    * Make directory - no-op for IndexedDB (flat storage).
    */
-  async makeDir(_uri: string): Promise<void> { // eslint-disable-line @typescript-eslint/no-unused-vars
+  async makeDir(_uri: string): Promise<void> {
     // IndexedDB is flat, no directories needed
   }
 

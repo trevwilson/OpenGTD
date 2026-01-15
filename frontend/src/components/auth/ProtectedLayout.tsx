@@ -1,9 +1,9 @@
 import { useAuth } from '@clerk/clerk-react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { PowerSyncProvider } from '@/lib/powersync'
+import { storeRedirectDestination } from './authUtils'
 
 const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
-const REDIRECT_KEY = 'auth_redirect_to'
 
 /**
  * Layout wrapper that requires authentication.
@@ -41,10 +41,7 @@ function ClerkProtectedLayout() {
 
   // Not signed in, store destination and redirect to sign-in
   if (!isSignedIn) {
-    const destination = location.pathname + location.search
-    if (destination !== '/') {
-      sessionStorage.setItem(REDIRECT_KEY, destination)
-    }
+    storeRedirectDestination(location.pathname + location.search)
     return <Navigate to="/sign-in" replace />
   }
 
@@ -53,11 +50,4 @@ function ClerkProtectedLayout() {
       <Outlet />
     </PowerSyncProvider>
   )
-}
-
-/** Get and clear the stored redirect destination */
-export function getAndClearRedirectDestination(): string {
-  const destination = sessionStorage.getItem(REDIRECT_KEY) || '/'
-  sessionStorage.removeItem(REDIRECT_KEY)
-  return destination
 }

@@ -192,8 +192,8 @@ export function useSyncStatus(): SyncStatusInfo {
       }
     }
 
-    checkPending()
-    const interval = setInterval(checkPending, 2000)
+    void checkPending()
+    const interval = setInterval(() => void checkPending(), 2000)
 
     return () => {
       mounted = false
