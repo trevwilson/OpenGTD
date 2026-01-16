@@ -2,14 +2,12 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import wasm from 'vite-plugin-wasm'
-import topLevelAwait from 'vite-plugin-top-level-await'
 import path from 'path'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     wasm(),
-    topLevelAwait(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -80,7 +78,7 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
-    plugins: () => [wasm(), topLevelAwait()],
+    plugins: () => [wasm()],
   },
   optimizeDeps: {
     // PowerSync requires these to not be pre-bundled due to workers and WASM
@@ -88,6 +86,8 @@ export default defineConfig({
     exclude: ['@journeyapps/wa-sqlite', '@powersync/web'],
   },
   build: {
+    // es2022 includes native top-level-await - no polyfill needed
+    target: 'es2022',
     rollupOptions: {
       output: {
         manualChunks: {

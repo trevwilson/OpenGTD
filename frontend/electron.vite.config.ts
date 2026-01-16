@@ -1,13 +1,12 @@
 import { resolve } from 'path'
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import wasm from 'vite-plugin-wasm'
-import topLevelAwait from 'vite-plugin-top-level-await'
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()],
     build: {
+      externalizeDeps: true,
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'electron/main.ts'),
@@ -16,8 +15,8 @@ export default defineConfig({
     },
   },
   preload: {
-    plugins: [externalizeDepsPlugin()],
     build: {
+      externalizeDeps: true,
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'electron/preload.ts'),
@@ -32,8 +31,10 @@ export default defineConfig({
         '@': resolve('src'),
       },
     },
-    plugins: [wasm(), topLevelAwait(), react()],
+    plugins: [wasm(), react()],
     build: {
+      // es2022 includes native top-level-await
+      target: 'es2022',
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'index.html'),
@@ -42,7 +43,7 @@ export default defineConfig({
     },
     worker: {
       format: 'es',
-      plugins: () => [wasm(), topLevelAwait()],
+      plugins: () => [wasm()],
     },
     optimizeDeps: {
       exclude: ['@journeyapps/wa-sqlite', '@powersync/web'],
