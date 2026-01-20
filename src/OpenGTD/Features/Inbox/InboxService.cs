@@ -108,6 +108,8 @@ public class InboxService : IInboxService
 
         var item = new InboxItem
         {
+            // Preserve client-provided ID for PowerSync compatibility
+            Id = input.Id != Guid.Empty ? input.Id : Guid.NewGuid(),
             Title = parseResult.CleanedTitle,
             RawTitle = input.Title != parseResult.CleanedTitle ? input.Title : null, // Only store if different
             Description = input.Description,
