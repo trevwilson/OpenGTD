@@ -13,6 +13,14 @@ interface InboxItemRow {
   capturedAt: string | null
   createdAt: string | null
   attachmentCount?: number
+  // Quick capture suggestions (parsed by backend)
+  suggestedContextId: string | null
+  suggestedProjectId: string | null
+  pendingProjectName: string | null
+  suggestedPriority: number | null
+  suggestedTimeMinutes: number | null
+  suggestedDueDate: string | null
+  suggestedDestination: number | null
 }
 
 /**
@@ -38,6 +46,14 @@ export function useInboxItems() {
     sourcePath: row.sourcePath ?? undefined,
     attachmentCount: row.attachmentCount ?? 0,
     createdAt: row.createdAt ?? new Date().toISOString(),
+    // Quick capture suggestions (parsed by backend)
+    suggestedContextId: row.suggestedContextId ?? undefined,
+    suggestedProjectId: row.suggestedProjectId ?? undefined,
+    pendingProjectName: row.pendingProjectName ?? undefined,
+    suggestedPriority: row.suggestedPriority as InboxItem['suggestedPriority'],
+    suggestedTimeMinutes: row.suggestedTimeMinutes ?? undefined,
+    suggestedDueDate: row.suggestedDueDate ?? undefined,
+    suggestedDestination: row.suggestedDestination as InboxItem['suggestedDestination'],
   }))
 
   return {
@@ -90,6 +106,14 @@ export function useInboxItem(id: string) {
         sourcePath: data[0].sourcePath ?? undefined,
         attachmentCount: data[0].attachmentCount ?? 0,
         createdAt: data[0].createdAt ?? new Date().toISOString(),
+        // Quick capture suggestions (parsed by backend)
+        suggestedContextId: data[0].suggestedContextId ?? undefined,
+        suggestedProjectId: data[0].suggestedProjectId ?? undefined,
+        pendingProjectName: data[0].pendingProjectName ?? undefined,
+        suggestedPriority: data[0].suggestedPriority as InboxItem['suggestedPriority'],
+        suggestedTimeMinutes: data[0].suggestedTimeMinutes ?? undefined,
+        suggestedDueDate: data[0].suggestedDueDate ?? undefined,
+        suggestedDestination: data[0].suggestedDestination as InboxItem['suggestedDestination'],
       }
     : null
 
