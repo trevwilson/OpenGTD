@@ -182,8 +182,18 @@ export function QuickCaptureInput({
     setErrorMessage(null)
 
     try {
+      // Store parsed data locally for offline-first support
+      // No backend round-trip needed - parsing happens on frontend
       await createItem.mutateAsync({
-        title: value.trim(),
+        title: parseResult.cleanedTitle || value.trim(),
+        rawTitle: parseResult.cleanedTitle !== value.trim() ? value.trim() : undefined,
+        suggestedContextId: parseResult.contextId,
+        suggestedProjectId: parseResult.projectId,
+        pendingProjectName: parseResult.pendingProjectName,
+        suggestedPriority: parseResult.priority,
+        suggestedTimeMinutes: parseResult.timeMinutes,
+        suggestedDueDate: parseResult.dueDate,
+        suggestedDestination: parseResult.destination,
       })
       setValue('')
 

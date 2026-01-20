@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { usePowerSync, useQuery } from '@powersync/react'
 import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
-import type { InboxItem, CreateInboxItem } from '@/types'
+import type { InboxItem } from '@/types'
 import { InboxItemType } from '@/types'
 
 interface InboxItemRow {
@@ -125,21 +125,61 @@ export function useInboxItem(id: string) {
 }
 
 /**
+ * Input for creating an inbox item with pre-parsed metadata.
+ * For offline-first support, parsing happens on the frontend.
+ */
+export interface CreateInboxItemInput {
+  /** Raw title (or cleaned title if parsing was done) */
+  title: string
+  /** Raw title before parsing (stored for reference) */
+  rawTitle?: string
+  description?: string
+  /** Pre-parsed metadata from frontend */
+  suggestedContextId?: string
+  suggestedProjectId?: string
+  pendingProjectName?: string
+  suggestedPriority?: number
+  suggestedTimeMinutes?: number
+  suggestedDueDate?: string
+  suggestedDestination?: number
+}
+
+/**
  * Hook to create a new inbox item.
- * Writes directly to PowerSync, which syncs to backend.
+ * Writes directly to PowerSync for offline-first support.
+ * Parsed metadata is stored locally - no backend round-trip needed.
  */
 export function useCreateInboxItem() {
   const db = usePowerSync()
   const [isPending, setIsPending] = useState(false)
 
-  const mutate = async (dto: CreateInboxItem) => {
+  const mutate = async (input: CreateInboxItemInput) => {
     setIsPending(true)
     try {
       const id = crypto.randomUUID()
       const now = new Date().toISOString()
       await db.execute(
-        `INSERT INTO InboxItems (id, title, description, type, capturedAt, createdAt) VALUES (?, ?, ?, ?, ?, ?)`,
-        [id, dto.title, dto.description ?? null, 'Note', now, now]
+        `INSERT INTO InboxItems (
+          id, title, rawTitle, description, type, capturedAt, createdAt,
+          suggestedContextId, suggestedProjectId, pendingProjectName,
+          suggestedPriority, suggestedTimeMinutes, suggestedDueDate, suggestedDestination
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          input.title,
+          input.rawTitle ?? null,
+          input.description ?? null,
+          InboxItemType.Note,
+          now,
+          now,
+          input.suggestedContextId ?? null,
+          input.suggestedProjectId ?? null,
+          input.pendingProjectName ?? null,
+          input.suggestedPriority ?? null,
+          input.suggestedTimeMinutes ?? null,
+          input.suggestedDueDate ?? null,
+          input.suggestedDestination ?? null,
+        ]
       )
       return { id }
     } finally {
