@@ -3,14 +3,16 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { ClerkProvider } from '@clerk/clerk-react'
 import { router } from './router'
+import { isElectron } from './lib/electron'
 import './styles/index.css'
 
 const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
 
 function Root() {
-  // In skip-auth mode, bypass Clerk entirely
-  if (SKIP_AUTH) {
+  // In skip-auth mode or Electron, bypass ClerkProvider entirely
+  // Electron uses its own OAuth flow with stored tokens
+  if (SKIP_AUTH || isElectron()) {
     return <RouterProvider router={router} />
   }
 

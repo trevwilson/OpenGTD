@@ -1,8 +1,9 @@
 import {
   type AbstractPowerSyncDatabase,
-  UpdateType, type CrudEntry, type PowerSyncBackendConnector 
+  UpdateType, type CrudEntry, type PowerSyncBackendConnector
 } from '@powersync/web'
 import * as jose from 'jose'
+import { isElectron, getElectronToken } from '@/lib/electron'
 
 // Clerk types for window.Clerk
 declare global {
@@ -85,25 +86,33 @@ export class BackendConnector implements PowerSyncBackendConnector {
   }
 
   /**
-   * Fetch PowerSync token from backend using Clerk authentication.
+   * Get authentication token from Clerk (web) or stored token (Electron).
+   */
+  private async getAuthToken(): Promise<string | null> {
+    if (isElectron()) {
+      // In Electron, use the stored OAuth token
+      const token = await getElectronToken()
+      return token ?? null
+    }
+
+    // In browser, use Clerk
+    return await window.Clerk?.session?.getToken() ?? null
+  }
+
+  /**
+   * Fetch PowerSync token from backend using authentication.
    */
   private async getCloudCredentials() {
-    // Get Clerk token from the current session
-    const clerk = window.Clerk
-    if (!clerk?.session) {
+    const authToken = await this.getAuthToken()
+    if (!authToken) {
       throw new Error('Not authenticated - please sign in')
     }
 
-    const clerkToken = await clerk.session.getToken()
-    if (!clerkToken) {
-      throw new Error('Failed to get authentication token')
-    }
-
-    // Exchange Clerk token for PowerSync token
+    // Exchange auth token for PowerSync token
     const response = await fetch(`${this.apiUrl}/auth/powersync-token`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${clerkToken}`,
+        'Authorization': `Bearer ${authToken}`,
         'Content-Type': 'application/json',
       },
     })
@@ -151,9 +160,9 @@ export class BackendConnector implements PowerSyncBackendConnector {
       return headers
     }
 
-    const clerkToken = await window.Clerk?.session?.getToken()
-    if (clerkToken) {
-      headers['Authorization'] = `Bearer ${clerkToken}`
+    const authToken = await this.getAuthToken()
+    if (authToken) {
+      headers['Authorization'] = `Bearer ${authToken}`
     }
 
     return headers

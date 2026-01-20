@@ -47,6 +47,54 @@ export async function getPlatform(): Promise<Platform | undefined> {
   return window.electronAPI?.getPlatform()
 }
 
+/**
+ * Auth result type from OAuth flow.
+ */
+export interface ElectronAuthResult {
+  success: boolean
+  token?: string
+  userId?: string | null
+  error?: string
+}
+
+/**
+ * Start the OAuth flow in the system browser.
+ * Only works in Electron.
+ */
+export async function startElectronOAuth(): Promise<ElectronAuthResult | undefined> {
+  return window.electronAPI?.auth.startOAuth()
+}
+
+/**
+ * Get the stored auth token.
+ * Only works in Electron.
+ */
+export async function getElectronToken(): Promise<string | null | undefined> {
+  return window.electronAPI?.auth.getToken()
+}
+
+/**
+ * Get the stored user ID.
+ * Only works in Electron.
+ */
+export async function getElectronUserId(): Promise<string | null | undefined> {
+  return window.electronAPI?.auth.getUserId()
+}
+
+/**
+ * Check if authenticated in Electron.
+ */
+export async function isElectronAuthenticated(): Promise<boolean> {
+  return (await window.electronAPI?.auth.isAuthenticated()) ?? false
+}
+
+/**
+ * Sign out in Electron.
+ */
+export async function electronSignOut(): Promise<void> {
+  await window.electronAPI?.auth.signOut()
+}
+
 // Global type declaration for the Electron API
 declare global {
   interface Window {
@@ -57,6 +105,13 @@ declare global {
       getPlatform: () => Promise<Platform>
       onQuickCapture: (callback: () => void) => () => void
       isElectron: boolean
+      auth: {
+        startOAuth: () => Promise<ElectronAuthResult>
+        getToken: () => Promise<string | null>
+        getUserId: () => Promise<string | null>
+        isAuthenticated: () => Promise<boolean>
+        signOut: () => Promise<{ success: boolean }>
+      }
     }
   }
 }

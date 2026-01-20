@@ -1,4 +1,5 @@
 import { createHashRouter } from 'react-router'
+import { ElectronAuthPage } from './components/auth/ElectronAuthPage'
 import { ProtectedLayout } from './components/auth/ProtectedLayout'
 import { SignInPage } from './components/auth/SignInPage'
 import { Layout } from './components/Layout'
@@ -27,6 +28,10 @@ export const router = createHashRouter([
   {
     path: '/sign-in',
     element: <SignInPage />,
+  },
+  {
+    path: '/electron-auth',
+    element: <ElectronAuthPage />,
   },
   // Protected routes
   {

@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useQuery, useStatus, usePowerSync } from '@powersync/react'
 import { createRowComparator } from '@/lib/powersync'
+import { isElectron, getElectronToken } from '@/lib/electron'
 
 // Use configured API URL for admin endpoints
 const BASE_API_URL = import.meta.env.VITE_API_URL || '/api'
@@ -8,20 +9,28 @@ const API_URL = `${BASE_API_URL}/admin`
 const API_KEY = import.meta.env.VITE_API_KEY || ''
 const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
 
+// Helper to get auth token from Clerk (web) or stored token (Electron)
+async function getAuthToken(): Promise<string | null> {
+  if (isElectron()) {
+    const token = await getElectronToken()
+    return token ?? null
+  }
+  return await window.Clerk?.session?.getToken() ?? null
+}
+
 // Helper to build headers with authentication
 async function getHeaders(contentType?: string): Promise<HeadersInit> {
   const headers: Record<string, string> = {}
 
-  // Use API key in skip-auth mode, otherwise use Clerk Bearer token
+  // Use API key in skip-auth mode, otherwise use Bearer token
   if (SKIP_AUTH) {
     if (API_KEY) {
       headers['X-API-Key'] = API_KEY
     }
   } else {
-    // Get Clerk token for authenticated requests
-    const clerkToken = await window.Clerk?.session?.getToken()
-    if (clerkToken) {
-      headers['Authorization'] = `Bearer ${clerkToken}`
+    const token = await getAuthToken()
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
     }
   }
 

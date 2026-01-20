@@ -1,4 +1,5 @@
 import type { StorageAdapter, EncodingType } from '@powersync/attachments'
+import { isElectron, getElectronToken } from '@/lib/electron'
 
 const DB_NAME = 'opengtd-attachments'
 const DB_VERSION = 1
@@ -15,9 +16,16 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
       headers['X-API-Key'] = API_KEY
     }
   } else {
-    const clerkToken = await window.Clerk?.session?.getToken()
-    if (clerkToken) {
-      headers['Authorization'] = `Bearer ${clerkToken}`
+    if (isElectron()) {
+      const token = await getElectronToken()
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+      }
+    } else {
+      const clerkToken = await window.Clerk?.session?.getToken()
+      if (clerkToken) {
+        headers['Authorization'] = `Bearer ${clerkToken}`
+      }
     }
   }
   return headers

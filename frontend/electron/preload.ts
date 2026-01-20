@@ -26,4 +26,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Check if running in Electron
   isElectron: true,
+
+  // Auth methods for OAuth flow
+  auth: {
+    startOAuth: (): Promise<{ success: boolean; token?: string; userId?: string | null; error?: string }> =>
+      ipcRenderer.invoke('auth:start-oauth'),
+    getToken: (): Promise<string | null> => ipcRenderer.invoke('auth:get-token'),
+    getUserId: (): Promise<string | null> => ipcRenderer.invoke('auth:get-user-id'),
+    isAuthenticated: (): Promise<boolean> => ipcRenderer.invoke('auth:is-authenticated'),
+    signOut: (): Promise<{ success: boolean }> => ipcRenderer.invoke('auth:sign-out'),
+  },
 })
