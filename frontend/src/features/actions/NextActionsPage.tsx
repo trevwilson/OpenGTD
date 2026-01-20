@@ -15,6 +15,7 @@ import {
 import { useContexts } from '@/features/contexts'
 import { EnergyLevel, Priority } from '@/types'
 import { ActionCard } from './ActionCard'
+import { sortByImportance } from './actionUtils'
 import { EditActionModal } from './EditActionModal'
 import { useNextActions, useCompleteAction } from './useActions'
 
@@ -67,12 +68,7 @@ export function NextActionsPage() {
       )
     }
 
-    return result.sort((a, b) => {
-      if (b.priority !== a.priority) return b.priority - a.priority
-      const aDeadline = a.deadline ? new Date(a.deadline).getTime() : Infinity
-      const bDeadline = b.deadline ? new Date(b.deadline).getTime() : Infinity
-      return aDeadline - bDeadline
-    })
+    return sortByImportance(result)
   }, [actions, contextFilter, priorityFilter, energyFilter, maxTimeFilter, hasDeadlineFilter, searchText])
 
   const handleComplete = async (id: string, e: React.MouseEvent) => {

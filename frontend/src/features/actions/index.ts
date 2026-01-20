@@ -1,4 +1,6 @@
 export { TasksPage } from './TasksPage'
 export { NextActionsPage } from './NextActionsPage'
 export { EditActionModal } from './EditActionModal'
+export { ActionCard } from './ActionCard'
 export * from './useActions'
+export * from './actionUtils'

@@ -116,11 +116,6 @@ describe('parseInboxText', () => {
       expect(result.projectHint).toBe('website')
     })
 
-    it('extracts project hint from #project', () => {
-      const result = parseInboxText('Review code #website')
-      expect(result.projectHint).toBe('website')
-    })
-
     it('parses new project syntax', () => {
       const result = parseInboxText('New feature +new:mobile-app')
       expect(result.pendingProjectName).toBe('mobile-app')

@@ -21,3 +21,16 @@ export function formatDeadline(dateStr: string): { text: string; isUrgent: boole
   const text = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
   return { text: daysUntil < 1 ? `${text} !` : text, isUrgent: daysUntil < 1 }
 }
+
+/**
+ * Sort actions by importance: priority (descending), then deadline (ascending).
+ * Actions without deadlines are sorted after those with deadlines.
+ */
+export function sortByImportance<T extends { priority: number; deadline?: string | null }>(actions: T[]): T[] {
+  return [...actions].sort((a, b) => {
+    if (b.priority !== a.priority) return b.priority - a.priority
+    const aDeadline = a.deadline ? new Date(a.deadline).getTime() : Infinity
+    const bDeadline = b.deadline ? new Date(b.deadline).getTime() : Infinity
+    return aDeadline - bDeadline
+  })
+}

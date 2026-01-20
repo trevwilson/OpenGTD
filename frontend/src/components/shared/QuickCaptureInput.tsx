@@ -14,11 +14,13 @@ import { useActiveProjects } from '@/features/projects'
 interface QuickCaptureInputProps {
   placeholder?: string
   onCaptured?: () => void
+  showHints?: boolean
 }
 
 export function QuickCaptureInput({
   placeholder = 'Quick capture... (@context, +project, 5min, !high)',
   onCaptured,
+  showHints = false,
 }: QuickCaptureInputProps) {
   const [value, setValue] = useState('')
   const [isFocused, setIsFocused] = useState(false)
@@ -103,18 +105,6 @@ export function QuickCaptureInput({
           }
 
           return matching
-        },
-      },
-      {
-        trigger: '#',
-        getOptions: (prefix: string): AutocompleteOption[] => {
-          return projects
-            .filter((p) => p.title.toLowerCase().startsWith(prefix))
-            .slice(0, 8)
-            .map((p) => ({
-              insertText: `#${normalizeForMatch(p.title)}`,
-              label: p.title,
-            }))
         },
       },
       {
@@ -302,6 +292,17 @@ export function QuickCaptureInput({
               {getDestinationName(parseResult.destination)}
             </span>
           )}
+        </div>
+      )}
+
+      {showHints && (
+        <div className="ir-capture-hints">
+          <span className="ir-capture-hint"><kbd>@</kbd> context</span>
+          <span className="ir-capture-hint"><kbd>+</kbd> project</span>
+          <span className="ir-capture-hint"><kbd>!</kbd> priority</span>
+          <span className="ir-capture-hint"><kbd>5m</kbd> estimate</span>
+          <span className="ir-capture-hint"><kbd>due:</kbd> date</span>
+          <span className="ir-capture-hint"><kbd>~</kbd> destination</span>
         </div>
       )}
     </div>

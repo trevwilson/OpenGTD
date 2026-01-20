@@ -25,7 +25,7 @@ export interface ParseResult {
 // Regex patterns matching the C# InboxParserService
 const NEW_PROJECT_PATTERN = /\+new:(\S+)/i
 const CONTEXT_PATTERN = /[@](\S+)/gi
-const PROJECT_PATTERN = /[+#](\S+)/gi
+const PROJECT_PATTERN = /\+(\S+)/gi
 const DESTINATION_PATTERN = /~(someday|later|maybe|reference|ref|trash|delete|action|project)/i
 const PRIORITY_PATTERN = /!(high|urgent|low|normal|medium|1|2|3|4)/i
 const ENERGY_PATTERN = /#(high-energy|medium-energy|low-energy)/i
@@ -41,7 +41,7 @@ const DUE_DATE_PATTERN = /\bdue:(\S+)/i
  *
  * Syntax supported:
  * - @context -> context hint/ID
- * - +project or #project -> project hint/ID
+ * - +project -> project hint/ID
  * - +new:name -> pending project creation
  * - !high/!urgent/!low/!normal -> priority
  * - #high-energy/#medium-energy/#low-energy -> energy level

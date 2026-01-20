@@ -1,7 +1,14 @@
-import { useNavigate } from 'react-router'
+import { useState, useMemo } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { IrPageWrapper, IrHeader } from '@/components/ir'
 import { QuickCaptureInput } from '@/components/shared/QuickCaptureInput'
-import { useNextActions } from '@/features/actions'
+import {
+  useNextActions,
+  useCompleteAction,
+  ActionCard,
+  EditActionModal,
+  sortByImportance,
+} from '@/features/actions'
 import { useInboxItems } from '@/features/inbox'
 import { useActiveProjects } from '@/features/projects'
 
@@ -10,6 +17,24 @@ export function HomePage() {
   const { items: inboxItems } = useInboxItems()
   const { actions: nextActions } = useNextActions()
   const { projects: activeProjects } = useActiveProjects()
+  const completeAction = useCompleteAction()
+
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [editingActionId, setEditingActionId] = useState<string | null>(null)
+
+  const topTasks = useMemo(() => {
+    return sortByImportance(nextActions).slice(0, 5)
+  }, [nextActions])
+
+  const handleComplete = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    await completeAction.mutateAsync(id)
+  }
+
+  const handleEdit = (id: string) => {
+    setEditingActionId(id)
+    setShowEditModal(true)
+  }
 
   const inboxCount = inboxItems.length
   const nextActionsCount = nextActions.length
@@ -68,15 +93,43 @@ export function HomePage() {
       </div>
 
       {/* Quick Capture Section */}
-      <div className="ir-section" style={{ marginTop: '2rem' }}>
-        <div className="ir-card" style={{ padding: '1.5rem', overflow: 'visible' }}>
-          <h3 className="ir-card-title" style={{ marginBottom: '0.5rem' }}>Quick Capture</h3>
-          <p style={{ color: 'var(--ir-text-secondary)', marginBottom: '1rem' }}>
-            Capture anything on your mind. Don't worry about organizing it now - just get it out of your head.
-          </p>
-          <QuickCaptureInput />
-        </div>
+      <div className="ir-card" style={{ marginTop: '2rem', padding: '1rem', overflow: 'visible', position: 'relative', zIndex: 10 }}>
+        <QuickCaptureInput showHints />
       </div>
+
+      {/* Top Tasks Section */}
+      {topTasks.length > 0 && (
+        <div style={{ marginTop: '2rem' }}>
+          <div className="ir-section-header">
+            <h3 className="ir-section-title" style={{ margin: 0, paddingBottom: 0, borderBottom: 'none' }}>
+              Most Important Tasks
+            </h3>
+            <Link to="/next-actions" className="ir-section-link">
+              View all
+            </Link>
+          </div>
+          <div className="ir-dashboard-grid">
+            {topTasks.map((action) => (
+              <ActionCard
+                key={action.id}
+                action={action}
+                onEdit={handleEdit}
+                onComplete={handleComplete}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {showEditModal && (
+        <EditActionModal
+          show={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          actionId={editingActionId}
+          initialAction={editingActionId ? nextActions.find((a) => a.id === editingActionId) : null}
+          defaultIsNextAction={true}
+        />
+      )}
     </IrPageWrapper>
   )
 }

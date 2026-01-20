@@ -66,6 +66,31 @@
     border-bottom: 1px solid var(--ir-border);
 }
 
+.theme-ink-refined .ir-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--ir-border);
+}
+
+.theme-ink-refined .ir-section-link {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ir-text-muted);
+    text-decoration: none;
+    transition: color var(--ir-transition);
+    white-space: nowrap;
+}
+
+.theme-ink-refined .ir-section-link:hover {
+    color: var(--ir-accent);
+}
+
 /* ========================================
    SIDEBAR CONTAINER
    ======================================== */
