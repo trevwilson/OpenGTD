@@ -94,7 +94,7 @@ export function HomePage() {
 
       {/* Quick Capture Section */}
       <div className="ir-card" style={{ marginTop: '2rem', padding: '1rem', overflow: 'visible', position: 'relative', zIndex: 10 }}>
-        <QuickCaptureInput showHints />
+        <QuickCaptureInput />
       </div>
 
       {/* Top Tasks Section */}

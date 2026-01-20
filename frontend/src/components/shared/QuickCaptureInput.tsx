@@ -20,7 +20,7 @@ interface QuickCaptureInputProps {
 export function QuickCaptureInput({
   placeholder = 'Quick capture... (@context, +project, 5min, !high)',
   onCaptured,
-  showHints = false,
+  showHints = true,
 }: QuickCaptureInputProps) {
   const [value, setValue] = useState('')
   const [isFocused, setIsFocused] = useState(false)
