@@ -2,6 +2,19 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "ensure-postgres",
+            "type": "shell",
+            "command": "docker compose up -d postgres && echo 'Waiting for PostgreSQL...' && until docker exec gtdapp-postgres pg_isready -U gtdapp -d gtdapp > /dev/null 2>&1; do sleep 1; done && echo 'PostgreSQL is ready'",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "silent",
+                "panel": "shared"
+            }
+        },
+        {
             "label": "build-backend",
             "command": "dotnet",
             "type": "process",
@@ -24,6 +37,7 @@
                 "--project",
                 "${workspaceFolder}/src/OpenGTD"
             ],
+            "dependsOn": ["ensure-postgres"],
             "isBackground": true,
             "problemMatcher": {
                 "pattern": {
@@ -58,6 +72,7 @@
                 "--project",
                 "${workspaceFolder}/src/OpenGTD"
             ],
+            "dependsOn": ["ensure-postgres"],
             "isBackground": true,
             "problemMatcher": {
                 "pattern": {
