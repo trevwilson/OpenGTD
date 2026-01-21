@@ -17,7 +17,12 @@ import { useContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
 import {
   useCreateRecurrencePattern,
+  useActionRecurrencePattern,
+  useUpdateRecurrencePattern,
+  useMakeActionRecurring,
+  useRemoveActionRecurrence,
   RecurrenceField,
+  formatRecurrence,
   type RecurrenceFieldHandle,
   type ParsedRecurrence,
 } from '@/features/recurrence'
@@ -77,6 +82,10 @@ export function EditActionModal({
   const createAction = useCreateAction()
   const updateAction = useUpdateAction()
   const createRecurrence = useCreateRecurrencePattern()
+  const updateRecurrence = useUpdateRecurrencePattern()
+  const makeRecurring = useMakeActionRecurring()
+  const removeRecurrence = useRemoveActionRecurrence()
+  const { pattern: existingPattern } = useActionRecurrencePattern(actionId ?? '')
 
   // Convert contexts and projects to rich select options
   // Include current selection from action data so it displays immediately
@@ -132,21 +141,45 @@ export function EditActionModal({
   // Help modal state
   const [showHelp, setShowHelp] = useState(false)
 
-  // Recurrence state (create mode only)
+  // Recurrence state
   const [repeatEnabled, setRepeatEnabled] = useState(false)
   const [repeatInput, setRepeatInput] = useState('')
   const [repeatPattern, setRepeatPattern] = useState<ParsedRecurrence | null>(null)
   const repeatFieldRef = useRef<RecurrenceFieldHandle>(null)
+  const recurrenceInitialized = useRef(false)
 
   // Reset initialization tracking and recurrence when modal closes
   useEffect(() => {
     if (!show) {
       formInitializedFor.current = null
+      recurrenceInitialized.current = false
       setRepeatEnabled(false)
       setRepeatInput('')
       setRepeatPattern(null)
     }
   }, [show])
+
+  // Initialize recurrence state from existing pattern (edit mode)
+  useEffect(() => {
+    if (!show || recurrenceInitialized.current) return
+    if (existingPattern) {
+      recurrenceInitialized.current = true
+      setRepeatEnabled(true)
+      const parsed: ParsedRecurrence = {
+        type: existingPattern.type,
+        frequency: existingPattern.frequency ?? undefined,
+        fixedInterval: existingPattern.fixedInterval,
+        daysOfWeek: existingPattern.daysOfWeek ?? undefined,
+        dayOfMonth: existingPattern.dayOfMonth ?? undefined,
+        weekOfMonth: existingPattern.weekOfMonth ?? undefined,
+        monthOfYear: existingPattern.monthOfYear ?? undefined,
+        intervalValue: existingPattern.intervalValue ?? undefined,
+        intervalUnit: existingPattern.intervalUnit ?? undefined,
+      }
+      setRepeatInput(formatRecurrence(parsed))
+      setRepeatPattern(parsed)
+    }
+  }, [show, existingPattern])
 
   // Populate form only once when action data loads (not on every reactive update)
   /* eslint-disable react-hooks/set-state-in-effect */
@@ -212,6 +245,14 @@ export function EditActionModal({
       // If recurrence is enabled, create recurrence pattern (which creates the first action instance)
       // Otherwise, just create a standalone action
       if (repeatEnabled && repeatPattern) {
+        // Format date as local YYYY-MM-DD to avoid UTC timezone shifts
+        const formatLocalDate = (date: Date | null): string | undefined => {
+          if (!date) return undefined
+          const year = date.getFullYear()
+          const month = String(date.getMonth() + 1).padStart(2, '0')
+          const day = String(date.getDate()).padStart(2, '0')
+          return `${year}-${month}-${day}`
+        }
         const recurrenceDto: CreateRecurrencePattern = {
           type: repeatPattern.type,
           frequency: repeatPattern.frequency,
@@ -230,7 +271,7 @@ export function EditActionModal({
           templateEnergyLevel: form.energyLevel,
           templateEstimatedMinutes: form.estimatedMinutes,
           templateIsNextAction: form.isNextAction,
-          firstOccurrenceDate: form.startDate?.toISOString().split('T')[0],
+          firstOccurrenceDate: formatLocalDate(form.startDate),
         }
         await createRecurrence.mutateAsync(recurrenceDto)
       } else {
@@ -250,6 +291,7 @@ export function EditActionModal({
         await createAction.mutateAsync(dto)
       }
     } else {
+      // Update the action
       const dto: UpdateActionItem = {
         id: actionId!,
         title: form.title,
@@ -266,9 +308,61 @@ export function EditActionModal({
         status: form.status,
       }
       await updateAction.mutateAsync(dto)
+
+      // Handle recurrence changes
+      const hadRecurrence = !!existingPattern
+      const wantsRecurrence = repeatEnabled && repeatPattern
+
+      if (hadRecurrence && wantsRecurrence) {
+        // Update existing pattern
+        await updateRecurrence.mutateAsync(existingPattern.id, {
+          type: repeatPattern.type,
+          frequency: repeatPattern.frequency,
+          fixedInterval: repeatPattern.fixedInterval ?? 1,
+          daysOfWeek: repeatPattern.daysOfWeek,
+          dayOfMonth: repeatPattern.dayOfMonth,
+          weekOfMonth: repeatPattern.weekOfMonth,
+          monthOfYear: repeatPattern.monthOfYear,
+          intervalValue: repeatPattern.intervalValue,
+          intervalUnit: repeatPattern.intervalUnit,
+          templateTitle: form.title,
+          templateDescription: form.description || undefined,
+          templateContextId: form.contextId,
+          templateProjectId: form.projectId,
+          templatePriority: form.priority,
+          templateEnergyLevel: form.energyLevel,
+          templateEstimatedMinutes: form.estimatedMinutes,
+          templateIsNextAction: form.isNextAction,
+        })
+      } else if (hadRecurrence && !wantsRecurrence) {
+        // Remove recurrence from action
+        await removeRecurrence.mutateAsync(actionId!, existingPattern.id)
+      } else if (!hadRecurrence && wantsRecurrence) {
+        // Make action recurring
+        await makeRecurring.mutateAsync(actionId!, {
+          type: repeatPattern.type,
+          frequency: repeatPattern.frequency,
+          fixedInterval: repeatPattern.fixedInterval ?? 1,
+          daysOfWeek: repeatPattern.daysOfWeek,
+          dayOfMonth: repeatPattern.dayOfMonth,
+          weekOfMonth: repeatPattern.weekOfMonth,
+          monthOfYear: repeatPattern.monthOfYear,
+          intervalValue: repeatPattern.intervalValue,
+          intervalUnit: repeatPattern.intervalUnit,
+          templateTitle: form.title,
+          templateDescription: form.description || undefined,
+          templateContextId: form.contextId,
+          templateProjectId: form.projectId,
+          templatePriority: form.priority,
+          templateEnergyLevel: form.energyLevel,
+          templateEstimatedMinutes: form.estimatedMinutes,
+          templateIsNextAction: form.isNextAction,
+        })
+      }
+      // else: no recurrence before, no recurrence after - nothing to do
     }
     onClose()
-  }, [form, isCreate, actionId, createAction, updateAction, createRecurrence, repeatEnabled, repeatPattern, onClose])
+  }, [form, isCreate, actionId, createAction, updateAction, createRecurrence, updateRecurrence, makeRecurring, removeRecurrence, existingPattern, repeatEnabled, repeatPattern, onClose])
 
   // Keyboard shortcut handler
   useEffect(() => {
@@ -360,24 +454,22 @@ export function EditActionModal({
           e.preventDefault()
           setForm((f) => ({ ...f, isNextAction: !f.isNextAction }))
           break
-        case 'r': // Repeat (create mode only)
-          if (isCreate) {
-            e.preventDefault()
-            closeAllDropdowns()
-            if (!repeatEnabled) {
-              setRepeatEnabled(true)
-            }
-            setTimeout(() => repeatFieldRef.current?.focus(), 0)
+        case 'r': // Repeat
+          e.preventDefault()
+          closeAllDropdowns()
+          if (!repeatEnabled) {
+            setRepeatEnabled(true)
           }
+          setTimeout(() => repeatFieldRef.current?.focus(), 0)
           break
       }
     }
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [show, showHelp, form.title, onClose, closeAllDropdowns, handleSubmit, isCreate, repeatEnabled])
+  }, [show, showHelp, form.title, onClose, closeAllDropdowns, handleSubmit, repeatEnabled])
 
-  const isPending = createAction.isPending || updateAction.isPending || createRecurrence.isPending
+  const isPending = createAction.isPending || updateAction.isPending || createRecurrence.isPending || updateRecurrence.isPending || makeRecurring.isPending || removeRecurrence.isPending
 
   return (
     <>
@@ -536,21 +628,19 @@ export function EditActionModal({
           label="Mark as Next Action"
         />
 
-        {/* Recurrence - create mode only */}
-        {isCreate && (
-          <div className="ir-filters" style={{ marginTop: '1.25rem' }}>
-            <RecurrenceField
-              ref={repeatFieldRef}
-              enabled={repeatEnabled}
-              onEnabledChange={setRepeatEnabled}
-              input={repeatInput}
-              onInputChange={setRepeatInput}
-              pattern={repeatPattern}
-              onPatternChange={setRepeatPattern}
-              shortcut="Alt+R"
-            />
-          </div>
-        )}
+        {/* Recurrence */}
+        <div style={{ marginTop: '1.25rem' }}>
+          <RecurrenceField
+            ref={repeatFieldRef}
+            enabled={repeatEnabled}
+            onEnabledChange={setRepeatEnabled}
+            input={repeatInput}
+            onInputChange={setRepeatInput}
+            pattern={repeatPattern}
+            onPatternChange={setRepeatPattern}
+            shortcut="Alt+R"
+          />
+        </div>
 
         {!isCreate && (
           <div className="ir-section" style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--ir-border)' }}>
@@ -592,7 +682,7 @@ export function EditActionModal({
           <div className="ir-help-row"><kbd className="ir-kbd">Alt+I</kbd> Priority</div>
           <div className="ir-help-row"><kbd className="ir-kbd">Alt+E</kbd> Energy</div>
           <div className="ir-help-row"><kbd className="ir-kbd">Alt+T</kbd> Time estimate</div>
-          <div className="ir-help-row"><kbd className="ir-kbd">Alt+R</kbd> Repeat (create)</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+R</kbd> Repeat</div>
         </div>
         <div className="ir-help-section">
           <h4>Dates</h4>

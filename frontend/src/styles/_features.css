@@ -513,14 +513,14 @@ body.is-dragging .inbox-drop-zone--fullpage {
     gap: 0.5rem;
 }
 
-/* Collapsed state - matches ir-process-field-value styling */
+/* Collapsed state - matches ir-select styling */
 .theme-ink-refined .ir-recurrence-trigger {
     display: flex;
     align-items: center;
     gap: 0.5rem;
     width: 100%;
     padding: 0.5rem 0.75rem;
-    background: var(--ir-bg);
+    background: var(--ir-surface);
     border: 1px solid var(--ir-border);
     border-radius: 6px;
     font-size: 0.875rem;

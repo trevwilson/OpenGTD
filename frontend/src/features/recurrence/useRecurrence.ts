@@ -137,39 +137,42 @@ export function useCreateRecurrencePattern() {
       const now = new Date().toISOString()
       const firstOccurrence = dto.firstOccurrenceDate ?? new Date().toISOString().split('T')[0]
 
-      // Create the recurrence pattern
-      await db.execute(
-        `INSERT INTO RecurrencePatterns (
-          id, type, frequency, fixedInterval, daysOfWeek, dayOfMonth, weekOfMonth, monthOfYear,
-          intervalValue, intervalUnit, startTime, endDate, maxOccurrences, occurrenceCount, isActive,
-          templateTitle, templateDescription, templateContextId, templateProjectId,
-          templatePriority, templateEnergyLevel, templateEstimatedMinutes, templateIsNextAction,
-          currentActionItemId, createdAt
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          patternId, dto.type, dto.frequency ?? null, dto.fixedInterval ?? 1,
-          dto.daysOfWeek ?? null, dto.dayOfMonth ?? null, dto.weekOfMonth ?? null, dto.monthOfYear ?? null,
-          dto.intervalValue ?? null, dto.intervalUnit ?? null, dto.startTime ?? null, dto.endDate ?? null,
-          dto.maxOccurrences ?? null, 1, 1,
-          dto.templateTitle, dto.templateDescription ?? null, dto.templateContextId ?? null, dto.templateProjectId ?? null,
-          dto.templatePriority ?? 2, dto.templateEnergyLevel ?? null, dto.templateEstimatedMinutes ?? null,
-          dto.templateIsNextAction ? 1 : 0, actionId, now
-        ]
-      )
+      // Create both pattern and first action in a single atomic transaction
+      await db.writeTransaction(async (tx) => {
+        // Create the recurrence pattern
+        await tx.execute(
+          `INSERT INTO RecurrencePatterns (
+            id, type, frequency, fixedInterval, daysOfWeek, dayOfMonth, weekOfMonth, monthOfYear,
+            intervalValue, intervalUnit, startTime, endDate, maxOccurrences, occurrenceCount, isActive,
+            templateTitle, templateDescription, templateContextId, templateProjectId,
+            templatePriority, templateEnergyLevel, templateEstimatedMinutes, templateIsNextAction,
+            currentActionItemId, createdAt
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            patternId, dto.type, dto.frequency ?? null, dto.fixedInterval ?? 1,
+            dto.daysOfWeek ?? null, dto.dayOfMonth ?? null, dto.weekOfMonth ?? null, dto.monthOfYear ?? null,
+            dto.intervalValue ?? null, dto.intervalUnit ?? null, dto.startTime ?? null, dto.endDate ?? null,
+            dto.maxOccurrences ?? null, 1, 1,
+            dto.templateTitle, dto.templateDescription ?? null, dto.templateContextId ?? null, dto.templateProjectId ?? null,
+            dto.templatePriority ?? 2, dto.templateEnergyLevel ?? null, dto.templateEstimatedMinutes ?? null,
+            dto.templateIsNextAction ? 1 : 0, actionId, now
+          ]
+        )
 
-      // Create the first action instance
-      await db.execute(
-        `INSERT INTO ActionItems (
-          id, title, description, status, priority, contextId, projectId,
-          energyLevel, estimatedMinutes, startDate, isNextAction, recurrencePatternId, createdAt
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          actionId, dto.templateTitle, dto.templateDescription ?? null, 0,
-          dto.templatePriority ?? 2, dto.templateContextId ?? null, dto.templateProjectId ?? null,
-          dto.templateEnergyLevel ?? null, dto.templateEstimatedMinutes ?? null,
-          firstOccurrence, dto.templateIsNextAction ? 1 : 0, patternId, now
-        ]
-      )
+        // Create the first action instance
+        await tx.execute(
+          `INSERT INTO ActionItems (
+            id, title, description, status, priority, contextId, projectId,
+            energyLevel, estimatedMinutes, startDate, isNextAction, recurrencePatternId, createdAt
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            actionId, dto.templateTitle, dto.templateDescription ?? null, 0,
+            dto.templatePriority ?? 2, dto.templateContextId ?? null, dto.templateProjectId ?? null,
+            dto.templateEnergyLevel ?? null, dto.templateEstimatedMinutes ?? null,
+            firstOccurrence, dto.templateIsNextAction ? 1 : 0, patternId, now
+          ]
+        )
+      })
 
       return { id: patternId, actionId }
     } finally {
@@ -267,6 +270,83 @@ export function useReactivateRecurrencePattern() {
       await db.execute(
         `UPDATE RecurrencePatterns SET isActive = 1 WHERE id = ?`,
         [id]
+      )
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  return { mutate, mutateAsync: mutate, isPending }
+}
+
+/**
+ * Hook to make an existing action recurring by creating a pattern and linking it.
+ */
+export function useMakeActionRecurring() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (actionId: string, dto: CreateRecurrencePattern) => {
+    setIsPending(true)
+    try {
+      const patternId = crypto.randomUUID()
+      const now = new Date().toISOString()
+
+      // Create the recurrence pattern linked to the existing action
+      await db.execute(
+        `INSERT INTO RecurrencePatterns (
+          id, type, frequency, fixedInterval, daysOfWeek, dayOfMonth, weekOfMonth, monthOfYear,
+          intervalValue, intervalUnit, startTime, endDate, maxOccurrences, occurrenceCount, isActive,
+          templateTitle, templateDescription, templateContextId, templateProjectId,
+          templatePriority, templateEnergyLevel, templateEstimatedMinutes, templateIsNextAction,
+          currentActionItemId, createdAt
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          patternId, dto.type, dto.frequency ?? null, dto.fixedInterval ?? 1,
+          dto.daysOfWeek ?? null, dto.dayOfMonth ?? null, dto.weekOfMonth ?? null, dto.monthOfYear ?? null,
+          dto.intervalValue ?? null, dto.intervalUnit ?? null, dto.startTime ?? null, dto.endDate ?? null,
+          dto.maxOccurrences ?? null, 1, 1,
+          dto.templateTitle, dto.templateDescription ?? null, dto.templateContextId ?? null, dto.templateProjectId ?? null,
+          dto.templatePriority ?? 2, dto.templateEnergyLevel ?? null, dto.templateEstimatedMinutes ?? null,
+          dto.templateIsNextAction ? 1 : 0, actionId, now
+        ]
+      )
+
+      // Link the existing action to the pattern
+      await db.execute(
+        `UPDATE ActionItems SET recurrencePatternId = ? WHERE id = ?`,
+        [patternId, actionId]
+      )
+
+      return { patternId }
+    } finally {
+      setIsPending(false)
+    }
+  }
+
+  return { mutate, mutateAsync: mutate, isPending }
+}
+
+/**
+ * Hook to remove recurrence from an action (unlink and deactivate pattern).
+ */
+export function useRemoveActionRecurrence() {
+  const db = usePowerSync()
+  const [isPending, setIsPending] = useState(false)
+
+  const mutate = async (actionId: string, patternId: string) => {
+    setIsPending(true)
+    try {
+      // Unlink the action from the pattern
+      await db.execute(
+        `UPDATE ActionItems SET recurrencePatternId = NULL WHERE id = ?`,
+        [actionId]
+      )
+
+      // Deactivate the pattern (don't delete - keep for history)
+      await db.execute(
+        `UPDATE RecurrencePatterns SET isActive = 0, currentActionItemId = NULL WHERE id = ?`,
+        [patternId]
       )
     } finally {
       setIsPending(false)
