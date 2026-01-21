@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Playwright;
 using Npgsql;
 using OpenGTD.Infrastructure;
 using OpenGTD.Shared.Persistence;
@@ -320,17 +321,45 @@ public class GtdAppFixture : IAsyncDisposable
                     var response = await httpClient.GetAsync(viteUrl);
                     if (response.IsSuccessStatusCode)
                     {
-                        Console.WriteLine($"[Fixture] Vite dev server ready: {sw.ElapsedMilliseconds}ms");
-                        return viteUrl;
+                        Console.WriteLine($"[Fixture] Vite HTTP ready: {sw.ElapsedMilliseconds}ms");
+                        break;
                     }
                 }
                 catch
                 {
                     // Not ready yet
                 }
+
+                if (i == 29)
+                    throw new InvalidOperationException("Vite dev server failed to start within 30 seconds");
             }
 
-            throw new InvalidOperationException("Vite dev server failed to start within 30 seconds");
+            // Warmup: Load the React app fully before tests start
+            // This ensures WASM, modules, and app initialization are complete
+            Console.WriteLine("[Fixture] Warming up React app...");
+            sw.Restart();
+
+            var playwright = await Playwright.CreateAsync();
+            var browser = await playwright.Chromium.LaunchAsync(new() { Headless = true });
+            var page = await browser.NewPageAsync();
+
+            try
+            {
+                // Navigate to inbox page (simple, always available)
+                await page.GotoAsync($"{viteUrl}/#/inbox?e2e=true", new() { Timeout = 30000 });
+
+                // Wait for page content to be visible (indicates React app is ready)
+                await page.WaitForSelectorAsync(".ir-page-title", new() { Timeout = 30000 });
+
+                Console.WriteLine($"[Fixture] React app warmed up: {sw.ElapsedMilliseconds}ms");
+            }
+            finally
+            {
+                await browser.CloseAsync();
+                playwright.Dispose();
+            }
+
+            return viteUrl;
         }
         finally
         {
