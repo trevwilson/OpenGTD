@@ -24,21 +24,21 @@ The application uses an **offline-first architecture** powered by PowerSync. Dat
 │   • Instant reads (no network latency)                              │
 │   • Optimistic writes (UI updates immediately)                      │
 │   • CRUD operations tracked for sync                                │
-└──────────────────┬──────────────────────────────┬───────────────────┘
-                   │                              │
-            ┌──────▼──────┐                ┌──────▼──────┐
+└──────────────────┬──────────────────────────────▲───────────────────┘
+                   │                              |
+            ┌──────▼──────┐                ┌──────┴──────┐
             │   UPLOAD    │                │  DOWNLOAD   │
             │  (writes)   │                │  (sync)     │
-            └──────┬──────┘                └──────┬──────┘
+            └──────┬──────┘                └──────▲──────┘
                    │                              │
                    │  BackendConnector            │  sync-rules.yaml
                    │  transforms & sends          │  defines queries
                    │                              │
-            ┌──────▼──────────────────────────────▼──────┐
+            ┌──────▼──────────────────────────────┴──────┐
             │           PowerSync Cloud                  │
             │                                            │
             │   • Bi-directional sync                    │
-            │   • Conflict resolution (last-write-wins) │
+            │   • Conflict resolution (last-write-wins)  │
             │   • Change detection & propagation         │
             └─────────────────────┬──────────────────────┘
                                   │

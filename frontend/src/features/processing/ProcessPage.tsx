@@ -149,6 +149,7 @@ export function ProcessPage() {
   const desiredOutcomeRef = useRef<HTMLInputElement>(null)
   const initialActionRef = useRef<HTMLInputElement>(null)
   const repeatFieldRef = useRef<RecurrenceFieldHandle>(null)
+  const handleConfirmRef = useRef<() => Promise<void>>(() => Promise.resolve())
 
   // Editing state
   const [isEditingDescription, setIsEditingDescription] = useState(false)
@@ -175,10 +176,14 @@ export function ProcessPage() {
   // Parse inline syntax from title
   const parsed = useInboxParser(currentItem?.title ?? '')
 
-  // Initialize form when item changes (by ID only to prevent infinite loops)
+  // Track which item we've initialized forms for (prevents re-init on content changes)
+  const lastInitializedIdRef = useRef<string | undefined>(undefined)
+
+  // Initialize form when item changes (by ID only to prevent wiping user edits)
   const currentItemId = currentItem?.id
   useEffect(() => {
-    if (!currentItem) return
+    if (!currentItem || currentItemId === lastInitializedIdRef.current) return
+    lastInitializedIdRef.current = currentItemId
 
     // Find context/project by hint name inside effect to avoid dependency issues
     const matchedContextId = parsed.contextHint
@@ -240,8 +245,7 @@ export function ProcessPage() {
       setDestination(ProcessingDestination.Action)
     }
     setError(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentItemId])
+  }, [currentItem, currentItemId, parsed, contexts, projects])
 
   // Navigate to specific item ID if provided
   useEffect(() => {
@@ -303,7 +307,7 @@ export function ProcessPage() {
           // Alt+Enter: Confirm
           case 'enter':
             e.preventDefault()
-            void handleConfirm()
+            void handleConfirmRef.current()
             break
 
           // Alt+N: Toggle next action
@@ -451,8 +455,7 @@ export function ProcessPage() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showHelp, destination, closeAllDropdowns])
+  }, [showHelp, destination, closeAllDropdowns, repeatEnabled])
 
   const handleConfirm = useCallback(async () => {
     if (!currentItem || !destination || processing) return
@@ -573,8 +576,10 @@ export function ProcessPage() {
     } finally {
       setProcessing(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mutation functions have stable refs
-  }, [currentItem, destination, actionForm, projectForm, processing, currentIndex, items.length, repeatEnabled, repeatPattern])
+  }, [currentItem, destination, actionForm, projectForm, processing, currentIndex, items.length, repeatEnabled, repeatPattern, referenceForm, somedayForm, createRecurrence, createAction, createProject, createReference, createSomedayMaybe, deleteInbox])
+
+  // Keep ref in sync so keyboard handler always has latest version
+  handleConfirmRef.current = handleConfirm
 
   if (isLoading) {
     return (
