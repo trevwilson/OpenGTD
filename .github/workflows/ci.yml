@@ -29,10 +29,10 @@ jobs:
         run: dotnet build --no-restore --configuration Release
 
       - name: Run unit tests
-        run: dotnet test tests/OpenGTD.Tests --no-build --configuration Release --verbosity normal
+        run: dotnet test --project tests/OpenGTD.Tests --no-build --configuration Release --verbosity normal
 
       - name: Run integration tests
-        run: dotnet test tests/OpenGTD.IntegrationTests --no-build --configuration Release --verbosity normal
+        run: dotnet test --project tests/OpenGTD.IntegrationTests --no-build --configuration Release --verbosity normal
 
   frontend:
     name: Frontend
@@ -43,27 +43,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+          cache: 'pnpm'
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Lint
-        run: npm run lint
+        run: pnpm run lint
 
       - name: Type check
-        run: npx tsc --noEmit
+        run: pnpm exec tsc --noEmit
 
       - name: Run tests
-        run: npm run test:run
+        run: pnpm run test:run
 
       - name: Build
-        run: npm run build
+        run: pnpm run build
 
   e2e:
     name: E2E Tests
@@ -77,12 +82,17 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+          cache: 'pnpm'
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Restore .NET dependencies
         run: dotnet restore
@@ -91,7 +101,7 @@ jobs:
         run: dotnet build --no-restore --configuration Release
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
         working-directory: frontend
 
       - name: Install Playwright browsers
@@ -100,4 +110,4 @@ jobs:
           playwright install --with-deps chromium
 
       - name: Run E2E tests
-        run: dotnet test tests/OpenGTD.E2E --no-build --configuration Release --verbosity normal
+        run: dotnet test --project tests/OpenGTD.E2E --no-build --configuration Release --verbosity normal
