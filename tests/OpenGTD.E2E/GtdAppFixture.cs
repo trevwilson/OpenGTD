@@ -230,20 +230,11 @@ public class GtdAppFixture : IAsyncDisposable
     }
 
     /// <summary>
-    /// Stops the application server.
-    /// Note: Shared resources (API server, Vite, DB container) are NOT stopped here
-    /// since they're reused across test classes for performance.
+    /// IAsyncDisposable implementation - no-op since all resources are shared.
+    /// Shared resources (API server, Vite, DB container) are cleaned up when the test process exits.
     /// </summary>
-    public Task StopAsync()
-    {
-        // Shared resources are intentionally kept running for reuse
-        // They'll be cleaned up when the test process exits
-        return Task.CompletedTask;
-    }
-
     public ValueTask DisposeAsync()
     {
-        // Nothing to dispose per-test - all resources are shared
         GC.SuppressFinalize(this);
         return ValueTask.CompletedTask;
     }
