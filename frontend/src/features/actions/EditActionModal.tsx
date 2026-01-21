@@ -153,12 +153,8 @@ export function EditActionModal({
     if (!show) {
       formInitializedFor.current = null
       recurrenceInitialized.current = false
-      // Reset state when modal closes - legitimate cleanup pattern
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setRepeatEnabled(false)
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setRepeatInput('')
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setRepeatPattern(null)
     }
   }, [show])
@@ -168,8 +164,6 @@ export function EditActionModal({
     if (!show || recurrenceInitialized.current) return
     if (existingPattern) {
       recurrenceInitialized.current = true
-      // Initialize form state from existing data - legitimate sync pattern
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setRepeatEnabled(true)
       const parsed: ParsedRecurrence = {
         type: existingPattern.type,

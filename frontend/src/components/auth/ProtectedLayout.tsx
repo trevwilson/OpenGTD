@@ -51,8 +51,6 @@ function ElectronProtectedLayout() {
   }, [])
 
   useEffect(() => {
-    // Sync with external auth state on mount - legitimate external system sync
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void checkAuth()
   }, [checkAuth])
 
