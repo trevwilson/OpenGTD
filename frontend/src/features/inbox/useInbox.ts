@@ -50,10 +50,10 @@ export function useInboxItems() {
     suggestedContextId: row.suggestedContextId ?? undefined,
     suggestedProjectId: row.suggestedProjectId ?? undefined,
     pendingProjectName: row.pendingProjectName ?? undefined,
-    suggestedPriority: row.suggestedPriority as InboxItem['suggestedPriority'],
+    suggestedPriority: (row.suggestedPriority ?? undefined) as InboxItem['suggestedPriority'],
     suggestedTimeMinutes: row.suggestedTimeMinutes ?? undefined,
     suggestedDueDate: row.suggestedDueDate ?? undefined,
-    suggestedDestination: row.suggestedDestination as InboxItem['suggestedDestination'],
+    suggestedDestination: (row.suggestedDestination ?? undefined) as InboxItem['suggestedDestination'],
   }))
 
   return {
@@ -110,10 +110,10 @@ export function useInboxItem(id: string) {
         suggestedContextId: data[0].suggestedContextId ?? undefined,
         suggestedProjectId: data[0].suggestedProjectId ?? undefined,
         pendingProjectName: data[0].pendingProjectName ?? undefined,
-        suggestedPriority: data[0].suggestedPriority as InboxItem['suggestedPriority'],
+        suggestedPriority: (data[0].suggestedPriority ?? undefined) as InboxItem['suggestedPriority'],
         suggestedTimeMinutes: data[0].suggestedTimeMinutes ?? undefined,
         suggestedDueDate: data[0].suggestedDueDate ?? undefined,
-        suggestedDestination: data[0].suggestedDestination as InboxItem['suggestedDestination'],
+        suggestedDestination: (data[0].suggestedDestination ?? undefined) as InboxItem['suggestedDestination'],
       }
     : null
 
