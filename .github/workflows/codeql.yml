@@ -2,9 +2,9 @@ name: CodeQL
 
 on:
   push:
-    branches: [main, react-rewrite]
+    branches: [main, master]
   pull_request:
-    branches: [main, react-rewrite]
+    branches: [main, master]
   schedule:
     # Run weekly on Sundays at midnight
     - cron: '0 0 * * 0'
