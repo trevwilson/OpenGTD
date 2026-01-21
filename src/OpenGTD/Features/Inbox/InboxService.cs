@@ -166,8 +166,8 @@ public class InboxService : IInboxService
         {
             // Preserve client-provided ID for PowerSync compatibility
             Id = itemId,
-            Title = parseResult.CleanedTitle,
-            RawTitle = input.Title != parseResult.CleanedTitle ? input.Title : null, // Only store if different
+            Title = finalTitle,
+            RawTitle = input.Title != finalTitle ? input.Title : null, // Only store if different
             Description = input.Description,
             Type = input.Type,
             SourcePath = input.SourcePath,
