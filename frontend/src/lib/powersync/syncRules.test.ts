@@ -15,8 +15,9 @@ import * as yaml from 'js-yaml'
 import { describe, it, expect } from 'vitest'
 
 interface SyncRulesConfig {
-  sync_rules: {
-    content: string
+  sync_rules?: {
+    content?: string
+    path?: string
   }
 }
 
@@ -112,7 +113,25 @@ describe('PowerSync Sync Rules Validation', () => {
 
   const schemaTables = parseSchemaFile(schemaContent)
   const parsedYaml = yaml.load(syncRulesContent) as SyncRulesConfig
-  const syncRules = parseSyncRulesContent(parsedYaml.sync_rules.content)
+  const syncRulesContentValue = (() => {
+    const inlineContent = parsedYaml?.sync_rules?.content
+    if (inlineContent) {
+      return inlineContent
+    }
+
+    const rulesPath = parsedYaml?.sync_rules?.path
+    if (!rulesPath) {
+      throw new Error('sync_rules.content or sync_rules.path is required in powersync/config.yaml')
+    }
+
+    const resolvedPath = path.isAbsolute(rulesPath)
+      ? rulesPath
+      : path.resolve(path.dirname(syncRulesPath), rulesPath)
+
+    return fs.readFileSync(resolvedPath, 'utf-8')
+  })()
+
+  const syncRules = parseSyncRulesContent(syncRulesContentValue)
 
   // Tables that are local-only (not synced to backend)
   const localOnlyTables = new Set(['attachment_queue'])

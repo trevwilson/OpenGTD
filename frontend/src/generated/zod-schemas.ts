@@ -59,6 +59,7 @@ const ActionItem = BaseEntity.and(
     contextId: z.string().nullish(),
     projectId: z.string().nullish(),
     source: SourceMetadata.optional(),
+    recurrencePatternId: z.string().nullish(),
     isBlocked: z.boolean(),
     waitingFor: z.string().min(0).max(200).nullish(),
     waitingStartedAt: z.iso.datetime().nullish(),
@@ -66,6 +67,7 @@ const ActionItem = BaseEntity.and(
 );
 const TaskDependency = z
   .object({
+    id: z.string(),
     dependentTaskId: z.string(),
     prerequisiteTaskId: z.string(),
     createdAt: z.iso.datetime(),
@@ -168,7 +170,7 @@ const Tag = BaseEntity.and(
   })
 );
 const ReferenceTag = z
-  .object({ referenceItemId: z.string(), tagId: z.string() })
+  .object({ id: z.string(), referenceItemId: z.string(), tagId: z.string() })
   .partial();
 const SomedayMaybeItem = BaseEntity.and(
   z
@@ -195,6 +197,136 @@ const ConvertSomedayMaybeToActionDto =
       deadline: z.iso.datetime().nullable(),
     })
     .partial();
+const RecurrenceType = z.union([z.literal(0), z.literal(1)]);
+const RecurrenceFrequency = z.union([
+  z.literal(0),
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+]);
+const DaysOfWeek = z.union([
+  z.literal(0),
+  z.literal(1),
+  z.literal(2),
+  z.literal(4),
+  z.literal(8),
+  z.literal(16),
+  z.literal(32),
+  z.literal(62),
+  z.literal(64),
+  z.literal(65),
+  z.literal(127),
+]);
+const IntervalUnit = z.union([z.literal(0), z.literal(1), z.literal(2)]);
+const RecurrencePattern = BaseEntity.and(
+  z.object({
+    type: RecurrenceType,
+    frequency: RecurrenceFrequency.nullish(),
+    fixedInterval: z.number().int().optional(),
+    daysOfWeek: DaysOfWeek.nullish(),
+    dayOfMonth: z.number().int().gte(1).lte(31).nullish(),
+    weekOfMonth: z.number().int().gte(1).lte(5).nullish(),
+    monthOfYear: z.number().int().gte(1).lte(12).nullish(),
+    intervalValue: z.number().int().gte(1).lte(365).nullish(),
+    intervalUnit: IntervalUnit.nullish(),
+    startTime: z.string().nullish(),
+    endDate: z.iso.datetime().nullish(),
+    maxOccurrences: z.number().int().gte(1).lte(1000).nullish(),
+    occurrenceCount: z.number().int().optional(),
+    isActive: z.boolean(),
+    templateTitle: z.string().min(0).max(500),
+    templateDescription: z.string().min(0).max(4000).nullish(),
+    templateContextId: z.string().nullish(),
+    templateProjectId: z.string().nullish(),
+    templatePriority: Priority,
+    templateEnergyLevel: EnergyLevel.nullish(),
+    templateEstimatedMinutes: z.number().int().gte(1).lte(10080).nullish(),
+    templateIsNextAction: z.boolean().optional(),
+    currentActionItemId: z.string().nullish(),
+  })
+);
+const CreateRecurrencePatternDto = z
+  .object({
+    type: RecurrenceType,
+    frequency: RecurrenceFrequency.nullable(),
+    fixedInterval: z.number().int(),
+    daysOfWeek: DaysOfWeek.nullable(),
+    dayOfMonth: z.number().int().nullable(),
+    weekOfMonth: z.number().int().nullable(),
+    monthOfYear: z.number().int().nullable(),
+    intervalValue: z.number().int().nullable(),
+    intervalUnit: IntervalUnit.nullable(),
+    startTime: z.string().nullable(),
+    endDate: z.iso.datetime().nullable(),
+    maxOccurrences: z.number().int().nullable(),
+    templateTitle: z.string(),
+    templateDescription: z.string().nullable(),
+    templateContextId: z.string().nullable(),
+    templateProjectId: z.string().nullable(),
+    templatePriority: Priority,
+    templateEnergyLevel: EnergyLevel.nullable(),
+    templateEstimatedMinutes: z.number().int().nullable(),
+    templateIsNextAction: z.boolean(),
+    firstOccurrenceDate: z.iso.datetime().nullable(),
+  })
+  .partial();
+const UpdateRecurrencePatternDto = z
+  .object({
+    type: RecurrenceType,
+    frequency: RecurrenceFrequency.nullable(),
+    fixedInterval: z.number().int(),
+    daysOfWeek: DaysOfWeek.nullable(),
+    dayOfMonth: z.number().int().nullable(),
+    weekOfMonth: z.number().int().nullable(),
+    monthOfYear: z.number().int().nullable(),
+    intervalValue: z.number().int().nullable(),
+    intervalUnit: IntervalUnit.nullable(),
+    startTime: z.string().nullable(),
+    endDate: z.iso.datetime().nullable(),
+    maxOccurrences: z.number().int().nullable(),
+    templateTitle: z.string(),
+    templateDescription: z.string().nullable(),
+    templateContextId: z.string().nullable(),
+    templateProjectId: z.string().nullable(),
+    templatePriority: Priority,
+    templateEnergyLevel: EnergyLevel.nullable(),
+    templateEstimatedMinutes: z.number().int().nullable(),
+    templateIsNextAction: z.boolean(),
+  })
+  .partial();
+const CreateRecurrencePatternFromSyncDto =
+  z
+    .object({
+      id: z.string(),
+      createdAt: z.iso.datetime().nullable(),
+      modifiedAt: z.iso.datetime().nullable(),
+      type: RecurrenceType,
+      frequency: RecurrenceFrequency.nullable(),
+      fixedInterval: z.number().int(),
+      daysOfWeek: DaysOfWeek.nullable(),
+      dayOfMonth: z.number().int().nullable(),
+      weekOfMonth: z.number().int().nullable(),
+      monthOfYear: z.number().int().nullable(),
+      intervalValue: z.number().int().nullable(),
+      intervalUnit: IntervalUnit.nullable(),
+      startTime: z.string().nullable(),
+      endDate: z.iso.datetime().nullable(),
+      maxOccurrences: z.number().int().nullable(),
+      occurrenceCount: z.number().int(),
+      isActive: z.boolean(),
+      currentActionItemId: z.string().nullable(),
+      templateTitle: z.string(),
+      templateDescription: z.string().nullable(),
+      templateContextId: z.string().nullable(),
+      templateProjectId: z.string().nullable(),
+      templatePriority: Priority,
+      templateEnergyLevel: EnergyLevel.nullable(),
+      templateEstimatedMinutes: z.number().int().nullable(),
+      templateIsNextAction: z.boolean(),
+    })
+    .partial();
+const UpdateRecurrencePatternFromSyncDto =
+  CreateRecurrencePatternFromSyncDto.and(z.object({}).partial());
 const AttachmentType = z.union([z.literal(0), z.literal(1), z.literal(2)]);
 const Attachment = BaseEntity.and(
   z
@@ -247,6 +379,7 @@ const UpdateAttachmentFromSyncDto = z
     somedayMaybeItemId: z.string().nullable(),
   })
   .partial();
+const PowerSyncTokenResponse = z.object({ token: z.string() }).partial();
 
 export const schemas = {
   ActionItemStatus,
@@ -269,10 +402,20 @@ export const schemas = {
   ReferenceTag,
   SomedayMaybeItem,
   ConvertSomedayMaybeToActionDto,
+  RecurrenceType,
+  RecurrenceFrequency,
+  DaysOfWeek,
+  IntervalUnit,
+  RecurrencePattern,
+  CreateRecurrencePatternDto,
+  UpdateRecurrencePatternDto,
+  CreateRecurrencePatternFromSyncDto,
+  UpdateRecurrencePatternFromSyncDto,
   AttachmentType,
   Attachment,
   CreateAttachmentFromSyncDto,
   UpdateAttachmentFromSyncDto,
+  PowerSyncTokenResponse,
 };
 
 // Inferred types from schemas (single source of truth for frontend types)

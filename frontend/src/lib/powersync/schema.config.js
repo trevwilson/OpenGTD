@@ -8,6 +8,7 @@
  * @typedef {Object} EntityConfig
  * @property {string} tableName - PostgreSQL table name (must match sync rules)
  * @property {string[]} exclude - Fields to exclude from PowerSync (computed, NotMapped, etc.)
+ * @property {string} [customSelect] - Optional custom SELECT for sync rules (overrides auto-generated)
  *
  * @typedef {Object} PowerSyncConfig
  * @property {Record<string, EntityConfig>} entities - Zod schema name → table configuration
@@ -67,14 +68,35 @@ export const powerSyncConfig = {
     ReferenceTag: {
       tableName: 'ReferenceTags',
       exclude: [],
+      // Custom SQL for tables without a primary key - generates composite ID
+      customSelect: `SELECT
+        "ReferenceItemId" || '-' || "TagId" as id,
+        "ReferenceItemId" as "referenceItemId",
+        "TagId" as "tagId"
+      FROM "ReferenceTags"`,
     },
     TaskDependency: {
       tableName: 'TaskDependencies',
       exclude: [],
+      // Custom SQL for tables without a primary key - generates composite ID
+      customSelect: `SELECT
+        "DependentTaskId" || '-' || "PrerequisiteTaskId" as id,
+        "DependentTaskId" as "dependentTaskId",
+        "PrerequisiteTaskId" as "prerequisiteTaskId",
+        "CreatedAt" as "createdAt"
+      FROM "TaskDependencies"`,
     },
     Attachment: {
       tableName: 'Attachments',
       exclude: [],
+    },
+    RecurrencePattern: {
+      tableName: 'RecurrencePatterns',
+      exclude: [
+        'templateContext', // Navigation property
+        'templateProject', // Navigation property
+        'currentActionItem', // Navigation property
+      ],
     },
   },
 

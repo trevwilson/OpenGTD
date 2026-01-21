@@ -21,7 +21,7 @@ public partial class InboxParserService : IInboxParserService
     private static partial Regex ProjectPattern();
 
     // Note: longer alternatives must come before shorter ones (reference before ref)
-    [GeneratedRegex(@"~(someday|later|maybe|reference|ref|trash|delete)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"~(someday|later|maybe|reference|ref|trash|delete|action|project)", RegexOptions.IgnoreCase)]
     private static partial Regex DestinationPattern();
 
     [GeneratedRegex(@"!(high|urgent|low|normal|1|2|3|4)", RegexOptions.IgnoreCase)]
@@ -155,6 +155,8 @@ public partial class InboxParserService : IInboxParserService
                 "someday" or "later" or "maybe" => ProcessingDestination.SomedayMaybe,
                 "ref" or "reference" => ProcessingDestination.Reference,
                 "trash" or "delete" => ProcessingDestination.Trash,
+                "action" => ProcessingDestination.Action,
+                "project" => ProcessingDestination.Project,
                 _ => (ProcessingDestination?)null
             };
 

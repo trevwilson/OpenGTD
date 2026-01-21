@@ -3,6 +3,7 @@ using OpenGTD.Features.Attachments;
 using OpenGTD.Features.Inbox;
 using OpenGTD.Features.Processing;
 using OpenGTD.Features.Projects;
+using OpenGTD.Features.Recurrence;
 using OpenGTD.Features.Reference;
 using OpenGTD.Shared;
 using Context = OpenGTD.Features.Contexts.Context;
@@ -256,6 +257,29 @@ public static class TestDataBuilder
             ProjectId = projectId,
             ReferenceItemId = referenceItemId,
             SomedayMaybeItemId = somedayMaybeItemId
+        };
+    }
+
+    /// <summary>
+    /// Creates a test recurrence pattern.
+    /// Note: Do not set Id - let the database generate it for SQLite compatibility.
+    /// </summary>
+    public static RecurrencePattern CreateRecurrencePattern(
+        string templateTitle = "Test Recurring Task",
+        RecurrenceType type = RecurrenceType.Fixed,
+        RecurrenceFrequency frequency = RecurrenceFrequency.Weekly,
+        bool isActive = true)
+    {
+        return new RecurrencePattern
+        {
+            TemplateTitle = templateTitle,
+            Type = type,
+            Frequency = frequency,
+            FixedInterval = 1,
+            DaysOfWeek = DaysOfWeek.Monday,
+            IsActive = isActive,
+            TemplatePriority = Priority.Normal,
+            CreatedAt = DateTime.UtcNow
         };
     }
 }

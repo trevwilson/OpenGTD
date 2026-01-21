@@ -53,21 +53,32 @@ function ElectronProtectedLayout() {
 
   async function checkAuth() {
     setIsLoading(true)
-    const authenticated = await isElectronAuthenticated()
-    setIsAuthenticated(authenticated)
-    setIsLoading(false)
+    try {
+      const authenticated = await isElectronAuthenticated()
+      setIsAuthenticated(authenticated)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to check authentication')
+      setIsAuthenticated(false)
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   async function handleSignIn() {
     setIsSigningIn(true)
     setError(null)
-    const result = await startElectronOAuth()
-    if (result?.success) {
-      setIsAuthenticated(true)
-    } else {
-      setError(result?.error || 'Sign in failed')
+    try {
+      const result = await startElectronOAuth()
+      if (result?.success) {
+        setIsAuthenticated(true)
+      } else {
+        setError(result?.error || 'Sign in failed')
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign in failed')
+    } finally {
+      setIsSigningIn(false)
     }
-    setIsSigningIn(false)
   }
 
   async function handleSignOut() {

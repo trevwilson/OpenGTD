@@ -47,6 +47,11 @@ public class ActionItemConfiguration : IEntityTypeConfiguration<ActionItem>
             .HasForeignKey(a => a.ProjectId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        builder.HasOne(a => a.RecurrencePattern)
+            .WithMany()
+            .HasForeignKey(a => a.RecurrencePatternId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // Configure Source as a complex type
         builder.ComplexProperty(a => a.Source, source =>
         {
@@ -74,6 +79,9 @@ public class ActionItemConfiguration : IEntityTypeConfiguration<ActionItem>
 
         // Index for start date filtering (tasks that become available)
         builder.HasIndex(a => a.StartDate);
+
+        // Index for recurrence pattern lookups
+        builder.HasIndex(a => a.RecurrencePatternId);
 
         #endregion
     }

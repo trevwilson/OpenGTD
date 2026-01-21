@@ -43,3 +43,36 @@ export enum ProcessingDestination {
   SomedayMaybe = 5,
   Trash = 6,
 }
+
+// Recurrence types
+export enum RecurrenceType {
+  Fixed = 0,
+  Relative = 1,
+}
+
+export enum RecurrenceFrequency {
+  Daily = 0,
+  Weekly = 1,
+  Monthly = 2,
+  Yearly = 3,
+}
+
+export enum DaysOfWeek {
+  None = 0,
+  Sunday = 1,
+  Monday = 2,
+  Tuesday = 4,
+  Wednesday = 8,
+  Thursday = 16,
+  Friday = 32,
+  Saturday = 64,
+  Weekdays = 62, // Mon-Fri
+  Weekends = 65, // Sat-Sun
+  All = 127,
+}
+
+export enum IntervalUnit {
+  Days = 0,
+  Weeks = 1,
+  Months = 2,
+}

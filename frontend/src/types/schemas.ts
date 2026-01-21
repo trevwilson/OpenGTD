@@ -43,6 +43,10 @@ export {
   ProjectStatus,
   InboxItemType,
   ProcessingDestination,
+  RecurrenceType,
+  RecurrenceFrequency,
+  DaysOfWeek,
+  IntervalUnit,
 } from './enums'
 
 // Task dependency schema (for prerequisites/dependents - frontend-only via JOINs)
@@ -189,6 +193,66 @@ export const UpdateSomedayMaybeItemSchema = CreateSomedayMaybeItemSchema.partial
   id: z.string(),
 })
 
+// Recurrence pattern schema (matching backend)
+export const RecurrenceTypeSchema = z.union([z.literal(0), z.literal(1)]) // Fixed = 0, Relative = 1
+export const RecurrenceFrequencySchema = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)])
+export const IntervalUnitSchema = z.union([z.literal(0), z.literal(1), z.literal(2)])
+
+export const RecurrencePatternSchema = z.object({
+  id: z.string(),
+  createdAt: z.string(),
+  modifiedAt: z.string().optional().nullable(),
+  type: RecurrenceTypeSchema,
+  frequency: RecurrenceFrequencySchema.optional().nullable(),
+  fixedInterval: z.number().int().default(1),
+  daysOfWeek: z.number().int().optional().nullable(),
+  dayOfMonth: z.number().int().optional().nullable(),
+  weekOfMonth: z.number().int().optional().nullable(),
+  monthOfYear: z.number().int().optional().nullable(),
+  intervalValue: z.number().int().optional().nullable(),
+  intervalUnit: IntervalUnitSchema.optional().nullable(),
+  startTime: z.string().optional().nullable(),
+  endDate: z.string().optional().nullable(),
+  maxOccurrences: z.number().int().optional().nullable(),
+  occurrenceCount: z.number().int().default(0),
+  isActive: z.boolean().default(true),
+  templateTitle: z.string(),
+  templateDescription: z.string().optional().nullable(),
+  templateContextId: z.string().optional().nullable(),
+  templateProjectId: z.string().optional().nullable(),
+  templatePriority: PrioritySchema.default(0),
+  templateEnergyLevel: EnergyLevelSchema.optional().nullable(),
+  templateEstimatedMinutes: z.number().int().optional().nullable(),
+  templateIsNextAction: z.boolean().default(false),
+  currentActionItemId: z.string().optional().nullable(),
+})
+
+export const CreateRecurrencePatternSchema = z.object({
+  type: RecurrenceTypeSchema,
+  frequency: RecurrenceFrequencySchema.optional(),
+  fixedInterval: z.number().int().min(1).default(1),
+  daysOfWeek: z.number().int().optional(),
+  dayOfMonth: z.number().int().min(1).max(31).optional(),
+  weekOfMonth: z.number().int().min(1).max(5).optional(),
+  monthOfYear: z.number().int().min(1).max(12).optional(),
+  intervalValue: z.number().int().min(1).max(365).optional(),
+  intervalUnit: IntervalUnitSchema.optional(),
+  startTime: z.string().optional(),
+  endDate: z.string().optional(),
+  maxOccurrences: z.number().int().min(1).optional(),
+  templateTitle: z.string().min(1).max(500),
+  templateDescription: z.string().max(4000).optional(),
+  templateContextId: z.string().optional(),
+  templateProjectId: z.string().optional(),
+  templatePriority: PrioritySchema.optional(),
+  templateEnergyLevel: EnergyLevelSchema.optional(),
+  templateEstimatedMinutes: z.number().int().min(1).max(10080).optional(),
+  templateIsNextAction: z.boolean().optional(),
+  firstOccurrenceDate: z.string().optional(),
+})
+
+export const UpdateRecurrencePatternSchema = CreateRecurrencePatternSchema.omit({ firstOccurrenceDate: true })
+
 // =============================================================================
 // Inferred types from schemas
 // =============================================================================
@@ -204,6 +268,7 @@ export type Attachment = z.infer<typeof AttachmentSchema>
 export type Tag = z.infer<typeof TagSchema>
 export type TaskDependency = z.infer<typeof TaskDependencySchema>
 export type ActionFilter = z.infer<typeof ActionFilterSchema>
+export type RecurrencePattern = z.infer<typeof RecurrencePatternSchema>
 
 // Input types for mutations
 export type CreateActionItem = z.infer<typeof CreateActionItemSchema>
@@ -217,4 +282,6 @@ export type CreateReferenceItem = z.infer<typeof CreateReferenceItemSchema>
 export type UpdateReferenceItem = z.infer<typeof UpdateReferenceItemSchema>
 export type CreateSomedayMaybeItem = z.infer<typeof CreateSomedayMaybeItemSchema>
 export type UpdateSomedayMaybeItem = z.infer<typeof UpdateSomedayMaybeItemSchema>
+export type CreateRecurrencePattern = z.infer<typeof CreateRecurrencePatternSchema>
+export type UpdateRecurrencePattern = z.infer<typeof UpdateRecurrencePatternSchema>
 

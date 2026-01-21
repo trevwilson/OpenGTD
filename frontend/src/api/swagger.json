@@ -2,7 +2,7 @@
   "x-generator": "NSwag v14.6.3.0 (NJsonSchema v11.5.2.0 (Newtonsoft.Json v13.0.0.0))",
   "openapi": "3.0.0",
   "info": {
-    "title": "OpenGTD API",
+    "title": "GTD App API",
     "description": "API for the Getting Things Done application",
     "version": "v1"
   },
@@ -12,30 +12,11 @@
     }
   ],
   "paths": {
-    "/attachments/{id}": {
-      "get": {
-        "operationId": "GetAttachments",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "guid"
-            },
-            "x-position": 1
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        }
-      }
-    },
     "/api/actions": {
       "get": {
+        "tags": [
+          "Actions"
+        ],
         "operationId": "GetApiActions",
         "parameters": [
           {
@@ -59,6 +40,9 @@
         }
       },
       "post": {
+        "tags": [
+          "Actions"
+        ],
         "operationId": "PostApiActions",
         "requestBody": {
           "x-name": "dto",
@@ -81,6 +65,9 @@
     },
     "/api/actions/next": {
       "get": {
+        "tags": [
+          "Actions"
+        ],
         "operationId": "GetApiActionsNext",
         "responses": {
           "200": {
@@ -91,6 +78,9 @@
     },
     "/api/actions/{id}": {
       "get": {
+        "tags": [
+          "Actions"
+        ],
         "operationId": "GetApiActions2",
         "parameters": [
           {
@@ -111,6 +101,9 @@
         }
       },
       "put": {
+        "tags": [
+          "Actions"
+        ],
         "operationId": "PutApiActions",
         "parameters": [
           {
@@ -145,6 +138,9 @@
     },
     "/api/actions/{id}/complete": {
       "post": {
+        "tags": [
+          "Actions"
+        ],
         "operationId": "PostApiActionsComplete",
         "parameters": [
           {
@@ -167,6 +163,9 @@
     },
     "/api/dependencies": {
       "get": {
+        "tags": [
+          "Dependencies"
+        ],
         "operationId": "GetApiDependencies",
         "responses": {
           "200": {
@@ -185,6 +184,9 @@
         }
       },
       "post": {
+        "tags": [
+          "Dependencies"
+        ],
         "operationId": "PostApiDependencies",
         "requestBody": {
           "x-name": "dto",
@@ -207,6 +209,9 @@
     },
     "/api/dependencies/{taskId}": {
       "get": {
+        "tags": [
+          "Dependencies"
+        ],
         "operationId": "GetApiDependencies2",
         "parameters": [
           {
@@ -239,6 +244,9 @@
     },
     "/api/dependencies/{dependentTaskId}/{prerequisiteTaskId}": {
       "delete": {
+        "tags": [
+          "Dependencies"
+        ],
         "operationId": "DeleteApiDependencies",
         "parameters": [
           {
@@ -271,6 +279,9 @@
     },
     "/api/projects": {
       "get": {
+        "tags": [
+          "Projects"
+        ],
         "operationId": "GetApiProjects",
         "parameters": [
           {
@@ -294,6 +305,9 @@
         }
       },
       "post": {
+        "tags": [
+          "Projects"
+        ],
         "operationId": "PostApiProjects",
         "requestBody": {
           "x-name": "input",
@@ -316,6 +330,9 @@
     },
     "/api/projects/active": {
       "get": {
+        "tags": [
+          "Projects"
+        ],
         "operationId": "GetApiProjectsActive",
         "responses": {
           "200": {
@@ -326,6 +343,9 @@
     },
     "/api/projects/{id}": {
       "get": {
+        "tags": [
+          "Projects"
+        ],
         "operationId": "GetApiProjects2",
         "parameters": [
           {
@@ -346,6 +366,9 @@
         }
       },
       "put": {
+        "tags": [
+          "Projects"
+        ],
         "operationId": "PutApiProjects",
         "parameters": [
           {
@@ -378,6 +401,9 @@
         }
       },
       "delete": {
+        "tags": [
+          "Projects"
+        ],
         "operationId": "DeleteApiProjects",
         "parameters": [
           {
@@ -400,6 +426,9 @@
     },
     "/api/projects/{id}/complete": {
       "post": {
+        "tags": [
+          "Projects"
+        ],
         "operationId": "PostApiProjectsComplete",
         "parameters": [
           {
@@ -422,6 +451,9 @@
     },
     "/api/contexts": {
       "get": {
+        "tags": [
+          "Contexts"
+        ],
         "operationId": "GetApiContexts",
         "responses": {
           "200": {
@@ -430,6 +462,9 @@
         }
       },
       "post": {
+        "tags": [
+          "Contexts"
+        ],
         "operationId": "PostApiContexts",
         "requestBody": {
           "x-name": "input",
@@ -452,6 +487,9 @@
     },
     "/api/contexts/active": {
       "get": {
+        "tags": [
+          "Contexts"
+        ],
         "operationId": "GetApiContextsActive",
         "responses": {
           "200": {
@@ -462,6 +500,9 @@
     },
     "/api/contexts/{id}": {
       "get": {
+        "tags": [
+          "Contexts"
+        ],
         "operationId": "GetApiContexts2",
         "parameters": [
           {
@@ -482,6 +523,9 @@
         }
       },
       "put": {
+        "tags": [
+          "Contexts"
+        ],
         "operationId": "PutApiContexts",
         "parameters": [
           {
@@ -514,6 +558,9 @@
         }
       },
       "delete": {
+        "tags": [
+          "Contexts"
+        ],
         "operationId": "DeleteApiContexts",
         "parameters": [
           {
@@ -536,6 +583,9 @@
     },
     "/api/inbox": {
       "get": {
+        "tags": [
+          "Inbox"
+        ],
         "operationId": "GetApiInbox",
         "responses": {
           "200": {
@@ -544,6 +594,9 @@
         }
       },
       "post": {
+        "tags": [
+          "Inbox"
+        ],
         "operationId": "PostApiInbox",
         "requestBody": {
           "x-name": "dto",
@@ -566,6 +619,9 @@
     },
     "/api/inbox/count": {
       "get": {
+        "tags": [
+          "Inbox"
+        ],
         "operationId": "GetApiInboxCount",
         "responses": {
           "200": {
@@ -576,6 +632,9 @@
     },
     "/api/inbox/next": {
       "get": {
+        "tags": [
+          "Inbox"
+        ],
         "operationId": "GetApiInboxNext",
         "responses": {
           "200": {
@@ -586,6 +645,9 @@
     },
     "/api/inbox/{id}": {
       "get": {
+        "tags": [
+          "Inbox"
+        ],
         "operationId": "GetApiInbox2",
         "parameters": [
           {
@@ -606,6 +668,9 @@
         }
       },
       "delete": {
+        "tags": [
+          "Inbox"
+        ],
         "operationId": "DeleteApiInbox",
         "parameters": [
           {
@@ -628,6 +693,9 @@
     },
     "/api/reference": {
       "get": {
+        "tags": [
+          "Reference"
+        ],
         "operationId": "GetApiReference",
         "parameters": [
           {
@@ -656,6 +724,9 @@
         }
       },
       "post": {
+        "tags": [
+          "Reference"
+        ],
         "operationId": "PostApiReference",
         "requestBody": {
           "x-name": "dto",
@@ -678,6 +749,9 @@
     },
     "/api/reference/{id}": {
       "get": {
+        "tags": [
+          "Reference"
+        ],
         "operationId": "GetApiReference2",
         "parameters": [
           {
@@ -698,6 +772,9 @@
         }
       },
       "put": {
+        "tags": [
+          "Reference"
+        ],
         "operationId": "PutApiReference",
         "parameters": [
           {
@@ -730,6 +807,9 @@
         }
       },
       "delete": {
+        "tags": [
+          "Reference"
+        ],
         "operationId": "DeleteApiReference",
         "parameters": [
           {
@@ -752,6 +832,9 @@
     },
     "/api/tags": {
       "get": {
+        "tags": [
+          "Tags"
+        ],
         "operationId": "GetApiTagsAll",
         "responses": {
           "200": {
@@ -770,6 +853,9 @@
         }
       },
       "post": {
+        "tags": [
+          "Tags"
+        ],
         "operationId": "PostApiTags",
         "requestBody": {
           "x-name": "dto",
@@ -792,6 +878,9 @@
     },
     "/api/tags/{id}": {
       "get": {
+        "tags": [
+          "Tags"
+        ],
         "operationId": "GetApiTags",
         "parameters": [
           {
@@ -819,6 +908,9 @@
         }
       },
       "put": {
+        "tags": [
+          "Tags"
+        ],
         "operationId": "PutApiTags",
         "parameters": [
           {
@@ -851,6 +943,9 @@
         }
       },
       "delete": {
+        "tags": [
+          "Tags"
+        ],
         "operationId": "DeleteApiTags",
         "parameters": [
           {
@@ -873,6 +968,9 @@
     },
     "/api/tags/associations": {
       "get": {
+        "tags": [
+          "Tags"
+        ],
         "operationId": "GetApiTagsAssociations",
         "responses": {
           "200": {
@@ -893,6 +991,9 @@
     },
     "/api/someday-maybe": {
       "get": {
+        "tags": [
+          "Someday/Maybe"
+        ],
         "operationId": "GetApiSomedayMaybe",
         "parameters": [
           {
@@ -912,6 +1013,9 @@
         }
       },
       "post": {
+        "tags": [
+          "Someday/Maybe"
+        ],
         "operationId": "PostApiSomedayMaybe",
         "requestBody": {
           "x-name": "dto",
@@ -934,6 +1038,9 @@
     },
     "/api/someday-maybe/categories": {
       "get": {
+        "tags": [
+          "Someday/Maybe"
+        ],
         "operationId": "GetApiSomedayMaybeCategories",
         "responses": {
           "200": {
@@ -944,6 +1051,9 @@
     },
     "/api/someday-maybe/due-for-review": {
       "get": {
+        "tags": [
+          "Someday/Maybe"
+        ],
         "operationId": "GetApiSomedayMaybeDueForReview",
         "responses": {
           "200": {
@@ -954,6 +1064,9 @@
     },
     "/api/someday-maybe/{id}": {
       "get": {
+        "tags": [
+          "Someday/Maybe"
+        ],
         "operationId": "GetApiSomedayMaybe2",
         "parameters": [
           {
@@ -974,6 +1087,9 @@
         }
       },
       "put": {
+        "tags": [
+          "Someday/Maybe"
+        ],
         "operationId": "PutApiSomedayMaybe",
         "parameters": [
           {
@@ -1006,6 +1122,9 @@
         }
       },
       "delete": {
+        "tags": [
+          "Someday/Maybe"
+        ],
         "operationId": "DeleteApiSomedayMaybe",
         "parameters": [
           {
@@ -1028,6 +1147,9 @@
     },
     "/api/someday-maybe/{id}/convert-to-action": {
       "post": {
+        "tags": [
+          "Someday/Maybe"
+        ],
         "operationId": "PostApiSomedayMaybeConvertToAction",
         "parameters": [
           {
@@ -1060,8 +1182,280 @@
         }
       }
     },
+    "/api/recurrence": {
+      "get": {
+        "tags": [
+          "Recurrence"
+        ],
+        "operationId": "GetApiRecurrenceAll",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecurrencePattern"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Recurrence"
+        ],
+        "operationId": "PostApiRecurrence",
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecurrencePatternDto"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrencePattern"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurrence/{id}": {
+      "get": {
+        "tags": [
+          "Recurrence"
+        ],
+        "operationId": "GetApiRecurrence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrencePattern"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Recurrence"
+        ],
+        "operationId": "PutApiRecurrence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecurrencePatternDto"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrencePattern"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Recurrence"
+        ],
+        "operationId": "DeleteApiRecurrence",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/recurrence/sync": {
+      "post": {
+        "tags": [
+          "Recurrence"
+        ],
+        "operationId": "PostApiRecurrenceSync",
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecurrencePatternFromSyncDto"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrencePattern"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recurrence/sync/{id}": {
+      "put": {
+        "tags": [
+          "Recurrence"
+        ],
+        "operationId": "PutApiRecurrenceSync",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "x-name": "dto",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecurrencePatternFromSyncDto"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/recurrence/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "Recurrence"
+        ],
+        "operationId": "PostApiRecurrenceDeactivate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/recurrence/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "Recurrence"
+        ],
+        "operationId": "PostApiRecurrenceReactivate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/api/admin/stats": {
       "get": {
+        "tags": [
+          "Admin"
+        ],
         "operationId": "GetApiAdminStats",
         "responses": {
           "200": {
@@ -1072,6 +1466,9 @@
     },
     "/api/admin/seed/{option}": {
       "post": {
+        "tags": [
+          "Admin"
+        ],
         "operationId": "PostApiAdminSeed",
         "parameters": [
           {
@@ -1093,6 +1490,9 @@
     },
     "/api/admin/clear": {
       "post": {
+        "tags": [
+          "Admin"
+        ],
         "operationId": "PostApiAdminClear",
         "responses": {
           "200": {
@@ -1103,6 +1503,9 @@
     },
     "/api/admin/reset/{option}": {
       "post": {
+        "tags": [
+          "Admin"
+        ],
         "operationId": "PostApiAdminReset",
         "parameters": [
           {
@@ -1124,6 +1527,9 @@
     },
     "/api/admin/export": {
       "get": {
+        "tags": [
+          "Admin"
+        ],
         "operationId": "GetApiAdminExport",
         "responses": {
           "200": {
@@ -1134,6 +1540,9 @@
     },
     "/api/admin/import": {
       "post": {
+        "tags": [
+          "Admin"
+        ],
         "operationId": "PostApiAdminImport",
         "responses": {
           "200": {
@@ -1144,6 +1553,9 @@
     },
     "/api/attachments": {
       "get": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "GetApiAttachments",
         "responses": {
           "200": {
@@ -1162,6 +1574,9 @@
         }
       },
       "post": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "PostApiAttachments",
         "requestBody": {
           "x-name": "dto",
@@ -1184,6 +1599,9 @@
     },
     "/api/attachments/inbox/{inboxItemId}": {
       "get": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "GetApiAttachmentsInbox",
         "parameters": [
           {
@@ -1206,6 +1624,9 @@
     },
     "/api/attachments/action/{actionItemId}": {
       "get": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "GetApiAttachmentsAction",
         "parameters": [
           {
@@ -1228,6 +1649,9 @@
     },
     "/api/attachments/project/{projectId}": {
       "get": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "GetApiAttachmentsProject",
         "parameters": [
           {
@@ -1250,6 +1674,9 @@
     },
     "/api/attachments/reference/{referenceItemId}": {
       "get": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "GetApiAttachmentsReference",
         "parameters": [
           {
@@ -1272,6 +1699,9 @@
     },
     "/api/attachments/someday/{somedayMaybeItemId}": {
       "get": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "GetApiAttachmentsSomeday",
         "parameters": [
           {
@@ -1294,6 +1724,9 @@
     },
     "/api/attachments/upload": {
       "post": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "PostApiAttachmentsUpload",
         "responses": {
           "200": {
@@ -1304,6 +1737,9 @@
     },
     "/api/attachments/{id}": {
       "put": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "PutApiAttachments",
         "parameters": [
           {
@@ -1336,6 +1772,9 @@
         }
       },
       "delete": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "DeleteApiAttachments",
         "parameters": [
           {
@@ -1358,6 +1797,9 @@
     },
     "/api/attachments/{id}/download": {
       "get": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "GetApiAttachmentsDownload",
         "parameters": [
           {
@@ -1380,9 +1822,32 @@
     },
     "/api/attachments/upload-sync": {
       "post": {
+        "tags": [
+          "Attachments"
+        ],
         "operationId": "PostApiAttachmentsUploadSync",
         "responses": {
           "200": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/api/auth/powersync-token": {
+      "post": {
+        "operationId": "GetPowerSyncToken",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PowerSyncTokenResponse"
+                }
+              }
+            }
+          },
+          "401": {
             "description": ""
           }
         }
@@ -1505,6 +1970,12 @@
                   }
                 ]
               },
+              "recurrencePatternId": {
+                "type": "string",
+                "description": "The recurrence pattern that created this task (if any).",
+                "format": "guid",
+                "nullable": true
+              },
               "isBlocked": {
                 "type": "boolean",
                 "description": "Whether this task is blocked by incomplete prerequisites.\nTruly computed from loaded Prerequisites navigation property."
@@ -1622,6 +2093,11 @@
         "description": "Represents a dependency relationship between two tasks.\nThe dependent task cannot be worked on until the prerequisite is completed.",
         "additionalProperties": false,
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier for this dependency relationship.",
+            "format": "guid"
+          },
           "dependentTaskId": {
             "type": "string",
             "description": "The task that depends on another task being completed.",
@@ -2085,6 +2561,11 @@
         "description": "Many-to-many relationship between ReferenceItem and Tag.",
         "additionalProperties": false,
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier for this tag assignment.",
+            "format": "guid"
+          },
           "referenceItemId": {
             "type": "string",
             "format": "guid"
@@ -2185,6 +2666,630 @@
             "nullable": true
           }
         }
+      },
+      "RecurrencePattern": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "description": "A recurrence pattern that defines when and how tasks repeat.\nActs as a template for spawning new ActionItem instances.",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "isActive",
+              "templateTitle",
+              "templatePriority"
+            ],
+            "properties": {
+              "type": {
+                "description": "Type of recurrence: Fixed (calendar-based) or Relative (completion-based).",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RecurrenceType"
+                  }
+                ]
+              },
+              "frequency": {
+                "description": "Frequency for fixed schedules (Daily, Weekly, Monthly, Yearly).\nOnly used when Type is Fixed.",
+                "nullable": true,
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RecurrenceFrequency"
+                  }
+                ]
+              },
+              "fixedInterval": {
+                "type": "integer",
+                "description": "Interval between occurrences (e.g., every 2 weeks).\nDefault is 1. Only used when Type is Fixed.",
+                "format": "int32"
+              },
+              "daysOfWeek": {
+                "description": "Days of the week for weekly recurrence.\nFlags enum allowing multiple days (e.g., Monday | Wednesday | Friday).\nOnly used when Frequency is Weekly.",
+                "nullable": true,
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/DaysOfWeek"
+                  }
+                ]
+              },
+              "dayOfMonth": {
+                "type": "integer",
+                "description": "Day of the month for monthly recurrence (1-31).\nIf set with WeekOfMonth, uses \"Nth weekday\" pattern instead.",
+                "format": "int32",
+                "maximum": 31.0,
+                "minimum": 1.0,
+                "nullable": true
+              },
+              "weekOfMonth": {
+                "type": "integer",
+                "description": "Week of the month for \"2nd Tuesday\" style patterns (1-5).\nUse with DaysOfWeek to specify which weekday.",
+                "format": "int32",
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "nullable": true
+              },
+              "monthOfYear": {
+                "type": "integer",
+                "description": "Month of the year for yearly recurrence (1-12).",
+                "format": "int32",
+                "maximum": 12.0,
+                "minimum": 1.0,
+                "nullable": true
+              },
+              "intervalValue": {
+                "type": "integer",
+                "description": "Number of units after completion for relative recurrence.\nExample: IntervalValue=2, IntervalUnit=Weeks means \"2 weeks after completion\".",
+                "format": "int32",
+                "maximum": 365.0,
+                "minimum": 1.0,
+                "nullable": true
+              },
+              "intervalUnit": {
+                "description": "Unit of time for relative recurrence intervals.",
+                "nullable": true,
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/IntervalUnit"
+                  }
+                ]
+              },
+              "startTime": {
+                "type": "string",
+                "description": "Time of day for the task (optional).",
+                "format": "time",
+                "nullable": true
+              },
+              "endDate": {
+                "type": "string",
+                "description": "Date after which no more occurrences should be created.",
+                "format": "date-time",
+                "nullable": true
+              },
+              "maxOccurrences": {
+                "type": "integer",
+                "description": "Maximum number of occurrences to create.",
+                "format": "int32",
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "nullable": true
+              },
+              "occurrenceCount": {
+                "type": "integer",
+                "description": "Number of occurrences created so far.",
+                "format": "int32"
+              },
+              "isActive": {
+                "type": "boolean",
+                "description": "Whether this pattern is active and should create new instances."
+              },
+              "templateTitle": {
+                "type": "string",
+                "description": "Title for new task instances.",
+                "maxLength": 500,
+                "minLength": 0
+              },
+              "templateDescription": {
+                "type": "string",
+                "description": "Description for new task instances.",
+                "maxLength": 4000,
+                "minLength": 0,
+                "nullable": true
+              },
+              "templateContextId": {
+                "type": "string",
+                "description": "Context ID for new task instances.",
+                "format": "guid",
+                "nullable": true
+              },
+              "templateProjectId": {
+                "type": "string",
+                "description": "Project ID for new task instances.",
+                "format": "guid",
+                "nullable": true
+              },
+              "templatePriority": {
+                "description": "Priority for new task instances.",
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Priority"
+                  }
+                ]
+              },
+              "templateEnergyLevel": {
+                "description": "Energy level for new task instances.",
+                "nullable": true,
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/EnergyLevel"
+                  }
+                ]
+              },
+              "templateEstimatedMinutes": {
+                "type": "integer",
+                "description": "Estimated minutes for new task instances.",
+                "format": "int32",
+                "maximum": 10080.0,
+                "minimum": 1.0,
+                "nullable": true
+              },
+              "templateIsNextAction": {
+                "type": "boolean",
+                "description": "Whether new instances should be marked as next actions."
+              },
+              "currentActionItemId": {
+                "type": "string",
+                "description": "Link to the current active ActionItem instance (if any).\nUpdated when a new instance is created or current is completed.",
+                "format": "guid",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
+      "RecurrenceType": {
+        "type": "integer",
+        "description": "The type of recurrence pattern.",
+        "x-enumNames": [
+          "Fixed",
+          "Relative"
+        ],
+        "enum": [
+          0,
+          1
+        ]
+      },
+      "RecurrenceFrequency": {
+        "type": "integer",
+        "description": "Frequency for fixed schedule recurrence patterns.",
+        "x-enumNames": [
+          "Daily",
+          "Weekly",
+          "Monthly",
+          "Yearly"
+        ],
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "DaysOfWeek": {
+        "type": "integer",
+        "description": "Days of the week as a flags enum for weekly recurrence.",
+        "x-enumFlags": true,
+        "x-enumNames": [
+          "None",
+          "Sunday",
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Weekdays",
+          "Saturday",
+          "Weekends",
+          "All"
+        ],
+        "enum": [
+          0,
+          1,
+          2,
+          4,
+          8,
+          16,
+          32,
+          62,
+          64,
+          65,
+          127
+        ]
+      },
+      "IntervalUnit": {
+        "type": "integer",
+        "description": "Unit of time for relative recurrence intervals.",
+        "x-enumNames": [
+          "Days",
+          "Weeks",
+          "Months"
+        ],
+        "enum": [
+          0,
+          1,
+          2
+        ]
+      },
+      "CreateRecurrencePatternDto": {
+        "type": "object",
+        "description": "DTO for creating or updating a recurrence pattern.",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/RecurrenceType"
+          },
+          "frequency": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RecurrenceFrequency"
+              }
+            ]
+          },
+          "fixedInterval": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "daysOfWeek": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DaysOfWeek"
+              }
+            ]
+          },
+          "dayOfMonth": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "weekOfMonth": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "monthOfYear": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "intervalValue": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "intervalUnit": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IntervalUnit"
+              }
+            ]
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "maxOccurrences": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "templateTitle": {
+            "type": "string"
+          },
+          "templateDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "templateContextId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "templateProjectId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "templatePriority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "templateEnergyLevel": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EnergyLevel"
+              }
+            ]
+          },
+          "templateEstimatedMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "templateIsNextAction": {
+            "type": "boolean"
+          },
+          "firstOccurrenceDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateRecurrencePatternDto": {
+        "type": "object",
+        "description": "DTO for updating an existing recurrence pattern.",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/RecurrenceType"
+          },
+          "frequency": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RecurrenceFrequency"
+              }
+            ]
+          },
+          "fixedInterval": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "daysOfWeek": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DaysOfWeek"
+              }
+            ]
+          },
+          "dayOfMonth": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "weekOfMonth": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "monthOfYear": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "intervalValue": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "intervalUnit": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IntervalUnit"
+              }
+            ]
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "maxOccurrences": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "templateTitle": {
+            "type": "string"
+          },
+          "templateDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "templateContextId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "templateProjectId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "templatePriority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "templateEnergyLevel": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EnergyLevel"
+              }
+            ]
+          },
+          "templateEstimatedMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "templateIsNextAction": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateRecurrencePatternFromSyncDto": {
+        "type": "object",
+        "description": "DTO for creating a recurrence pattern from PowerSync sync.",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "modifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/RecurrenceType"
+          },
+          "frequency": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RecurrenceFrequency"
+              }
+            ]
+          },
+          "fixedInterval": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "daysOfWeek": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DaysOfWeek"
+              }
+            ]
+          },
+          "dayOfMonth": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "weekOfMonth": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "monthOfYear": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "intervalValue": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "intervalUnit": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/IntervalUnit"
+              }
+            ]
+          },
+          "startTime": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "maxOccurrences": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "occurrenceCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "currentActionItemId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "templateTitle": {
+            "type": "string"
+          },
+          "templateDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "templateContextId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "templateProjectId": {
+            "type": "string",
+            "format": "guid",
+            "nullable": true
+          },
+          "templatePriority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "templateEnergyLevel": {
+            "nullable": true,
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EnergyLevel"
+              }
+            ]
+          },
+          "templateEstimatedMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "templateIsNextAction": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UpdateRecurrencePatternFromSyncDto": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CreateRecurrencePatternFromSyncDto"
+          },
+          {
+            "type": "object",
+            "description": "DTO for updating a recurrence pattern from PowerSync sync.",
+            "additionalProperties": false
+          }
+        ]
       },
       "Attachment": {
         "allOf": [
@@ -2401,6 +3506,15 @@
             "type": "string",
             "format": "guid",
             "nullable": true
+          }
+        }
+      },
+      "PowerSyncTokenResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string"
           }
         }
       }

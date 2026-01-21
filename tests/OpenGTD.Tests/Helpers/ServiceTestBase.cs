@@ -155,7 +155,7 @@ public abstract class ServiceTestBase : IAsyncDisposable
                     TRUNCATE TABLE ""Attachments"", ""ActionItems"", ""Projects"",
                                  ""SomedayMaybeItems"", ""ReferenceItems"", ""InboxItems"",
                                  ""Contexts"", ""ReviewLogs"", ""Tags"", ""ReferenceTags"",
-                                 ""TaskDependencies"" CASCADE");
+                                 ""TaskDependencies"", ""RecurrencePatterns"" CASCADE");
 
                 _databaseInitialized = true;
             }

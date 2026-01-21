@@ -18,7 +18,7 @@ namespace OpenGTD.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.1")
+                .HasAnnotation("ProductVersion", "10.0.2")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -65,6 +65,9 @@ namespace OpenGTD.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<Guid?>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RecurrencePatternId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("StartDate")
@@ -114,6 +117,8 @@ namespace OpenGTD.Infrastructure.Migrations
                     b.HasIndex("Priority");
 
                     b.HasIndex("ProjectId");
+
+                    b.HasIndex("RecurrencePatternId");
 
                     b.HasIndex("StartDate");
 
@@ -494,6 +499,109 @@ namespace OpenGTD.Infrastructure.Migrations
                     b.ToTable("Projects", (string)null);
                 });
 
+            modelBuilder.Entity("OpenGTD.Features.Recurrence.RecurrencePattern", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CurrentActionItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("DayOfMonth")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("DaysOfWeek")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FixedInterval")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Frequency")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("IntervalUnit")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("IntervalValue")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("MaxOccurrences")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("MonthOfYear")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OccurrenceCount")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid?>("TemplateContextId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TemplateDescription")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int?>("TemplateEnergyLevel")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("TemplateEstimatedMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("TemplateIsNextAction")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("TemplatePriority")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("TemplateProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TemplateTitle")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("WeekOfMonth")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrentActionItemId");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("TemplateContextId");
+
+                    b.HasIndex("TemplateProjectId");
+
+                    b.HasIndex("Type");
+
+                    b.ToTable("RecurrencePatterns", (string)null);
+                });
+
             modelBuilder.Entity("OpenGTD.Features.Reference.ReferenceItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -695,9 +803,16 @@ namespace OpenGTD.Infrastructure.Migrations
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("OpenGTD.Features.Recurrence.RecurrencePattern", "RecurrencePattern")
+                        .WithMany()
+                        .HasForeignKey("RecurrencePatternId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Context");
 
                     b.Navigation("Project");
+
+                    b.Navigation("RecurrencePattern");
                 });
 
             modelBuilder.Entity("OpenGTD.Features.Actions.Dependencies.TaskDependency", b =>
@@ -772,6 +887,30 @@ namespace OpenGTD.Infrastructure.Migrations
                     b.Navigation("SuggestedContext");
 
                     b.Navigation("SuggestedProject");
+                });
+
+            modelBuilder.Entity("OpenGTD.Features.Recurrence.RecurrencePattern", b =>
+                {
+                    b.HasOne("OpenGTD.Features.Actions.ActionItem", "CurrentActionItem")
+                        .WithMany()
+                        .HasForeignKey("CurrentActionItemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("OpenGTD.Features.Contexts.Context", "TemplateContext")
+                        .WithMany()
+                        .HasForeignKey("TemplateContextId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("OpenGTD.Features.Projects.Project", "TemplateProject")
+                        .WithMany()
+                        .HasForeignKey("TemplateProjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CurrentActionItem");
+
+                    b.Navigation("TemplateContext");
+
+                    b.Navigation("TemplateProject");
                 });
 
             modelBuilder.Entity("OpenGTD.Features.Reference.ReferenceTag", b =>
