@@ -219,8 +219,9 @@ function generateSyncRulesYaml() {
     }
 
     console.log(`Processing ${entityName}...`);
-    const fields = extractFields(schema, config);
-    const select = generateSelect(config.tableName, fields);
+    const select = config.customSelect
+      ? config.customSelect.trim()
+      : generateSelect(config.tableName, extractFields(schema, config));
     selectStatements.push({ entityName, select });
   }
 

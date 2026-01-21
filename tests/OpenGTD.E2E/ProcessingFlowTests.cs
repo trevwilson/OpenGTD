@@ -229,6 +229,9 @@ public class ProcessingFlowTests : TracingPageTest
         // The page should auto-advance or we navigate to /process
         await _process.NavigateAsync();
 
+        // Wait for the second item to be visible before selecting destination
+        await Expect(_process.ItemTitle).ToContainTextAsync(uniqueId2);
+
         // 5. Process second as Trash
         await _process.SelectTrashAsync();
         await _process.ClickConfirmAsync();

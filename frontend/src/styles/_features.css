@@ -502,3 +502,143 @@ body.is-dragging .inbox-drop-zone--fullpage {
     color: var(--ir-success);
 }
 
+/* ========================================
+   RECURRENCE FIELD
+   ======================================== */
+
+/* Recurrence field container */
+.theme-ink-refined .ir-recurrence-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* Collapsed state - matches ir-process-field-value styling */
+.theme-ink-refined .ir-recurrence-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    background: var(--ir-bg);
+    border: 1px solid var(--ir-border);
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: var(--ir-text-muted);
+    cursor: pointer;
+    transition: all var(--ir-transition);
+    min-height: 2.25rem;
+    text-align: left;
+}
+
+.theme-ink-refined .ir-recurrence-trigger:hover {
+    border-color: var(--ir-accent);
+    background: var(--ir-surface-raised);
+}
+
+.theme-ink-refined .ir-recurrence-trigger.has-value {
+    color: var(--ir-text);
+}
+
+/* Recurrence icon */
+.theme-ink-refined .ir-recurrence-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    opacity: 0.5;
+    flex-shrink: 0;
+}
+
+.theme-ink-refined .ir-recurrence-trigger:hover .ir-recurrence-icon {
+    opacity: 0.7;
+}
+
+/* Expanded state - simpler inline layout */
+.theme-ink-refined .ir-recurrence-expanded {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-recurrence-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-recurrence-input-row .ir-input {
+    flex: 1;
+}
+
+/* Preview row - subtle and inline */
+.theme-ink-refined .ir-recurrence-preview {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.theme-ink-refined .ir-recurrence-preview-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ir-text-muted);
+}
+
+/* Recurrence badge - compact pill */
+.theme-ink-refined .ir-recurrence-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    background: var(--ir-surface);
+    border: 1px solid var(--ir-border);
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ir-text-secondary);
+}
+
+.theme-ink-refined .ir-recurrence-badge-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+    opacity: 0.7;
+}
+
+/* Warning badge for unrecognized patterns */
+.theme-ink-refined .ir-recurrence-badge-warning {
+    background: var(--ir-warning-muted);
+    border-color: rgba(212, 168, 77, 0.3);
+    color: var(--ir-warning);
+}
+
+/* Cancel button - subtle text link style */
+.theme-ink-refined .ir-recurrence-cancel {
+    padding: 0.25rem 0.5rem;
+    background: transparent;
+    border: none;
+    color: var(--ir-text-muted);
+    font-size: 0.75rem;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: color var(--ir-transition-fast);
+}
+
+.theme-ink-refined .ir-recurrence-cancel:hover {
+    color: var(--ir-danger);
+}
+
+/* Inline recurrence display (for cards/lists) */
+.theme-ink-refined .ir-recurrence-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--ir-text-secondary);
+}
+
+.theme-ink-refined .ir-recurrence-inline-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+    opacity: 0.6;
+}
+

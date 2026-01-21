@@ -22,10 +22,11 @@ import { AttachmentList, useInboxAttachments } from '@/features/attachments'
 import { useContexts } from '@/features/contexts'
 import { useInboxItems, useDeleteInboxItem, useInboxParser  } from '@/features/inbox'
 import { useCreateProject, useActiveProjects } from '@/features/projects'
+import { useCreateRecurrencePattern, parseRecurrence, formatRecurrence, type ParsedRecurrence } from '@/features/recurrence'
 import { useCreateReferenceItem } from '@/features/reference'
 import { useCreateSomedayMaybeItem } from '@/features/someday-maybe'
 import { ProcessingDestination, Priority, EnergyLevel, InboxItemType } from '@/types'
-import type { CreateActionItem, CreateProject, CreateReferenceItem, CreateSomedayMaybeItem } from '@/types'
+import type { CreateActionItem, CreateProject, CreateReferenceItem, CreateSomedayMaybeItem, CreateRecurrencePattern } from '@/types'
 
 const TIME_OPTIONS: IrRichSelectOption<number>[] = [
   { value: 5, label: '5 min' },
@@ -77,6 +78,7 @@ export function ProcessPage() {
   const createProject = useCreateProject()
   const createReference = useCreateReferenceItem()
   const createSomedayMaybe = useCreateSomedayMaybeItem()
+  const createRecurrence = useCreateRecurrencePattern()
 
   const [currentIndex, setCurrentIndex] = useState(0)
   const [destination, setDestination] = useState<ProcessingDestination | null>(ProcessingDestination.Action)
@@ -98,6 +100,11 @@ export function ProcessPage() {
     dueDate: null as Date | null,
     deadline: null as Date | null,
   })
+
+  // Recurrence state
+  const [repeatEnabled, setRepeatEnabled] = useState(false)
+  const [repeatInput, setRepeatInput] = useState('')
+  const [repeatPattern, setRepeatPattern] = useState<ParsedRecurrence | null>(null)
 
   // Project form state
   const [projectForm, setProjectForm] = useState({
@@ -141,6 +148,7 @@ export function ProcessPage() {
   const tagsRef = useRef<HTMLInputElement>(null)
   const desiredOutcomeRef = useRef<HTMLInputElement>(null)
   const initialActionRef = useRef<HTMLInputElement>(null)
+  const repeatInputRef = useRef<HTMLInputElement>(null)
 
   // Editing state
   const [isEditingDescription, setIsEditingDescription] = useState(false)
@@ -179,6 +187,12 @@ export function ProcessPage() {
     const matchedProjectId = parsed.projectHint
       ? projects.find((p) => p.title.toLowerCase().includes(parsed.projectHint!.toLowerCase()))?.id
       : undefined
+    const toDateOrNull = (value?: string | null) => {
+      if (!value) return null
+      const date = new Date(value)
+      return Number.isNaN(date.getTime()) ? null : date
+    }
+    const dueDate = toDateOrNull(parsed.dueDate) ?? toDateOrNull(currentItem.suggestedDueDate)
 
     setActionForm({
       title: parsed.cleanedTitle || currentItem.title,
@@ -190,7 +204,7 @@ export function ProcessPage() {
       estimatedMinutes: parsed.timeMinutes ?? currentItem.suggestedTimeMinutes ?? undefined,
       isNextAction: true,
       startDate: null,
-      dueDate: null,
+      dueDate,
       deadline: null,
     })
     setProjectForm({
@@ -213,6 +227,10 @@ export function ProcessPage() {
       category: '',
       reviewDate: null,
     })
+    // Reset recurrence state
+    setRepeatEnabled(false)
+    setRepeatInput('')
+    setRepeatPattern(null)
     // Auto-select destination from inline hint or backend suggestion
     if (parsed.destination !== undefined) {
       setDestination(parsed.destination)
@@ -387,11 +405,18 @@ export function ProcessPage() {
             }
             break
 
-          // Alt+R: File Path (Reference)
+          // Alt+R: Repeat (Action) or File Path (Reference)
           case 'r':
             e.preventDefault()
-            if (destination === ProcessingDestination.Reference) {
-              closeAllDropdowns()
+            closeAllDropdowns()
+            if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
+              if (!repeatEnabled) {
+                setRepeatEnabled(true)
+                setTimeout(() => repeatInputRef.current?.focus(), 0)
+              } else {
+                repeatInputRef.current?.focus()
+              }
+            } else if (destination === ProcessingDestination.Reference) {
               filePathRef.current?.focus()
             }
             break
@@ -441,20 +466,45 @@ export function ProcessPage() {
       switch (destination) {
         case ProcessingDestination.Action:
         case ProcessingDestination.Delegate: {
-          const dto: CreateActionItem = {
-            title: actionForm.title,
-            description: actionForm.description || undefined,
-            contextId: actionForm.contextId,
-            projectId: actionForm.projectId,
-            priority: actionForm.priority,
-            energyLevel: actionForm.energyLevel,
-            estimatedMinutes: actionForm.estimatedMinutes,
-            isNextAction: actionForm.isNextAction,
-            startDate: actionForm.startDate?.toISOString(),
-            dueDate: actionForm.dueDate?.toISOString(),
-            deadline: actionForm.deadline?.toISOString(),
+          if (repeatEnabled && repeatPattern) {
+            // Create a recurring task via recurrence pattern
+            const recurrenceDto: CreateRecurrencePattern = {
+              type: repeatPattern.type,
+              frequency: repeatPattern.frequency,
+              fixedInterval: repeatPattern.fixedInterval ?? 1,
+              daysOfWeek: repeatPattern.daysOfWeek,
+              dayOfMonth: repeatPattern.dayOfMonth,
+              weekOfMonth: repeatPattern.weekOfMonth,
+              intervalValue: repeatPattern.intervalValue,
+              intervalUnit: repeatPattern.intervalUnit,
+              templateTitle: actionForm.title,
+              templateDescription: actionForm.description || undefined,
+              templateContextId: actionForm.contextId,
+              templateProjectId: actionForm.projectId,
+              templatePriority: actionForm.priority,
+              templateEnergyLevel: actionForm.energyLevel,
+              templateEstimatedMinutes: actionForm.estimatedMinutes,
+              templateIsNextAction: actionForm.isNextAction,
+              firstOccurrenceDate: actionForm.startDate?.toISOString(),
+            }
+            await createRecurrence.mutateAsync(recurrenceDto)
+          } else {
+            // Create a regular (non-recurring) action
+            const dto: CreateActionItem = {
+              title: actionForm.title,
+              description: actionForm.description || undefined,
+              contextId: actionForm.contextId,
+              projectId: actionForm.projectId,
+              priority: actionForm.priority,
+              energyLevel: actionForm.energyLevel,
+              estimatedMinutes: actionForm.estimatedMinutes,
+              isNextAction: actionForm.isNextAction,
+              startDate: actionForm.startDate?.toISOString(),
+              dueDate: actionForm.dueDate?.toISOString(),
+              deadline: actionForm.deadline?.toISOString(),
+            }
+            await createAction.mutateAsync(dto)
           }
-          await createAction.mutateAsync(dto)
           break
         }
         case ProcessingDestination.Project: {
@@ -510,7 +560,7 @@ export function ProcessPage() {
       setProcessing(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mutation functions have stable refs
-  }, [currentItem, destination, actionForm, projectForm, processing, currentIndex, items.length])
+  }, [currentItem, destination, actionForm, projectForm, processing, currentIndex, items.length, repeatEnabled, repeatPattern])
 
   if (isLoading) {
     return (
@@ -803,6 +853,58 @@ export function ProcessPage() {
                   ]}
                 />
               </div>
+
+              <div className="ir-process-field">
+                <label className="ir-filter-label">
+                  Repeat <span className="ir-kbd-sm">Alt+R</span>
+                </label>
+                {repeatEnabled ? (
+                  <div className="ir-recurrence-expanded">
+                    <div className="ir-recurrence-input-row">
+                      <IrInput
+                        ref={repeatInputRef}
+                        value={repeatInput}
+                        onChange={(value) => {
+                          setRepeatInput(value)
+                          const parsed = parseRecurrence(value)
+                          setRepeatPattern(parsed)
+                        }}
+                        placeholder='e.g., "every week", "daily"'
+                      />
+                      <button
+                        type="button"
+                        className="ir-recurrence-cancel"
+                        onClick={() => {
+                          setRepeatEnabled(false)
+                          setRepeatInput('')
+                          setRepeatPattern(null)
+                        }}
+                        aria-label="Cancel"
+                      >
+                        ×
+                      </button>
+                    </div>
+                    {repeatPattern && (
+                      <span className="ir-recurrence-badge">
+                        {formatRecurrence(repeatPattern)}
+                      </span>
+                    )}
+                    {repeatInput && !repeatPattern && (
+                      <span className="ir-recurrence-badge ir-recurrence-badge-warning">
+                        Pattern not recognized
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="ir-recurrence-trigger"
+                    onClick={() => setRepeatEnabled(true)}
+                  >
+                    <span className="ir-text-muted">None</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -973,7 +1075,7 @@ export function ProcessPage() {
             <div className="ir-help-row"><span className="ir-kbd">Alt+U</span> Due date</div>
             <div className="ir-help-row"><span className="ir-kbd">Alt+S</span> Start date</div>
             <div className="ir-help-row"><span className="ir-kbd">Alt+L</span> Deadline</div>
-            <div className="ir-help-row"><span className="ir-kbd">Alt+R</span> File Path / URL</div>
+            <div className="ir-help-row"><span className="ir-kbd">Alt+R</span> Repeat / File Path</div>
             <div className="ir-help-row"><span className="ir-kbd">Alt+G</span> Tags</div>
             <div className="ir-help-row"><span className="ir-kbd">Alt+W</span> Desired Outcome</div>
             <div className="ir-help-row"><span className="ir-kbd">Alt+F</span> First Action</div>

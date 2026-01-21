@@ -31,6 +31,7 @@ bucket_definitions:
               "Source_SourcePath" as "source_sourcePath",
               "Source_ExternalId" as "source_externalId",
               "Source_ExternalSource" as "source_externalSource",
+              "RecurrencePatternId" as "recurrencePatternId",
               "WaitingFor" as "waitingFor",
               "WaitingStartedAt" as "waitingStartedAt"
             FROM "ActionItems"
@@ -127,12 +128,14 @@ bucket_definitions:
 
           # ReferenceTag
           - SELECT
+              "ReferenceItemId" || '-' || "TagId" as id,
               "ReferenceItemId" as "referenceItemId",
               "TagId" as "tagId"
             FROM "ReferenceTags"
 
           # TaskDependency
           - SELECT
+              "DependentTaskId" || '-' || "PrerequisiteTaskId" as id,
               "DependentTaskId" as "dependentTaskId",
               "PrerequisiteTaskId" as "prerequisiteTaskId",
               "CreatedAt" as "createdAt"
@@ -156,3 +159,33 @@ bucket_definitions:
               "ReferenceItemId" as "referenceItemId",
               "SomedayMaybeItemId" as "somedayMaybeItemId"
             FROM "Attachments"
+
+          # RecurrencePattern
+          - SELECT
+              "Id" as id,
+              "CreatedAt" as "createdAt",
+              "ModifiedAt" as "modifiedAt",
+              "Type" as type,
+              "Frequency" as frequency,
+              "FixedInterval" as "fixedInterval",
+              "DaysOfWeek" as "daysOfWeek",
+              "DayOfMonth" as "dayOfMonth",
+              "WeekOfMonth" as "weekOfMonth",
+              "MonthOfYear" as "monthOfYear",
+              "IntervalValue" as "intervalValue",
+              "IntervalUnit" as "intervalUnit",
+              "StartTime" as "startTime",
+              "EndDate" as "endDate",
+              "MaxOccurrences" as "maxOccurrences",
+              "OccurrenceCount" as "occurrenceCount",
+              "IsActive" as "isActive",
+              "TemplateTitle" as "templateTitle",
+              "TemplateDescription" as "templateDescription",
+              "TemplateContextId" as "templateContextId",
+              "TemplateProjectId" as "templateProjectId",
+              "TemplatePriority" as "templatePriority",
+              "TemplateEnergyLevel" as "templateEnergyLevel",
+              "TemplateEstimatedMinutes" as "templateEstimatedMinutes",
+              "TemplateIsNextAction" as "templateIsNextAction",
+              "CurrentActionItemId" as "currentActionItemId"
+            FROM "RecurrencePatterns"

@@ -7,6 +7,7 @@ using OpenGTD.Features.Contexts;
 using OpenGTD.Features.Inbox;
 using OpenGTD.Features.Processing;
 using OpenGTD.Features.Projects;
+using OpenGTD.Features.Recurrence;
 using OpenGTD.Features.Reference;
 using OpenGTD.Features.SomedayMaybe;
 using OpenGTD.Features.WeeklyReview;
@@ -72,6 +73,7 @@ public static class DependencyInjection
         services.AddScoped<ISomedayMaybeService, SomedayMaybeService>();
         services.AddScoped<IReferenceService, ReferenceService>();
         services.AddScoped<IWeeklyReviewService, WeeklyReviewService>();
+        services.AddScoped<IRecurrenceService, RecurrenceService>();
 
         // Register file storage (singleton - no per-request state)
         services.AddSingleton<IFileStorageService, LocalFileStorageService>();

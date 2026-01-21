@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { useQuery, usePowerSync } from '@powersync/react'
 import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
+import {
+  applyStartTime,
+  calculateNextOccurrence,
+  formatDateForDb,
+  mapRecurrenceRowToPattern,
+  parseUtcDate,
+  type RecurrencePatternRow,
+} from '@/features/recurrence/recurrenceUtils'
+import { RecurrenceType } from '@/types'
 import type {
   ActionItem,
   CreateActionItem,
@@ -35,6 +44,13 @@ interface TaskDependencyRow {
   prerequisiteTaskId: string
   prerequisiteTitle: string | null
   dependentTitle: string | null
+}
+
+interface ActionCompletionRow {
+  id: string
+  recurrencePatternId: string | null
+  startDate: string | null
+  createdAt: string | null
 }
 
 function mapRowToDto(row: ActionItemRow, deps: { prerequisites: TaskDependencyRow[], dependents: TaskDependencyRow[] }): ActionItem {
@@ -298,11 +314,90 @@ export function useCompleteAction() {
   const mutate = async (id: string) => {
     setIsPending(true)
     try {
-      const now = new Date().toISOString()
-      await db.execute(
-        `UPDATE ActionItems SET status = 2, completedAt = ? WHERE id = ?`,
-        [now, id]
-      )
+      await db.writeTransaction(async (tx) => {
+        const now = new Date()
+        const nowIso = now.toISOString()
+
+        const action = await tx.getOptional<ActionCompletionRow>(
+          'SELECT id, recurrencePatternId, startDate, createdAt FROM ActionItems WHERE id = ?',
+          [id]
+        )
+        if (!action) return
+
+        await tx.execute(
+          'UPDATE ActionItems SET status = 2, completedAt = ?, isNextAction = 0 WHERE id = ?',
+          [nowIso, id]
+        )
+
+        if (!action.recurrencePatternId) return
+
+        const patternRow = await tx.getOptional<RecurrencePatternRow>(
+          'SELECT * FROM RecurrencePatterns WHERE id = ?',
+          [action.recurrencePatternId]
+        )
+        if (!patternRow) return
+
+        const pattern = mapRecurrenceRowToPattern(patternRow)
+        if (!pattern.isActive) return
+        if (pattern.currentActionItemId && pattern.currentActionItemId !== action.id) return
+
+        if (pattern.maxOccurrences != null && pattern.occurrenceCount >= pattern.maxOccurrences) {
+          await tx.execute(
+            'UPDATE RecurrencePatterns SET isActive = 0, modifiedAt = ? WHERE id = ?',
+            [nowIso, pattern.id]
+          )
+          return
+        }
+
+        const referenceDate = pattern.type === RecurrenceType.Relative
+          ? now
+          : parseUtcDate(action.startDate) ?? parseUtcDate(action.createdAt) ?? now
+        const nextOccurrence = calculateNextOccurrence(pattern, referenceDate)
+
+        if (!nextOccurrence) {
+          await tx.execute(
+            'UPDATE RecurrencePatterns SET isActive = 0, modifiedAt = ? WHERE id = ?',
+            [nowIso, pattern.id]
+          )
+          return
+        }
+
+        const nextWithTime = applyStartTime(nextOccurrence, pattern.startTime)
+        const includeTime = Boolean(pattern.startTime)
+          || nextWithTime.getUTCHours() !== 0
+          || nextWithTime.getUTCMinutes() !== 0
+          || nextWithTime.getUTCSeconds() !== 0
+          || nextWithTime.getUTCMilliseconds() !== 0
+        const startDateValue = formatDateForDb(nextWithTime, includeTime)
+        const nextActionId = crypto.randomUUID()
+
+        await tx.execute(
+          `INSERT INTO ActionItems (
+            id, title, description, status, priority, contextId, projectId,
+            energyLevel, estimatedMinutes, startDate, isNextAction, recurrencePatternId, createdAt
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            nextActionId,
+            pattern.templateTitle,
+            pattern.templateDescription ?? null,
+            0,
+            pattern.templatePriority ?? 2,
+            pattern.templateContextId ?? null,
+            pattern.templateProjectId ?? null,
+            pattern.templateEnergyLevel ?? null,
+            pattern.templateEstimatedMinutes ?? null,
+            startDateValue,
+            pattern.templateIsNextAction ? 1 : 0,
+            pattern.id,
+            nowIso,
+          ]
+        )
+
+        await tx.execute(
+          'UPDATE RecurrencePatterns SET occurrenceCount = ?, currentActionItemId = ?, modifiedAt = ? WHERE id = ?',
+          [pattern.occurrenceCount + 1, nextActionId, nowIso, pattern.id]
+        )
+      })
     } finally {
       setIsPending(false)
     }

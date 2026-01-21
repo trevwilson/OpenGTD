@@ -156,6 +156,7 @@ public class ActionService : IActionService
 
         var action = new ActionItem
         {
+            Id = input.Id != Guid.Empty ? input.Id : Guid.NewGuid(),
             Title = input.Title,
             Description = input.Description,
             ContextId = input.ContextId,
@@ -167,8 +168,17 @@ public class ActionService : IActionService
             StartDate = input.StartDate,
             DueDate = input.DueDate,
             Deadline = input.Deadline,
-            IsNextAction = input.IsNextAction
+            CompletedAt = input.CompletedAt,
+            IsNextAction = input.IsNextAction,
+            WaitingFor = input.WaitingFor,
+            WaitingStartedAt = input.WaitingStartedAt,
+            RecurrencePatternId = input.RecurrencePatternId
         };
+
+        if (input.CreatedAt != default)
+        {
+            action.CreatedAt = input.CreatedAt;
+        }
 
         _context.ActionItems.Add(action);
         await _context.SaveChangesAsync();
@@ -201,7 +211,11 @@ public class ActionService : IActionService
         action.StartDate = input.StartDate;
         action.DueDate = input.DueDate;
         action.Deadline = input.Deadline;
+        action.CompletedAt = input.CompletedAt;
         action.IsNextAction = input.IsNextAction;
+        action.WaitingFor = input.WaitingFor;
+        action.WaitingStartedAt = input.WaitingStartedAt;
+        action.RecurrencePatternId = input.RecurrencePatternId;
 
         await _context.SaveChangesAsync();
 
@@ -227,6 +241,7 @@ public class ActionService : IActionService
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Action item {Id} marked as completed", id);
+
     }
 
     // Dependency management methods

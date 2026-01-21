@@ -15,8 +15,14 @@ import type { IrRichSelectOption, IrRichSelectHandle } from '@/components/ir/IrR
 import { AttachmentList, useActionAttachments } from '@/features/attachments'
 import { useContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
+import {
+  useCreateRecurrencePattern,
+  parseRecurrence,
+  formatRecurrence,
+  type ParsedRecurrence,
+} from '@/features/recurrence'
 import { Priority, EnergyLevel, ActionItemStatus } from '@/types'
-import type { ActionItem, CreateActionItem, UpdateActionItem } from '@/types'
+import type { ActionItem, CreateActionItem, UpdateActionItem, CreateRecurrencePattern } from '@/types'
 import { useAction, useCreateAction, useUpdateAction } from './useActions'
 
 const TIME_OPTIONS: IrRichSelectOption<number>[] = [
@@ -70,6 +76,7 @@ export function EditActionModal({
   const { projects } = useActiveProjects()
   const createAction = useCreateAction()
   const updateAction = useUpdateAction()
+  const createRecurrence = useCreateRecurrencePattern()
 
   // Convert contexts and projects to rich select options
   // Include current selection from action data so it displays immediately
@@ -125,10 +132,19 @@ export function EditActionModal({
   // Help modal state
   const [showHelp, setShowHelp] = useState(false)
 
-  // Reset initialization tracking when modal closes
+  // Recurrence state (create mode only)
+  const [repeatEnabled, setRepeatEnabled] = useState(false)
+  const [repeatInput, setRepeatInput] = useState('')
+  const [repeatPattern, setRepeatPattern] = useState<ParsedRecurrence | null>(null)
+  const repeatInputRef = useRef<HTMLInputElement>(null)
+
+  // Reset initialization tracking and recurrence when modal closes
   useEffect(() => {
     if (!show) {
       formInitializedFor.current = null
+      setRepeatEnabled(false)
+      setRepeatInput('')
+      setRepeatPattern(null)
     }
   }, [show])
 
@@ -193,20 +209,46 @@ export function EditActionModal({
     if (!form.title.trim()) return
 
     if (isCreate) {
-      const dto: CreateActionItem = {
-        title: form.title,
-        description: form.description || undefined,
-        contextId: form.contextId,
-        projectId: form.projectId,
-        priority: form.priority,
-        energyLevel: form.energyLevel,
-        estimatedMinutes: form.estimatedMinutes,
-        isNextAction: form.isNextAction,
-        startDate: form.startDate?.toISOString(),
-        dueDate: form.dueDate?.toISOString(),
-        deadline: form.deadline?.toISOString(),
+      // If recurrence is enabled, create recurrence pattern (which creates the first action instance)
+      // Otherwise, just create a standalone action
+      if (repeatEnabled && repeatPattern) {
+        const recurrenceDto: CreateRecurrencePattern = {
+          type: repeatPattern.type,
+          frequency: repeatPattern.frequency,
+          fixedInterval: repeatPattern.fixedInterval ?? 1,
+          daysOfWeek: repeatPattern.daysOfWeek,
+          dayOfMonth: repeatPattern.dayOfMonth,
+          weekOfMonth: repeatPattern.weekOfMonth,
+          monthOfYear: repeatPattern.monthOfYear,
+          intervalValue: repeatPattern.intervalValue,
+          intervalUnit: repeatPattern.intervalUnit,
+          templateTitle: form.title,
+          templateDescription: form.description || undefined,
+          templateContextId: form.contextId,
+          templateProjectId: form.projectId,
+          templatePriority: form.priority,
+          templateEnergyLevel: form.energyLevel,
+          templateEstimatedMinutes: form.estimatedMinutes,
+          templateIsNextAction: form.isNextAction,
+          firstOccurrenceDate: form.startDate?.toISOString().split('T')[0],
+        }
+        await createRecurrence.mutateAsync(recurrenceDto)
+      } else {
+        const dto: CreateActionItem = {
+          title: form.title,
+          description: form.description || undefined,
+          contextId: form.contextId,
+          projectId: form.projectId,
+          priority: form.priority,
+          energyLevel: form.energyLevel,
+          estimatedMinutes: form.estimatedMinutes,
+          isNextAction: form.isNextAction,
+          startDate: form.startDate?.toISOString(),
+          dueDate: form.dueDate?.toISOString(),
+          deadline: form.deadline?.toISOString(),
+        }
+        await createAction.mutateAsync(dto)
       }
-      await createAction.mutateAsync(dto)
     } else {
       const dto: UpdateActionItem = {
         id: actionId!,
@@ -226,7 +268,7 @@ export function EditActionModal({
       await updateAction.mutateAsync(dto)
     }
     onClose()
-  }, [form, isCreate, actionId, createAction, updateAction, onClose])
+  }, [form, isCreate, actionId, createAction, updateAction, createRecurrence, repeatEnabled, repeatPattern, onClose])
 
   // Keyboard shortcut handler
   useEffect(() => {
@@ -318,14 +360,26 @@ export function EditActionModal({
           e.preventDefault()
           setForm((f) => ({ ...f, isNextAction: !f.isNextAction }))
           break
+        case 'r': // Repeat (create mode only)
+          if (isCreate) {
+            e.preventDefault()
+            closeAllDropdowns()
+            if (!repeatEnabled) {
+              setRepeatEnabled(true)
+              setTimeout(() => repeatInputRef.current?.focus(), 0)
+            } else {
+              repeatInputRef.current?.focus()
+            }
+          }
+          break
       }
     }
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [show, showHelp, form.title, onClose, closeAllDropdowns, handleSubmit])
+  }, [show, showHelp, form.title, onClose, closeAllDropdowns, handleSubmit, isCreate, repeatEnabled])
 
-  const isPending = createAction.isPending || updateAction.isPending
+  const isPending = createAction.isPending || updateAction.isPending || createRecurrence.isPending
 
   return (
     <>
@@ -484,6 +538,63 @@ export function EditActionModal({
           label="Mark as Next Action"
         />
 
+        {/* Recurrence - create mode only */}
+        {isCreate && (
+          <div className="ir-filters" style={{ marginTop: '1.25rem' }}>
+            <div className="ir-filter-group">
+              <label className="ir-filter-label">
+                Repeat <span className="ir-kbd-sm">Alt+R</span>
+              </label>
+              {repeatEnabled ? (
+                <div className="ir-recurrence-expanded">
+                  <div className="ir-recurrence-input-row">
+                    <IrInput
+                      ref={repeatInputRef}
+                      value={repeatInput}
+                      onChange={(value) => {
+                        setRepeatInput(value)
+                        const parsed = parseRecurrence(value)
+                        setRepeatPattern(parsed)
+                      }}
+                      placeholder='e.g., "every week", "daily"'
+                    />
+                    <button
+                      type="button"
+                      className="ir-recurrence-cancel"
+                      onClick={() => {
+                        setRepeatEnabled(false)
+                        setRepeatInput('')
+                        setRepeatPattern(null)
+                      }}
+                      aria-label="Cancel"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  {repeatPattern && (
+                    <span className="ir-recurrence-badge">
+                      {formatRecurrence(repeatPattern)}
+                    </span>
+                  )}
+                  {repeatInput && !repeatPattern && (
+                    <span className="ir-recurrence-badge ir-recurrence-badge-warning">
+                      Pattern not recognized
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="ir-recurrence-trigger"
+                  onClick={() => setRepeatEnabled(true)}
+                >
+                  <span className="ir-text-muted">None</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {!isCreate && (
           <div className="ir-section" style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--ir-border)' }}>
             <AttachmentList
@@ -524,6 +635,7 @@ export function EditActionModal({
           <div className="ir-help-row"><kbd className="ir-kbd">Alt+I</kbd> Priority</div>
           <div className="ir-help-row"><kbd className="ir-kbd">Alt+E</kbd> Energy</div>
           <div className="ir-help-row"><kbd className="ir-kbd">Alt+T</kbd> Time estimate</div>
+          <div className="ir-help-row"><kbd className="ir-kbd">Alt+R</kbd> Repeat (create)</div>
         </div>
         <div className="ir-help-section">
           <h4>Dates</h4>

@@ -145,7 +145,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
       }
       await transaction.complete()
     } catch (error) {
-      console.error('Failed to upload data:', error)
+      console.error('Failed to upload data:', error instanceof Error ? error.message : error, error)
       throw error
     }
   }
@@ -185,7 +185,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
         // Client generates UUIDs, so we always have an id via entry.id
         // Use POST for new records (PowerSync tracks this internally)
         // Fetch full record from local DB to ensure we send complete data
-        const fullRecord = await this.getFullRecord(database, table, entry.id)
+        const fullRecord = await this.getFullRecord(database, table, entry.id, entry.opData)
         response = await fetch(endpoint, {
           method: 'POST',
           headers,
@@ -197,7 +197,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
       case UpdateType.PATCH: {
         // PowerSync PATCH only contains changed fields, but backend expects full object
         // Fetch full record from local DB to send complete data
-        const fullRecord = await this.getFullRecord(database, table, entry.id)
+        const fullRecord = await this.getFullRecord(database, table, entry.id, entry.opData)
         response = await fetch(`${endpoint}/${entry.id}`, {
           method: 'PUT',
           headers,
@@ -227,9 +227,19 @@ export class BackendConnector implements PowerSyncBackendConnector {
   /**
    * Fetch the full record from local PowerSync database and transform for API.
    * Converts SQLite format (camelCase, 0/1 booleans) to .NET DTO format (PascalCase, true/false).
+   * Falls back to opData if record not found in local DB (e.g., orphaned crud entry).
    */
-  private async getFullRecord(database: AbstractPowerSyncDatabase, table: string, id: string): Promise<Record<string, unknown>> {
-    const result = await database.get<Record<string, unknown>>(`SELECT * FROM ${table} WHERE id = ?`, [id])
+  private async getFullRecord(
+    database: AbstractPowerSyncDatabase,
+    table: string,
+    id: string,
+    opData?: Record<string, unknown>
+  ): Promise<Record<string, unknown>> {
+    const results = await database.getAll<Record<string, unknown>>(`SELECT * FROM ${table} WHERE id = ?`, [id])
+    const result = results[0] ?? opData
+    if (!result) {
+      throw new Error(`Record ${id} not found in ${table} and no opData available`)
+    }
     return this.transformForApi(table, { ...result, id })
   }
 
@@ -238,6 +248,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
    * - Converts camelCase to PascalCase
    * - Converts 0/1 integers to true/false booleans
    * - Converts date strings to ISO 8601 format
+   * - Converts string enum values to integers
    * - Removes fields not expected by the DTO
    */
   private transformForApi(table: string, record: Record<string, unknown>): Record<string, unknown> {
@@ -245,10 +256,16 @@ export class BackendConnector implements PowerSyncBackendConnector {
     const booleanFields: Record<string, string[]> = {
       ActionItems: ['isNextAction'],
       Contexts: ['isActive'],
+      RecurrencePatterns: ['isActive', 'templateIsNextAction'],
+    }
+
+    // Enum fields that need string-to-integer conversion
+    const enumMappings: Record<string, Record<string, number>> = {
+      type: { Note: 0, FileReference: 1, Link: 2, Email: 3 },
     }
 
     // Date fields that need ISO 8601 formatting
-    const dateFields = ['createdAt', 'modifiedAt', 'completedAt', 'startDate', 'dueDate', 'deadline', 'capturedAt', 'reviewDate']
+    const dateFields = ['createdAt', 'modifiedAt', 'completedAt', 'startDate', 'dueDate', 'deadline', 'capturedAt', 'reviewDate', 'endDate']
 
     // Fields to exclude (computed fields, not part of the input DTO)
     const excludeFields = ['modifiedAt']
@@ -265,6 +282,9 @@ export class BackendConnector implements PowerSyncBackendConnector {
       // Convert 0/1 to boolean for known boolean fields
       if (tableBooleanFields.includes(key)) {
         transformed[pascalKey] = value === 1 || value === '1' || value === true
+      } else if (enumMappings[key] && typeof value === 'string') {
+        // Convert string enum values to integers
+        transformed[pascalKey] = enumMappings[key][value] ?? value
       } else if (dateFields.includes(key) && typeof value === 'string' && value) {
         // Convert date format: "2026-01-07 00:00:00Z" -> "2026-01-07T00:00:00Z"
         transformed[pascalKey] = value.replace(' ', 'T')
@@ -288,6 +308,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
       Tags: 'tags',
       ReferenceTags: 'reference-tags',
       TaskDependencies: 'task-dependencies',
+      RecurrencePatterns: 'recurrence/sync',
     }
     return mapping[table] || table.toLowerCase()
   }

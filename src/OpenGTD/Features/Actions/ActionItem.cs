@@ -5,6 +5,7 @@ using OpenGTD.Features.Actions.Dependencies;
 using OpenGTD.Features.Attachments;
 using OpenGTD.Features.Contexts;
 using OpenGTD.Features.Projects;
+using OpenGTD.Features.Recurrence;
 using OpenGTD.Shared;
 
 namespace OpenGTD.Features.Actions;
@@ -115,6 +116,17 @@ public class ActionItem : BaseEntity
     /// </summary>
     [JsonIgnore]
     public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
+
+    /// <summary>
+    /// The recurrence pattern that created this task (if any).
+    /// </summary>
+    public Guid? RecurrencePatternId { get; set; }
+
+    /// <summary>
+    /// Navigation property to the recurrence pattern.
+    /// </summary>
+    [JsonIgnore]
+    public RecurrencePattern? RecurrencePattern { get; set; }
 
     #endregion
 

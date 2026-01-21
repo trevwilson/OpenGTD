@@ -5,6 +5,7 @@ using OpenGTD.Features.Auth;
 using OpenGTD.Features.Contexts;
 using OpenGTD.Features.Inbox;
 using OpenGTD.Features.Projects;
+using OpenGTD.Features.Recurrence;
 using OpenGTD.Features.Reference;
 using OpenGTD.Features.SomedayMaybe;
 
@@ -42,6 +43,9 @@ public static class ApiEndpoints
 
         // Someday/Maybe
         api.MapSomedayMaybeEndpoints();
+
+        // Recurrence
+        api.MapRecurrenceEndpoints();
 
         // Admin (seed data)
         api.MapAdminEndpoints();

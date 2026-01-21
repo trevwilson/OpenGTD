@@ -4,6 +4,7 @@ using OpenGTD.Features.Attachments;
 using OpenGTD.Features.Contexts;
 using OpenGTD.Features.Inbox;
 using OpenGTD.Features.Projects;
+using OpenGTD.Features.Recurrence;
 using OpenGTD.Features.Reference;
 using OpenGTD.Features.SomedayMaybe;
 using OpenGTD.Features.WeeklyReview;
@@ -29,6 +30,7 @@ public sealed class GTDDbContext : DbContext
     // Supporting entities
     public DbSet<TaskDependency> TaskDependencies => Set<TaskDependency>();
     public DbSet<Attachment> Attachments => Set<Attachment>();
+    public DbSet<RecurrencePattern> RecurrencePatterns => Set<RecurrencePattern>();
 
     // Non-actionable outcomes
     public DbSet<SomedayMaybeItem> SomedayMaybeItems => Set<SomedayMaybeItem>();

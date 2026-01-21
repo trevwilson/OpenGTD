@@ -9,8 +9,8 @@
  * To regenerate: npm run openapi:sync
  */
 
-import { AttachmentTable } from '@powersync/attachments';
 import { column, Schema, Table } from '@powersync/web';
+import { AttachmentTable } from '@powersync/attachments';
 
 const ActionItems = new Table({
   createdAt: column.text,
@@ -31,6 +31,7 @@ const ActionItems = new Table({
   source_sourcePath: column.text,
   source_externalId: column.text,
   source_externalSource: column.text,
+  recurrencePatternId: column.text,
   waitingFor: column.text,
   waitingStartedAt: column.text,
 });
@@ -141,6 +142,34 @@ const Attachments = new Table({
   somedayMaybeItemId: column.text,
 });
 
+const RecurrencePatterns = new Table({
+  createdAt: column.text,
+  modifiedAt: column.text,
+  type: column.integer,
+  frequency: column.integer,
+  fixedInterval: column.integer,
+  daysOfWeek: column.integer,
+  dayOfMonth: column.integer,
+  weekOfMonth: column.integer,
+  monthOfYear: column.integer,
+  intervalValue: column.integer,
+  intervalUnit: column.integer,
+  startTime: column.text,
+  endDate: column.text,
+  maxOccurrences: column.integer,
+  occurrenceCount: column.integer,
+  isActive: column.integer,
+  templateTitle: column.text,
+  templateDescription: column.text,
+  templateContextId: column.text,
+  templateProjectId: column.text,
+  templatePriority: column.integer,
+  templateEnergyLevel: column.integer,
+  templateEstimatedMinutes: column.integer,
+  templateIsNextAction: column.integer,
+  currentActionItemId: column.text,
+});
+
 // Local-only table for tracking attachment upload/download state
 // This is NOT synced to backend - managed by @powersync/attachments
 const attachmentQueue = new AttachmentTable({ name: 'attachment_queue' });
@@ -157,6 +186,7 @@ export const AppSchema = new Schema({
   ReferenceTags,
   TaskDependencies,
   Attachments,
+  RecurrencePatterns,
   // Local-only tables (not synced)
   attachment_queue: attachmentQueue,
 });
