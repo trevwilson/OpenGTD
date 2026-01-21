@@ -65,7 +65,7 @@ public class RecurrenceService : IRecurrenceService
         _context.RecurrencePatterns.Add(pattern);
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("Recurrence pattern {PatternId} created", pattern.Id);
+        _logger.LogInformation("Recurrence pattern {Id} created", pattern.Id);
 
         return pattern;
     }
@@ -127,7 +127,7 @@ public class RecurrenceService : IRecurrenceService
         _context.RecurrencePatterns.Add(pattern);
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("Recurrence pattern {PatternId} created from sync", pattern.Id);
+        _logger.LogInformation("Recurrence pattern {Id} created from sync", pattern.Id);
         return pattern;
     }
 

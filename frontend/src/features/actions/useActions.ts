@@ -341,6 +341,14 @@ export function useCompleteAction() {
         if (!pattern.isActive) return
         if (pattern.currentActionItemId && pattern.currentActionItemId !== action.id) return
 
+        // Check for race condition: if another active action already exists for this pattern,
+        // don't spawn a duplicate (can happen when two devices complete before sync)
+        const existingActive = await tx.getOptional<{ id: string }>(
+          'SELECT id FROM ActionItems WHERE recurrencePatternId = ? AND status = 0 AND id != ?',
+          [pattern.id, id]
+        )
+        if (existingActive) return
+
         if (pattern.maxOccurrences != null && pattern.occurrenceCount >= pattern.maxOccurrences) {
           await tx.execute(
             'UPDATE RecurrencePatterns SET isActive = 0, modifiedAt = ? WHERE id = ?',

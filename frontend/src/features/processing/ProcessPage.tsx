@@ -22,7 +22,7 @@ import { AttachmentList, useInboxAttachments } from '@/features/attachments'
 import { useContexts } from '@/features/contexts'
 import { useInboxItems, useDeleteInboxItem, useInboxParser  } from '@/features/inbox'
 import { useCreateProject, useActiveProjects } from '@/features/projects'
-import { useCreateRecurrencePattern, parseRecurrence, formatRecurrence, type ParsedRecurrence } from '@/features/recurrence'
+import { useCreateRecurrencePattern, RecurrenceField, type RecurrenceFieldHandle, type ParsedRecurrence } from '@/features/recurrence'
 import { useCreateReferenceItem } from '@/features/reference'
 import { useCreateSomedayMaybeItem } from '@/features/someday-maybe'
 import { ProcessingDestination, Priority, EnergyLevel, InboxItemType } from '@/types'
@@ -148,7 +148,7 @@ export function ProcessPage() {
   const tagsRef = useRef<HTMLInputElement>(null)
   const desiredOutcomeRef = useRef<HTMLInputElement>(null)
   const initialActionRef = useRef<HTMLInputElement>(null)
-  const repeatInputRef = useRef<HTMLInputElement>(null)
+  const repeatFieldRef = useRef<RecurrenceFieldHandle>(null)
 
   // Editing state
   const [isEditingDescription, setIsEditingDescription] = useState(false)
@@ -412,10 +412,8 @@ export function ProcessPage() {
             if (destination === ProcessingDestination.Action || destination === ProcessingDestination.Delegate) {
               if (!repeatEnabled) {
                 setRepeatEnabled(true)
-                setTimeout(() => repeatInputRef.current?.focus(), 0)
-              } else {
-                repeatInputRef.current?.focus()
               }
+              setTimeout(() => repeatFieldRef.current?.focus(), 0)
             } else if (destination === ProcessingDestination.Reference) {
               filePathRef.current?.focus()
             }
@@ -855,55 +853,16 @@ export function ProcessPage() {
               </div>
 
               <div className="ir-process-field">
-                <label className="ir-filter-label">
-                  Repeat <span className="ir-kbd-sm">Alt+R</span>
-                </label>
-                {repeatEnabled ? (
-                  <div className="ir-recurrence-expanded">
-                    <div className="ir-recurrence-input-row">
-                      <IrInput
-                        ref={repeatInputRef}
-                        value={repeatInput}
-                        onChange={(value) => {
-                          setRepeatInput(value)
-                          const parsed = parseRecurrence(value)
-                          setRepeatPattern(parsed)
-                        }}
-                        placeholder='e.g., "every week", "daily"'
-                      />
-                      <button
-                        type="button"
-                        className="ir-recurrence-cancel"
-                        onClick={() => {
-                          setRepeatEnabled(false)
-                          setRepeatInput('')
-                          setRepeatPattern(null)
-                        }}
-                        aria-label="Cancel"
-                      >
-                        ×
-                      </button>
-                    </div>
-                    {repeatPattern && (
-                      <span className="ir-recurrence-badge">
-                        {formatRecurrence(repeatPattern)}
-                      </span>
-                    )}
-                    {repeatInput && !repeatPattern && (
-                      <span className="ir-recurrence-badge ir-recurrence-badge-warning">
-                        Pattern not recognized
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="ir-recurrence-trigger"
-                    onClick={() => setRepeatEnabled(true)}
-                  >
-                    <span className="ir-text-muted">None</span>
-                  </button>
-                )}
+                <RecurrenceField
+                  ref={repeatFieldRef}
+                  enabled={repeatEnabled}
+                  onEnabledChange={setRepeatEnabled}
+                  input={repeatInput}
+                  onInputChange={setRepeatInput}
+                  pattern={repeatPattern}
+                  onPatternChange={setRepeatPattern}
+                  shortcut="Alt+R"
+                />
               </div>
             </div>
           </div>

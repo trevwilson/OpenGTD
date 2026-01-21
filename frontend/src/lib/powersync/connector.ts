@@ -238,7 +238,13 @@ export class BackendConnector implements PowerSyncBackendConnector {
     const results = await database.getAll<Record<string, unknown>>(`SELECT * FROM ${table} WHERE id = ?`, [id])
     const result = results[0] ?? opData
     if (!result) {
-      throw new Error(`Record ${id} not found in ${table} and no opData available`)
+      throw new Error(
+        `Sync failed: Record not found in local database.\n` +
+        `  Table: ${table}\n` +
+        `  ID: ${id}\n` +
+        `  Hint: This can happen if the record was deleted before sync completed. ` +
+        `The crud queue entry may be orphaned.`
+      )
     }
     return this.transformForApi(table, { ...result, id })
   }

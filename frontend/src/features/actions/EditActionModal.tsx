@@ -17,8 +17,8 @@ import { useContexts } from '@/features/contexts'
 import { useActiveProjects } from '@/features/projects'
 import {
   useCreateRecurrencePattern,
-  parseRecurrence,
-  formatRecurrence,
+  RecurrenceField,
+  type RecurrenceFieldHandle,
   type ParsedRecurrence,
 } from '@/features/recurrence'
 import { Priority, EnergyLevel, ActionItemStatus } from '@/types'
@@ -136,7 +136,7 @@ export function EditActionModal({
   const [repeatEnabled, setRepeatEnabled] = useState(false)
   const [repeatInput, setRepeatInput] = useState('')
   const [repeatPattern, setRepeatPattern] = useState<ParsedRecurrence | null>(null)
-  const repeatInputRef = useRef<HTMLInputElement>(null)
+  const repeatFieldRef = useRef<RecurrenceFieldHandle>(null)
 
   // Reset initialization tracking and recurrence when modal closes
   useEffect(() => {
@@ -366,10 +366,8 @@ export function EditActionModal({
             closeAllDropdowns()
             if (!repeatEnabled) {
               setRepeatEnabled(true)
-              setTimeout(() => repeatInputRef.current?.focus(), 0)
-            } else {
-              repeatInputRef.current?.focus()
             }
+            setTimeout(() => repeatFieldRef.current?.focus(), 0)
           }
           break
       }
@@ -541,57 +539,16 @@ export function EditActionModal({
         {/* Recurrence - create mode only */}
         {isCreate && (
           <div className="ir-filters" style={{ marginTop: '1.25rem' }}>
-            <div className="ir-filter-group">
-              <label className="ir-filter-label">
-                Repeat <span className="ir-kbd-sm">Alt+R</span>
-              </label>
-              {repeatEnabled ? (
-                <div className="ir-recurrence-expanded">
-                  <div className="ir-recurrence-input-row">
-                    <IrInput
-                      ref={repeatInputRef}
-                      value={repeatInput}
-                      onChange={(value) => {
-                        setRepeatInput(value)
-                        const parsed = parseRecurrence(value)
-                        setRepeatPattern(parsed)
-                      }}
-                      placeholder='e.g., "every week", "daily"'
-                    />
-                    <button
-                      type="button"
-                      className="ir-recurrence-cancel"
-                      onClick={() => {
-                        setRepeatEnabled(false)
-                        setRepeatInput('')
-                        setRepeatPattern(null)
-                      }}
-                      aria-label="Cancel"
-                    >
-                      ×
-                    </button>
-                  </div>
-                  {repeatPattern && (
-                    <span className="ir-recurrence-badge">
-                      {formatRecurrence(repeatPattern)}
-                    </span>
-                  )}
-                  {repeatInput && !repeatPattern && (
-                    <span className="ir-recurrence-badge ir-recurrence-badge-warning">
-                      Pattern not recognized
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="ir-recurrence-trigger"
-                  onClick={() => setRepeatEnabled(true)}
-                >
-                  <span className="ir-text-muted">None</span>
-                </button>
-              )}
-            </div>
+            <RecurrenceField
+              ref={repeatFieldRef}
+              enabled={repeatEnabled}
+              onEnabledChange={setRepeatEnabled}
+              input={repeatInput}
+              onInputChange={setRepeatInput}
+              pattern={repeatPattern}
+              onPatternChange={setRepeatPattern}
+              shortcut="Alt+R"
+            />
           </div>
         )}
 

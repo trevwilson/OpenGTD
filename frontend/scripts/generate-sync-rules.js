@@ -219,9 +219,11 @@ function generateSyncRulesYaml() {
     }
 
     console.log(`Processing ${entityName}...`);
-    const select = config.customSelect
+    const selectSql = config.customSelect
       ? config.customSelect.trim()
       : generateSelect(config.tableName, extractFields(schema, config));
+    // Ensure proper YAML list format with indentation
+    const select = selectSql.startsWith('- ') ? selectSql : `- ${selectSql}`;
     selectStatements.push({ entityName, select });
   }
 

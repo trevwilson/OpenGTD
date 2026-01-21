@@ -68,21 +68,23 @@ export const powerSyncConfig = {
     ReferenceTag: {
       tableName: 'ReferenceTags',
       exclude: [],
-      customSelect: `- SELECT
-              "ReferenceItemId" || '-' || "TagId" as id,
-              "ReferenceItemId" as "referenceItemId",
-              "TagId" as "tagId"
-            FROM "ReferenceTags"`,
+      // Custom SQL for tables without a primary key - generates composite ID
+      customSelect: `SELECT
+        "ReferenceItemId" || '-' || "TagId" as id,
+        "ReferenceItemId" as "referenceItemId",
+        "TagId" as "tagId"
+      FROM "ReferenceTags"`,
     },
     TaskDependency: {
       tableName: 'TaskDependencies',
       exclude: [],
-      customSelect: `- SELECT
-              "DependentTaskId" || '-' || "PrerequisiteTaskId" as id,
-              "DependentTaskId" as "dependentTaskId",
-              "PrerequisiteTaskId" as "prerequisiteTaskId",
-              "CreatedAt" as "createdAt"
-            FROM "TaskDependencies"`,
+      // Custom SQL for tables without a primary key - generates composite ID
+      customSelect: `SELECT
+        "DependentTaskId" || '-' || "PrerequisiteTaskId" as id,
+        "DependentTaskId" as "dependentTaskId",
+        "PrerequisiteTaskId" as "prerequisiteTaskId",
+        "CreatedAt" as "createdAt"
+      FROM "TaskDependencies"`,
     },
     Attachment: {
       tableName: 'Attachments',
