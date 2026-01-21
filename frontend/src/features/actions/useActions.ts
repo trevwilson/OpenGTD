@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useQuery, usePowerSync } from '@powersync/react'
-import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
 import {
   applyStartTime,
   calculateNextOccurrence,
@@ -9,6 +8,7 @@ import {
   parseUtcDate,
   type RecurrencePatternRow,
 } from '@/features/recurrence/recurrenceUtils'
+import { defaultRowComparator, createRowComparator } from '@/lib/powersync'
 import { Priority, RecurrenceType } from '@/types'
 import type {
   ActionItem,
@@ -390,7 +390,7 @@ export function useCompleteAction() {
             pattern.templateTitle,
             pattern.templateDescription ?? null,
             0,
-            pattern.templatePriority ?? Priority.Normal,
+            pattern.templatePriority,
             pattern.templateContextId ?? null,
             pattern.templateProjectId ?? null,
             pattern.templateEnergyLevel ?? null,

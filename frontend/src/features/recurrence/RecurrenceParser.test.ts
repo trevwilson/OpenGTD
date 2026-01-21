@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { parseRecurrence, formatRecurrence } from './RecurrenceParser'
 import {
   DaysOfWeek,
   IntervalUnit,
   RecurrenceFrequency,
   RecurrenceType,
 } from '@/types'
+import { parseRecurrence, formatRecurrence } from './RecurrenceParser'
 
 describe('parseRecurrence', () => {
   describe('daily patterns', () => {

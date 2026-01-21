@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery, usePowerSync } from '@powersync/react'
 import { defaultRowComparator } from '@/lib/powersync'
 import type { Project, CreateProject, UpdateProject, ActionItem } from '@/types'
@@ -122,7 +122,8 @@ export function useProjects(status?: ProjectStatus) {
     rowComparator: defaultRowComparator,
   })
 
-  const projects: Project[] = data.map((row) => mapProjectRowToDto(row))
+  // Memoize to maintain stable reference when data hasn't changed
+  const projects = useMemo(() => data.map((row) => mapProjectRowToDto(row)), [data])
 
   return {
     projects,

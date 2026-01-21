@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Playwright;
 using Npgsql;
 using OpenGTD.Infrastructure;
 using OpenGTD.Shared.Persistence;
@@ -24,12 +25,15 @@ public class GtdAppFixture : IAsyncDisposable
 {
     private static PostgreSqlContainer? _sharedContainer;
     private static readonly SemaphoreSlim _containerLock = new(1, 1);
+    private static readonly SemaphoreSlim _migrationLock = new(1, 1);
     private static readonly SemaphoreSlim _viteServerLock = new(1, 1);
+    private static readonly SemaphoreSlim _apiServerLock = new(1, 1);
     private static string? _connectionString;
+    private static bool _migrationApplied;
     private static Process? _viteProcess;
     private static int _vitePort;
-
-    private WebApplication? _app;
+    private static WebApplication? _sharedApp;
+    private static string? _sharedApiUrl;
 
     /// <summary>
     /// The base URL where the test server is running (e.g., "http://localhost:5123").
@@ -81,6 +85,7 @@ public class GtdAppFixture : IAsyncDisposable
     /// <summary>
     /// Starts the application server. Call this before running tests.
     /// Uses Vite dev server for frontend (~200ms startup vs 18s build).
+    /// API server is shared across tests to ensure Vite proxy stays valid.
     /// </summary>
     public async Task StartAsync()
     {
@@ -92,66 +97,14 @@ public class GtdAppFixture : IAsyncDisposable
         Console.WriteLine($"[Fixture] Got connection string: {phaseSw.ElapsedMilliseconds}ms");
         phaseSw.Restart();
 
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
-        {
-            EnvironmentName = "Development"
-        });
-
-        // Use port 0 to let the OS assign an available port
-        builder.WebHost.UseUrls("http://127.0.0.1:0");
-
-        // Override connection string to use test database
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:DefaultConnection"] = connectionString
-        });
-
-        // Use the real infrastructure registration (includes all services)
-        builder.Services.AddInfrastructure(builder.Configuration);
-
-        // Reduce logging noise in tests
-        builder.Logging.SetMinimumLevel(LogLevel.Warning);
-        builder.Logging.AddConsole();
-
-        Console.WriteLine($"[Fixture] Builder configured: {phaseSw.ElapsedMilliseconds}ms");
+        // Ensure shared API server is running
+        var apiBaseUrl = await EnsureApiServerAsync(connectionString);
+        Console.WriteLine($"[Fixture] API server ready: {phaseSw.ElapsedMilliseconds}ms at {apiBaseUrl}");
         phaseSw.Restart();
 
-        _app = builder.Build();
-
-        Console.WriteLine($"[Fixture] App built: {phaseSw.ElapsedMilliseconds}ms");
-        phaseSw.Restart();
-
-        // Apply migrations
-        using (var scope = _app.Services.CreateScope())
-        {
-            var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
-            await dbContext.Database.MigrateAsync();
-
-            // Clear data from previous test runs (container is reused)
-            await dbContext.Database.ExecuteSqlRawAsync(@"
-                TRUNCATE TABLE ""Attachments"", ""ActionItems"", ""Projects"",
-                             ""SomedayMaybeItems"", ""ReferenceItems"", ""InboxItems"",
-                             ""Contexts"", ""ReviewLogs"", ""Tags"", ""ReferenceTags"",
-                             ""TaskDependencies"" CASCADE");
-        }
-
-        Console.WriteLine($"[Fixture] Database migrated and cleared: {phaseSw.ElapsedMilliseconds}ms");
-        phaseSw.Restart();
-
-        // For E2E tests, use developer exception page
-        _app.UseDeveloperExceptionPage();
-
-        // API endpoints only - frontend served by Vite dev server
-        _app.MapApiEndpoints();
-
-        await _app.StartAsync();
-
-        // Get API server address
-        var server = _app.Services.GetRequiredService<IServer>();
-        var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
-        var apiBaseUrl = addresses?.FirstOrDefault() ?? throw new InvalidOperationException("Could not determine API server address");
-
-        Console.WriteLine($"[Fixture] API server started: {phaseSw.ElapsedMilliseconds}ms at {apiBaseUrl}");
+        // Clear data for this test (synchronized across parallel test classes)
+        await ClearDatabaseAsync();
+        Console.WriteLine($"[Fixture] Database cleared: {phaseSw.ElapsedMilliseconds}ms");
         phaseSw.Restart();
 
         // Start shared Vite dev server (or get existing one)
@@ -163,40 +116,142 @@ public class GtdAppFixture : IAsyncDisposable
     }
 
     /// <summary>
-    /// Stops the application server.
+    /// Ensures the shared API server is running. Creates it on first call, reuses thereafter.
     /// </summary>
-    public async Task StopAsync()
+    private static async Task<string> EnsureApiServerAsync(string connectionString)
     {
-        var sw = Stopwatch.StartNew();
-
-        if (_app != null)
+        if (_sharedApiUrl != null && _sharedApp != null)
         {
-            // Use a short timeout as safety net
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-            try
-            {
-                await _app.StopAsync(cts.Token);
-                Console.WriteLine($"[Fixture] App stopped: {sw.ElapsedMilliseconds}ms");
-            }
-            catch (OperationCanceledException)
-            {
-                Console.WriteLine($"[Fixture] App stop timed out after {sw.ElapsedMilliseconds}ms, forcing dispose");
-            }
-
-            sw.Restart();
-            await _app.DisposeAsync();
-            Console.WriteLine($"[Fixture] App disposed: {sw.ElapsedMilliseconds}ms");
-            _app = null;
+            return _sharedApiUrl;
         }
 
-        // Note: We don't stop the container here - it's shared across test classes
-        // and reused with --reuse flag for performance
+        await _apiServerLock.WaitAsync();
+        try
+        {
+            // Double-check after acquiring lock
+            if (_sharedApiUrl != null && _sharedApp != null)
+            {
+                return _sharedApiUrl;
+            }
+
+            Console.WriteLine("[Fixture] Starting shared API server...");
+
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+            {
+                EnvironmentName = "Development"
+            });
+
+            // Use port 0 to let the OS assign an available port
+            builder.WebHost.UseUrls("http://127.0.0.1:0");
+
+            // Override connection string to use test database
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DefaultConnection"] = connectionString
+            });
+
+            // Use the real infrastructure registration (includes all services)
+            builder.Services.AddInfrastructure(builder.Configuration);
+
+            // Reduce logging noise in tests
+            builder.Logging.SetMinimumLevel(LogLevel.Warning);
+            builder.Logging.AddConsole();
+
+            // Build into local variable - only assign to static after full success
+            var app = builder.Build();
+            try
+            {
+                // Apply migrations once
+                await _migrationLock.WaitAsync();
+                try
+                {
+                    if (!_migrationApplied)
+                    {
+                        using var scope = app.Services.CreateScope();
+                        var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
+                        await dbContext.Database.MigrateAsync();
+                        _migrationApplied = true;
+                    }
+                }
+                finally
+                {
+                    _migrationLock.Release();
+                }
+
+                // For E2E tests, use developer exception page
+                app.UseDeveloperExceptionPage();
+
+                // API endpoints only - frontend served by Vite dev server
+                app.MapApiEndpoints();
+
+                await app.StartAsync();
+
+                // Get API server address
+                var server = app.Services.GetRequiredService<IServer>();
+                var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
+                var apiUrl = addresses?.FirstOrDefault()
+                    ?? throw new InvalidOperationException("Could not determine API server address");
+
+                // All steps succeeded - assign to static fields
+                _sharedApp = app;
+                _sharedApiUrl = apiUrl;
+
+                return apiUrl;
+            }
+            catch
+            {
+                // Dispose partially-initialized app on failure
+                await app.DisposeAsync();
+                throw;
+            }
+        }
+        finally
+        {
+            _apiServerLock.Release();
+        }
     }
 
-    public async ValueTask DisposeAsync()
+    /// <summary>
+    /// Clears all data from the database for test isolation.
+    /// Dynamically gets all table names from EF Core model to avoid forgetting new tables.
+    /// </summary>
+    private static async Task ClearDatabaseAsync()
     {
-        await StopAsync();
+        if (_sharedApp == null)
+            throw new InvalidOperationException("API server not started");
+
+        await _migrationLock.WaitAsync();
+        try
+        {
+            using var scope = _sharedApp.Services.CreateScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
+
+            // Get all schema-qualified table names from EF Core model (excludes __EFMigrationsHistory)
+            var tableNames = dbContext.Model.GetEntityTypes()
+                .Select(e => (Schema: e.GetSchema(), Table: e.GetTableName()))
+                .Where(t => t.Table != null)
+                .Distinct()
+                .Select(t => string.IsNullOrEmpty(t.Schema)
+                    ? $"\"{t.Table}\""
+                    : $"\"{t.Schema}\".\"{t.Table}\"");
+
+            var sql = $"TRUNCATE TABLE {string.Join(", ", tableNames)} CASCADE";
+            await dbContext.Database.ExecuteSqlRawAsync(sql);
+        }
+        finally
+        {
+            _migrationLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// IAsyncDisposable implementation - no-op since all resources are shared.
+    /// Shared resources (API server, Vite, DB container) are cleaned up when the test process exits.
+    /// </summary>
+    public ValueTask DisposeAsync()
+    {
         GC.SuppressFinalize(this);
+        return ValueTask.CompletedTask;
     }
 
     /// <summary>
@@ -272,22 +327,63 @@ public class GtdAppFixture : IAsyncDisposable
             for (var i = 0; i < 30; i++) // Max 30 seconds
             {
                 await Task.Delay(100);
+
+                // Fail fast if Vite process crashed
+                if (_viteProcess.HasExited)
+                {
+                    throw new InvalidOperationException(
+                        $"Vite dev server exited unexpectedly with code {_viteProcess.ExitCode}");
+                }
+
                 try
                 {
                     var response = await httpClient.GetAsync(viteUrl);
                     if (response.IsSuccessStatusCode)
                     {
-                        Console.WriteLine($"[Fixture] Vite dev server ready: {sw.ElapsedMilliseconds}ms");
-                        return viteUrl;
+                        Console.WriteLine($"[Fixture] Vite HTTP ready: {sw.ElapsedMilliseconds}ms");
+                        break;
                     }
                 }
                 catch
                 {
                     // Not ready yet
                 }
+
+                if (i == 29)
+                    throw new InvalidOperationException("Vite dev server failed to start within 30 seconds");
             }
 
-            throw new InvalidOperationException("Vite dev server failed to start within 30 seconds");
+            // Warmup: Load the React app fully before tests start
+            // This ensures WASM, modules, and app initialization are complete
+            Console.WriteLine("[Fixture] Warming up React app...");
+            sw.Restart();
+
+            // Use try/finally for proper disposal - Playwright types use IDisposable, not IAsyncDisposable
+            IPlaywright? playwright = null;
+            IBrowser? browser = null;
+            IPage? page = null;
+            try
+            {
+                playwright = await Playwright.CreateAsync();
+                browser = await playwright.Chromium.LaunchAsync(new() { Headless = true });
+                page = await browser.NewPageAsync();
+
+                // Navigate to inbox page (simple, always available)
+                await page.GotoAsync($"{viteUrl}/#/inbox?e2e=true", new() { Timeout = 30000 });
+
+                // Wait for page content to be visible (indicates React app is ready)
+                await page.WaitForSelectorAsync(".ir-page-title", new() { Timeout = 30000 });
+
+                Console.WriteLine($"[Fixture] React app warmed up: {sw.ElapsedMilliseconds}ms");
+            }
+            finally
+            {
+                if (page != null) await page.CloseAsync();
+                if (browser != null) await browser.CloseAsync();
+                playwright?.Dispose();
+            }
+
+            return viteUrl;
         }
         finally
         {

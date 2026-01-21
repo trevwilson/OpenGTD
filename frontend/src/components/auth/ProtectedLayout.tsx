@@ -1,22 +1,12 @@
+import { useCallback, useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@clerk/clerk-react'
-import { createContext, useContext, useEffect, useState } from 'react'
-import { PowerSyncProvider } from '@/lib/powersync'
 import { isElectron, isElectronAuthenticated, startElectronOAuth, electronSignOut } from '@/lib/electron'
+import { PowerSyncProvider } from '@/lib/powersync'
 import { storeRedirectDestination } from './authUtils'
+import { ElectronAuthContext } from './useElectronAuth'
 
 const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
-
-// Context for Electron auth actions (sign out, etc.)
-interface ElectronAuthContextType {
-  signOut: () => Promise<void>
-}
-
-const ElectronAuthContext = createContext<ElectronAuthContextType | null>(null)
-
-export function useElectronAuth() {
-  return useContext(ElectronAuthContext)
-}
 
 /**
  * Layout wrapper that requires authentication.
@@ -47,11 +37,7 @@ function ElectronProtectedLayout() {
   const [isSigningIn, setIsSigningIn] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    checkAuth()
-  }, [])
-
-  async function checkAuth() {
+  const checkAuth = useCallback(async () => {
     setIsLoading(true)
     try {
       const authenticated = await isElectronAuthenticated()
@@ -62,7 +48,11 @@ function ElectronProtectedLayout() {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    void checkAuth()
+  }, [checkAuth])
 
   async function handleSignIn() {
     setIsSigningIn(true)

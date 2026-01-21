@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { usePowerSync, useQuery } from '@powersync/react'
 import { defaultRowComparator } from '@/lib/powersync'
 import type { Context, CreateContext, UpdateContext } from '@/types'
@@ -47,7 +47,8 @@ export function useContexts(activeOnly = false) {
     rowComparator: defaultRowComparator,
   })
 
-  const contexts: Context[] = data.map(mapRowToDto)
+  // Memoize to maintain stable reference when data hasn't changed
+  const contexts = useMemo(() => data.map(mapRowToDto), [data])
 
   return {
     contexts,

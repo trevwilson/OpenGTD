@@ -1,7 +1,3 @@
-## Project Status
-
-The project is currently undergoing a migration from a Blazor server setup to .NET Minimal APIs with a React frontend. As long as you are on the react-rewrite branch this migration isn't complete, and tasks related to implementing functionality that existed in the Blazor should query code on the master branch (which is also checked out in a git worktree) to see the existing implementation and reuse it as much as possible rather than creating one from scratch.
-
 ## Product Vision
 
 This GTD app aims to be a **universal inbox** - a frictionless capture point for thoughts, tasks, and information from any source. The guiding principle: if a user thinks "I wish I could add items via X", it should already be possible.
@@ -88,17 +84,17 @@ dotnet build
 dotnet run --project src/OpenGTD
 
 # Run frontend only (web)
-cd frontend && npm run dev
+cd frontend && pnpm run dev
 
 # Run frontend (Electron desktop)
-cd frontend && npm run dev:electron
+cd frontend && pnpm run dev:electron
 
 # Build Electron app
 cd frontend
-npm run build:electron           # Build only
-npm run build:win                # Build + package for Windows
-npm run build:mac                # Build + package for macOS
-npm run build:linux              # Build + package for Linux
+pnpm run build:electron           # Build only
+pnpm run build:win                # Build + package for Windows
+pnpm run build:mac                # Build + package for macOS
+pnpm run build:linux              # Build + package for Linux
 
 # Run unit tests (~4s for 345 tests) - uses TUnit, not xUnit
 dotnet test --project tests/OpenGTD.Tests
@@ -120,6 +116,27 @@ dotnet test --project tests/OpenGTD.Tests --treenode-filter "/*/*/InboxServiceTe
 - **Integration tests** (`OpenGTD.IntegrationTests`) - Slower (~5s). Run before committing.
 - **E2E tests** (`OpenGTD.E2E`) - Slowest (~35s). Run before committing.
 
+## Pre-commit Verification
+
+Run these checks before committing to catch CI failures early:
+
+```bash
+# Backend: build + unit tests (~8s total)
+dotnet build && dotnet test tests/OpenGTD.Tests
+
+# Frontend: lint + typecheck + tests (~5s total)
+cd frontend && pnpm run lint && pnpm exec tsc --noEmit && pnpm run test:run
+```
+
+**Full CI check** (run before pushing):
+```bash
+# All backend tests including integration (~15s)
+dotnet test
+
+# E2E tests (~35s) - requires Docker
+dotnet test tests/OpenGTD.E2E
+```
+
 ## OpenAPI and TypeScript Types
 
 The backend generates an OpenAPI spec via NSwag. The frontend generates Zod schemas from this spec, which serve as the single source of truth for both runtime validation and TypeScript types.
@@ -129,13 +146,13 @@ The backend generates an OpenAPI spec via NSwag. The frontend generates Zod sche
 cd frontend
 
 # Export OpenAPI spec from running backend
-npm run openapi:export
+pnpm run openapi:export
 
 # Generate Zod schemas from spec
-npm run openapi:generate
+pnpm run openapi:generate
 
 # Do both in one command
-npm run openapi:sync
+pnpm run openapi:sync
 ```
 
 **When to regenerate:**
@@ -313,10 +330,10 @@ The frontend uses Vite's `--mode` flag to select environment configuration:
 | `prod` | `.env.prod` | Production deployment (future) |
 
 **Scripts:**
-- `npm run dev` / `npm run build` → default mode (localhost services)
-- `npm run dev:cloud` → dev server against cloud services (injects secrets via Doppler)
-- `npm run build:dev` → dev cloud build (injects secrets via Doppler)
-- `npm run build:prod` → production build (uses Doppler `prd` config)
+- `pnpm run dev` / `pnpm run build` → default mode (localhost services)
+- `pnpm run dev:cloud` → dev server against cloud services (injects secrets via Doppler)
+- `pnpm run build:dev` → dev cloud build (injects secrets via Doppler)
+- `pnpm run build:prod` → production build (uses Doppler `prd` config)
 
 **Environment Variables:**
 

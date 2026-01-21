@@ -1,6 +1,6 @@
-import { useAuth, useUser } from '@clerk/clerk-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { useAuth, useUser } from '@clerk/clerk-react'
 import { isElectron } from '@/lib/electron'
 import { storeRedirectDestination } from './authUtils'
 
@@ -25,19 +25,10 @@ export function ElectronAuthPage() {
 
   const callbackUrl = searchParams.get('callback')
   const oauthState = searchParams.get('state')
-
-  // This page should only run in the browser (opened by Electron), not in Electron itself
-  if (isElectron()) {
-    return (
-      <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'system-ui' }}>
-        <h1>Configuration Error</h1>
-        <p>This page should open in your browser, not the app.</p>
-        <p>Please close this and try again.</p>
-      </div>
-    )
-  }
+  const inElectron = isElectron()
 
   useEffect(() => {
+    if (inElectron) return // Don't run auth flow in Electron
     if (!isLoaded) return
 
     async function handleAuth() {
@@ -109,11 +100,12 @@ export function ElectronAuthPage() {
       }
     }
 
-    handleAuth()
-  }, [isLoaded, isSignedIn, callbackUrl, getToken, user?.id, oauthState])
+    void handleAuth()
+  }, [inElectron, isLoaded, isSignedIn, callbackUrl, getToken, user?.id, oauthState])
 
   // Handle sign-in redirect
   useEffect(() => {
+    if (inElectron) return
     if (status === 'signing-in' && callbackUrl) {
       // Preserve both callback and state when redirecting to sign-in
       let redirectTarget = `/electron-auth?callback=${encodeURIComponent(callbackUrl)}`
@@ -124,7 +116,18 @@ export function ElectronAuthPage() {
       // Redirect to sign-in page
       window.location.hash = '/sign-in'
     }
-  }, [status, callbackUrl, oauthState])
+  }, [inElectron, status, callbackUrl, oauthState])
+
+  // This page should only run in the browser (opened by Electron), not in Electron itself
+  if (inElectron) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'system-ui' }}>
+        <h1>Configuration Error</h1>
+        <p>This page should open in your browser, not the app.</p>
+        <p>Please close this and try again.</p>
+      </div>
+    )
+  }
 
   if (status === 'error') {
     return (
@@ -154,14 +157,11 @@ export function ElectronAuthPage() {
     )
   }
 
-  if (status === 'signing-in') {
-    return (
-      <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'system-ui' }}>
-        <h1>Sign In Required</h1>
-        <p>Redirecting to sign-in...</p>
-      </div>
-    )
-  }
-
-  return null
+  // Only remaining status is 'signing-in'
+  return (
+    <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'system-ui' }}>
+      <h1>Sign In Required</h1>
+      <p>Redirecting to sign-in...</p>
+    </div>
+  )
 }

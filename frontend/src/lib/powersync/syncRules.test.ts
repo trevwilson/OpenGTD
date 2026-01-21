@@ -114,12 +114,12 @@ describe('PowerSync Sync Rules Validation', () => {
   const schemaTables = parseSchemaFile(schemaContent)
   const parsedYaml = yaml.load(syncRulesContent) as SyncRulesConfig
   const syncRulesContentValue = (() => {
-    const inlineContent = parsedYaml?.sync_rules?.content
+    const inlineContent = parsedYaml.sync_rules?.content
     if (inlineContent) {
       return inlineContent
     }
 
-    const rulesPath = parsedYaml?.sync_rules?.path
+    const rulesPath = parsedYaml.sync_rules?.path
     if (!rulesPath) {
       throw new Error('sync_rules.content or sync_rules.path is required in powersync/config.yaml')
     }

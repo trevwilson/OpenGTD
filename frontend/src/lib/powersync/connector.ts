@@ -236,7 +236,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
     opData?: Record<string, unknown>
   ): Promise<Record<string, unknown>> {
     const results = await database.getAll<Record<string, unknown>>(`SELECT * FROM ${table} WHERE id = ?`, [id])
-    const result = results[0] ?? opData
+    const result = results.at(0) ?? opData
     if (!result) {
       throw new Error(
         `Sync failed: Record not found in local database.\n` +
@@ -288,7 +288,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
       // Convert 0/1 to boolean for known boolean fields
       if (tableBooleanFields.includes(key)) {
         transformed[pascalKey] = value === 1 || value === '1' || value === true
-      } else if (enumMappings[key] && typeof value === 'string') {
+      } else if (key in enumMappings && typeof value === 'string') {
         // Convert string enum values to integers
         transformed[pascalKey] = enumMappings[key][value] ?? value
       } else if (dateFields.includes(key) && typeof value === 'string' && value) {

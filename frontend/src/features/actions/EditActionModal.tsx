@@ -149,10 +149,12 @@ export function EditActionModal({
   const recurrenceInitialized = useRef(false)
 
   // Reset initialization tracking and recurrence when modal closes
+  // Suppressed: modal stays mounted, state reset on close is intentional one-time sync
   useEffect(() => {
     if (!show) {
       formInitializedFor.current = null
       recurrenceInitialized.current = false
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on close pattern
       setRepeatEnabled(false)
       setRepeatInput('')
       setRepeatPattern(null)
@@ -160,10 +162,12 @@ export function EditActionModal({
   }, [show])
 
   // Initialize recurrence state from existing pattern (edit mode)
+  // Suppressed: one-time init from props, guarded by ref to prevent re-runs
   useEffect(() => {
     if (!show || recurrenceInitialized.current) return
     if (existingPattern) {
       recurrenceInitialized.current = true
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- init from props pattern
       setRepeatEnabled(true)
       const parsed: ParsedRecurrence = {
         type: existingPattern.type,

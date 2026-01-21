@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect } from 'react'
-import { IrSelect } from '@/components/ir/IrSelect'
-import { IrInput } from '@/components/ir/IrInput'
-import { IrFormGroup } from '@/components/ir/IrFormGroup'
 import { clsx } from 'clsx'
+import { IrFormGroup } from '@/components/ir/IrFormGroup'
+import { IrInput } from '@/components/ir/IrInput'
+import { IrSelect } from '@/components/ir/IrSelect'
 import {
   RecurrenceType,
   RecurrenceFrequency,
@@ -44,6 +44,7 @@ export function RecurrenceEditor({ value, onChange, className }: RecurrenceEdito
 
   // Sync state when value prop changes (e.g., parent changes edited item)
   // Always set to incoming value or default to avoid stale state when switching types
+  /* eslint-disable react-hooks/set-state-in-effect -- controlled component sync pattern */
   useEffect(() => {
     setType(value?.type ?? RecurrenceType.Fixed)
     setFrequency(value?.frequency)
@@ -54,6 +55,7 @@ export function RecurrenceEditor({ value, onChange, className }: RecurrenceEdito
     setIntervalValue(value?.intervalValue)
     setIntervalUnit(value?.intervalUnit)
   }, [value?.type, value?.frequency, value?.fixedInterval, value?.daysOfWeek, value?.dayOfMonth, value?.weekOfMonth, value?.intervalValue, value?.intervalUnit])
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Emit changes
   const emitChange = useCallback(() => {
