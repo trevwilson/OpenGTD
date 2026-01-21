@@ -88,6 +88,31 @@ export async function getPowerSync(): Promise<PowerSyncDatabase> {
     storage,
     // Use different table name to avoid conflict with our Attachments entity table
     attachmentTableName: 'attachment_queue',
+    // Handle upload errors gracefully - stop retrying orphaned attachments
+    onUploadError: async (attachment, exception) => {
+      const errorMessage = exception instanceof Error ? exception.message : String(exception)
+      console.error(`Attachment upload error for ${attachment.id}:`, errorMessage)
+
+      // Check if this is likely an orphaned attachment (parent entity deleted)
+      const isOrphanError =
+        /foreign key|constraint|not found|404|violates/i.test(errorMessage) ||
+        /Upload failed: 4\d\d|Upload failed: 500/.test(errorMessage)
+
+      if (isOrphanError) {
+        console.warn(`Stopping retry for orphaned attachment ${attachment.id}`)
+        // Clean up the orphaned attachment from the Attachments table
+        try {
+          await powerSyncInstance!.execute('DELETE FROM Attachments WHERE id = ?', [attachment.id])
+          console.log(`Cleaned up orphaned attachment record: ${attachment.id}`)
+        } catch (cleanupError) {
+          console.error(`Failed to clean up orphaned attachment ${attachment.id}:`, cleanupError)
+        }
+        return { retry: false }
+      }
+
+      // For other errors (e.g., network issues), allow retry
+      return { retry: true }
+    },
   })
   await attachmentQueueInstance.init()
 

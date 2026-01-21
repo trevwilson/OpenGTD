@@ -141,7 +141,11 @@ export class BackendConnector implements PowerSyncBackendConnector {
 
     try {
       for (const op of transaction.crud) {
-        await this.uploadOperation(database, op)
+        const handled = await this.uploadOperation(database, op)
+        if (handled) {
+          // Operation was handled gracefully (e.g., orphaned record cleaned up)
+          continue
+        }
       }
       await transaction.complete()
     } catch (error) {
@@ -168,7 +172,13 @@ export class BackendConnector implements PowerSyncBackendConnector {
     return headers
   }
 
-  private async uploadOperation(database: AbstractPowerSyncDatabase, entry: CrudEntry): Promise<void> {
+  /**
+   * Upload a single CRUD operation to the backend.
+   * @returns true if the operation was handled gracefully and should be skipped (e.g., orphaned record),
+   *          false for normal completion
+   * @throws Error for unrecoverable failures that should block sync
+   */
+  private async uploadOperation(database: AbstractPowerSyncDatabase, entry: CrudEntry): Promise<boolean> {
     const { table, op } = entry
     const endpoint = `${this.apiUrl}/${this.tableToEndpoint(table)}`
 
@@ -179,13 +189,14 @@ export class BackendConnector implements PowerSyncBackendConnector {
     }
 
     let response: Response
+    let fullRecord: Record<string, unknown> | undefined
 
     switch (op) {
       case UpdateType.PUT: {
         // Client generates UUIDs, so we always have an id via entry.id
         // Use POST for new records (PowerSync tracks this internally)
         // Fetch full record from local DB to ensure we send complete data
-        const fullRecord = await this.getFullRecord(database, table, entry.id, entry.opData)
+        fullRecord = await this.getFullRecord(database, table, entry.id, entry.opData)
         response = await fetch(endpoint, {
           method: 'POST',
           headers,
@@ -197,7 +208,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
       case UpdateType.PATCH: {
         // PowerSync PATCH only contains changed fields, but backend expects full object
         // Fetch full record from local DB to send complete data
-        const fullRecord = await this.getFullRecord(database, table, entry.id, entry.opData)
+        fullRecord = await this.getFullRecord(database, table, entry.id, entry.opData)
         response = await fetch(`${endpoint}/${entry.id}`, {
           method: 'PUT',
           headers,
@@ -214,13 +225,73 @@ export class BackendConnector implements PowerSyncBackendConnector {
         break
 
       default:
-        return
+        return false
     }
 
     if (!response.ok) {
       const errorText = await response.text()
+
+      // Check for orphaned attachment (FK violation when parent entity was deleted)
+      if (table === 'Attachments' && this.isOrphanedAttachmentError(response.status, errorText, fullRecord)) {
+        console.warn(`Orphaned attachment detected: ${entry.id} - parent entity no longer exists. Cleaning up local record.`)
+        await this.cleanupOrphanedAttachment(database, entry.id)
+        return true // Handled gracefully, continue with next operation
+      }
+
       console.error(`API error for ${op} on ${table}/${entry.id}:`, response.status, errorText)
       throw new Error(`API request failed: ${response.status} ${errorText}`)
+    }
+
+    return false
+  }
+
+  /**
+   * Check if an attachment sync error is due to an orphaned parent entity.
+   */
+  private isOrphanedAttachmentError(
+    status: number,
+    errorText: string,
+    record?: Record<string, unknown>
+  ): boolean {
+    // PostgreSQL FK violation errors
+    const fkViolationPatterns = [
+      /foreign key constraint/i,
+      /violates foreign key/i,
+      /FOREIGN KEY constraint failed/i,
+      /23503/, // PostgreSQL FK violation error code
+    ]
+
+    if (fkViolationPatterns.some(pattern => pattern.test(errorText))) {
+      return true
+    }
+
+    // 500 error with FK-looking message
+    if (status === 500 && /constraint|foreign|reference/i.test(errorText)) {
+      return true
+    }
+
+    // 404 on parent entity lookup (if backend validates before insert)
+    if (status === 404 && record) {
+      // Check if any parent ID field is set (indicates it's referencing something)
+      const parentFields = ['ActionItemId', 'InboxItemId', 'ProjectId', 'ReferenceItemId', 'SomedayMaybeItemId']
+      return parentFields.some(field => record[field] != null)
+    }
+
+    return false
+  }
+
+  /**
+   * Clean up an orphaned attachment from the local PowerSync database.
+   * This removes the attachment record so it won't keep retrying to sync.
+   */
+  private async cleanupOrphanedAttachment(database: AbstractPowerSyncDatabase, attachmentId: string): Promise<void> {
+    try {
+      // Delete the attachment from the local Attachments table
+      await database.execute('DELETE FROM Attachments WHERE id = ?', [attachmentId])
+      console.log(`Cleaned up orphaned attachment: ${attachmentId}`)
+    } catch (error) {
+      console.error(`Failed to clean up orphaned attachment ${attachmentId}:`, error)
+      // Don't throw - we still want to mark this operation as handled
     }
   }
 
@@ -315,6 +386,7 @@ export class BackendConnector implements PowerSyncBackendConnector {
       ReferenceTags: 'reference-tags',
       TaskDependencies: 'task-dependencies',
       RecurrencePatterns: 'recurrence/sync',
+      Attachments: 'attachments',
     }
     return mapping[table] || table.toLowerCase()
   }
