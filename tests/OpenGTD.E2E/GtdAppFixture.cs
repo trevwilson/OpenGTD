@@ -200,6 +200,7 @@ public class GtdAppFixture : IAsyncDisposable
 
     /// <summary>
     /// Clears all data from the database for test isolation.
+    /// Dynamically gets all table names from EF Core model to avoid forgetting new tables.
     /// </summary>
     private static async Task ClearDatabaseAsync()
     {
@@ -212,11 +213,15 @@ public class GtdAppFixture : IAsyncDisposable
             using var scope = _sharedApp.Services.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
 
-            await dbContext.Database.ExecuteSqlRawAsync(@"
-                TRUNCATE TABLE ""Attachments"", ""ActionItems"", ""Projects"",
-                             ""SomedayMaybeItems"", ""ReferenceItems"", ""InboxItems"",
-                             ""Contexts"", ""ReviewLogs"", ""Tags"", ""ReferenceTags"",
-                             ""TaskDependencies"", ""RecurrencePatterns"" CASCADE");
+            // Get all table names from EF Core model (excludes __EFMigrationsHistory)
+            var tableNames = dbContext.Model.GetEntityTypes()
+                .Select(e => e.GetTableName())
+                .Where(t => t != null)
+                .Distinct()
+                .Select(t => $"\"{t}\"");
+
+            var sql = $"TRUNCATE TABLE {string.Join(", ", tableNames)} CASCADE";
+            await dbContext.Database.ExecuteSqlRawAsync(sql);
         }
         finally
         {
