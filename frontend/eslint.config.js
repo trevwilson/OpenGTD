@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'electron', '*.config.ts']),
+  globalIgnores(['dist', 'out', 'electron', '*.config.ts']),
 
   // Main source files
   {
