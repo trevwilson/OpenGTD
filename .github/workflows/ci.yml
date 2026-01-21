@@ -105,9 +105,7 @@ jobs:
         working-directory: frontend
 
       - name: Install Playwright browsers
-        run: |
-          dotnet tool install --global Microsoft.Playwright.CLI
-          playwright install --with-deps chromium
+        run: pwsh tests/OpenGTD.E2E/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
 
       - name: Run E2E tests
         run: dotnet test --project tests/OpenGTD.E2E --no-build --configuration Release --verbosity normal
