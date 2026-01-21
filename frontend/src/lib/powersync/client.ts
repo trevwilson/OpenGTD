@@ -23,13 +23,13 @@ function isE2ETestMode(): boolean {
 }
 
 /**
- * Get or create the PowerSync database instance.
- * Uses singleton pattern to ensure only one database connection.
+ * Get the singleton PowerSyncDatabase instance, creating and initializing it if it does not exist.
  *
- * In E2E test mode:
- * - Uses a unique database name to avoid stale data
- * - Skips sync connection (no download from PowerSync service)
- * - Writes still sync to backend via API calls
+ * When running in E2E test mode, a unique database filename is used to avoid stale state and the instance
+ * is configured to enable uploads while skipping live sync downloads. The function also initializes
+ * attachment support and the attachment upload queue with error handling that may clean up orphaned attachments.
+ *
+ * @returns The initialized `PowerSyncDatabase` singleton
  */
 export async function getPowerSync(): Promise<PowerSyncDatabase> {
   if (powerSyncInstance) {
