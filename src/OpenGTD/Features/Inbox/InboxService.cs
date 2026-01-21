@@ -1,5 +1,6 @@
 using OpenGTD.Features.Contexts;
 using OpenGTD.Features.Projects;
+using OpenGTD.Shared;
 using OpenGTD.Shared.Exceptions;
 using OpenGTD.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -94,17 +95,60 @@ public class InboxService : IInboxService
     {
         _logger.LogInformation("Creating new inbox item with title: {Title}, type: {Type}", input.Title, input.Type);
 
-        // Parse inline metadata from title
-        var contexts = await _contextService.GetActiveContextsAsync();
-        var projects = await _projectService.GetActiveProjectsAsync();
-        var parseResult = _parser.Parse(input.Title, contexts, projects);
+        // Check if client already parsed (offline-first: client sends pre-parsed values)
+        var clientParsed = input.SuggestedContextId != null ||
+                          input.SuggestedProjectId != null ||
+                          input.PendingProjectName != null ||
+                          input.SuggestedPriority != null ||
+                          input.SuggestedTimeMinutes != null ||
+                          input.SuggestedDueDate != null ||
+                          input.SuggestedDestination != null;
 
-        _logger.LogDebug(
-            "Parsed inbox item: cleaned='{CleanedTitle}', context={ContextId}, project={ProjectId}, pending={PendingProject}",
-            parseResult.CleanedTitle,
-            parseResult.ContextId,
-            parseResult.ProjectId,
-            parseResult.PendingProjectName);
+        string finalTitle;
+        Guid? contextId;
+        Guid? projectId;
+        string? pendingProjectName;
+        Priority? priority;
+        int? timeMinutes;
+        DateOnly? dueDate;
+        ProcessingDestination? destination;
+
+        if (clientParsed)
+        {
+            // Trust client-provided values (offline-first)
+            _logger.LogDebug("Using client-parsed values for inbox item");
+            finalTitle = input.Title;
+            contextId = input.SuggestedContextId;
+            projectId = input.SuggestedProjectId;
+            pendingProjectName = input.PendingProjectName;
+            priority = input.SuggestedPriority;
+            timeMinutes = input.SuggestedTimeMinutes;
+            dueDate = input.SuggestedDueDate;
+            destination = input.SuggestedDestination;
+        }
+        else
+        {
+            // Parse inline metadata from title (legacy: for clients that don't pre-parse)
+            var contexts = await _contextService.GetActiveContextsAsync();
+            var projects = await _projectService.GetActiveProjectsAsync();
+            var parseResult = _parser.Parse(input.Title, contexts, projects);
+
+            _logger.LogDebug(
+                "Parsed inbox item: cleaned='{CleanedTitle}', context={ContextId}, project={ProjectId}, pending={PendingProject}",
+                parseResult.CleanedTitle,
+                parseResult.ContextId,
+                parseResult.ProjectId,
+                parseResult.PendingProjectName);
+
+            finalTitle = parseResult.CleanedTitle;
+            contextId = parseResult.ContextId;
+            projectId = parseResult.ProjectId;
+            pendingProjectName = parseResult.PendingProjectName;
+            priority = parseResult.Priority;
+            timeMinutes = parseResult.TimeMinutes;
+            dueDate = parseResult.DueDate;
+            destination = parseResult.Destination;
+        }
 
         // Check for duplicate ID if client provides one
         var itemId = input.Id != Guid.Empty ? input.Id : Guid.NewGuid();
@@ -130,14 +174,14 @@ public class InboxService : IInboxService
             ExternalId = input.ExternalId,
             ExternalSource = input.ExternalSource,
             CapturedAt = DateTime.UtcNow,
-            // Parsed suggestions
-            SuggestedContextId = parseResult.ContextId,
-            SuggestedProjectId = parseResult.ProjectId,
-            PendingProjectName = parseResult.PendingProjectName,
-            SuggestedPriority = parseResult.Priority,
-            SuggestedTimeMinutes = parseResult.TimeMinutes,
-            SuggestedDueDate = parseResult.DueDate,
-            SuggestedDestination = parseResult.Destination
+            // Suggestions (from client or server parsing)
+            SuggestedContextId = contextId,
+            SuggestedProjectId = projectId,
+            PendingProjectName = pendingProjectName,
+            SuggestedPriority = priority,
+            SuggestedTimeMinutes = timeMinutes,
+            SuggestedDueDate = dueDate,
+            SuggestedDestination = destination
         };
 
         _context.InboxItems.Add(item);
