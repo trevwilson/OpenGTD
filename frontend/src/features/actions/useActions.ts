@@ -9,7 +9,7 @@ import {
   parseUtcDate,
   type RecurrencePatternRow,
 } from '@/features/recurrence/recurrenceUtils'
-import { RecurrenceType } from '@/types'
+import { Priority, RecurrenceType } from '@/types'
 import type {
   ActionItem,
   CreateActionItem,
@@ -252,7 +252,7 @@ export function useCreateAction() {
       await db.execute(
         `INSERT INTO ActionItems (id, title, description, status, priority, contextId, projectId, energyLevel, estimatedMinutes, startDate, dueDate, deadline, isNextAction, createdAt)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, dto.title, dto.description ?? null, 0, dto.priority ?? 2, dto.contextId ?? null, dto.projectId ?? null,
+        [id, dto.title, dto.description ?? null, 0, dto.priority ?? Priority.Normal, dto.contextId ?? null, dto.projectId ?? null,
          dto.energyLevel ?? null, dto.estimatedMinutes ?? null, dto.startDate ?? null, dto.dueDate ?? null,
          dto.deadline ?? null, dto.isNextAction ? 1 : 0, now]
       )
@@ -290,7 +290,7 @@ export function useUpdateAction() {
            deadline = ?,
            isNextAction = ?
          WHERE id = ?`,
-        [dto.title, dto.description ?? null, dto.status ?? 0, dto.priority ?? 2,
+        [dto.title, dto.description ?? null, dto.status ?? 0, dto.priority ?? Priority.Normal,
          dto.contextId ?? null, dto.projectId ?? null, dto.energyLevel ?? null,
          dto.estimatedMinutes ?? null, dto.startDate ?? null, dto.dueDate ?? null,
          dto.deadline ?? null, dto.isNextAction ? 1 : 0, dto.id]
@@ -390,7 +390,7 @@ export function useCompleteAction() {
             pattern.templateTitle,
             pattern.templateDescription ?? null,
             0,
-            pattern.templatePriority ?? 2,
+            pattern.templatePriority ?? Priority.Normal,
             pattern.templateContextId ?? null,
             pattern.templateProjectId ?? null,
             pattern.templateEnergyLevel ?? null,

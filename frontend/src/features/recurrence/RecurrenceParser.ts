@@ -319,14 +319,15 @@ export function formatRecurrence(pattern: ParsedRecurrence): string {
 }
 
 function getDayName(day: DaysOfWeek): string {
-  if (day & DaysOfWeek.Sunday) return 'Sunday'
-  if (day & DaysOfWeek.Monday) return 'Monday'
-  if (day & DaysOfWeek.Tuesday) return 'Tuesday'
-  if (day & DaysOfWeek.Wednesday) return 'Wednesday'
-  if (day & DaysOfWeek.Thursday) return 'Thursday'
-  if (day & DaysOfWeek.Friday) return 'Friday'
-  if (day & DaysOfWeek.Saturday) return 'Saturday'
-  return ''
+  const days: string[] = []
+  if (day & DaysOfWeek.Sunday) days.push('Sunday')
+  if (day & DaysOfWeek.Monday) days.push('Monday')
+  if (day & DaysOfWeek.Tuesday) days.push('Tuesday')
+  if (day & DaysOfWeek.Wednesday) days.push('Wednesday')
+  if (day & DaysOfWeek.Thursday) days.push('Thursday')
+  if (day & DaysOfWeek.Friday) days.push('Friday')
+  if (day & DaysOfWeek.Saturday) days.push('Saturday')
+  return days.join(', ')
 }
 
 function getOrdinalName(n: number): string {

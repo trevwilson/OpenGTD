@@ -513,9 +513,9 @@ export function ProcessPage() {
               energyLevel: actionForm.energyLevel,
               estimatedMinutes: actionForm.estimatedMinutes,
               isNextAction: actionForm.isNextAction,
-              startDate: actionForm.startDate?.toISOString(),
-              dueDate: actionForm.dueDate?.toISOString(),
-              deadline: actionForm.deadline?.toISOString(),
+              startDate: formatLocalDate(actionForm.startDate),
+              dueDate: formatLocalDate(actionForm.dueDate),
+              deadline: formatLocalDate(actionForm.deadline),
             }
             await createAction.mutateAsync(dto)
           }
