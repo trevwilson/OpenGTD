@@ -24,8 +24,10 @@ public class GtdAppFixture : IAsyncDisposable
 {
     private static PostgreSqlContainer? _sharedContainer;
     private static readonly SemaphoreSlim _containerLock = new(1, 1);
+    private static readonly SemaphoreSlim _migrationLock = new(1, 1);
     private static readonly SemaphoreSlim _viteServerLock = new(1, 1);
     private static string? _connectionString;
+    private static bool _migrationApplied;
     private static Process? _viteProcess;
     private static int _vitePort;
 
@@ -121,11 +123,18 @@ public class GtdAppFixture : IAsyncDisposable
         Console.WriteLine($"[Fixture] App built: {phaseSw.ElapsedMilliseconds}ms");
         phaseSw.Restart();
 
-        // Apply migrations
-        using (var scope = _app.Services.CreateScope())
+        // Apply migrations (synchronized across parallel test classes)
+        await _migrationLock.WaitAsync();
+        try
         {
+            using var scope = _app.Services.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
-            await dbContext.Database.MigrateAsync();
+
+            if (!_migrationApplied)
+            {
+                await dbContext.Database.MigrateAsync();
+                _migrationApplied = true;
+            }
 
             // Clear data from previous test runs (container is reused)
             await dbContext.Database.ExecuteSqlRawAsync(@"
@@ -133,6 +142,10 @@ public class GtdAppFixture : IAsyncDisposable
                              ""SomedayMaybeItems"", ""ReferenceItems"", ""InboxItems"",
                              ""Contexts"", ""ReviewLogs"", ""Tags"", ""ReferenceTags"",
                              ""TaskDependencies"" CASCADE");
+        }
+        finally
+        {
+            _migrationLock.Release();
         }
 
         Console.WriteLine($"[Fixture] Database migrated and cleared: {phaseSw.ElapsedMilliseconds}ms");

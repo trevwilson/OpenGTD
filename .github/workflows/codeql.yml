@@ -1,13 +1,16 @@
 name: CodeQL
 
+# Disabled until Code Scanning is enabled in repository settings
+# See: https://github.com/trevwilson/GTDApp/settings/security_analysis
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-    branches: [main, master]
-  schedule:
-    # Run weekly on Sundays at midnight
-    - cron: '0 0 * * 0'
+  workflow_dispatch:
+  # Uncomment these when Code Scanning is enabled:
+  # push:
+  #   branches: [main, master]
+  # pull_request:
+  #   branches: [main, master]
+  # schedule:
+  #   - cron: '0 0 * * 0'
 
 jobs:
   analyze:
