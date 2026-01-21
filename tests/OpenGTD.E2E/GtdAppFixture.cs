@@ -157,40 +157,53 @@ public class GtdAppFixture : IAsyncDisposable
             builder.Logging.SetMinimumLevel(LogLevel.Warning);
             builder.Logging.AddConsole();
 
-            _sharedApp = builder.Build();
-
-            // Apply migrations once
-            await _migrationLock.WaitAsync();
+            // Build into local variable - only assign to static after full success
+            var app = builder.Build();
             try
             {
-                if (!_migrationApplied)
+                // Apply migrations once
+                await _migrationLock.WaitAsync();
+                try
                 {
-                    using var scope = _sharedApp.Services.CreateScope();
-                    var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
-                    await dbContext.Database.MigrateAsync();
-                    _migrationApplied = true;
+                    if (!_migrationApplied)
+                    {
+                        using var scope = app.Services.CreateScope();
+                        var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
+                        await dbContext.Database.MigrateAsync();
+                        _migrationApplied = true;
+                    }
                 }
+                finally
+                {
+                    _migrationLock.Release();
+                }
+
+                // For E2E tests, use developer exception page
+                app.UseDeveloperExceptionPage();
+
+                // API endpoints only - frontend served by Vite dev server
+                app.MapApiEndpoints();
+
+                await app.StartAsync();
+
+                // Get API server address
+                var server = app.Services.GetRequiredService<IServer>();
+                var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
+                var apiUrl = addresses?.FirstOrDefault()
+                    ?? throw new InvalidOperationException("Could not determine API server address");
+
+                // All steps succeeded - assign to static fields
+                _sharedApp = app;
+                _sharedApiUrl = apiUrl;
+
+                return apiUrl;
             }
-            finally
+            catch
             {
-                _migrationLock.Release();
+                // Dispose partially-initialized app on failure
+                await app.DisposeAsync();
+                throw;
             }
-
-            // For E2E tests, use developer exception page
-            _sharedApp.UseDeveloperExceptionPage();
-
-            // API endpoints only - frontend served by Vite dev server
-            _sharedApp.MapApiEndpoints();
-
-            await _sharedApp.StartAsync();
-
-            // Get API server address
-            var server = _sharedApp.Services.GetRequiredService<IServer>();
-            var addresses = server.Features.Get<IServerAddressesFeature>()?.Addresses;
-            _sharedApiUrl = addresses?.FirstOrDefault()
-                ?? throw new InvalidOperationException("Could not determine API server address");
-
-            return _sharedApiUrl;
         }
         finally
         {
@@ -213,12 +226,14 @@ public class GtdAppFixture : IAsyncDisposable
             using var scope = _sharedApp.Services.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<GTDDbContext>();
 
-            // Get all table names from EF Core model (excludes __EFMigrationsHistory)
+            // Get all schema-qualified table names from EF Core model (excludes __EFMigrationsHistory)
             var tableNames = dbContext.Model.GetEntityTypes()
-                .Select(e => e.GetTableName())
-                .Where(t => t != null)
+                .Select(e => (Schema: e.GetSchema(), Table: e.GetTableName()))
+                .Where(t => t.Table != null)
                 .Distinct()
-                .Select(t => $"\"{t}\"");
+                .Select(t => string.IsNullOrEmpty(t.Schema)
+                    ? $"\"{t.Table}\""
+                    : $"\"{t.Schema}\".\"{t.Table}\"");
 
             var sql = $"TRUNCATE TABLE {string.Join(", ", tableNames)} CASCADE";
             await dbContext.Database.ExecuteSqlRawAsync(sql);
@@ -312,6 +327,14 @@ public class GtdAppFixture : IAsyncDisposable
             for (var i = 0; i < 30; i++) // Max 30 seconds
             {
                 await Task.Delay(100);
+
+                // Fail fast if Vite process crashed
+                if (_viteProcess.HasExited)
+                {
+                    throw new InvalidOperationException(
+                        $"Vite dev server exited unexpectedly with code {_viteProcess.ExitCode}");
+                }
+
                 try
                 {
                     var response = await httpClient.GetAsync(viteUrl);
@@ -335,12 +358,16 @@ public class GtdAppFixture : IAsyncDisposable
             Console.WriteLine("[Fixture] Warming up React app...");
             sw.Restart();
 
-            var playwright = await Playwright.CreateAsync();
-            var browser = await playwright.Chromium.LaunchAsync(new() { Headless = true });
-            var page = await browser.NewPageAsync();
-
+            // Use try/finally for proper disposal - Playwright types use IDisposable, not IAsyncDisposable
+            IPlaywright? playwright = null;
+            IBrowser? browser = null;
+            IPage? page = null;
             try
             {
+                playwright = await Playwright.CreateAsync();
+                browser = await playwright.Chromium.LaunchAsync(new() { Headless = true });
+                page = await browser.NewPageAsync();
+
                 // Navigate to inbox page (simple, always available)
                 await page.GotoAsync($"{viteUrl}/#/inbox?e2e=true", new() { Timeout = 30000 });
 
@@ -351,8 +378,9 @@ public class GtdAppFixture : IAsyncDisposable
             }
             finally
             {
-                await browser.CloseAsync();
-                playwright.Dispose();
+                if (page != null) await page.CloseAsync();
+                if (browser != null) await browser.CloseAsync();
+                playwright?.Dispose();
             }
 
             return viteUrl;
