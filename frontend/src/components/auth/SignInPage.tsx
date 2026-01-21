@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useSignIn, useSignUp, useAuth } from '@clerk/clerk-react'
+import { isElectron } from '@/lib/electron'
 import { getAndClearRedirectDestination } from './authUtils'
 
 type Mode = 'sign-in' | 'sign-up'
@@ -21,6 +22,19 @@ function getClerkErrorMessage(err: unknown, defaultMessage: string): string {
  * Avoids the SignIn/SignUp components which have URL manipulation issues with HashRouter.
  */
 export function SignInPage() {
+  // In Electron, this page should not be accessible - Electron uses its own OAuth flow
+  // Return a fallback to prevent Clerk hooks from running without ClerkProvider
+  if (isElectron()) {
+    return (
+      <div className="theme-ink-refined ir-fullscreen-message">
+        <div className="ir-fullscreen-content">
+          <h1>Not Available</h1>
+          <p className="ir-fullscreen-text">Please use the app&apos;s sign-in button.</p>
+        </div>
+      </div>
+    )
+  }
+
   const { isLoaded: authLoaded, isSignedIn } = useAuth()
   const { isLoaded: signInLoaded, signIn, setActive: setSignInActive } = useSignIn()
   const { isLoaded: signUpLoaded, signUp, setActive: setSignUpActive } = useSignUp()

@@ -56,7 +56,6 @@ public class RecurrenceServiceTests : ServiceTestBase
     {
         // Arrange
         var patternId = Guid.NewGuid();
-        var actionId = Guid.NewGuid();
         var createdAt = DateTime.UtcNow.AddDays(-1);
 
         var dto = new CreateRecurrencePatternFromSyncDto

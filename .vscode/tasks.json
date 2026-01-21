@@ -4,7 +4,7 @@
         {
             "label": "ensure-postgres",
             "type": "shell",
-            "command": "docker compose up -d postgres && echo 'Waiting for PostgreSQL...' && until docker exec gtdapp-postgres pg_isready -U gtdapp -d gtdapp > /dev/null 2>&1; do sleep 1; done && echo 'PostgreSQL is ready'",
+            "command": "docker compose up -d postgres && echo 'Waiting for PostgreSQL...' && timeout=60 && count=0 && until docker compose exec -T postgres pg_isready -U gtdapp -d gtdapp > /dev/null 2>&1; do sleep 1; count=$((count+1)); if [ $count -ge $timeout ]; then echo 'Timeout waiting for PostgreSQL'; exit 1; fi; done && echo 'PostgreSQL is ready'",
             "options": {
                 "cwd": "${workspaceFolder}"
             },

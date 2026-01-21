@@ -464,6 +464,22 @@ export function ProcessPage() {
       switch (destination) {
         case ProcessingDestination.Action:
         case ProcessingDestination.Delegate: {
+          // Validate recurrence pattern is set when repeat is enabled
+          if (repeatEnabled && !repeatPattern) {
+            setError('Please configure a repeat pattern or disable repeat')
+            setProcessing(false)
+            return
+          }
+
+          // Format date as local YYYY-MM-DD to avoid UTC timezone shifts
+          const formatLocalDate = (date: Date | null): string | undefined => {
+            if (!date) return undefined
+            const year = date.getFullYear()
+            const month = String(date.getMonth() + 1).padStart(2, '0')
+            const day = String(date.getDate()).padStart(2, '0')
+            return `${year}-${month}-${day}`
+          }
+
           if (repeatEnabled && repeatPattern) {
             // Create a recurring task via recurrence pattern
             const recurrenceDto: CreateRecurrencePattern = {
@@ -483,7 +499,7 @@ export function ProcessPage() {
               templateEnergyLevel: actionForm.energyLevel,
               templateEstimatedMinutes: actionForm.estimatedMinutes,
               templateIsNextAction: actionForm.isNextAction,
-              firstOccurrenceDate: actionForm.startDate?.toISOString(),
+              firstOccurrenceDate: formatLocalDate(actionForm.startDate),
             }
             await createRecurrence.mutateAsync(recurrenceDto)
           } else {

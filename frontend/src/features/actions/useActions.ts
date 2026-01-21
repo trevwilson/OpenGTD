@@ -341,10 +341,11 @@ export function useCompleteAction() {
         if (!pattern.isActive) return
         if (pattern.currentActionItemId && pattern.currentActionItemId !== action.id) return
 
-        // Check for race condition: if another active action already exists for this pattern,
+        // Check for race condition: if another active/waiting action already exists for this pattern,
         // don't spawn a duplicate (can happen when two devices complete before sync)
+        // Exclude completed (2) and cancelled (3) statuses
         const existingActive = await tx.getOptional<{ id: string }>(
-          'SELECT id FROM ActionItems WHERE recurrencePatternId = ? AND status = 0 AND id != ?',
+          'SELECT id FROM ActionItems WHERE recurrencePatternId = ? AND status NOT IN (2, 3) AND id != ?',
           [pattern.id, id]
         )
         if (existingActive) return

@@ -106,10 +106,22 @@ public class InboxService : IInboxService
             parseResult.ProjectId,
             parseResult.PendingProjectName);
 
+        // Check for duplicate ID if client provides one
+        var itemId = input.Id != Guid.Empty ? input.Id : Guid.NewGuid();
+        if (input.Id != Guid.Empty)
+        {
+            var exists = await _context.InboxItems.AnyAsync(i => i.Id == input.Id);
+            if (exists)
+            {
+                _logger.LogWarning("Client provided duplicate inbox item ID: {InboxItemId}", input.Id);
+                throw new InvalidOperationException($"Inbox item with ID {input.Id} already exists");
+            }
+        }
+
         var item = new InboxItem
         {
             // Preserve client-provided ID for PowerSync compatibility
-            Id = input.Id != Guid.Empty ? input.Id : Guid.NewGuid(),
+            Id = itemId,
             Title = parseResult.CleanedTitle,
             RawTitle = input.Title != parseResult.CleanedTitle ? input.Title : null, // Only store if different
             Description = input.Description,

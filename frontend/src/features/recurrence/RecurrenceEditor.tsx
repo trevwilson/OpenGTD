@@ -42,6 +42,18 @@ export function RecurrenceEditor({ value, onChange, className }: RecurrenceEdito
   const [intervalValue, setIntervalValue] = useState<number | undefined>(value?.intervalValue)
   const [intervalUnit, setIntervalUnit] = useState<IntervalUnit | undefined>(value?.intervalUnit)
 
+  // Sync state when value prop changes (e.g., parent changes edited item)
+  useEffect(() => {
+    if (value?.type !== undefined) setType(value.type)
+    if (value?.frequency !== undefined) setFrequency(value.frequency)
+    if (value?.fixedInterval !== undefined) setFixedInterval(value.fixedInterval)
+    if (value?.daysOfWeek !== undefined) setDaysOfWeek(value.daysOfWeek)
+    if (value?.dayOfMonth !== undefined) setDayOfMonth(value.dayOfMonth)
+    if (value?.weekOfMonth !== undefined) setWeekOfMonth(value.weekOfMonth)
+    if (value?.intervalValue !== undefined) setIntervalValue(value.intervalValue)
+    if (value?.intervalUnit !== undefined) setIntervalUnit(value.intervalUnit)
+  }, [value?.type, value?.frequency, value?.fixedInterval, value?.daysOfWeek, value?.dayOfMonth, value?.weekOfMonth, value?.intervalValue, value?.intervalUnit])
+
   // Emit changes
   const emitChange = useCallback(() => {
     onChange?.({

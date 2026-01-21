@@ -1,6 +1,7 @@
 import { useAuth, useUser } from '@clerk/clerk-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { isElectron } from '@/lib/electron'
 import { storeRedirectDestination } from './authUtils'
 
 /**
@@ -10,8 +11,22 @@ import { storeRedirectDestination } from './authUtils'
  * 1. Electron opens this page with ?callback=http://127.0.0.1:PORT/callback
  * 2. If not signed in, user signs in with Clerk
  * 3. After sign-in, we get a session token and redirect to the callback URL
+ *
+ * Note: This page runs in the system browser (not Electron) where ClerkProvider exists.
+ * If somehow loaded in Electron, show an error since there's no ClerkProvider.
  */
 export function ElectronAuthPage() {
+  // This page should only run in the browser (opened by Electron), not in Electron itself
+  if (isElectron()) {
+    return (
+      <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'system-ui' }}>
+        <h1>Configuration Error</h1>
+        <p>This page should open in your browser, not the app.</p>
+        <p>Please close this and try again.</p>
+      </div>
+    )
+  }
+
   const { isSignedIn, isLoaded, getToken } = useAuth()
   const { user } = useUser()
   const [searchParams] = useSearchParams()
@@ -19,6 +34,7 @@ export function ElectronAuthPage() {
   const [error, setError] = useState<string | null>(null)
 
   const callbackUrl = searchParams.get('callback')
+  const oauthState = searchParams.get('state')
 
   useEffect(() => {
     if (!isLoaded) return
@@ -31,9 +47,14 @@ export function ElectronAuthPage() {
         return
       }
 
-      // Validate it's a localhost URL for security
+      // Validate it's a localhost URL with http(s) protocol for security
       try {
         const url = new URL(callbackUrl)
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+          setStatus('error')
+          setError('Invalid callback URL - must use HTTP or HTTPS')
+          return
+        }
         if (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') {
           setStatus('error')
           setError('Invalid callback URL - must be localhost')
@@ -65,11 +86,20 @@ export function ElectronAuthPage() {
           return
         }
 
-        // Redirect to callback with token
+        // Wait for user data to be loaded before redirecting
+        if (!user?.id) {
+          setStatus('signing-in')
+          return
+        }
+
+        // Redirect to callback with token and state for CSRF validation
         setStatus('redirecting')
         const redirectUrl = new URL(callbackUrl)
         redirectUrl.searchParams.set('token', token)
-        redirectUrl.searchParams.set('userId', user?.id || '')
+        redirectUrl.searchParams.set('userId', user.id)
+        if (oauthState) {
+          redirectUrl.searchParams.set('state', oauthState)
+        }
 
         window.location.href = redirectUrl.toString()
       } catch (err) {
@@ -79,17 +109,21 @@ export function ElectronAuthPage() {
     }
 
     handleAuth()
-  }, [isLoaded, isSignedIn, callbackUrl, getToken, user?.id])
+  }, [isLoaded, isSignedIn, callbackUrl, getToken, user?.id, oauthState])
 
   // Handle sign-in redirect
   useEffect(() => {
     if (status === 'signing-in' && callbackUrl) {
-      const redirectTarget = `/electron-auth?callback=${encodeURIComponent(callbackUrl)}`
+      // Preserve both callback and state when redirecting to sign-in
+      let redirectTarget = `/electron-auth?callback=${encodeURIComponent(callbackUrl)}`
+      if (oauthState) {
+        redirectTarget += `&state=${encodeURIComponent(oauthState)}`
+      }
       storeRedirectDestination(redirectTarget)
       // Redirect to sign-in page
       window.location.hash = '/sign-in'
     }
-  }, [status, callbackUrl])
+  }, [status, callbackUrl, oauthState])
 
   if (status === 'error') {
     return (

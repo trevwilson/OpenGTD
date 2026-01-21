@@ -12,7 +12,7 @@
     "build:dev": "doppler run -- sh -c 'tsc -b && vite build --mode dev'",
     "build:prod": "doppler run --config prd -- sh -c 'tsc -b && vite build --mode prod'",
     "build:electron": "electron-vite build",
-    "build:win": "doppler run -- sh -c 'electron-vite build --mode dev && electron-builder --win --config.directories.output=/mnt/c/temp/OpenGTD-release'",
+    "build:win": "doppler run -- sh -c 'electron-vite build --mode dev && electron-builder --win ${ELECTRON_OUTPUT_DIR:+--config.directories.output=$ELECTRON_OUTPUT_DIR}'",
     "build:mac": "doppler run -- sh -c 'electron-vite build --mode dev && electron-builder --mac'",
     "build:linux": "doppler run -- sh -c 'electron-vite build --mode dev && electron-builder --linux'",
     "lint": "eslint .",

@@ -17,15 +17,14 @@ public class CreateRecurrencePatternDtoValidator : AbstractValidator<CreateRecur
         RuleFor(x => x.TemplateDescription)
             .MaximumLength(4000).WithMessage("Description cannot exceed 4000 characters");
 
-        // Fixed interval must be positive
-        RuleFor(x => x.FixedInterval)
-            .GreaterThan(0).WithMessage("Interval must be at least 1");
-
-        // For fixed schedules, frequency is required
+        // For fixed schedules, frequency and interval are required
         When(x => x.Type == RecurrenceType.Fixed, () =>
         {
             RuleFor(x => x.Frequency)
                 .NotNull().WithMessage("Frequency is required for fixed schedule recurrence");
+
+            RuleFor(x => x.FixedInterval)
+                .GreaterThan(0).WithMessage("Interval must be at least 1");
         });
 
         // For relative schedules, interval value and unit are required
@@ -91,13 +90,13 @@ public class UpdateRecurrencePatternDtoValidator : AbstractValidator<UpdateRecur
         RuleFor(x => x.TemplateDescription)
             .MaximumLength(4000).WithMessage("Description cannot exceed 4000 characters");
 
-        RuleFor(x => x.FixedInterval)
-            .GreaterThan(0).WithMessage("Interval must be at least 1");
-
         When(x => x.Type == RecurrenceType.Fixed, () =>
         {
             RuleFor(x => x.Frequency)
                 .NotNull().WithMessage("Frequency is required for fixed schedule recurrence");
+
+            RuleFor(x => x.FixedInterval)
+                .GreaterThan(0).WithMessage("Interval must be at least 1");
         });
 
         When(x => x.Type == RecurrenceType.Relative, () =>

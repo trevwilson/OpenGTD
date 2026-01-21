@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OpenGTD.Features.Recurrence;
 
 namespace OpenGTD.Features.Actions;
 

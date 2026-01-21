@@ -266,8 +266,9 @@ export function formatRecurrence(pattern: ParsedRecurrence): string {
     const unitName = pattern.intervalUnit === IntervalUnit.Days ? 'day'
       : pattern.intervalUnit === IntervalUnit.Weeks ? 'week'
       : 'month'
-    const plural = (pattern.intervalValue ?? 1) > 1 ? 's' : ''
-    return `${pattern.intervalValue} ${unitName}${plural} after completion`
+    const value = pattern.intervalValue ?? 1
+    const plural = value > 1 ? 's' : ''
+    return `${value} ${unitName}${plural} after completion`
   }
 
   // Fixed patterns
