@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest'
-import { calculateNextOccurrence } from './recurrenceUtils'
 import {
   DaysOfWeek,
   IntervalUnit,
@@ -7,6 +6,7 @@ import {
   RecurrenceType,
   type RecurrencePattern,
 } from '@/types'
+import { calculateNextOccurrence } from './recurrenceUtils'
 
 function buildPattern(overrides: Partial<RecurrencePattern>): RecurrencePattern {
   return {

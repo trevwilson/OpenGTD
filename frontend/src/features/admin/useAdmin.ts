@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useQuery, useStatus, usePowerSync } from '@powersync/react'
-import { createRowComparator } from '@/lib/powersync'
 import { isElectron, getElectronToken } from '@/lib/electron'
+import { createRowComparator } from '@/lib/powersync'
 
 // Use configured API URL for admin endpoints
 const BASE_API_URL = import.meta.env.VITE_API_URL || '/api'

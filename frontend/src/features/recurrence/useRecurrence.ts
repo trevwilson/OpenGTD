@@ -149,7 +149,7 @@ export function useCreateRecurrencePattern() {
             currentActionItemId, createdAt
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
-            patternId, dto.type, dto.frequency ?? null, dto.fixedInterval ?? 1,
+            patternId, dto.type, dto.frequency ?? null, dto.fixedInterval,
             dto.daysOfWeek ?? null, dto.dayOfMonth ?? null, dto.weekOfMonth ?? null, dto.monthOfYear ?? null,
             dto.intervalValue ?? null, dto.intervalUnit ?? null, dto.startTime ?? null, dto.endDate ?? null,
             dto.maxOccurrences ?? null, 1, 1,
@@ -217,7 +217,7 @@ export function useUpdateRecurrencePattern() {
           templateIsNextAction = ?
         WHERE id = ?`,
         [
-          dto.type, dto.frequency ?? null, dto.fixedInterval ?? 1,
+          dto.type, dto.frequency ?? null, dto.fixedInterval,
           dto.daysOfWeek ?? null, dto.dayOfMonth ?? null, dto.weekOfMonth ?? null, dto.monthOfYear ?? null,
           dto.intervalValue ?? null, dto.intervalUnit ?? null, dto.startTime ?? null, dto.endDate ?? null,
           dto.maxOccurrences ?? null,
@@ -304,7 +304,7 @@ export function useMakeActionRecurring() {
             currentActionItemId, createdAt
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
-            patternId, dto.type, dto.frequency ?? null, dto.fixedInterval ?? 1,
+            patternId, dto.type, dto.frequency ?? null, dto.fixedInterval,
             dto.daysOfWeek ?? null, dto.dayOfMonth ?? null, dto.weekOfMonth ?? null, dto.monthOfYear ?? null,
             dto.intervalValue ?? null, dto.intervalUnit ?? null, dto.startTime ?? null, dto.endDate ?? null,
             dto.maxOccurrences ?? null, 1, 1,

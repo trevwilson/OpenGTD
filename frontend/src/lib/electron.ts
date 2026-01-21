@@ -62,7 +62,7 @@ export interface ElectronAuthResult {
  * Only works in Electron. Returns undefined if auth API unavailable.
  */
 export async function startElectronOAuth(): Promise<ElectronAuthResult | undefined> {
-  return window.electronAPI?.auth?.startOAuth()
+  return window.electronAPI?.auth.startOAuth()
 }
 
 /**
@@ -70,7 +70,7 @@ export async function startElectronOAuth(): Promise<ElectronAuthResult | undefin
  * Only works in Electron. Returns undefined if auth API unavailable.
  */
 export async function getElectronToken(): Promise<string | null | undefined> {
-  return window.electronAPI?.auth?.getToken()
+  return window.electronAPI?.auth.getToken()
 }
 
 /**
@@ -78,7 +78,7 @@ export async function getElectronToken(): Promise<string | null | undefined> {
  * Only works in Electron. Returns undefined if auth API unavailable.
  */
 export async function getElectronUserId(): Promise<string | null | undefined> {
-  return window.electronAPI?.auth?.getUserId()
+  return window.electronAPI?.auth.getUserId()
 }
 
 /**
@@ -86,7 +86,7 @@ export async function getElectronUserId(): Promise<string | null | undefined> {
  * Returns false if auth API unavailable.
  */
 export async function isElectronAuthenticated(): Promise<boolean> {
-  return (await window.electronAPI?.auth?.isAuthenticated()) ?? false
+  return (await window.electronAPI?.auth.isAuthenticated()) ?? false
 }
 
 /**
@@ -94,7 +94,7 @@ export async function isElectronAuthenticated(): Promise<boolean> {
  * No-op if auth API unavailable.
  */
 export async function electronSignOut(): Promise<void> {
-  await window.electronAPI?.auth?.signOut()
+  await window.electronAPI?.auth.signOut()
 }
 
 // Global type declaration for the Electron API

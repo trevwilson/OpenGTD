@@ -57,7 +57,7 @@ export function mapRecurrenceRowToPattern(row: RecurrencePatternRow): Recurrence
     startTime: row.startTime,
     endDate: row.endDate,
     maxOccurrences: row.maxOccurrences,
-    occurrenceCount: row.occurrenceCount ?? 0,
+    occurrenceCount: row.occurrenceCount,
     isActive: row.isActive === 1,
     templateTitle: row.templateTitle,
     templateDescription: row.templateDescription,
@@ -126,7 +126,7 @@ function calculateFixedOccurrence(pattern: RecurrencePattern, fromDate: Date): D
     return addDays(fromDate, 1)
   }
 
-  const interval = Math.max(1, pattern.fixedInterval ?? 1)
+  const interval = Math.max(1, pattern.fixedInterval)
   switch (pattern.frequency) {
     case RecurrenceFrequency.Daily:
       return addDays(fromDate, interval)

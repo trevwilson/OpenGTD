@@ -1,6 +1,6 @@
-import { useAuth, useUser } from '@clerk/clerk-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { useAuth, useUser } from '@clerk/clerk-react'
 import { isElectron } from '@/lib/electron'
 import { storeRedirectDestination } from './authUtils'
 
@@ -100,7 +100,7 @@ export function ElectronAuthPage() {
       }
     }
 
-    handleAuth()
+    void handleAuth()
   }, [inElectron, isLoaded, isSignedIn, callbackUrl, getToken, user?.id, oauthState])
 
   // Handle sign-in redirect
@@ -157,14 +157,11 @@ export function ElectronAuthPage() {
     )
   }
 
-  if (status === 'signing-in') {
-    return (
-      <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'system-ui' }}>
-        <h1>Sign In Required</h1>
-        <p>Redirecting to sign-in...</p>
-      </div>
-    )
-  }
-
-  return null
+  // Only remaining status is 'signing-in'
+  return (
+    <div style={{ padding: '40px', textAlign: 'center', fontFamily: 'system-ui' }}>
+      <h1>Sign In Required</h1>
+      <p>Redirecting to sign-in...</p>
+    </div>
+  )
 }
