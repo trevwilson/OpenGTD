@@ -292,31 +292,34 @@ export function useMakeActionRecurring() {
       const patternId = crypto.randomUUID()
       const now = new Date().toISOString()
 
-      // Create the recurrence pattern linked to the existing action
-      await db.execute(
-        `INSERT INTO RecurrencePatterns (
-          id, type, frequency, fixedInterval, daysOfWeek, dayOfMonth, weekOfMonth, monthOfYear,
-          intervalValue, intervalUnit, startTime, endDate, maxOccurrences, occurrenceCount, isActive,
-          templateTitle, templateDescription, templateContextId, templateProjectId,
-          templatePriority, templateEnergyLevel, templateEstimatedMinutes, templateIsNextAction,
-          currentActionItemId, createdAt
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          patternId, dto.type, dto.frequency ?? null, dto.fixedInterval ?? 1,
-          dto.daysOfWeek ?? null, dto.dayOfMonth ?? null, dto.weekOfMonth ?? null, dto.monthOfYear ?? null,
-          dto.intervalValue ?? null, dto.intervalUnit ?? null, dto.startTime ?? null, dto.endDate ?? null,
-          dto.maxOccurrences ?? null, 1, 1,
-          dto.templateTitle, dto.templateDescription ?? null, dto.templateContextId ?? null, dto.templateProjectId ?? null,
-          dto.templatePriority ?? 2, dto.templateEnergyLevel ?? null, dto.templateEstimatedMinutes ?? null,
-          dto.templateIsNextAction ? 1 : 0, actionId, now
-        ]
-      )
+      // Create pattern and link action atomically
+      await db.writeTransaction(async (tx) => {
+        // Create the recurrence pattern linked to the existing action
+        await tx.execute(
+          `INSERT INTO RecurrencePatterns (
+            id, type, frequency, fixedInterval, daysOfWeek, dayOfMonth, weekOfMonth, monthOfYear,
+            intervalValue, intervalUnit, startTime, endDate, maxOccurrences, occurrenceCount, isActive,
+            templateTitle, templateDescription, templateContextId, templateProjectId,
+            templatePriority, templateEnergyLevel, templateEstimatedMinutes, templateIsNextAction,
+            currentActionItemId, createdAt
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            patternId, dto.type, dto.frequency ?? null, dto.fixedInterval ?? 1,
+            dto.daysOfWeek ?? null, dto.dayOfMonth ?? null, dto.weekOfMonth ?? null, dto.monthOfYear ?? null,
+            dto.intervalValue ?? null, dto.intervalUnit ?? null, dto.startTime ?? null, dto.endDate ?? null,
+            dto.maxOccurrences ?? null, 1, 1,
+            dto.templateTitle, dto.templateDescription ?? null, dto.templateContextId ?? null, dto.templateProjectId ?? null,
+            dto.templatePriority ?? 2, dto.templateEnergyLevel ?? null, dto.templateEstimatedMinutes ?? null,
+            dto.templateIsNextAction ? 1 : 0, actionId, now
+          ]
+        )
 
-      // Link the existing action to the pattern
-      await db.execute(
-        `UPDATE ActionItems SET recurrencePatternId = ? WHERE id = ?`,
-        [patternId, actionId]
-      )
+        // Link the existing action to the pattern
+        await tx.execute(
+          `UPDATE ActionItems SET recurrencePatternId = ? WHERE id = ?`,
+          [patternId, actionId]
+        )
+      })
 
       return { patternId }
     } finally {
@@ -337,17 +340,20 @@ export function useRemoveActionRecurrence() {
   const mutate = async (actionId: string, patternId: string) => {
     setIsPending(true)
     try {
-      // Unlink the action from the pattern
-      await db.execute(
-        `UPDATE ActionItems SET recurrencePatternId = NULL WHERE id = ?`,
-        [actionId]
-      )
+      // Unlink action and deactivate pattern atomically
+      await db.writeTransaction(async (tx) => {
+        // Unlink the action from the pattern
+        await tx.execute(
+          `UPDATE ActionItems SET recurrencePatternId = NULL WHERE id = ?`,
+          [actionId]
+        )
 
-      // Deactivate the pattern (don't delete - keep for history)
-      await db.execute(
-        `UPDATE RecurrencePatterns SET isActive = 0, currentActionItemId = NULL WHERE id = ?`,
-        [patternId]
-      )
+        // Deactivate the pattern (don't delete - keep for history)
+        await tx.execute(
+          `UPDATE RecurrencePatterns SET isActive = 0, currentActionItemId = NULL WHERE id = ?`,
+          [patternId]
+        )
+      })
     } finally {
       setIsPending(false)
     }
@@ -366,13 +372,16 @@ export function useDeleteRecurrencePattern() {
   const mutate = async (id: string) => {
     setIsPending(true)
     try {
-      // First, clear the recurrence pattern reference from any action items
-      await db.execute(
-        `UPDATE ActionItems SET recurrencePatternId = NULL WHERE recurrencePatternId = ?`,
-        [id]
-      )
-      // Then delete the pattern
-      await db.execute(`DELETE FROM RecurrencePatterns WHERE id = ?`, [id])
+      // Clear FK references and delete pattern atomically
+      await db.writeTransaction(async (tx) => {
+        // First, clear the recurrence pattern reference from any action items
+        await tx.execute(
+          `UPDATE ActionItems SET recurrencePatternId = NULL WHERE recurrencePatternId = ?`,
+          [id]
+        )
+        // Then delete the pattern
+        await tx.execute(`DELETE FROM RecurrencePatterns WHERE id = ?`, [id])
+      })
     } finally {
       setIsPending(false)
     }

@@ -241,18 +241,20 @@ export function EditActionModal({
   const handleSubmit = useCallback(async () => {
     if (!form.title.trim()) return
 
+    // Format date as local YYYY-MM-DD to avoid UTC timezone shifts
+    // The backend expects date-only strings for startDate, dueDate, deadline
+    const formatLocalDate = (date: Date | null): string | undefined => {
+      if (!date) return undefined
+      const year = date.getFullYear()
+      const month = String(date.getMonth() + 1).padStart(2, '0')
+      const day = String(date.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    }
+
     if (isCreate) {
       // If recurrence is enabled, create recurrence pattern (which creates the first action instance)
       // Otherwise, just create a standalone action
       if (repeatEnabled && repeatPattern) {
-        // Format date as local YYYY-MM-DD to avoid UTC timezone shifts
-        const formatLocalDate = (date: Date | null): string | undefined => {
-          if (!date) return undefined
-          const year = date.getFullYear()
-          const month = String(date.getMonth() + 1).padStart(2, '0')
-          const day = String(date.getDate()).padStart(2, '0')
-          return `${year}-${month}-${day}`
-        }
         const recurrenceDto: CreateRecurrencePattern = {
           type: repeatPattern.type,
           frequency: repeatPattern.frequency,
@@ -284,9 +286,9 @@ export function EditActionModal({
           energyLevel: form.energyLevel,
           estimatedMinutes: form.estimatedMinutes,
           isNextAction: form.isNextAction,
-          startDate: form.startDate?.toISOString(),
-          dueDate: form.dueDate?.toISOString(),
-          deadline: form.deadline?.toISOString(),
+          startDate: formatLocalDate(form.startDate),
+          dueDate: formatLocalDate(form.dueDate),
+          deadline: formatLocalDate(form.deadline),
         }
         await createAction.mutateAsync(dto)
       }
@@ -302,9 +304,9 @@ export function EditActionModal({
         energyLevel: form.energyLevel,
         estimatedMinutes: form.estimatedMinutes,
         isNextAction: form.isNextAction,
-        startDate: form.startDate?.toISOString(),
-        dueDate: form.dueDate?.toISOString(),
-        deadline: form.deadline?.toISOString(),
+        startDate: formatLocalDate(form.startDate),
+        dueDate: formatLocalDate(form.dueDate),
+        deadline: formatLocalDate(form.deadline),
         status: form.status,
       }
       await updateAction.mutateAsync(dto)

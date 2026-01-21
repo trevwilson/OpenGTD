@@ -16,6 +16,16 @@ import { storeRedirectDestination } from './authUtils'
  * If somehow loaded in Electron, show an error since there's no ClerkProvider.
  */
 export function ElectronAuthPage() {
+  // Hooks must be called unconditionally (Rules of Hooks)
+  const { isSignedIn, isLoaded, getToken } = useAuth()
+  const { user } = useUser()
+  const [searchParams] = useSearchParams()
+  const [status, setStatus] = useState<'loading' | 'signing-in' | 'getting-token' | 'redirecting' | 'error'>('loading')
+  const [error, setError] = useState<string | null>(null)
+
+  const callbackUrl = searchParams.get('callback')
+  const oauthState = searchParams.get('state')
+
   // This page should only run in the browser (opened by Electron), not in Electron itself
   if (isElectron()) {
     return (
@@ -26,15 +36,6 @@ export function ElectronAuthPage() {
       </div>
     )
   }
-
-  const { isSignedIn, isLoaded, getToken } = useAuth()
-  const { user } = useUser()
-  const [searchParams] = useSearchParams()
-  const [status, setStatus] = useState<'loading' | 'signing-in' | 'getting-token' | 'redirecting' | 'error'>('loading')
-  const [error, setError] = useState<string | null>(null)
-
-  const callbackUrl = searchParams.get('callback')
-  const oauthState = searchParams.get('state')
 
   useEffect(() => {
     if (!isLoaded) return
