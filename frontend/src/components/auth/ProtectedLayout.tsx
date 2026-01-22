@@ -4,7 +4,6 @@ import { useAuth } from '@clerk/clerk-react'
 import { isElectron, isElectronAuthenticated, startElectronOAuth, electronSignOut } from '@/lib/electron'
 import { closePowerSync, PowerSyncProvider } from '@/lib/powersync'
 import { storeRedirectDestination } from './authUtils'
-import { ElectronAuthContext } from './useElectronAuth'
 import { SignOutContext } from './useSignOut'
 
 const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
@@ -155,11 +154,9 @@ function ElectronProtectedLayout() {
   // Authenticated - provide sign out handler via context
   return (
     <SignOutContext.Provider value={{ signOut: handleSignOut, isSigningOut }}>
-      <ElectronAuthContext.Provider value={{ signOut: handleSignOut }}>
-        <PowerSyncProvider>
-          <Outlet />
-        </PowerSyncProvider>
-      </ElectronAuthContext.Provider>
+      <PowerSyncProvider>
+        <Outlet />
+      </PowerSyncProvider>
     </SignOutContext.Provider>
   )
 }
