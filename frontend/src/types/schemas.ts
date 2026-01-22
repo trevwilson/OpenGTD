@@ -49,7 +49,10 @@ export {
   IntervalUnit,
 } from './enums'
 
-// Task dependency schema (for prerequisites/dependents - frontend-only via JOINs)
+/**
+ * Schema for task dependencies (prerequisites/dependents).
+ * These relationships are resolved via SQL JOINs in the frontend.
+ */
 export const TaskDependencySchema = z.object({
   dependentTaskId: z.string(),
   dependentTaskTitle: z.string(),
@@ -58,7 +61,9 @@ export const TaskDependencySchema = z.object({
   createdAt: z.string(),
 })
 
-// ActionItem extended with frontend JOIN fields
+/**
+ * ActionItem schema extended with frontend JOIN fields (contextName, projectTitle, dependencies).
+ */
 export const ActionItemSchema = GeneratedActionItemSchema.and(z.object({
   // Fields from SQL JOINs
   contextName: z.string().optional(),
@@ -67,7 +72,9 @@ export const ActionItemSchema = GeneratedActionItemSchema.and(z.object({
   dependents: z.array(TaskDependencySchema).default([]),
 }))
 
-// Project extended with actionItems arrays (from JOINs)
+/**
+ * Project schema extended with actionItems arrays (from SQL JOINs).
+ */
 export const ProjectSchema = GeneratedProjectSchema.and(z.object({
   actionItems: z.array(z.lazy(() => ActionItemSchema)).default([]),
   nextActions: z.array(z.lazy(() => ActionItemSchema)).default([]),
@@ -85,7 +92,7 @@ export const ReferenceItemSchema = GeneratedReferenceItemSchema
 // SomedayMaybeItem - use generated directly
 export const SomedayMaybeItemSchema = GeneratedSomedayMaybeItemSchema
 
-// Attachment schema (not in generated - define manually)
+/** Schema for file attachments. */
 export const AttachmentSchema = z.object({
   id: z.string(),
   fileName: z.string(),
@@ -97,7 +104,7 @@ export const AttachmentSchema = z.object({
   createdAt: z.string(),
 })
 
-// Tag schema
+/** Schema for tags (used for organizing reference items). */
 export const TagSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -105,7 +112,7 @@ export const TagSchema = z.object({
   referenceCount: z.number().int().default(0),
 })
 
-// Filter schema
+/** Schema for filtering action items in list views. */
 export const ActionFilterSchema = z.object({
   status: ActionItemStatusSchema.optional(),
   contextId: z.string().optional(),
@@ -117,7 +124,11 @@ export const ActionFilterSchema = z.object({
   searchTerm: z.string().optional(),
 })
 
-// Create/Update input schemas (for mutations)
+// =============================================================================
+// Mutation input schemas
+// =============================================================================
+
+/** Schema for creating a new action item. */
 export const CreateActionItemSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(4000).optional(),
@@ -132,11 +143,13 @@ export const CreateActionItemSchema = z.object({
   isNextAction: z.boolean().optional(),
 })
 
+/** Schema for updating an existing action item. */
 export const UpdateActionItemSchema = CreateActionItemSchema.partial().extend({
   id: z.string(),
   status: ActionItemStatusSchema.optional(),
 })
 
+/** Schema for creating a new project. */
 export const CreateProjectSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(4000).optional(),
@@ -148,11 +161,13 @@ export const CreateProjectSchema = z.object({
   initialActionTitle: z.string().max(500).optional(),
 })
 
+/** Schema for updating an existing project. */
 export const UpdateProjectSchema = CreateProjectSchema.partial().extend({
   id: z.string(),
   status: ProjectStatusSchema.optional(),
 })
 
+/** Schema for creating a new context. */
 export const CreateContextSchema = z.object({
   name: z.string().min(1).max(100),
   displayName: z.string().max(100).optional(),
@@ -160,17 +175,20 @@ export const CreateContextSchema = z.object({
   icon: z.string().max(50).optional(),
 })
 
+/** Schema for updating an existing context. */
 export const UpdateContextSchema = CreateContextSchema.partial().extend({
   id: z.string(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().optional(),
 })
 
+/** Schema for creating a new inbox item. */
 export const CreateInboxItemSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(4000).optional(),
 })
 
+/** Schema for creating a new reference item. */
 export const CreateReferenceItemSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(4000).optional(),
@@ -178,10 +196,12 @@ export const CreateReferenceItemSchema = z.object({
   tags: z.array(z.string()).optional(),
 })
 
+/** Schema for updating an existing reference item. */
 export const UpdateReferenceItemSchema = CreateReferenceItemSchema.partial().extend({
   id: z.string(),
 })
 
+/** Schema for creating a new someday/maybe item. */
 export const CreateSomedayMaybeItemSchema = z.object({
   title: z.string().min(1).max(500),
   description: z.string().max(4000).optional(),
@@ -189,15 +209,23 @@ export const CreateSomedayMaybeItemSchema = z.object({
   reviewDate: z.string().optional(),
 })
 
+/** Schema for updating an existing someday/maybe item. */
 export const UpdateSomedayMaybeItemSchema = CreateSomedayMaybeItemSchema.partial().extend({
   id: z.string(),
 })
 
-// Recurrence pattern schema (matching backend)
-export const RecurrenceTypeSchema = z.union([z.literal(0), z.literal(1)]) // Fixed = 0, Relative = 1
+// =============================================================================
+// Recurrence pattern schemas
+// =============================================================================
+
+/** Recurrence type: Fixed (0) or Relative (1). */
+export const RecurrenceTypeSchema = z.union([z.literal(0), z.literal(1)])
+/** Recurrence frequency: Daily (0), Weekly (1), Monthly (2), Yearly (3). */
 export const RecurrenceFrequencySchema = z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)])
+/** Interval unit for relative recurrence: Days (0), Weeks (1), Months (2). */
 export const IntervalUnitSchema = z.union([z.literal(0), z.literal(1), z.literal(2)])
 
+/** Schema for recurrence patterns (repeating tasks). */
 export const RecurrencePatternSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
@@ -227,6 +255,7 @@ export const RecurrencePatternSchema = z.object({
   currentActionItemId: z.string().optional().nullable(),
 })
 
+/** Schema for creating a new recurrence pattern with its first action instance. */
 export const CreateRecurrencePatternSchema = z.object({
   type: RecurrenceTypeSchema,
   frequency: RecurrenceFrequencySchema.optional(),
@@ -251,6 +280,7 @@ export const CreateRecurrencePatternSchema = z.object({
   firstOccurrenceDate: z.string().optional(),
 })
 
+/** Schema for updating an existing recurrence pattern. */
 export const UpdateRecurrencePatternSchema = CreateRecurrencePatternSchema.omit({ firstOccurrenceDate: true })
 
 // =============================================================================

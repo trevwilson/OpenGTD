@@ -40,17 +40,31 @@ async function getHeaders(contentType?: string): Promise<HeadersInit> {
   return headers
 }
 
+/**
+ * Statistics about database entity counts.
+ */
 export interface DatabaseStats {
+  /** Total number of inbox items. */
   inboxItems: number
+  /** Number of unprocessed inbox items. */
   unprocessedInboxItems: number
+  /** Total number of projects. */
   projects: number
+  /** Number of active (non-completed/cancelled) projects. */
   activeProjects: number
+  /** Total number of action items. */
   actionItems: number
+  /** Number of active (non-completed/cancelled) actions. */
   activeActions: number
+  /** Number of actions marked as next actions. */
   nextActions: number
+  /** Total number of someday/maybe items. */
   somedayMaybeItems: number
+  /** Total number of reference items. */
   referenceItems: number
+  /** Total number of tags. */
   tags: number
+  /** Total number of task dependencies. */
   taskDependencies: number
 }
 
@@ -98,6 +112,7 @@ const ACTION_STATUS_ACTIVE = 0
  * Hook to fetch database statistics from local PowerSync database.
  * Returns reactive counts that update when sync occurs.
  */
+
 // Stats comparator - use JSON serialization of all counts
 const statsComparator = createRowComparator<{
   inboxItems: number
@@ -165,15 +180,27 @@ export function useLocalDatabaseStats() {
   }
 }
 
+/**
+ * PowerSync synchronization status information.
+ */
 export interface SyncStatusInfo {
+  /** Whether currently connected to PowerSync service. */
   connected: boolean
+  /** Whether currently attempting to connect. */
   connecting: boolean
+  /** Whether initial sync has completed. */
   hasSynced: boolean | undefined
+  /** Timestamp of last successful sync. */
   lastSyncedAt: Date | undefined
+  /** Whether currently downloading changes from server. */
   downloading: boolean
+  /** Whether currently uploading local changes. */
   uploading: boolean
+  /** Error message if download failed. */
   downloadError: string | undefined
+  /** Error message if upload failed. */
   uploadError: string | undefined
+  /** Number of local changes waiting to be uploaded. */
   pendingUploads: number
 }
 
