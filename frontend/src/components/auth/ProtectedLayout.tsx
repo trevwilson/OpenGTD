@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useAuth } from '@clerk/clerk-react'
 import { isElectron, isElectronAuthenticated, startElectronOAuth, electronSignOut } from '@/lib/electron'
-import { PowerSyncProvider } from '@/lib/powersync'
+import { closePowerSync, PowerSyncProvider } from '@/lib/powersync'
 import { storeRedirectDestination } from './authUtils'
 import { ElectronAuthContext } from './useElectronAuth'
+import { SignOutContext } from './useSignOut'
 
 const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
 
@@ -15,11 +16,7 @@ const SKIP_AUTH = import.meta.env.VITE_SKIP_AUTH === 'true'
 export function ProtectedLayout() {
   // In skip-auth mode, bypass Clerk entirely (no ClerkProvider exists)
   if (SKIP_AUTH) {
-    return (
-      <PowerSyncProvider>
-        <Outlet />
-      </PowerSyncProvider>
-    )
+    return <SkipAuthProtectedLayout />
   }
 
   // In Electron, use custom OAuth flow instead of Clerk
@@ -30,11 +27,37 @@ export function ProtectedLayout() {
   return <ClerkProtectedLayout />
 }
 
+/** Skip-auth mode layout - no real auth, but provides sign-out to clear local data */
+function SkipAuthProtectedLayout() {
+  const [isSigningOut, setIsSigningOut] = useState(false)
+
+  async function handleSignOut() {
+    setIsSigningOut(true)
+    try {
+      await closePowerSync()
+      sessionStorage.clear()
+      // Reload to reset app state
+      window.location.reload()
+    } finally {
+      setIsSigningOut(false)
+    }
+  }
+
+  return (
+    <SignOutContext.Provider value={{ signOut: handleSignOut, isSigningOut }}>
+      <PowerSyncProvider>
+        <Outlet />
+      </PowerSyncProvider>
+    </SignOutContext.Provider>
+  )
+}
+
 /** Electron-specific auth layout using stored OAuth token */
 function ElectronProtectedLayout() {
   const [isLoading, setIsLoading] = useState(true)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [isSigningIn, setIsSigningIn] = useState(false)
+  const [isSigningOut, setIsSigningOut] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const checkAuth = useCallback(async () => {
@@ -72,8 +95,17 @@ function ElectronProtectedLayout() {
   }
 
   async function handleSignOut() {
-    await electronSignOut()
-    setIsAuthenticated(false)
+    setIsSigningOut(true)
+    try {
+      // Clear PowerSync local data first (while provider is still mounted)
+      await closePowerSync()
+      sessionStorage.clear()
+      // Then sign out from Electron (clears stored token)
+      await electronSignOut()
+      setIsAuthenticated(false)
+    } finally {
+      setIsSigningOut(false)
+    }
   }
 
   if (isLoading) {
@@ -111,20 +143,36 @@ function ElectronProtectedLayout() {
     )
   }
 
-  // Authenticated - provide sign out handler via context or props if needed
+  // Authenticated - provide sign out handler via context
   return (
-    <ElectronAuthContext.Provider value={{ signOut: handleSignOut }}>
-      <PowerSyncProvider>
-        <Outlet />
-      </PowerSyncProvider>
-    </ElectronAuthContext.Provider>
+    <SignOutContext.Provider value={{ signOut: handleSignOut, isSigningOut }}>
+      <ElectronAuthContext.Provider value={{ signOut: handleSignOut }}>
+        <PowerSyncProvider>
+          <Outlet />
+        </PowerSyncProvider>
+      </ElectronAuthContext.Provider>
+    </SignOutContext.Provider>
   )
 }
 
 /** Inner component that uses Clerk hooks - only rendered when ClerkProvider exists */
 function ClerkProtectedLayout() {
-  const { isLoaded, isSignedIn } = useAuth()
+  const { isLoaded, isSignedIn, signOut: clerkSignOut } = useAuth()
   const location = useLocation()
+  const [isSigningOut, setIsSigningOut] = useState(false)
+
+  async function handleSignOut() {
+    setIsSigningOut(true)
+    try {
+      // Clear PowerSync local data first (while provider is still mounted)
+      await closePowerSync()
+      sessionStorage.clear()
+      // Then sign out from Clerk (triggers redirect via isSignedIn check)
+      await clerkSignOut()
+    } finally {
+      setIsSigningOut(false)
+    }
+  }
 
   // Still loading Clerk
   if (!isLoaded) {
@@ -145,8 +193,10 @@ function ClerkProtectedLayout() {
   }
 
   return (
-    <PowerSyncProvider>
-      <Outlet />
-    </PowerSyncProvider>
+    <SignOutContext.Provider value={{ signOut: handleSignOut, isSigningOut }}>
+      <PowerSyncProvider>
+        <Outlet />
+      </PowerSyncProvider>
+    </SignOutContext.Provider>
   )
 }
