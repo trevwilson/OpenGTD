@@ -34,7 +34,12 @@ function SkipAuthProtectedLayout() {
   async function handleSignOut() {
     setIsSigningOut(true)
     try {
-      await closePowerSync()
+      // Best-effort cleanup - don't block sign-out if this fails
+      try {
+        await closePowerSync()
+      } catch (err) {
+        console.error('Failed to close PowerSync during sign-out', err)
+      }
       sessionStorage.clear()
       // Reload to reset app state
       window.location.reload()
@@ -97,8 +102,12 @@ function ElectronProtectedLayout() {
   async function handleSignOut() {
     setIsSigningOut(true)
     try {
-      // Clear PowerSync local data first (while provider is still mounted)
-      await closePowerSync()
+      // Best-effort cleanup - don't block sign-out if this fails
+      try {
+        await closePowerSync()
+      } catch (err) {
+        console.error('Failed to close PowerSync during sign-out', err)
+      }
       sessionStorage.clear()
       // Then sign out from Electron (clears stored token)
       await electronSignOut()
@@ -164,8 +173,12 @@ function ClerkProtectedLayout() {
   async function handleSignOut() {
     setIsSigningOut(true)
     try {
-      // Clear PowerSync local data first (while provider is still mounted)
-      await closePowerSync()
+      // Best-effort cleanup - don't block sign-out if this fails
+      try {
+        await closePowerSync()
+      } catch (err) {
+        console.error('Failed to close PowerSync during sign-out', err)
+      }
       sessionStorage.clear()
       // Then sign out from Clerk (triggers redirect via isSignedIn check)
       await clerkSignOut()
