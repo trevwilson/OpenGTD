@@ -40,6 +40,9 @@ export interface RecurrencePatternRow {
   templateProjectTitle?: string | null
 }
 
+/**
+ * Map a database row from RecurrencePatterns table to a RecurrencePattern domain object.
+ */
 export function mapRecurrenceRowToPattern(row: RecurrencePatternRow): RecurrencePattern {
   return {
     id: row.id,
@@ -71,12 +74,20 @@ export function mapRecurrenceRowToPattern(row: RecurrencePatternRow): Recurrence
   }
 }
 
+/**
+ * Parse an ISO date string to a Date object.
+ * Returns null for empty/invalid values.
+ */
 export function parseUtcDate(value?: string | null): Date | null {
   if (!value) return null
   const parsed = new Date(value)
   return Number.isNaN(parsed.getTime()) ? null : parsed
 }
 
+/**
+ * Apply a start time (HH:MM:SS format) to a date.
+ * If no startTime provided, returns the original date unchanged.
+ */
 export function applyStartTime(date: Date, startTime?: string | null): Date {
   if (!startTime) return date
   const [hours, minutes, seconds] = startTime.split(':').map((part) => parseInt(part, 10))
@@ -85,11 +96,21 @@ export function applyStartTime(date: Date, startTime?: string | null): Date {
   return result
 }
 
+/**
+ * Format a Date for database storage.
+ * Returns ISO string with time (2026-01-15T09:00:00.000Z) or date-only (2026-01-15).
+ */
 export function formatDateForDb(date: Date, includeTime: boolean): string {
   const iso = date.toISOString()
   return includeTime ? iso : iso.split('T')[0]
 }
 
+/**
+ * Calculate the next occurrence date for a recurrence pattern.
+ * Returns null if the pattern's end date has passed or max occurrences reached.
+ * @param pattern The recurrence pattern to calculate from
+ * @param fromDate The reference date (typically the previous occurrence or completion date)
+ */
 export function calculateNextOccurrence(pattern: RecurrencePattern, fromDate: Date): Date | null {
   const nextDate = pattern.type === RecurrenceType.Relative
     ? calculateRelativeOccurrence(pattern, fromDate)
