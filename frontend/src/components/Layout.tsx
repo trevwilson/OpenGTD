@@ -11,9 +11,11 @@ import {
   Book,
   CalendarCheck,
   Database,
+  BoxArrowRight,
 } from 'react-bootstrap-icons'
 import { Outlet, NavLink, Link } from 'react-router'
 import { clsx } from 'clsx'
+import { useSignOut } from '@/components/auth'
 import { useInboxItems } from '@/features/inbox'
 import { setBadgeCount, isElectron } from '@/lib/electron'
 import { MobileNav } from './MobileNav'
@@ -40,6 +42,7 @@ const adminNavItems = [
 
 export function Layout() {
   const { items } = useInboxItems()
+  const { signOut, isSigningOut } = useSignOut()
 
   // Update Electron badge count when inbox count changes
   useEffect(() => {
@@ -100,6 +103,18 @@ export function Layout() {
               </NavLink>
             </div>
           ))}
+
+          {/* Sign out */}
+          <div className="nav-item nav-section-divider">
+            <button
+              onClick={signOut}
+              disabled={isSigningOut}
+              className="nav-link nav-link-muted"
+            >
+              <BoxArrowRight className="bi" size={20} />
+              {isSigningOut ? 'Signing out...' : 'Sign Out'}
+            </button>
+          </div>
         </nav>
       </aside>
 
